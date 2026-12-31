@@ -1,0 +1,374 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-cmd-tab" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-cmd-tab \- Tab commands
+.SH SYNOPSIS
+\fBtab\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBtab -help\fP
+.br
+\fBtab add\fP
+.br
+\fBtab current\fP
+.br
+\fBtab editname\fP \fItab\fP
+.br
+\fBtab info\fP \fItab\fP
+.br
+\fBtab layout\fP \fItab\fP
+.br
+\fBtab list\fP
+.br
+\fBtab move\fP \fItab target ?-side side?\fP
+.br
+\fBtab remove\fP \fItab ?-force?\fP
+.br
+\fBtab rename\fP \fItab name\fP
+.br
+\fBtab select\fP \fItab\fP
+.br
+.PP
+Run tab -help for operations or tab operation -help for arguments\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBtab\fR
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBtab\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIadd\fP
+Create and select a tab with a Cartesian plot and return its title\&.
+.TP
+\fIcurrent\fP
+Return the selected tab title\&.
+.TP
+\fIeditname\fP
+Open the tab name editor\&. Acceptance uses the normal tab rename recording path\&.
+.TP
+\fIinfo\fP
+Read tab properties\&.
+.TP
+\fIlayout\fP
+Read a tab hierarchy and split proportions\&.
+.TP
+\fIlist\fP
+List tab titles in display order\&.
+.TP
+\fImove\fP
+Reorder a tab\&.
+.TP
+\fIremove\fP
+Delete a tab and its panes\&.
+.TP
+\fIrename\fP
+Rename a tab\&.
+.TP
+\fIselect\fP
+Select a tab\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBtab -help\fR
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBtab -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBtab add\fR
+.RE
+.PP
+Create and select a tab with a Cartesian plot and return its title\&.
+.RS 4n
+\fBtab add\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The new tab contains one Cartesian graph with a single track\&. Use plot list -tab $title to find its name\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+The generated title of the selected tab\&.
+.PP
+.RS -4n
+\fBtab current\fR
+.RE
+.PP
+Return the selected tab title\&.
+.RS 4n
+\fBtab current\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+The selected title or an empty string when no tab is selected\&.
+.PP
+.RS -4n
+\fBtab editname\fR
+.RE
+.PP
+Open the tab name editor\&. Acceptance uses the normal tab rename recording path\&.
+.RS 4n
+\fBtab editname\fP \fItab\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Visible tab title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string without waiting for the edit\&.
+.PP
+.RS -4n
+\fBtab info\fR
+.RE
+.PP
+Read tab properties\&.
+.RS 4n
+\fBtab info\fP \fItab\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Tab title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with title, selected and plots\&. The plots field contains docked titles in layout
+order\&.
+.PP
+.RS -4n
+\fBtab layout\fR
+.RE
+.PP
+Read a tab hierarchy and split proportions\&.
+.RS 4n
+\fBtab layout\fP \fItab\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Tab title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Reports the docked hierarchy without selecting the tab\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A nested dictionary or an empty dictionary for an empty layout\&. A leaf has a title\&. A split has
+orient, proportions and an ordered list of children\&.
+.PP
+.RS -4n
+\fBtab list\fR
+.RE
+.PP
+List tab titles in display order\&.
+.RS 4n
+\fBtab list\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of tab titles in notebook order\&.
+.PP
+.RS -4n
+\fBtab move\fR
+.RE
+.PP
+Reorder a tab\&.
+.RS 4n
+\fBtab move\fP \fItab target ?-side side?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Tab title\&.
+.TP
+target
+Reference tab title\&.
+.TP
+-side side
+Position relative to target\&. Choose from before, after\&. Defaults to after\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Reorders the tab together with its panes\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBtab remove\fR
+.RE
+.PP
+Delete a tab and its panes\&.
+.RS 4n
+\fBtab remove\fP \fItab ?-force?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Tab title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Deletes the tab and its docked plots, including hidden and floating panes whose remembered home is this
+tab\&. Source data remains available\&.
+.RS 4n
+.TP
+-force
+Skip the confirmation for this operation\&.
+.RE
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string on success or 0 on cancellation\&.
+.PP
+.RS -4n
+\fBtab rename\fR
+.RE
+.PP
+Rename a tab\&.
+.RS 4n
+\fBtab rename\fP \fItab name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Tab title\&.
+.TP
+name
+New unique title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The title must be nonblank and unique among tabs\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+The accepted tab title\&.
+.PP
+.RS -4n
+\fBtab select\fR
+.RE
+.PP
+Select a tab\&.
+.RS 4n
+\fBtab select\fP \fItab\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Tab title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-cmd-panel(n)
+.br
+spicetracesurfer-cmd-session(n)
+.br
+spicetracesurfer-workspace(n)

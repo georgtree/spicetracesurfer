@@ -1,0 +1,52 @@
+## File and export dialogs
+
+The native file chooser returns a path before any RAW dialect form opens. Cancelling the chooser returns an empty string
+and leaves the recording unchanged. For unattended replay, pass a path directly.
+
+| Interactive command             | Direct command | Result of the interactive command  |
+|---------------------------------|----------------|------------------------------------|
+| `data browse -type raw`         | `data open`    | Source name or empty while pending |
+| `data browse -type csv`         | `data open`    | Source name                        |
+| `record saveas`                 | `record save`  | Destination path                   |
+| `plot exportdialog plot format` | `plot export`  | Empty string                       |
+
+`data browse` defaults to RAW. The chosen reader also applies to files selected through the All files filter. A
+successful `data open` records the absolute path, reader type and resolved RAW dialect. The save chooser confirms
+replacement before submitting `record save`. Saving and exporting leave the recorder running if it was active.
+
+PNG uses the application's snapshot writer. SVG, PDF and PostScript invoke the existing graphtoolbar export menu entries
+so their format settings stay shared with the graph. Both `ps` and `eps` open the PostScript dialog.
+
+```tcl
+record start
+set source [data browse -type csv]
+if {$source ne {}} {
+    record saveas
+}
+record stop
+plot exportdialog {Plot 1} svg
+```
+
+## Vector export forms
+
+`plot exportdialog` waits for the modal form. Schedule automation before opening it. `plot exportinfo` returns empty
+when closed. Otherwise the result contains format and draft. EPS shares the ps form. PNG goes straight to a native file
+picker.
+
+```tcl
+set p {Plot 1}
+after 0 [list apply {{p} {
+    try {
+        plot exportdraft $p {width 800 height 500 decorations true}
+        plot exportaccept $p waveform.svg
+    } finally {
+        plot exportcancel $p
+    }
+} ::app} $p]
+plot exportdialog $p svg
+```
+
+Use `plot exportdraft $p` for the available fields, with keys matching the switches of `plot export` without leading
+dashes. Reset reads current graph settings. Accept with a file writes in the open form's format and can overwrite an
+existing destination. Omit the file to choose it interactively. Failed writes preserve the draft and restore graph
+settings. These interactions and output files are excluded from the recorder.

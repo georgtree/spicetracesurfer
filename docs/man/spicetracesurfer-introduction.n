@@ -1,0 +1,118 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-introduction" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-introduction \- Objects and commands
+.SH "TERMINOLOGY OF THE PACKAGE"
+.PP
+.RS 4n
+.nf
+┌─────────────┬────────────────────────────────────────────────────────────┬──────────┐
+│ Object      │ Meaning                                                    │ Example  │
+├─────────────┼────────────────────────────────────────────────────────────┼──────────┤
+│ Source      │ An open file or the collection of calculation results      │ tran\&.raw │
+│ RAW plot    │ One analysis inside a simulation file                      │ plot0    │
+│ Trace       │ A named series of samples under a source or RAW plot       │ v(vdd)   │
+│ Calculation │ A result published by a script in the evaluator            │ scaled   │
+│ Plot window │ A graph in the Plots panel                                 │ Plot 1   │
+│ Track       │ One region of a Cartesian graph with its own vertical axes │ track1   │
+│ Axis        │ A scale that maps data to plot coordinates                 │ x        │
+│ Waveform    │ A plotted instance of a trace                              │ line1    │
+│ Cursor      │ A named measurement position in one plot window            │ cursor1  │
+│ Pair        │ An ordered comparison from one cursor to another           │ pair1    │
+└─────────────┴────────────────────────────────────────────────────────────┴──────────┘
+.fi
+.RE
+.PP
+Start with Sources and traces to load data\&. Use Plots and tracks for layout, Measurement cursors for readings, and
+Recording and replay to repeat an analysis\&. The command reference is grouped by the first word you type at the
+application prompt\&.
+.SH "APPLICATION COMMANDS"
+.PP
+The embedded console starts in ::app\&. Return there with Application context after inspecting another namespace\&. Run
+session commands to list command groups and session commands -group plot to list a group's operations\&. Try plot
+-help or plot add -help for interactive help\&. Scripts can call ::app::plot from other namespaces\&. Use ::trace for
+Tcl's built-in variable tracing command\&. Pass -- -help if a single positional name is literally -help\&.
+.PP
+A \fBtrace\fP belongs to a data source\&. A \fBwaveform\fP is one plotted instance with its own label, style, selection and
+axis mappings\&. Use waveform add to plot a trace and waveform to inspect or edit the result\&. Plotting the same trace
+twice gives two independent waveforms\&. Removing one leaves the other and the source trace intact\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+set path [list [data open test/tran\&.raw] plot0 v(vdd)]
+set first [waveform add $p $path]
+set second [waveform add $p $path]
+waveform configure $p $first -label Original
+session properties waveform $p $second
+waveform remove $p -waveforms [list $first]
+.fi
+.RE
+.PP
+When migrating older scripts and recordings, update the plotted-object command group to waveform, the batch switch to
+-waveforms and the Properties target to waveform\&. Move both insertion commands to the same group\&. Use waveform
+add for direct insertion and waveform adddialog for the X vector chooser\&. The arguments stay the same\&. Drag and plot
+event dictionaries use waveform and waveforms\&. Keep data paths, local names such as line1, labels and direct RBC
+calls unchanged\&.
+.PP
+Commands use visible source, tab and pane names\&. After a rename, use the returned name in subsequent calls\&. A trace path
+is a Tcl list of source, optional RAW plot and local trace name\&. Use list to construct it even when a name contains
+whitespace, brackets or a middle dot\&. The xdata and ydata fields of waveform info use the same
+representation\&. Track, axis and waveform names are local to a plot\&. A query returns Tcl values suitable for another
+command\&. No script needs to parse a waveform label\&.
+.PP
+Run this example from the repository root in a fresh application console, or save it and use source example\&.tcl in
+that console\&.
+.PP
+.RS 4n
+.nf
+set raw [data open test/tran\&.raw]
+set csv [data open test/IGBT\&.txt]
+set first [lindex [plot list -tab [tab current]] 0]
+waveform add $first [list $csv V(n001)]
+set scope [plot add -relative $first -type graph -side bottom]
+set second [track add $scope]
+set waveform [waveform add $scope [list $raw plot0 v(vdd)] -track $second]
+waveform select $scope [list $waveform]
+waveform info $scope $waveform
+.fi
+.RE
+.TP
+\(bu
+data, rawplot and trace inspect the live data tree\&. Use trace list $raw -rawplot plot0 for RAW data and trace list $csv for columns\&. File opening uses the same duplicate-file handling as the menu\&. Removing waveforms or tracks leaves source data available\&.
+.TP
+\(bu
+panel layout and tab layout [tab current] describe docked panes as nested dictionaries\&. A leaf contains its title\&. A split contains its orientation, proportions and ordered children\&. Use plot list -state floating or plot list -state hidden for detached plots\&. Their plot info reports the remembered home tab\&. Relative placements use the target itself at level zero and walk up one split per additional level\&.
+.TP
+\(bu
+tab add creates a Cartesian plot like the plus button\&. plot add returns the new plot title\&. Capture generated names and use tab rename and plot rename to give them application-specific titles\&.
+.TP
+\(bu
+prefs set -plotGrid on updates following plots\&. plot configure $scope -plotgrid off makes a local edit\&. Use plot reset $scope to copy the current defaults once or plot inherit $scope true to follow future changes\&. prefs get returns all settings, including startup-only options\&.
+.TP
+\(bu
+axis list, track list and waveform list take a plot title\&. Supply a local name as the next argument to the corresponding info operation\&. view get returns a dictionary accepted by view set\&. Navigation shares history with the toolbar\&. Use plot export for file output\&.
+.SH "READING A COMMAND ENTRY"
+.PP
+A command page lists the declaration kind below each operation\&. A query reads a value\&. A mutation changes application
+state and can be recorded\&. A configuration operation can do either, depending on its arguments\&. Interface operations
+drive a control, such as a menu, and may cause a separate command to be recorded\&. Control operations manage execution
+or other side effects outside replay\&. Use the operation's help for the arguments accepted by the installed version\&.
+.PP
+.RS 4n
+.nf
+session commands -group cursor
+session commands -kind configuration
+cursor add -help
+.fi
+.RE
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-cmd-session(n)
+.br
+spicetracesurfer-workspace(n)

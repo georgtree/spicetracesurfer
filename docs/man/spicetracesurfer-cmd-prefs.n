@@ -1,0 +1,773 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-cmd-prefs" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-cmd-prefs \- Prefs commands
+.SH SYNOPSIS
+\fBprefs\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBprefs -help\fP
+.br
+\fBprefs accept\fP
+.br
+\fBprefs apply\fP
+.br
+\fBprefs choices\fP \fIoption\fP
+.br
+\fBprefs defaults\fP
+.br
+\fBprefs directory\fP
+.br
+\fBprefs draft\fP \fI?option ?value ?option value \&.\&.\&.???\fP
+.br
+\fBprefs filter\fP \fIoption ?pattern?\fP
+.br
+\fBprefs get\fP \fI?-key name?\fP
+.br
+\fBprefs hide\fP
+.br
+\fBprefs load\fP \fI?file?\fP
+.br
+\fBprefs page\fP \fI?name?\fP
+.br
+\fBprefs pages\fP
+.br
+\fBprefs path\fP
+.br
+\fBprefs pickcolor\fP \fIoption\fP
+.br
+\fBprefs reset\fP
+.br
+\fBprefs save\fP \fI?file?\fP
+.br
+\fBprefs section\fP \fI?name?\fP
+.br
+\fBprefs sections\fP \fIpage\fP
+.br
+\fBprefs set\fP \fIoption value ?option value \&.\&.\&.?\fP
+.br
+\fBprefs show\fP
+.br
+\fBprefs visible\fP
+.br
+.PP
+Run prefs -help for operations or prefs operation -help for arguments\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBprefs\fR
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBprefs\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIaccept\fP
+Commit the open draft through prefs set and close the window on success\&.
+.TP
+\fIapply\fP
+Commit the open draft through prefs set and keep the window open\&.
+.TP
+\fIchoices\fP
+List the current matches for a preference in the open window\&.
+.TP
+\fIdefaults\fP
+Restore defaults in the open draft, leaving committed preferences unchanged\&.
+.TP
+\fIdirectory\fP
+Return the default configuration directory without creating it\&.
+.TP
+\fIdraft\fP
+Read or update the open dialog's draft using the switches accepted by prefs set\&.
+.TP
+\fIfilter\fP
+Read or change one preference search without selecting a value or opening its dropdown\&.
+.TP
+\fIget\fP
+Read all preferences or one key\&.
+.TP
+\fIhide\fP
+Cancel pending changes without reversing a previous Apply\&. Safe when already closed\&.
+.TP
+\fIload\fP
+Replace current preferences and any open draft with saved values\&.
+.TP
+\fIpage\fP
+Query or select a page in the open window\&.
+.TP
+\fIpages\fP
+List available preference pages without opening the window\&.
+.TP
+\fIpath\fP
+Return the default preferences filename without creating it\&.
+.TP
+\fIpickcolor\fP
+Open the themed colour picker in Preferences\&. Acceptance edits only the draft\&.
+.TP
+\fIreset\fP
+Restore the application defaults\&.
+.TP
+\fIsave\fP
+Save committed preferences for future launches or export them to a file\&.
+.TP
+\fIsection\fP
+Query or select a section of the current preference page\&.
+.TP
+\fIsections\fP
+List the top tabs of a preference page without opening the window\&.
+.TP
+\fIset\fP
+Apply one or more session preferences\&.
+.TP
+\fIshow\fP
+Open the preferences window\&.
+.TP
+\fIvisible\fP
+Check whether the preferences window is open without creating it\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBprefs -help\fR
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBprefs -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBprefs accept\fR
+.RE
+.PP
+Commit the open draft through prefs set and close the window on success\&.
+.RS 4n
+\fBprefs accept\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+The committed preferences\&.
+.PP
+.RS -4n
+\fBprefs apply\fR
+.RE
+.PP
+Commit the open draft through prefs set and keep the window open\&.
+.RS 4n
+\fBprefs apply\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+The committed preferences\&. Validation errors leave the draft available for correction\&.
+.PP
+.RS -4n
+\fBprefs choices\fR
+.RE
+.PP
+List the current matches for a preference in the open window\&.
+.RS 4n
+\fBprefs choices\fP \fIoption\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+option
+Choice field switch such as -fixedFontFamily\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+Values in display order\&. Stage a selection with prefs draft\&.
+.PP
+.RS -4n
+\fBprefs defaults\fR
+.RE
+.PP
+Restore defaults in the open draft, leaving committed preferences unchanged\&.
+.RS 4n
+\fBprefs defaults\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+The updated draft dictionary\&.
+.PP
+.RS -4n
+\fBprefs directory\fR
+.RE
+.PP
+Return the default configuration directory without creating it\&.
+.RS 4n
+\fBprefs directory\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+Absolute directory or an empty string when global settings are disabled\&.
+.PP
+.RS -4n
+\fBprefs draft\fR
+.RE
+.PP
+Read or update the open dialog's draft using the switches accepted by prefs set\&.
+.RS 4n
+\fBprefs draft\fP \fI?option ?value ?option value \&.\&.\&.???\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+option
+Preference switch such as -theme\&.
+.TP
+value
+Proposed value\&. Omit it for a single-option query\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+A write validates every supplied pair before changing any field\&. Unrelated fields retain
+their current text, including incomplete input\&. Apply or accept to commit\&.
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+One value for a single switch, otherwise the draft dictionary keyed like prefs get\&.
+.PP
+.RS -4n
+\fBprefs filter\fR
+.RE
+.PP
+Read or change one preference search without selecting a value or opening its dropdown\&.
+.RS 4n
+\fBprefs filter\fP \fIoption ?pattern?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+option
+Choice field switch such as -fontFamily or -theme\&.
+.TP
+pattern
+Optional case-insensitive substring or wildcard pattern\&. Empty restores all choices\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+Current filter for this field in the open Preferences window\&.
+.PP
+.RS -4n
+\fBprefs get\fR
+.RE
+.PP
+Read all preferences or one key\&.
+.RS 4n
+\fBprefs get\fP \fI?-key name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-key name
+Preference name without a dash\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Keys are case-sensitive\&. For example, use prefs get -key traceLabelFormat\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+The current preference dictionary or the value of the requested key\&.
+.PP
+.RS -4n
+\fBprefs hide\fR
+.RE
+.PP
+Cancel pending changes without reversing a previous Apply\&. Safe when already closed\&.
+.RS 4n
+\fBprefs hide\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBprefs load\fR
+.RE
+.PP
+Replace current preferences and any open draft with saved values\&.
+.RS 4n
+\fBprefs load\fP \fI?file?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+file
+Optional source file\&. Omit to reload the global preferences\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Missing fields revert to factory defaults\&. Only changed settings enter the recording as prefs set\&.
+.PP
+Command kind: control\&.
+.PP
+\fBReturn value\fR
+.PP
+Committed preferences dictionary\&.
+.PP
+.RS -4n
+\fBprefs page\fR
+.RE
+.PP
+Query or select a page in the open window\&.
+.RS 4n
+\fBprefs page\fP \fI?name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Optional page name from prefs pages\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+The selected page name\&.
+.PP
+.RS -4n
+\fBprefs pages\fR
+.RE
+.PP
+List available preference pages without opening the window\&.
+.RS 4n
+\fBprefs pages\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+Page names in notebook order\&.
+.PP
+.RS -4n
+\fBprefs path\fR
+.RE
+.PP
+Return the default preferences filename without creating it\&.
+.RS 4n
+\fBprefs path\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+Absolute filename or an empty string when global settings are disabled\&.
+.PP
+.RS -4n
+\fBprefs pickcolor\fR
+.RE
+.PP
+Open the themed colour picker in Preferences\&. Acceptance edits only the draft\&.
+.RS 4n
+\fBprefs pickcolor\fP \fIoption\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+option
+Colour option such as -cursorColor\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBprefs reset\fR
+.RE
+.PP
+Restore the application defaults\&.
+.RS 4n
+\fBprefs reset\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Applies the defaults through the same update path as prefs set\&. Local plot overrides remain in effect\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+The complete dictionary of default preferences\&.
+.PP
+.RS -4n
+\fBprefs save\fR
+.RE
+.PP
+Save committed preferences for future launches or export them to a file\&.
+.RS 4n
+\fBprefs save\fP \fI?file?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+file
+Optional destination\&. An existing file is replaced\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Use prefs apply first to include an open draft\&. Saving never enters the recording\&.
+.PP
+Command kind: control\&.
+.PP
+\fBReturn value\fR
+.PP
+Absolute destination filename\&.
+.PP
+.RS -4n
+\fBprefs section\fR
+.RE
+.PP
+Query or select a section of the current preference page\&.
+.RS 4n
+\fBprefs section\fP \fI?name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Optional section name from prefs sections\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+Active section name or an empty string for a flat page\&.
+.PP
+.RS -4n
+\fBprefs sections\fR
+.RE
+.PP
+List the top tabs of a preference page without opening the window\&.
+.RS 4n
+\fBprefs sections\fP \fIpage\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+page
+Page name from prefs pages\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+Ordered section names, or an empty list for a flat page\&.
+.PP
+.RS -4n
+\fBprefs set\fR
+.RE
+.PP
+Apply one or more session preferences\&.
+.RS 4n
+\fBprefs set\fP \fIoption value ?option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-cursorChartLabelPosition ends
+Polar and Smith label ends, topleft, topright, bottomleft or bottomright\&.
+.TP
+-cursorColor colour
+Fixed Tk colour or auto to use the foreground\&.
+.TP
+-cursorColorMode mode
+Fixed colour (fixed) or a stable per-plot palette (sequence)\&.
+.TP
+-cursorDigits digits
+Precision from 1 to 17 for dynamic precision and engineering\&.
+.TP
+-cursorFormat pattern
+Numeric table format such as %\&.*g, %\&.3f, %\&.3e, engineering or eng:%\&.3f\&.
+.TP
+-cursorLabelPosition side
+Cartesian label end, top or bottom\&.
+.TP
+-dataGroupByType boolean
+Group traces by physical type within each owner\&.
+.TP
+-dataShowHeadings boolean
+Show column headings in the data tree\&.
+.TP
+-fixedFontFamily family
+Fixed-width font family or default\&.
+.TP
+-fixedFontSize points
+Fixed-width font size from 6 to 40 points\&.
+.TP
+-followTrace boolean
+Reveal the destination and focus it unless the console has focus\&.
+.TP
+-fontFamily family
+Interface font family or default\&.
+.TP
+-fontSize points
+Interface font size from 6 to 40 points\&.
+.TP
+-graphLegendPosition site
+Cartesian global legend margin, left, right (default), top or bottom\&.
+.TP
+-graphLegendRows count
+Top or bottom rows, 0 for automatic wrapping or 1 for a horizontal row\&.
+.TP
+-opaqueResize boolean
+Resize pane contents continuously while dragging a sash\&.
+.TP
+-phaseUnits units
+Degrees or radians for new automatic phase results\&. Existing samples are preserved\&.
+.TP
+-plotGrid mode
+Set grid visibility to default, on or off\&.
+.TP
+-plotRenderer preset
+Screen renderer for following plots\&. Starts at cairo-fast when available\&. Use default to restore the original RBC and Tk settings\&.
+.TP
+-plotShowStructure boolean
+Outline plot split regions\&.
+.TP
+-plotTooltips boolean
+Show plot pane tooltips\&.
+.TP
+-polarAngleUnits units
+Polar angle input and closest results, radians (default) or degrees\&.
+.TP
+-polarDataCoordinates mode
+Default real polar input, cartesian or polar (angle, radius)\&.
+.TP
+-polarLegendPosition site
+Outside margin (default top) or inside Tk anchor for polar plots\&.
+.TP
+-polarLegendRows count
+Polar top or bottom legend rows, initially automatic\&.
+.TP
+-rawDialect mode
+RAW reader default, ask (default), generic or ltspice\&.
+.TP
+-showPlotLegend boolean
+Display graph legends\&.
+.TP
+-showPlotTitles boolean
+Display pane titles on graphs\&.
+.TP
+-smithAngleUnits units
+Smith angle input and closest results, radians (default) or degrees\&.
+.TP
+-smithDataCoordinates mode
+Real Gamma pairs, cartesian (default) or polar (angle, radius)\&.
+.TP
+-smithDataFormat quantity
+Complex Smith input, gamma (default), impedance or admittance\&.
+.TP
+-smithGrid mode
+Smith grid family, impedance (default), admittance or both\&.
+.TP
+-smithLegendPosition site
+Outside margin (default top) or inside Tk anchor for Smith charts\&.
+.TP
+-smithLegendRows count
+Smith top or bottom legend rows, initially automatic\&.
+.TP
+-smithZ0 ohms
+Positive finite Smith reference impedance, initially 50 ohms\&.
+.TP
+-theme theme
+Use light or dark\&.
+.TP
+-traceLabelFormat format
+Use short, plot or full waveform labels\&.
+.TP
+-trackLegendMode mode
+Use global, perTrack or both for track legends\&.
+.TP
+-trackLegendPosition anchor
+Default anchor inside Cartesian tracks, initially ne (top right)\&.
+.TP
+-trackResize boolean
+Allow interactive Cartesian track resizing\&. Defaults to true\&.
+.TP
+-trackScroll boolean
+Scroll fixed-height tracks\&. Defaults to false\&.
+.TP
+-winHeight pixels
+Initial window height, at least 480 pixels\&.
+.TP
+-winMaximized boolean
+Start the main window maximized\&.
+.TP
+-winWidth pixels
+Initial window width, at least 640 pixels\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Supply at least one option and value\&. Omitted keys retain their values\&. Plot settings propagate to plots
+that follow session preferences\&. The startup geometry options take effect when a window is created\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+The complete preference dictionary after the update\&.
+.PP
+.RS -4n
+\fBprefs show\fR
+.RE
+.PP
+Open the preferences window\&.
+.RS 4n
+\fBprefs show\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Opens the preferences dialog with the current settings\&. Apply or OK commits the draft\&.
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBprefs visible\fR
+.RE
+.PP
+Check whether the preferences window is open without creating it\&.
+.RS 4n
+\fBprefs visible\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+1 while open or 0 when closed\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-cmd-log(n)
+.br
+spicetracesurfer-preferences(n)

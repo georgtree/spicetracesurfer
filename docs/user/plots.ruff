@@ -1,0 +1,256 @@
+## Choose a graph
+
+Use the plus in the Plots panel to add a plot or `plot add -type graph` for a Cartesian graph. A new tab gives you
+another workspace. For a common horizontal scale, add a track to the same plot instead. Use `plot add -type polar` for a
+complex trajectory and `plot add -type smith` for a Smith chart. The type belongs to the plot window. Create a new
+window to change it.
+
+## Cartesian plots and tracks
+
+A new Cartesian plot starts with `track1`. Adding a second track keeps the same widget, waveforms, pens, axis mappings
+and selection. The last track is protected. A sole track can have any generated name. Use `track list $p` to check which
+track remains.
+
+With one track the data tree offers the plot directly, the full widget accepts drops including the margins, and
+Autoscale lists axes directly. With several tracks the tree lists destinations in display order and the release point
+selects the row or inverted column. A drop in a gap or margin is rejected. The Tracks menu remains available to add
+another track. Y axis actions use the sole track or the track at the pointer.
+
+GUI additions record the resolved track. In the console, omitting `-track` selects the first track in the current
+order. For example, open a transient source and compare two tracks.
+
+```tcl
+data open test/tran.raw
+set p [plot add]
+set line [waveform add $p {tran.raw plot0 v(vdd)}]
+set second [track add $p]
+waveform add $p {tran.raw plot0 v(vdd)} -track $second
+track remove $p $second
+waveform info $p $line
+```
+
+PlotWindow creates every Cartesian line with RBC's `-decimate auto`, including magnitude and phase projections. RBC
+selects the display geometry according to sample density. Closest-point searches still use the original samples and
+exports retain full geometry. This rendering choice has no preference, editor field or command switch and needs no
+recording. Polar and Smith waveforms use their native coordinate rendering.
+
+When migrating scripts, replace `plot add -type trackgraph` with `plot add`. Use `waveform info` or `track info` to find
+a local Y axis instead of assuming the native graph-wide IDs `y` and `y2`. For pixel conversions use the RBC track
+transform with the owning track and the waveform's axis IDs.
+
+## Individual track legends
+
+A Cartesian track draws its local legend inside its own plotting rectangle. Use `trackLegendMode` set to `perTrack` or
+`both` to see local legends. Changing positions while they are hidden preserves the new placement until they are shown
+again.
+
+| Scope           | Control                                   | Command                                       |
+|-----------------|-------------------------------------------|-----------------------------------------------|
+| Session default | Preferences · Plots · Graph               | `prefs set -trackLegendPosition ne`           |
+| Plot default    | Graph preferences · Track legend position | `plot configure $p -tracklegendposition nw`   |
+| Clicked track   | Tracks · Legend position                  | `track configure $p $id -legendposition s`    |
+| Follow graph    | Tracks · Legend position · Follow graph   | `track configure $p $id -legendposition auto` |
+
+The anchor names are `nw`, `n`, `ne`, `w`, `center`, `e`, `sw`, `s` and `se`. The initial default is `ne` (top
+right). The plot Inspector also edits the plot default. As with other plot edits, this suspends inheritance for that
+plot. A track edit leaves plot inheritance unchanged. Setting an explicit anchor pins the track even when the anchor
+matches its current default. Plot reset and changes to the global legend preserve these pins.
+
+```tcl
+set p {Plot 1}
+prefs set -trackLegendMode both -trackLegendPosition ne
+set id [track add $p]
+track configure $p $id -legendposition sw
+plot configure $p -tracklegendposition nw
+track configure $p $id -legendposition auto
+set policy [track configure $p $id -legendposition]
+set anchor [dict get [track info $p $id] legendposition]
+```
+
+In this example `policy` is `auto` and `anchor` is `nw`. `track info` also returns `legendpositionpolicy` for callers
+reading both values together. Recordings store the plot, track and chosen policy. Replaying a placement therefore needs
+no menu or pointer coordinates.
+
+## Track properties
+
+Right-click inside a Cartesian track and choose **Tracks · Properties...**. The same action works in a single-track
+plot. The sheet follows plot renames and stays on the chosen track when other tracks are inserted. Removing the track
+clears the sheet and its draft, even if a new track reuses the name.
+
+| Inspector field     | Option            | Effect                                                      |
+|---------------------|-------------------|-------------------------------------------------------------|
+| Grid visibility     | `-grid`           | Follow the plot (`auto`), force `on` or force `off`.        |
+| Grid X axis         | `-gridx`          | Choose a shared bottom or top X axis by name, or `auto`.    |
+| Grid Y axis         | `-gridy`          | Choose a left or right Y axis on this track, or `auto`.     |
+| Legend visibility   | `-legend`         | Follow the plot (`auto`), force `on` or force `off`.        |
+| Legend position     | `-legendposition` | Choose an anchor or `auto` to follow the plot.              |
+| Fit weight          | `-weight`         | Share of available space after minimum heights in fit mode. |
+| Scroll height (px)  | `-height`         | Requested track height in scroll mode.                      |
+| Minimum height (px) | `-minheight`      | Lower bound in either mode, subject to available space.     |
+
+`auto` follows the plot grid or the combination of `showplotlegend` and `tracklegendmode`. A local `on` shows the track
+legend even when the plot hides legends. It leaves the shared legend unchanged. Plot reset preserves individual
+pins. Clear each pin with `auto` to resume inheritance.
+
+The X axis supplies vertical grid lines and the Y axis supplies horizontal lines. `auto` uses the primary shared X axis
+and the track's first left Y axis. Choosing a grid axis leaves waveform mappings and grid visibility unchanged. A hidden
+grid still retains its axes. Select a different axis before removing one in use. Renaming an axis updates its public
+name in queries and the Inspector.
+
+`track configure` reports policies. `track info` reports effective values alongside `gridpolicy`, `legendpolicy`,
+`gridxpolicy`, `gridypolicy` and `legendpositionpolicy`. Inspector commits record the same commands as console
+edits. Queries are silent.
+
+```tcl
+set p {Plot 1}
+axis add $p -side right -track track1 -name Current
+track configure $p track1 -grid on -gridy Current -legend off
+set axis [dict get [track info $p track1] gridy]
+track configure $p track1 -grid auto -gridy auto -legend auto
+```
+
+The left and right Y axis lists are read-only. Use the axis Inspector to edit an axis. Both sizing fields remain
+editable. Entering scroll mode captures the current fitted heights, so set a specific scroll height after enabling
+scrolling. Moving a separator updates the displayed settings.
+
+```tcl
+set p {Plot 1}
+set id [track add $p]
+session properties track $p $id
+session editproperty weight
+session commitproperty 2
+track configure $p $id -legendposition sw
+```
+
+The first edit records `track configure {Plot 1} track2 -weight 2` when the new track is named `track2`. Both edits
+preserve the plot's preference inheritance. Opening the sheet and changing an uncommitted draft are interface actions.
+
+## Track sizes and scrolling
+
+Cartesian plots start with draggable separators and fit all tracks into the plot. Change `trackResize` and
+`trackScroll` under Preferences · Plots · Graph for new and following plots. Use **Graph preferences** in the context
+menu or the plot properties in the Inspector for a local edit. Either edit suspends preference inheritance for the whole
+plot. Use `plot reset` to copy the defaults once or `plot inherit` to resume propagation. Polar and Smith charts have
+no track controls.
+
+In fit mode RBC distributes space above the minimum heights by weight. Dragging redistributes the two adjoining
+weights. If the minima use all available space, the separator cannot move. In scroll mode dragging changes the preceding
+track's pixel height. The scrollbar moves the whole stack independently of data zoom and pan. The graph keeps its
+existing wheel bindings.
+
+On each transition to scrolling, PlotWindow measures all fitted tracks before setting any heights. RBC still enforces
+each minimum. For a new plot the first layout supplies the fitted bounds unless a script has already set a height.
+Tracks added while scrolling use RBC's default height of 160 pixels. Returning to fit restores the fitted
+weights. Reapplying the same mode leaves sizes alone.
+
+```tcl
+prefs set -trackResize true -trackScroll false
+set p [plot add]
+set second [track add $p]
+track configure $p $second -weight 2
+plot configure $p -trackscroll true
+track configure $p $second -height 480 -minheight 60
+track view $p moveto 1.0
+track bbox $p $second
+```
+
+`track info` reports requested sizes. `track bbox` gives the visible rectangle in widget pixels. `track sashpos` reads
+or moves the separator after a named track. Disabling dragging leaves scripted sizing available. Individual size edits
+preserve graph preference inheritance. The recorder samples native separator changes and writes the resulting `track
+configure` commands so replay needs no pointer coordinates. The viewport fractions returned by `track view` are
+transient interface state.
+
+## Smith charts
+
+Select **Smith chart** in the Add pane menu or run `plot add -type smith`. The plot type is fixed for the lifetime of
+the pane. The application exposes `smith` in plot records and replay.
+
+**Graph preferences · Smith grid** selects the impedance grid, the admittance grid or both. The initial grid is
+impedance. Changing the grid preserves every plotted reflection coefficient Γ. Use **Complex input** separately to tell
+RBC what each complex sample means.
+
+| `-cdataformat` | Sample quantity         | Plotted Γ                 |
+|----------------|-------------------------|---------------------------|
+| `gamma`        | Reflection coefficient  | Input unchanged (default) |
+| `impedance`    | Impedance Z in ohms     | (Z − Z₀) / (Z + Z₀)       |
+| `admittance`   | Admittance Y in siemens | (1 − Y Z₀) / (1 + Y Z₀)   |
+
+A complex trace creates one waveform and retains its X axis as the sweep parameter. Two real vectors always supply
+Γ. Choose `cartesian` for real and imaginary parts or `polar` for angle and magnitude. Set `smithDataCoordinates`
+(initially `cartesian`) and `smithAngleUnits` (initially `radians`) under Preferences · Plots · Smith. Smith angle units
+also control `view closest` for complex Γ, impedance and admittance input. The complex input switch is unavailable for
+real pairs.
+
+Set `smithGrid`, `smithDataFormat` and `smithZ0` in Preferences · Plots · Smith. Use the plot Inspector for a local
+change, including the reference impedance `-z0` (positive finite ohms, initially 50). The waveform Inspector accepts
+`auto` to follow the chart or a local value for each applicable setting. For Γ input, changing Z₀ affects physical
+readouts only. For Z and Y input it also changes the plotted Γ. `view closest` uses the matched waveform's Z₀ and
+reports Γ and the impedance and admittance where defined.
+
+```tcl
+prefs set -smithDataCoordinates polar -smithAngleUnits degrees
+set chart [plot add -type smith]
+plot configure $chart -smithgrid admittance -cdataformat impedance -z0 50
+set line [waveform add $chart {ac.raw plot0 zin}]
+waveform configure $chart $line -z0 75
+waveform configure $chart $line -z0 auto
+```
+
+Changing either Smith preference updates following Smith charts only. Polar plots use `polarDataCoordinates` and
+`polarAngleUnits` independently. Both plot types expose `-datacoordinates` and `-angleunits` on plots and applicable
+waveforms. An explicit waveform override survives a preference change. Use `auto` to follow the plot again. Plot reset
+and `plot inherit $chart true` resolve the latest defaults for that plot type.
+
+## Polar coordinates for real pairs
+
+Set **Polar data coordinates** under Preferences · Plots · Polar to choose the default for new and following polar
+plots. Use **Graph preferences · Data coordinates** or the plot inspector to make a local change. As with other local
+plot settings, this disables preference inheritance for the whole plot. Each waveform can still follow its plot or use
+an explicit override.
+
+| Waveform setting | X vector              | Y vector             |
+|------------------|-----------------------|----------------------|
+| `auto`           | Follow the plot mode  | Follow the plot mode |
+| `cartesian`      | Real component        | Imaginary component  |
+| `polar`          | Angle in chosen units | Radius               |
+
+The initial plot mode is `cartesian`. The waveform inspector displays the policy. A single switch query returns that
+same policy. Use `waveform info` to inspect the current RBC mode. An explicit value remains pinned even if the plot
+currently uses the same mode.
+
+```tcl
+prefs set -polarDataCoordinates cartesian
+set p [plot add -type polar]
+set raw [data open test/tran.raw]
+set e [waveform add $p [list $raw plot0 v(vdd)]]
+waveform configure $p $e -datacoordinates cartesian
+plot configure $p -datacoordinates polar
+waveform configure $p $e -datacoordinates auto
+dict get [waveform info $p $e] datacoordinates
+plot inherit $p true
+```
+
+## Polar angle units
+
+**Polar angle units** in Preferences · Plots · Polar defaults to `radians`. Choose `degrees` for angles such as 90
+or 180. Set a plot default through **Graph preferences · Angle units** or the plot inspector. A waveform can inherit
+with `auto` or pin either unit independently of its coordinate mode. Resetting a waveform clears both overrides.
+
+With `-datacoordinates polar`, RBC interprets X in the selected units and Y as radius. Changing units reinterprets
+existing samples in place. Cartesian pairs and complex waveforms keep their geometry. Complex waveforms retain their
+sweep parameter and have no coordinate mode selector. All three input forms use the waveform's units for `view
+closest`. Read `angleUnits` alongside `angle` on the returned hit. Explicit crosshair display formats still select their
+own units.
+
+```tcl
+prefs set -polarAngleUnits degrees
+plot configure $p -angleunits radians
+waveform configure $p $e -angleunits degrees
+waveform configure $p $e -angleunits auto
+waveform configure $p $e -angleunits
+dict get [waveform info $p $e] angleunits
+```
+
+`phaseUnits` controls generation of phase samples. `polarAngleUnits` controls how polar plots interpret angles. For
+example, when using an existing degree-valued phase trace as X, select `degrees` even if new calculations now use
+radians. Neither option rewrites vectors.

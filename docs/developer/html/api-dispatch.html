@@ -1,0 +1,930 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Command helpers &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="prev" title="Class object methods" href="api-class.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Architecture</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Application architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Data model and ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Command dispatch</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Implementation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Development conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="widgets.html">Megawidgets and dialogs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Preferences and properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plotting.html">Rendering and waveform ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cursors.html">Cursor engine</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scripting.html">Console and editor integration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Maintenance</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and debugging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="distribution.html">Distribution and release builds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="documentation.html">Maintaining the manuals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Internal reference</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="api-model.html">Data model API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-gui.html">GUI procedures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-application.html">Application and settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-plots.html">Plot widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-measurements.html">Measurement engine and table</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-inspector.html">Inspector and preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-editor.html">Script documents</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-activity.html">Activity services</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-controls.html">Main window controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-widgets.html">Shared controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-utilities.html">Styles and naming</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-class.html">Class object methods</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Command helpers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#commands">Commands</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#commands-addplot"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">AddPlot</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-aliases"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Aliases</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-ancestor"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Ancestor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-call"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Call</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-commandkind"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">CommandKind</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-configurationquery"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">ConfigurationQuery</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-crosshairaction"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">CrosshairAction</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-docked"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Docked</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-graph"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Graph</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-graphs"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Graphs</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-groups"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Groups</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-install"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Install</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-invoke"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Invoke</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-layouttree"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">LayoutTree</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-lookup"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Lookup</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-operations"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Operations</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-owner"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Owner</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-paneinfo"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">PaneInfo</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-panels"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Panels</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-parse"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Parse</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-parseconfiguration"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">ParseConfiguration</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-plotlayout"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">PlotLayout</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-properties"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Properties</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-register"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Register</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-resolvetrace"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">ResolveTrace</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-scrollarguments"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">ScrollArguments</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-sources"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Sources</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-switches"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Switches</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-tabs"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Tabs</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-tracepath"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">TracePath</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-uninstall"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Uninstall</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-widget"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Widget</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commands-windowgeometry"><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">WindowGeometry</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#console-navigate"><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">Navigate</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#console-replaceinput"><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">ReplaceInput</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-address"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">Address</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-creationoptions"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">CreationOptions</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-location"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">Location</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-manager"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">Manager</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-script"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">Script</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-settings"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">Settings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-branches"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">Branches</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-dialect"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">Dialect</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-item"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">Item</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-itempath"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">ItemPath</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-selection"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">Selection</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-active"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">Active</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dropdown-current"><code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">Current</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dropdown-require"><code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">Require</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#log-filters"><code class="docutils literal notranslate"><span class="pre">log</span> <span class="pre">Filters</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#log-normalize"><code class="docutils literal notranslate"><span class="pre">log</span> <span class="pre">Normalize</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#menu-index"><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">Index</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#menu-resolve"><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">Resolve</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#menu-root"><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">Root</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#pane-floatingwindow"><code class="docutils literal notranslate"><span class="pre">pane</span> <span class="pre">FloatingWindow</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#pane-resolve"><code class="docutils literal notranslate"><span class="pre">pane</span> <span class="pre">Resolve</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#pane-subject"><code class="docutils literal notranslate"><span class="pre">pane</span> <span class="pre">Subject</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-options"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">Options</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-window"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">Window</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#track-order"><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">Order</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#view-navigate"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">Navigate</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#waveform-destination"><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">Destination</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#waveform-waveforms"><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">Waveforms</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Command helpers</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="command-helpers">
+<span id="r-dispatch"></span><span id="r-3a3adispatch"></span><h1>Command helpers<a class="headerlink" href="#command-helpers" title="Link to this heading"></a></h1>
+<section id="commands">
+<span id="r-dispatch-commands"></span><span id="r-3a3adispatchqzcommands"></span><h2>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h2>
+<section id="commands-addplot">
+<span id="r-symbolqz3a3adispatch3a3acommands20addplot"></span><span id="index-1"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">AddPlot</span></code><a class="headerlink" href="#commands-addplot" title="Link to this heading"></a></h3>
+<p>Reuse the Add pane menu’s placement checks, factory callback and notifications.</p>
+<pre class="literal-block"><strong>commands AddPlot</strong> <em>panel manager records opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">panel</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">manager</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">records</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-aliases">
+<span id="r-symbolqz3a3adispatch3a3acommands20aliases"></span><span id="index-3"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Aliases</span></code><a class="headerlink" href="#commands-aliases" title="Link to this heading"></a></h3>
+<p>Build the application command prefixes for installation and ownership checks.</p>
+<pre class="literal-block"><strong>commands Aliases</strong> <em>session</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Session object bound to each operation.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-ancestor">
+<span id="r-symbolqz3a3adispatch3a3acommands20ancestor"></span><span id="index-5"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Ancestor</span></code><a class="headerlink" href="#commands-ancestor" title="Link to this heading"></a></h3>
+<p>Level zero denotes the reference pane itself.</p>
+<pre class="literal-block"><strong>commands Ancestor</strong> <em>manager id level</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">manager</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">level</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-call">
+<span id="r-symbolqz3a3adispatch3a3acommands20call"></span><span id="index-7"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Call</span></code><a class="headerlink" href="#commands-call" title="Link to this heading"></a></h3>
+<p>Invoke a fixed GUI action in the owning object’s context.</p>
+<pre class="literal-block"><strong>commands Call</strong> <em>object method ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">object</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">method</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-commandkind">
+<span id="r-symbolqz3a3adispatch3a3acommands20commandkind"></span><span id="index-9"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">CommandKind</span></code><a class="headerlink" href="#commands-commandkind" title="Link to this heading"></a></h3>
+<p>Resolve a declaration for one call before recording or refreshing the inspector.</p>
+<pre class="literal-block"><strong>commands CommandKind</strong> <em>group operation argv</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">group</span></code></dt><dd><p>Public ensemble name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Requested operation or the group help switch.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">argv</span></code></dt><dd><p>Original arguments following the operation.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Effective kind, or empty to let Tcl diagnose an unknown operation.</p>
+</section>
+<section id="commands-configurationquery">
+<span id="r-symbolqz3a3adispatch3a3acommands20configurationquery"></span><span id="index-11"></span><span id="index-10"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">ConfigurationQuery</span></code><a class="headerlink" href="#commands-configurationquery" title="Link to this heading"></a></h3>
+<p>Classify reads before the session schedules a refresh or samples the recording.</p>
+<pre class="literal-block"><strong>commands ConfigurationQuery</strong> <em>command argv</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">command</span></code></dt><dd><p>Public group and operation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">argv</span></code></dt><dd><p>Original words following the operation.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>An address and optional switch, or an empty list for normal parsing.</p>
+</section>
+<section id="commands-crosshairaction">
+<span id="r-symbolqz3a3adispatch3a3acommands20crosshairaction"></span><span id="index-13"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">CrosshairAction</span></code><a class="headerlink" href="#commands-crosshairaction" title="Link to this heading"></a></h3>
+<p>Separate transient pointer operations from recorded setting changes.</p>
+<pre class="literal-block"><strong>commands CrosshairAction</strong> <em>argv</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">argv</span></code></dt><dd><p>Plot followed by a pixel pair, info, clear or configuration options.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-docked">
+<span id="r-symbolqz3a3adispatch3a3acommands20docked"></span><span id="index-15"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Docked</span></code><a class="headerlink" href="#commands-docked" title="Link to this heading"></a></h3>
+<p>Require a docked reference for relative placement.</p>
+<pre class="literal-block"><strong>commands Docked</strong> <em>records title</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">records</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">title</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-graph">
+<span id="r-symbolqz3a3adispatch3a3acommands20graph"></span><span id="index-17"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Graph</span></code><a class="headerlink" href="#commands-graph" title="Link to this heading"></a></h3>
+<p>Resolve a plot record by its current title.</p>
+<pre class="literal-block"><strong>commands Graph</strong> <em>session opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-graphs">
+<span id="r-symbolqz3a3adispatch3a3acommands20graphs"></span><span id="index-19"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Graphs</span></code><a class="headerlink" href="#commands-graphs" title="Link to this heading"></a></h3>
+<p>Flatten the panel’s ordered destination records using unique plot titles.</p>
+<pre class="literal-block"><strong>commands Graphs</strong> <em>panel</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">panel</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-groups">
+<span id="r-symbolqz3a3adispatch3a3acommands20groups"></span><span id="index-21"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Groups</span></code><a class="headerlink" href="#commands-groups" title="Link to this heading"></a></h3>
+<p>Return the registered groups in declaration order.</p>
+<pre class="literal-block"><strong>commands Groups</strong></pre>
+</section>
+<section id="commands-install">
+<span id="r-symbolqz3a3adispatch3a3acommands20install"></span><span id="index-23"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Install</span></code><a class="headerlink" href="#commands-install" title="Link to this heading"></a></h3>
+<p>Check every name before installing any aliases.</p>
+<pre class="literal-block"><strong>commands Install</strong> <em>session</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-invoke">
+<span id="r-symbolqz3a3adispatch3a3acommands20invoke"></span><span id="index-25"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Invoke</span></code><a class="headerlink" href="#commands-invoke" title="Link to this heading"></a></h3>
+<p>A bare group requests help. Tcl resolves the operation using the ensemble map.</p>
+<pre class="literal-block"><strong>commands Invoke</strong> <em>ensemble session ?operation? ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">ensemble</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Not documented. Optional, default <code class="docutils literal notranslate"><span class="pre">-help</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-layouttree">
+<span id="r-symbolqz3a3adispatch3a3acommands20layouttree"></span><span id="index-27"></span><span id="index-26"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">LayoutTree</span></code><a class="headerlink" href="#commands-layouttree" title="Link to this heading"></a></h3>
+<p>Expose the split tree without transient widget names or splitlayout IDs.</p>
+<pre class="literal-block"><strong>commands LayoutTree</strong> <em>manager node</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">manager</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">node</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-lookup">
+<span id="r-symbolqz3a3adispatch3a3acommands20lookup"></span><span id="index-29"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Lookup</span></code><a class="headerlink" href="#commands-lookup" title="Link to this heading"></a></h3>
+<p>Resolve a literal name, including names containing glob metacharacters.</p>
+<pre class="literal-block"><strong>commands Lookup</strong> <em>records key kind</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">records</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">kind</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-operations">
+<span id="r-symbolqz3a3adispatch3a3acommands20operations"></span><span id="index-31"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Operations</span></code><a class="headerlink" href="#commands-operations" title="Link to this heading"></a></h3>
+<p>List public operations, excluding the automatically installed help entry.</p>
+<pre class="literal-block"><strong>commands Operations</strong> <em>group ?kind?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">group</span></code></dt><dd><p>Registered group name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">kind</span></code></dt><dd><p>Optional declared kind, independent of the arguments of any particular call. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-owner">
+<span id="r-symbolqz3a3adispatch3a3acommands20owner"></span><span id="index-33"></span><span id="index-32"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Owner</span></code><a class="headerlink" href="#commands-owner" title="Link to this heading"></a></h3>
+<p>Select a source or a RAW plot within it.</p>
+<pre class="literal-block"><strong>commands Owner</strong> <em>session opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-paneinfo">
+<span id="r-symbolqz3a3adispatch3a3acommands20paneinfo"></span><span id="index-35"></span><span id="index-34"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">PaneInfo</span></code><a class="headerlink" href="#commands-paneinfo" title="Link to this heading"></a></h3>
+<p>Return public pane properties for either layout.</p>
+<pre class="literal-block"><strong>commands PaneInfo</strong> <em>manager title record</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">manager</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">title</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">record</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-panels">
+<span id="r-symbolqz3a3adispatch3a3acommands20panels"></span><span id="index-37"></span><span id="index-36"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Panels</span></code><a class="headerlink" href="#commands-panels" title="Link to this heading"></a></h3>
+<p>Identify top-level panels by their stable content frames.</p>
+<pre class="literal-block"><strong>commands Panels</strong> <em>session manager</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">manager</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-parse">
+<span id="r-symbolqz3a3adispatch3a3acommands20parse"></span><span id="index-39"></span><span id="index-38"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Parse</span></code><a class="headerlink" href="#commands-parse" title="Link to this heading"></a></h3>
+<p>Tailcall keeps argparse’s help return in the operation procedure, before any GUI action.</p>
+<pre class="literal-block"><strong>commands Parse</strong> <em>command description spec argv</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">command</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">description</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">spec</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">argv</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-parseconfiguration">
+<span id="r-symbolqz3a3adispatch3a3acommands20parseconfiguration"></span><span id="index-41"></span><span id="index-40"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">ParseConfiguration</span></code><a class="headerlink" href="#commands-parseconfiguration" title="Link to this heading"></a></h3>
+<p>Read an option or pass complete option/value pairs to the usual setter parser.</p>
+<pre class="literal-block"><strong>commands ParseConfiguration</strong> <em>session command description spec argv</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Owning session.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">command</span></code></dt><dd><p>Public group and operation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">description</span></code></dt><dd><p>Interactive help text.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">spec</span></code></dt><dd><p>Argparse specification shared by queries and edits.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">argv</span></code></dt><dd><p>Original command arguments.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>A query flag followed by the answer or parsed setter options.</p>
+</section>
+<section id="commands-plotlayout">
+<span id="r-symbolqz3a3adispatch3a3acommands20plotlayout"></span><span id="index-43"></span><span id="index-42"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">PlotLayout</span></code><a class="headerlink" href="#commands-plotlayout" title="Link to this heading"></a></h3>
+<p>Locate the notebook inside the plots panel.</p>
+<pre class="literal-block"><strong>commands PlotLayout</strong> <em>session</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-properties">
+<span id="r-symbolqz3a3adispatch3a3acommands20properties"></span><span id="index-45"></span><span id="index-44"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Properties</span></code><a class="headerlink" href="#commands-properties" title="Link to this heading"></a></h3>
+<p>Read the explicitly exposed scalar properties.</p>
+<pre class="literal-block"><strong>commands Properties</strong> <em>object keys</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">object</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">keys</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-register">
+<span id="r-symbolqz3a3adispatch3a3acommands20register"></span><span id="index-47"></span><span id="index-46"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Register</span></code><a class="headerlink" href="#commands-register" title="Link to this heading"></a></h3>
+<p>Build the calling group’s ensemble and publish its metadata together.</p>
+<pre class="literal-block"><strong>commands Register</strong> <em>spec</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">spec</span></code></dt><dd><p>Triples of public operation, handler prefix and declared kind.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Relative handlers belong to the group. Shared handlers can bind leading arguments.
+Validate every row before installing the ensemble. Registration precedes the procedure bodies.</p>
+</section>
+<section id="commands-resolvetrace">
+<span id="r-symbolqz3a3adispatch3a3acommands20resolvetrace"></span><span id="index-49"></span><span id="index-48"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">ResolveTrace</span></code><a class="headerlink" href="#commands-resolvetrace" title="Link to this heading"></a></h3>
+<p>Accept two or three literal path components.</p>
+<pre class="literal-block"><strong>commands ResolveTrace</strong> <em>session path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-scrollarguments">
+<span id="r-symbolqz3a3adispatch3a3acommands20scrollarguments"></span><span id="index-51"></span><span id="index-50"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">ScrollArguments</span></code><a class="headerlink" href="#commands-scrollarguments" title="Link to this heading"></a></h3>
+<p>Validate a Tk viewport request before touching a widget.</p>
+<pre class="literal-block"><strong>commands ScrollArguments</strong> <em>opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Optional operation, amount and units returned by argparse.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-sources">
+<span id="r-symbolqz3a3adispatch3a3acommands20sources"></span><span id="index-53"></span><span id="index-52"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Sources</span></code><a class="headerlink" href="#commands-sources" title="Link to this heading"></a></h3>
+<p>Index source rows by their current display names.</p>
+<pre class="literal-block"><strong>commands Sources</strong> <em>session</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-switches">
+<span id="r-symbolqz3a3adispatch3a3acommands20switches"></span><span id="index-55"></span><span id="index-54"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Switches</span></code><a class="headerlink" href="#commands-switches" title="Link to this heading"></a></h3>
+<p>Convert parsed keys to option/value pairs without evaluating values.</p>
+<pre class="literal-block"><strong>commands Switches</strong> <em>options</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">options</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-tabs">
+<span id="r-symbolqz3a3adispatch3a3acommands20tabs"></span><span id="index-57"></span><span id="index-56"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Tabs</span></code><a class="headerlink" href="#commands-tabs" title="Link to this heading"></a></h3>
+<p>Resolve page paths by title in notebook order.</p>
+<pre class="literal-block"><strong>commands Tabs</strong> <em>manager</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">manager</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-tracepath">
+<span id="r-symbolqz3a3adispatch3a3acommands20tracepath"></span><span id="index-59"></span><span id="index-58"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">TracePath</span></code><a class="headerlink" href="#commands-tracepath" title="Link to this heading"></a></h3>
+<p>Build a list from live owners, independently of the displayed label.</p>
+<pre class="literal-block"><strong>commands TracePath</strong> <em>trace</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">trace</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-uninstall">
+<span id="r-symbolqz3a3adispatch3a3acommands20uninstall"></span><span id="index-61"></span><span id="index-60"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Uninstall</span></code><a class="headerlink" href="#commands-uninstall" title="Link to this heading"></a></h3>
+<p>Remove only aliases that still belong to this session.</p>
+<pre class="literal-block"><strong>commands Uninstall</strong> <em>session</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-widget">
+<span id="r-symbolqz3a3adispatch3a3acommands20widget"></span><span id="index-63"></span><span id="index-62"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">Widget</span></code><a class="headerlink" href="#commands-widget" title="Link to this heading"></a></h3>
+<p>Resolve a session widget at the time of the call.</p>
+<pre class="literal-block"><strong>commands Widget</strong> <em>session key</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="commands-windowgeometry">
+<span id="r-symbolqz3a3adispatch3a3acommands20windowgeometry"></span><span id="index-65"></span><span id="index-64"></span><h3><code class="docutils literal notranslate"><span class="pre">commands</span> <span class="pre">WindowGeometry</span></code><a class="headerlink" href="#commands-windowgeometry" title="Link to this heading"></a></h3>
+<p>Let Tk parse geometry, including position-only requests and signed offsets.</p>
+<pre class="literal-block"><strong>commands WindowGeometry</strong> <em>window opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">window</span></code></dt><dd><p>Main toplevel or promoted splitlayout frame.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Parsed arguments with an optional geometry value.</p>
+</dd>
+</dl>
+</section>
+<section id="console-navigate">
+<span id="r-symbolqz3a3adispatch3a3aconsole20navigate"></span><span id="index-67"></span><span id="index-66"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">Navigate</span></code><a class="headerlink" href="#console-navigate" title="Link to this heading"></a></h3>
+<p>Return the command recalled by TkCon, preserving its saved draft.</p>
+<pre class="literal-block"><strong>console Navigate</strong> <em>step</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">step</span></code></dt><dd><p>Signed history increment.</p>
+</dd>
+</dl>
+</section>
+<section id="console-replaceinput">
+<span id="r-symbolqz3a3adispatch3a3aconsole20replaceinput"></span><span id="index-69"></span><span id="index-68"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">ReplaceInput</span></code><a class="headerlink" href="#console-replaceinput" title="Link to this heading"></a></h3>
+<p>Replace the editable suffix using the same highlighting as history recall.</p>
+<pre class="literal-block"><strong>console ReplaceInput</strong> <em>text</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">text</span></code></dt><dd><p>Literal command draft.</p>
+</dd>
+</dl>
+</section>
+<section id="cursor-address">
+<span id="r-symbolqz3a3adispatch3a3acursor20address"></span><span id="index-71"></span><span id="index-70"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">Address</span></code><a class="headerlink" href="#cursor-address" title="Link to this heading"></a></h3>
+<p>Common plot and cursor arguments.</p>
+<pre class="literal-block"><strong>cursor Address</strong></pre>
+</section>
+<section id="cursor-creationoptions">
+<span id="r-symbolqz3a3adispatch3a3acursor20creationoptions"></span><span id="index-73"></span><span id="index-72"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">CreationOptions</span></code><a class="headerlink" href="#cursor-creationoptions" title="Link to this heading"></a></h3>
+<p>Resolve creation defaults consistently for execution and portable recordings.</p>
+<pre class="literal-block"><strong>cursor CreationOptions</strong> <em>session argv</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Owning session.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">argv</span></code></dt><dd><p>Original cursor add arguments.</p>
+</dd>
+</dl>
+</section>
+<section id="cursor-location">
+<span id="r-symbolqz3a3adispatch3a3acursor20location"></span><span id="index-75"></span><span id="index-74"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">Location</span></code><a class="headerlink" href="#cursor-location" title="Link to this heading"></a></h3>
+<p>Shared trajectory address for creation and movement.</p>
+<pre class="literal-block"><strong>cursor Location</strong></pre>
+</section>
+<section id="cursor-manager">
+<span id="r-symbolqz3a3adispatch3a3acursor20manager"></span><span id="index-77"></span><span id="index-76"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">Manager</span></code><a class="headerlink" href="#cursor-manager" title="Link to this heading"></a></h3>
+<p>Resolve the live plot instead of retaining a title across renames.</p>
+<pre class="literal-block"><strong>cursor Manager</strong> <em>session opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Owning session.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Arguments containing the plot title.</p>
+</dd>
+</dl>
+</section>
+<section id="cursor-script">
+<span id="r-symbolqz3a3adispatch3a3acursor20script"></span><span id="index-79"></span><span id="index-78"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">Script</span></code><a class="headerlink" href="#cursor-script" title="Link to this heading"></a></h3>
+<p>Parse script operations and share validation between dialogs and direct commands.</p>
+<pre class="literal-block"><strong>cursor Script</strong> <em>kind session ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">kind</span></code></dt><dd><p>Row or callback.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Owning session.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Public arguments.</p>
+</dd>
+</dl>
+</section>
+<section id="cursor-settings">
+<span id="r-symbolqz3a3adispatch3a3acursor20settings"></span><span id="index-81"></span><span id="index-80"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">Settings</span></code><a class="headerlink" href="#cursor-settings" title="Link to this heading"></a></h3>
+<p>Shared switch definitions for creation and configuration.</p>
+<pre class="literal-block"><strong>cursor Settings</strong></pre>
+</section>
+<section id="data-branches">
+<span id="r-symbolqz3a3adispatch3a3adata20branches"></span><span id="index-83"></span><span id="index-82"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">Branches</span></code><a class="headerlink" href="#data-branches" title="Link to this heading"></a></h3>
+<p>Apply a fold request to the full tree or to one branch.</p>
+<pre class="literal-block"><strong>data Branches</strong> <em>session op opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="data-dialect">
+<span id="r-symbolqz3a3adispatch3a3adata20dialect"></span><span id="index-85"></span><span id="index-84"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">Dialect</span></code><a class="headerlink" href="#data-dialect" title="Link to this heading"></a></h3>
+<p>Validate an explicit dialect against the effective reader before opening a picker or file.</p>
+<pre class="literal-block"><strong>data Dialect</strong> <em>type opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">type</span></code></dt><dd><p>Resolved reader.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Parsed options.</p>
+</dd>
+</dl>
+</section>
+<section id="data-item">
+<span id="r-symbolqz3a3adispatch3a3adata20item"></span><span id="index-87"></span><span id="index-86"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">Item</span></code><a class="headerlink" href="#data-item" title="Link to this heading"></a></h3>
+<p>Resolve a literal tree path without reading waveform samples.</p>
+<pre class="literal-block"><strong>data Item</strong> <em>session path ?sources?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Owning session.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Source, optional RAW plot and optional trace or &#64;type label pair.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">sources</span></code></dt><dd><p>Optional source index shared by all paths in this request. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="data-itempath">
+<span id="r-symbolqz3a3adispatch3a3adata20itempath"></span><span id="index-89"></span><span id="index-88"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">ItemPath</span></code><a class="headerlink" href="#data-itempath" title="Link to this heading"></a></h3>
+<p>Read the current names from the row and its parents.</p>
+<pre class="literal-block"><strong>data ItemPath</strong> <em>tree row</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">tree</span></code></dt><dd><p>Data treeview widget.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">row</span></code></dt><dd><p>Item ID or empty when there is no focus item.</p>
+</dd>
+</dl>
+</section>
+<section id="data-selection">
+<span id="r-symbolqz3a3adispatch3a3adata20selection"></span><span id="index-91"></span><span id="index-90"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">Selection</span></code><a class="headerlink" href="#data-selection" title="Link to this heading"></a></h3>
+<p>Return selected paths in tree order, including rows under closed branches.</p>
+<pre class="literal-block"><strong>data Selection</strong> <em>tree</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">tree</span></code></dt><dd><p>Data treeview widget.</p>
+</dd>
+</dl>
+</section>
+<section id="dialog-active">
+<span id="r-symbolqz3a3adispatch3a3adialog20active"></span><span id="index-93"></span><span id="index-92"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">Active</span></code><a class="headerlink" href="#dialog-active" title="Link to this heading"></a></h3>
+<p>Require an active application form in the calling session.</p>
+<pre class="literal-block"><strong>dialog Active</strong> <em>session</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Owning session.</p>
+</dd>
+</dl>
+</section>
+<section id="dropdown-current">
+<span id="r-symbolqz3a3adispatch3a3adropdown20current"></span><span id="index-95"></span><span id="index-94"></span><h3><code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">Current</span></code><a class="headerlink" href="#dropdown-current" title="Link to this heading"></a></h3>
+<p>Resolve the active FilterCombobox belonging to this session.</p>
+<pre class="literal-block"><strong>dropdown Current</strong> <em>session</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Owning session.</p>
+</dd>
+</dl>
+</section>
+<section id="dropdown-require">
+<span id="r-symbolqz3a3adispatch3a3adropdown20require"></span><span id="index-97"></span><span id="index-96"></span><h3><code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">Require</span></code><a class="headerlink" href="#dropdown-require" title="Link to this heading"></a></h3>
+<p>Require an open dropdown before navigation or acceptance.</p>
+<pre class="literal-block"><strong>dropdown Require</strong> <em>session</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="log-filters">
+<span id="r-symbolqz3a3adispatch3a3alog20filters"></span><span id="index-99"></span><span id="index-98"></span><h3><code class="docutils literal notranslate"><span class="pre">log</span> <span class="pre">Filters</span></code><a class="headerlink" href="#log-filters" title="Link to this heading"></a></h3>
+<p>Common selection criteria for queries and the view.</p>
+<pre class="literal-block"><strong>log Filters</strong></pre>
+</section>
+<section id="log-normalize">
+<span id="r-symbolqz3a3adispatch3a3alog20normalize"></span><span id="index-101"></span><span id="index-100"></span><h3><code class="docutils literal notranslate"><span class="pre">log</span> <span class="pre">Normalize</span></code><a class="headerlink" href="#log-normalize" title="Link to this heading"></a></h3>
+<p>Accept the long spelling of the warning level.</p>
+<pre class="literal-block"><strong>log Normalize</strong> <em>opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Parsed criteria.</p>
+</dd>
+</dl>
+</section>
+<section id="menu-index">
+<span id="r-symbolqz3a3adispatch3a3amenu20index"></span><span id="index-103"></span><span id="index-102"></span><h3><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">Index</span></code><a class="headerlink" href="#menu-index" title="Link to this heading"></a></h3>
+<p>Resolve an exact label or a numeric selector such as #2 without Tk glob matching.</p>
+<pre class="literal-block"><strong>menu Index</strong> <em>model key</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">model</span></code></dt><dd><p>Current Tk menu.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Label or selector.</p>
+</dd>
+</dl>
+</section>
+<section id="menu-resolve">
+<span id="r-symbolqz3a3adispatch3a3amenu20resolve"></span><span id="index-105"></span><span id="index-104"></span><h3><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">Resolve</span></code><a class="headerlink" href="#menu-resolve" title="Link to this heading"></a></h3>
+<p>Follow an exact cascade path and run lazy menu builders in posting order.</p>
+<pre class="literal-block"><strong>menu Resolve</strong> <em>session path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>List of labels or numeric selectors.</p>
+</dd>
+</dl>
+</section>
+<section id="menu-root">
+<span id="r-symbolqz3a3adispatch3a3amenu20root"></span><span id="index-107"></span><span id="index-106"></span><h3><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">Root</span></code><a class="headerlink" href="#menu-root" title="Link to this heading"></a></h3>
+<p>Restrict menu operations to models owned by the session.</p>
+<pre class="literal-block"><strong>menu Root</strong> <em>session</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="pane-floatingwindow">
+<span id="r-symbolqz3a3adispatch3a3apane20floatingwindow"></span><span id="index-109"></span><span id="index-108"></span><h3><code class="docutils literal notranslate"><span class="pre">pane</span> <span class="pre">FloatingWindow</span></code><a class="headerlink" href="#pane-floatingwindow" title="Link to this heading"></a></h3>
+<p>Resolve a fresh floating token and guard against targeting a docked pane’s parent.</p>
+<pre class="literal-block"><strong>pane FloatingWindow</strong> <em>session group opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Owning session.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">group</span></code></dt><dd><p>Panel or plot ensemble.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Parsed arguments including the pane title.</p>
+</dd>
+</dl>
+</section>
+<section id="pane-resolve">
+<span id="r-symbolqz3a3adispatch3a3apane20resolve"></span><span id="index-111"></span><span id="index-110"></span><h3><code class="docutils literal notranslate"><span class="pre">pane</span> <span class="pre">Resolve</span></code><a class="headerlink" href="#pane-resolve" title="Link to this heading"></a></h3>
+<p>Resolve both the reference pane and the set of possible destinations.</p>
+<pre class="literal-block"><strong>pane Resolve</strong> <em>session group opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">group</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="pane-subject">
+<span id="r-symbolqz3a3adispatch3a3apane20subject"></span><span id="index-113"></span><span id="index-112"></span><h3><code class="docutils literal notranslate"><span class="pre">pane</span> <span class="pre">Subject</span></code><a class="headerlink" href="#pane-subject" title="Link to this heading"></a></h3>
+<p>Use the public group name for the leading title argument.</p>
+<pre class="literal-block"><strong>pane Subject</strong> <em>group ?options?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">group</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">options</span></code></dt><dd><p>Not documented. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="prefs-options">
+<span id="r-symbolqz3a3adispatch3a3aprefs20options"></span><span id="index-115"></span><span id="index-114"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">Options</span></code><a class="headerlink" href="#prefs-options" title="Link to this heading"></a></h3>
+<p>Derive identical switches, validators and help for committed and draft edits.</p>
+<pre class="literal-block"><strong>prefs Options</strong></pre>
+</section>
+<section id="prefs-window">
+<span id="r-symbolqz3a3adispatch3a3aprefs20window"></span><span id="index-117"></span><span id="index-116"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">Window</span></code><a class="headerlink" href="#prefs-window" title="Link to this heading"></a></h3>
+<p>Require an open dialog so a command cannot access a discarded draft.</p>
+<pre class="literal-block"><strong>prefs Window</strong> <em>session</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Owning session.</p>
+</dd>
+</dl>
+</section>
+<section id="track-order">
+<span id="r-symbolqz3a3adispatch3a3atrack20order"></span><span id="index-119"></span><span id="index-118"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">Order</span></code><a class="headerlink" href="#track-order" title="Link to this heading"></a></h3>
+<p>Require a Cartesian graph before using any track operations.</p>
+<pre class="literal-block"><strong>track Order</strong> <em>w</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
+<section id="view-navigate">
+<span id="r-symbolqz3a3adispatch3a3aview20navigate"></span><span id="index-121"></span><span id="index-120"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">Navigate</span></code><a class="headerlink" href="#view-navigate" title="Link to this heading"></a></h3>
+<p>Translate public axis references at the navigation boundary and keep RBC history ID-based.</p>
+<pre class="literal-block"><strong>view Navigate</strong> <em>session operation opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Owning session.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Navigation operation returning a state dictionary.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Parsed public arguments.</p>
+</dd>
+</dl>
+</section>
+<section id="waveform-destination">
+<span id="r-symbolqz3a3adispatch3a3awaveform20destination"></span><span id="index-123"></span><span id="index-122"></span><h3><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">Destination</span></code><a class="headerlink" href="#waveform-destination" title="Link to this heading"></a></h3>
+<p>Validate all Y traces and resolve the current plot and track for both insertion paths.</p>
+<pre class="literal-block"><strong>waveform Destination</strong> <em>session opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Owning application session.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Parsed arguments with plot, path, multiple and optional track.</p>
+</dd>
+</dl>
+</section>
+<section id="waveform-waveforms">
+<span id="r-symbolqz3a3adispatch3a3awaveform20waveforms"></span><span id="index-125"></span><span id="index-124"></span><h3><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">Waveforms</span></code><a class="headerlink" href="#waveform-waveforms" title="Link to this heading"></a></h3>
+<p>Validate all names before changing selection, visibility or waveform membership.</p>
+<pre class="literal-block"><strong>waveform Waveforms</strong> <em>w opts ?default?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Target plot window.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Parsed options with an optional waveforms list.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">default</span></code></dt><dd><p>Window method supplying targets only when the list was omitted. Optional, default <code class="docutils literal notranslate"><span class="pre">selectedWaveforms</span></code>.</p>
+</dd>
+</dl>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p></section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="api-class.html" class="btn btn-neutral float-left" title="Class object methods" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

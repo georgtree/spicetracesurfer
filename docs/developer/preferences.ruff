@@ -1,0 +1,64 @@
+## Preference flow
+
+The session specification groups fields into pages. A page can contain a `sections` list of name, title and field
+triples. PreferencesWindow renders these as top tabs within the page. Session flattens their fields in declaration
+order for validation and propagation. All sections share one draft and preference names remain unique across the entire
+dialog.
+
+A field supplies a default and type, and can name several session actions and widget targets. The same definitions drive
+the dialog, argument validation and initial widget options. To add a field, choose its editor through its type and route
+it to the component that owns the setting. Use a values provider for dynamic choices.
+
+Preferences uses [FilterCombobox][::spicetracesurfer::gui::FilterCombobox] for enums and strings with a values
+provider. For example, open Appearance and type part of a family name in either font field. Matching ignores case. Use
+`*` and `?` for wildcard searches. Up and Down move between matches. Return chooses a match and Escape dismisses the
+list. Tab dismisses it and moves focus. Only a chosen value reaches `prefs draft`. Apply or OK commits that
+draft. Cancel discards staged changes, and Restore defaults refreshes the controls without applying them.
+
+Both font fields share one call to `Session fontFamilies` per opening. A family missing from the refreshed list remains
+visible until another value is selected. Raising a visible Preferences window preserves pending choices.
+
+Two methods on the session class prepare the schema during initialisation. The call `Session preferenceFields $pages`
+indexes fields by key and checks for duplicates. `Session preferenceArguments $fields` builds the argparse definition
+for partial updates. Keep defaults out of this parser so changing one field preserves the remaining values.
+
+[PreferencesWindow][::spicetracesurfer::gui::PreferencesWindow] edits a draft. Apply and OK pass option/value pairs to
+the session, which validates the request, stores changed values, runs each affected action once and then configures each
+affected widget. Programmatic writes use the same path. A failure during propagation does not roll back earlier
+changes. Reopening the dialog reloads the committed values.
+
+## Editing a setting
+
+Start with `Session preferenceSpec` and its flattened field definitions. Reuse the preference's type, label, bounds and
+choices in the property sheet. A property action can translate a local edit to a different public operation, such as
+attaching a cursor. Keep that translation in the session. Use `RefreshProperties` to resolve live values for the
+selected target and `ApplyProperty` to submit the same command as the console.
+
+Keep explicit local overrides even when the chosen value equals the current global default. Otherwise a theme switch can
+silently undo a user's decision. Resetting an inherited field removes that override and resolves the current
+default. Test both a later preference change and the reset path.
+
+## Persistence
+
+SettingsStore resolves the external file and reads or writes dictionary data. Session validates the values and chooses
+when to save. Avoid evaluating saved text as Tcl. The file belongs to the user, outside the mounted standalone ZIP.
+Exercise missing, malformed and read-only paths using temporary directories. Keep transient geometry, activity entries
+and unsaved scripts out of defaults.
+
+## Registering Inspector fields
+
+To extend the Inspector, add the target address to `session properties` and PropertyPath. Declare captions, editors and
+actions in the Session class constant `PropertySpec`. Additional `info` fields appear in command order and are
+read-only by default. A `preference` reference reuses the field type, caption and choices from `PreferenceSpec`. Use
+`@` for the plot type prefix and `label` for a shorter Inspector caption. A `policy` identifies the stored setting and
+adds `auto` to inherited enumeration choices. PrepareProperties handles live availability and lazy axis
+choices. ApplyProperty sends writable fields to the target's `configure` command unless an explicit action is specified.
+Keep validation and recording in the underlying commands.
+
+## Inspector callbacks
+
+The session stores object identity and resolves names at the time of each edit. Plot windows request inspection through
+`<<PlotWindowProperties>>`. The session builds rows from the corresponding info command and supplies edit and optional
+reset callbacks. The table never writes into a model object. Both callbacks send public operations through Execute, so
+recording captures a successful edit once. Opening a page is navigation and does not enter the recording. Compatible
+axis paths are collected only when opening the chooser or inspecting its row.

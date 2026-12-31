@@ -1,0 +1,35 @@
+## Inspector pages
+
+The Inspector follows splitlayout's independent page arrangement. Empty notebook pages provide the tab labels, selection
+and page geometry. A persistent frame covers that rectangle while the selected tool is placed inside it. Switching tabs
+unmaps only the previous tool. This reduces exposure of the native page background, though first display can still
+require a repaint. To add a fixed tool, create it under the viewport in CreateInspector and register its widget key and
+label alongside Data and Properties.
+
+## Editor documents
+
+The editor uses independent frames for document tabs to avoid a native page repaint.
+
+[ScriptEditor][::spicetracesurfer::gui::ScriptEditor] and its per-tab
+[ScriptDocument][::spicetracesurfer::gui::ScriptDocument] are defined together in `scriptEditor.tcl`. The editor uses
+`-tabclosevalcommand` to check for unsaved changes and `-tabeditvalcommand` to limit inline renaming to scripts without
+files. It removes a document from its registry when splitlayout reports a completed `deletetab` operation.
+
+## Modal dialogs
+
+[ModalDialog][::spicetracesurfer::gui::ModalDialog] owns the input widgets, focus, grab and validation feedback. The
+caller supplies a specification and a command prefix. Put application validation and changes in that callback.
+Selection IDs are independent of visible labels, so different plots can share a title.
+
+```tcl
+set spec [dict create type selection title {Select axes} choices {x Time y Voltage} initial {y}]
+ModalDialog .axes -spec $spec -applycommand [namespace code {my UseAxes}]
+.axes show
+```
+
+Selection forms use [FilteredList][::spicetracesurfer::gui::FilteredList]. Set `filter false` in the specification to
+omit the search box. Matching ignores case. Plain text matches anywhere in a label. With `*` (zero or more characters)
+or `?` (one character), the pattern matches the whole label. Brackets and backslashes are literal, so `bus[3]` finds
+that exact bus index. An empty pattern restores all choices. Filtering preserves selections outside the visible
+set. The bulk buttons affect visible rows only. Use `dialog draft {}` to clear the entire selection. The Inspector uses
+the same matching rules.

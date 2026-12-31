@@ -1,0 +1,53 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-dev-testing" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer developer manual"
+.SH NAME
+spicetracesurfer-dev-testing \- Testing and debugging
+.SH "RUN THE SMALLEST USEFUL SUITE"
+.PP
+Configure with the Tcl and Tk installation under test\&. Ensure that dependencies are discoverable by the configured
+interpreter\&. Run from the build directory\&.
+.PP
+.RS 4n
+.nf
+make test TESTFLAGS="-file dataModel\&.test"
+make test TESTFLAGS="-file cursorManager\&.test"
+make test TESTFLAGS="-file sessionIntegration\&.test -match cursorCrossing-*"
+make test
+.fi
+.RE
+.PP
+Use xvfb-run -a make test on a Linux machine without a display\&. Check the totals for skipped display constraints\&. A
+zero shell status by itself does not guarantee that tcltest ran the integration tests\&. The push workflow also checks the
+integration coverage probe and failure count\&.
+.SH "CHOOSING A REGRESSION TEST"
+.TP
+\(bu
+Exercise acquisition, ownership, calculations and sampling without Tk\&.
+.TP
+\(bu
+Exercise a widget separately when its host is optional\&. Verify resource cleanup after destroying it with pending idle work\&.
+.TP
+\(bu
+Use the session integration fixture for the public API, Inspector, menus, cross-panel actions, logging and replay\&. Start from a fresh session and keep configuration and test outputs in temporary locations\&.
+.TP
+\(bu
+Use pointer and keyboard events to check bindings\&. Also issue the public command and compare the resulting model, selection and recorded operation\&. Test the cancelled path and invalid inputs\&. Process idle redraws before inspecting markers\&. Derive pixels from the graph's current transforms\&.
+.TP
+\(bu
+For a release change, exercise the staged library and isolated executable\&. Test the normal installed package with the shared Tk runtime\&. The standalone self-test only covers startup and the bundled dependencies\&.
+.SH "DIAGNOSING CI FAILURES"
+.PP
+Compare the failing toolchain, resolved dependency revisions and test output\&. The push workflow installs rolling
+packages\&. A test depending on a newly added RBC or splitlayout operation needs that dependency to be published\&. The
+manual release workflow builds from pinned sources\&. Check the release manifest and build logs before treating the two
+workflows as equivalent\&.
+
+
+.SH SEE ALSO
+spicetracesurfer-dev(n)
+.br
+spicetracesurfer-dev-distribution(n)
+.br
+spicetracesurfer-dev-documentation(n)

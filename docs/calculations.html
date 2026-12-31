@@ -1,0 +1,281 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculations &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Tcl console" href="console.html" />
+    <link rel="prev" title="Measurement cursors" href="measurements.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Calculations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#console-calculations">Console calculations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#stale-calculations">Stale calculations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#renaming-a-calculation">Renaming a calculation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#removing-a-calculation">Removing a calculation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#axis-compatibility">Axis compatibility</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Calculations</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="calculations">
+<span id="r-guide-calculations"></span><span id="r-3a3aguide3a3acalculations"></span><h1>Calculations<a class="headerlink" href="#calculations" title="Link to this heading"></a></h1>
+<section id="console-calculations">
+<span id="r-guide-calculations-console-calculations"></span><span id="r-3a3aguide3a3acalculationsqzconsole20calculations"></span><h2>Console calculations<a class="headerlink" href="#console-calculations" title="Link to this heading"></a></h2>
+<p>Each session starts with an empty <code class="docutils literal notranslate"><span class="pre">calculation</span></code> source. From the application prompt use <code class="docutils literal notranslate"><span class="pre">evaluate</span> <span class="pre">{script}</span></code> (short for
+<code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">evaluate</span> <span class="pre">{script}</span></code>) to run Tcl in a persistent evaluator namespace. Braces keep the application from
+interpreting the script first. For example, from the repository root in a fresh session:</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw
+<span class="nv">evaluate</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>gain<span class="w"> </span><span class="mi">2</span>
+<span class="w">    </span><span class="nv">derive</span><span class="w"> </span>scaled<span class="w"> </span><span class="o">{</span><span class="nv">$gain</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">[trace</span><span class="w"> </span>tran.raw<span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)]</span><span class="o">}</span><span class="w"> </span><span class="o">-</span>type<span class="w"> </span>voltage
+<span class="o">}</span>
+<span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span><span class="o">{</span><span class="nv">calculation</span><span class="w"> </span>scaled<span class="o">}</span>
+</pre></div>
+</div>
+<p>For interactive work, enter the following commands one at a time. The prompt changes for subsequent input. Query it with
+<code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">context</span></code>. Variables and procedures persist across switches and are shared with <code class="docutils literal notranslate"><span class="pre">evaluate</span></code>.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">session</span><span class="w"> </span>context<span class="w"> </span>evaluator
+<span class="nv">derive</span><span class="w"> </span>original<span class="w"> </span><span class="o">{</span><span class="k">[trace</span><span class="w"> </span>results<span class="w"> </span>scaled<span class="k">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nv">$gain</span><span class="o">}</span>
+<span class="nv">session</span><span class="w"> </span>context<span class="w"> </span>app
+<span class="k">trace</span><span class="w"> </span>list<span class="w"> </span>calculation
+</pre></div>
+</div>
+<p>Choose <strong>Application context</strong> or <strong>Evaluator context</strong> from the <strong>Console</strong> menu or right-click in the console. The
+radio buttons follow the current prompt, including changes made with <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">context</span></code>. Switching keeps unfinished input
+in the console.</p>
+<p>In the evaluator, <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">source</span> <span class="pre">?rawplot?</span> <span class="pre">name</span></code> returns a vector. Use the current file display name, including after
+renaming. Both <code class="docutils literal notranslate"><span class="pre">results</span></code> and <code class="docutils literal notranslate"><span class="pre">calculation</span></code> refer to the result source. Use <code class="docutils literal notranslate"><span class="pre">::app::trace</span></code> for application operations and
+<code class="docutils literal notranslate"><span class="pre">::trace</span></code> for Tcl tracing. The application query <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">vector</span> <span class="pre">$path</span></code> accepts one path list. It resolves through the
+same evaluator, preserving dependency and axis tracking inside <code class="docutils literal notranslate"><span class="pre">derive</span></code>.</p>
+<p>Run <code class="docutils literal notranslate"><span class="pre">derive</span> <span class="pre">-help</span></code> or <code class="docutils literal notranslate"><span class="pre">publish</span> <span class="pre">-help</span></code> at the evaluator prompt. At the application prompt, use <code class="docutils literal notranslate"><span class="pre">evaluate</span> <span class="pre">{derive</span> <span class="pre">-help}</span></code>
+or <code class="docutils literal notranslate"><span class="pre">evaluate</span> <span class="pre">{publish</span> <span class="pre">-help}</span></code> without switching contexts.</p>
+<p><code class="docutils literal notranslate"><span class="pre">derive</span></code> computes a snapshot. <code class="docutils literal notranslate"><span class="pre">publish</span></code> transfers an existing unowned vector to a new trace. Both add a tree row
+immediately and return its local trace name, whether entered directly or through <code class="docutils literal notranslate"><span class="pre">evaluate</span></code>. For example, use <code class="docutils literal notranslate"><span class="pre">set</span> <span class="pre">name</span>
+<span class="pre">[derive</span> <span class="pre">offset</span> <span class="pre">{1</span> <span class="pre">+</span> <span class="pre">2}]</span></code> followed by <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">results</span> <span class="pre">$name</span></code> to retrieve the vector. Standalone Evaluator methods return
+Trace objects.</p>
+<p>Supply an explicit axis when inference is ambiguous, for example <code class="docutils literal notranslate"><span class="pre">publish</span> <span class="pre">samples</span> <span class="pre">$v</span> <span class="pre">-axis</span> <span class="pre">{tran.raw</span> <span class="pre">plot0</span>
+<span class="pre">time}</span></code>. Completed results survive a later script error.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">-representation</span></code> with <code class="docutils literal notranslate"><span class="pre">derive</span></code> or <code class="docutils literal notranslate"><span class="pre">publish</span></code> to describe a result you computed yourself. This does not convert the
+data or enable automatic naming. Inspect the representation through <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">info</span></code> or the Properties page.</p>
+</section>
+<section id="stale-calculations">
+<span id="r-guide-calculations-stale-calculations"></span><span id="r-3a3aguide3a3acalculationsqzstale20calculations"></span><h2>Stale calculations<a class="headerlink" href="#stale-calculations" title="Link to this heading"></a></h2>
+<p>Each calculation remembers the files read through <code class="docutils literal notranslate"><span class="pre">trace</span></code> during its derivation, including the expression inputs of
+earlier results. An arbitrary vector passed to <code class="docutils literal notranslate"><span class="pre">publish</span></code> or a vector command saved before <code class="docutils literal notranslate"><span class="pre">derive</span></code> carries no history of
+its own.</p>
+<p>A successful reload (even with unchanged names or sample counts) or removal marks dependent calculations <strong>Stale</strong> in
+the tree and removes their plotted waveforms. Renaming a source or failing to read a replacement file leaves results
+current. A surviving axis keeps its path for inspection. A missing axis leaves the cell blank.</p>
+<p>Check <code class="docutils literal notranslate"><span class="pre">dict</span> <span class="pre">get</span> <span class="pre">[trace</span> <span class="pre">info</span> <span class="pre">{calculation</span> <span class="pre">scaled}]</span> <span class="pre">stale</span></code> in the application console. Stale samples are still readable
+through <code class="docutils literal notranslate"><span class="pre">evaluate</span> <span class="pre">{[trace</span> <span class="pre">results</span> <span class="pre">scaled]</span> <span class="pre">range</span> <span class="pre">0</span> <span class="pre">end}</span></code>. Plotting and deriving from stale inputs are blocked. Rename or
+remove a stale result to reuse its name.</p>
+</section>
+<section id="renaming-a-calculation">
+<span id="r-guide-calculations-renaming-a-calculation"></span><span id="r-3a3aguide3a3acalculationsqzrenaming20a20calculation"></span><h2>Renaming a calculation<a class="headerlink" href="#renaming-a-calculation" title="Link to this heading"></a></h2>
+<p>Choose <strong>Rename trace…</strong> on a calculation row or run <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">rename</span> <span class="pre">{calculation</span> <span class="pre">scaled}</span> <span class="pre">{scaled</span> <span class="pre">output}</span></code>. Use
+<code class="docutils literal notranslate"><span class="pre">::app::trace</span> <span class="pre">rename</span></code> in the evaluator context. File traces keep their imported names. Both stale and current results
+accept a nonblank name unique within the calculation source. The same vector, axis associations and plotted waveforms
+survive. Use the new name in subsequent expressions, for example <code class="docutils literal notranslate"><span class="pre">[trace</span> <span class="pre">results</span> <span class="pre">{scaled</span> <span class="pre">output}]</span></code>. Existing scripts
+are unchanged.</p>
+</section>
+<section id="removing-a-calculation">
+<span id="r-guide-calculations-removing-a-calculation"></span><span id="r-3a3aguide3a3acalculationsqzremoving20a20calculation"></span><h2>Removing a calculation<a class="headerlink" href="#removing-a-calculation" title="Link to this heading"></a></h2>
+<p>Right-click a calculated trace and choose <strong>Remove trace</strong>, or run <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">remove</span> <span class="pre">{calculation</span> <span class="pre">scaled}</span></code> at the
+application prompt. In the evaluator context use <code class="docutils literal notranslate"><span class="pre">::app::trace</span> <span class="pre">remove</span> <span class="pre">{calculation</span> <span class="pre">scaled}</span></code>. This action is disabled for
+file traces.</p>
+<p>Removal releases the vector and removes every plotted copy, including copies on other tabs, hidden plots and floating
+windows. Other calculations keep their saved samples. If the deleted trace supplied an axis override, a compatible
+default replaces it. Waveforms with no usable replacement are removed. Reusing a name creates a new trace and leaves old
+references detached.</p>
+<p>The recorder saves one removal by path. The result must already exist at that point in replay because evaluator scripts
+are not recorded.</p>
+</section>
+<section id="axis-compatibility">
+<span id="r-guide-calculations-axis-compatibility"></span><span id="r-3a3aguide3a3acalculationsqzaxis20compatibility"></span><h2>Axis compatibility<a class="headerlink" href="#axis-compatibility" title="Link to this heading"></a></h2>
+<p>The display axis can change without changing calculated samples. For example, given two CSV files with the same number
+of rows:</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">evaluate</span><span class="w"> </span><span class="o">{</span><span class="nv">derive</span><span class="w"> </span>scaled<span class="w"> </span><span class="o">{</span><span class="k">[trace</span><span class="w"> </span>input.csv<span class="w"> </span>voltage<span class="k">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nv">2</span><span class="o">}</span><span class="w"> </span><span class="o">-</span>axis<span class="w"> </span><span class="o">{</span><span class="nv">reference.csv</span><span class="w"> </span>time<span class="o">}}</span>
+<span class="k">set</span><span class="w"> </span>info<span class="w"> </span><span class="k">[trace</span><span class="w"> </span>info<span class="w"> </span><span class="o">{</span><span class="nv">calculation</span><span class="w"> </span>scaled<span class="o">}</span><span class="k">]</span>
+<span class="nb">list</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$info</span><span class="w"> </span>stale<span class="k">]</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$info</span><span class="w"> </span>axisstatus<span class="k">]</span>
+</pre></div>
+</div>
+<p>Reloading <code class="docutils literal notranslate"><span class="pre">input.csv</span></code> invalidates the calculation. Reloading only <code class="docutils literal notranslate"><span class="pre">reference.csv</span></code> keeps the calculation current. A
+compatible axis of matching length keeps the waveform plotted. An unavailable, stale, incompatible or mismatched axis
+removes the waveform and blocks plotting until the axis is usable. A removed axis stays unassigned even if its name
+reappears. The tree keeps the full path of a surviving axis. Use <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">info</span></code> to inspect compatibility.</p>
+<p>Changing the model’s <code class="docutils literal notranslate"><span class="pre">-axis</span></code> leaves sample dependencies intact. A current result can be plotted again with a compatible
+axis without recomputation. Reassigning the axis of a stale result cannot make it current.</p>
+<p>Evaluation runs synchronously in the application interpreter. Run only trusted commands. The action recorder skips
+context changes and evaluator scripts. Recreate any required calculations before replaying plot commands that reference
+them.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="cmd-trace.html"><span class="doc">Trace commands</span></a>, <a class="reference internal" href="cmd-session.html"><span class="doc">Session commands</span></a></p>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="measurements.html" class="btn btn-neutral float-left" title="Measurement cursors" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="console.html" class="btn btn-neutral float-right" title="Tcl console" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

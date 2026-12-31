@@ -1,0 +1,408 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The workspace &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Sources and traces" href="data.html" />
+    <link rel="prev" title="Objects and commands" href="introduction.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">The workspace</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#tools">Tools</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#window-geometry-and-state">Window geometry and state</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#main-toolbar">Main toolbar</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#keyboard-focus">Keyboard focus</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">The workspace</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="the-workspace">
+<span id="r-guide-workspace"></span><span id="r-3a3aguide3a3aworkspace"></span><h1>The workspace<a class="headerlink" href="#the-workspace" title="Link to this heading"></a></h1>
+<section id="tools">
+<span id="r-guide-workspace-tools"></span><span id="r-3a3aguide3a3aworkspaceqztools"></span><h2>Tools<a class="headerlink" href="#tools" title="Link to this heading"></a></h2>
+<p>The menu and toolbar sit above the workspace. Open files appear on the Data page of the Inspector on the left. The
+Properties page keeps the last inspected object while you work elsewhere. Plot tabs share the Plots panel. The Console
+below it accepts Tcl commands. The status bar opens the activity history.</p>
+<p>Choose View to reveal a hidden tool. The editor initially appears beside the Console, cursor measurements below the
+Inspector and activity in a floating window. Drag a pane header toward a docking preview to move it. Drag a divider to
+resize neighbouring panes. Use the header controls to float, lock or close a pane. Check the title before closing a plot
+because closing it removes its waveforms and measurements. Hiding a tool preserves its contents.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Action</p></th>
+<th class="head"><p>GUI</p></th>
+<th class="head"><p>Console</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Show a tool</p></td>
+<td><p>View → Script editor</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">show</span> <span class="pre">{Script</span> <span class="pre">editor}</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Float a tool</p></td>
+<td><p>Undock its header</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">undock</span> <span class="pre">Console</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Return it</p></td>
+<td><p>Dock the floating pane</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">dock</span> <span class="pre">Console</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Lock its placement</p></td>
+<td><p>Click the lock</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">lock</span> <span class="pre">Console</span> <span class="pre">true</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Create a plot tab</p></td>
+<td><p>Click the plus beside the tabs</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">add</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Inspect a plot</p></td>
+<td><p>Graph preferences → Properties</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span> <span class="pre">plot</span> <span class="pre">{Plot</span> <span class="pre">1}</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="window-geometry-and-state">
+<span id="r-guide-workspace-window-geometry-and-state"></span><span id="r-3a3aguide3a3aworkspaceqzwindow20geometry20and20state"></span><h2>Window geometry and state<a class="headerlink" href="#window-geometry-and-state" title="Link to this heading"></a></h2>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Window</p></th>
+<th class="head"><p>Geometry command</p></th>
+<th class="head"><p>State command</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Main session</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">geometry</span> <span class="pre">?geometry?</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">state</span> <span class="pre">?state?</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Floating panel</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">geometry</span> <span class="pre">pane</span> <span class="pre">?geometry?</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">state</span> <span class="pre">pane</span> <span class="pre">?state?</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Floating plot</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">geometry</span> <span class="pre">pane</span> <span class="pre">?geometry?</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">state</span> <span class="pre">pane</span> <span class="pre">?state?</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>Omit the last argument to read the live value. A setter returns the request. Allow the window manager to process it
+before reading the result. Minimum sizes, decorations and desktop policy can affect the final placement. Tk accepts a
+size, a position or both. An empty geometry string restores the widget’s requested size.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">normal</span></code> for a restored window, <code class="docutils literal notranslate"><span class="pre">zoomed</span></code> for maximized and <code class="docutils literal notranslate"><span class="pre">iconic</span></code> for minimized. Restore a maximized window
+before changing its size. On X11, maximization uses the <code class="docutils literal notranslate"><span class="pre">-zoomed</span></code> attribute and requires window manager support. Startup
+preferences remain independent of the live windows.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">session</span><span class="w"> </span>state<span class="w"> </span>normal
+<span class="nv">session</span><span class="w"> </span>geometry<span class="w"> </span><span class="mi">1100</span>x720<span class="o">+</span><span class="mi">30</span><span class="o">+</span><span class="mi">40</span>
+<span class="nv">panel</span><span class="w"> </span>undock<span class="w"> </span>Console
+<span class="nv">panel</span><span class="w"> </span>geometry<span class="w"> </span>Console<span class="w"> </span><span class="mi">640</span>x360<span class="o">+</span><span class="mi">80</span><span class="o">+</span><span class="mi">80</span>
+<span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="k">]</span>
+<span class="nv">plot</span><span class="w"> </span>undock<span class="w"> </span><span class="nv">$p</span>
+<span class="nv">plot</span><span class="w"> </span>geometry<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="mi">720</span>x420
+<span class="nv">plot</span><span class="w"> </span>state<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>zoomed
+</pre></div>
+</div>
+<p>A pane must be floating for either command. Check the <code class="docutils literal notranslate"><span class="pre">state</span></code> field in <code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">info</span></code> or <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code> for placement
+(docked, floating or hidden). Minimizing a floating pane keeps it floating. Use <code class="docutils literal notranslate"><span class="pre">hide</span></code> and <code class="docutils literal notranslate"><span class="pre">show</span></code> for splitlayout
+visibility. Each call resolves the current floating frame by title so it cannot accidentally resize the containing
+window.</p>
+<p>The recorder saves successful explicit requests, including partial geometry strings. Queries and native window manager
+moves, resizes and state changes produce no commands. An undock gesture still records its initial geometry.</p>
+</section>
+<section id="main-toolbar">
+<span id="r-guide-workspace-main-toolbar"></span><span id="r-3a3aguide3a3aworkspaceqzmain20toolbar"></span><h2>Main toolbar<a class="headerlink" href="#main-toolbar" title="Link to this heading"></a></h2>
+<p>The toolbar below the menu contains zoom and autoscale buttons and a waveform selection toggle. Hover over a button for
+its name. Click a plot or its header to give it keyboard focus. The navigation buttons are disabled while focus is
+outside the plots.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Button</p></th>
+<th class="head"><p>Scope</p></th>
+<th class="head"><p>Console equivalent</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Reset zoom</p></td>
+<td><p>Restore the oldest saved view and clear the focused plot’s history</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">reset</span> <span class="pre">$plot</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Previous zoom</p></td>
+<td><p>Go back one step in the focused plot’s navigation history</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">previous</span> <span class="pre">$plot</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Autoscale X</p></td>
+<td><p>Fit the shared Cartesian X axes</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">autoscale</span> <span class="pre">$plot</span> <span class="pre">-dimension</span> <span class="pre">x</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Autoscale Y</p></td>
+<td><p>Fit Cartesian Y axes across all tracks</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">autoscale</span> <span class="pre">$plot</span> <span class="pre">-dimension</span> <span class="pre">y</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Autoscale all axes</p></td>
+<td><p>Fit both dimensions in one step</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">autoscale</span> <span class="pre">$plot</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Select waveforms with one click</p></td>
+<td><p>Toggle plain-click selection across the session</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">clickselect</span> <span class="pre">true</span></code> or <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">clickselect</span> <span class="pre">false</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>Polar and Smith charts support only <strong>Autoscale all axes</strong>. Autoscaling restores automatic limits while preserving
+linear or logarithmic scales. Use <strong>Previous zoom</strong> to undo a fit. With no saved view, Reset zoom and Previous zoom
+leave the plot unchanged. Recordings use the plot title at the time of the click. From the console, pass the desired
+title directly.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>plot<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="nv">view</span><span class="w"> </span>previous<span class="w"> </span><span class="nv">$plot</span>
+<span class="nv">view</span><span class="w"> </span>reset<span class="w"> </span><span class="nv">$plot</span>
+<span class="nv">session</span><span class="w"> </span>clickselect<span class="w"> </span>true
+<span class="nv">session</span><span class="w"> </span>clickselect
+</pre></div>
+</div>
+<p>Single-click selection starts off. When enabled, click a curve to toggle its selection or click empty plot space to
+clear that plot’s selection. The mode applies to existing and new Cartesian, polar and Smith plots, including floating
+plots. Each plot retains its own selection. Ctrl-click works in either mode. Shift-drag still pans. Turn the mode off
+to resume rectangle zoom.</p>
+</section>
+<section id="keyboard-focus">
+<span id="r-guide-workspace-keyboard-focus"></span><span id="r-3a3aguide3a3aworkspaceqzkeyboard20focus"></span><h2>Keyboard focus<a class="headerlink" href="#keyboard-focus" title="Link to this heading"></a></h2>
+<p>Keyboard focus determines where keystrokes go. Tree item focus determines the navigation row, and selection identifies
+the rows an action applies to. Scripts can change these independently.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Command</p></th>
+<th class="head"><p>Effect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">focused</span></code></p></td>
+<td><p>Read the title of the main panel containing keyboard focus</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">focused</span></code></p></td>
+<td><p>Read the title of the plot containing keyboard focus</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">hasfocus</span></code></p></td>
+<td><p>Test whether the tree itself receives keystrokes</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">activate</span> <span class="pre">?path?</span></code></p></td>
+<td><p>Reveal Data and request keyboard focus, optionally on a row</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">focus</span> <span class="pre">?path?</span></code></p></td>
+<td><p>Read or set the navigation row without taking keyboard focus</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">focus</span> <span class="pre">title</span></code></p></td>
+<td><p>Focus a visible panel, using the text input for Console</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">focus</span> <span class="pre">title</span></code></p></td>
+<td><p>Focus a visible plot, selecting its tab when docked</p></td>
+</tr>
+</tbody>
+</table>
+<p>Both <code class="docutils literal notranslate"><span class="pre">focused</span></code> queries return an empty string when the corresponding layout has no focused pane. They use Splitlayout’s
+live focus check, including headers and descendants. A docked graph can report both its plot title and <code class="docutils literal notranslate"><span class="pre">Plots</span> <span class="pre">panel</span></code>. A
+separately floating plot reports only its plot title. The inline tree editor belongs to Inspector, but <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">hasfocus</span></code>
+is false while that editor receives keystrokes.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">data</span><span class="w"> </span>activate<span class="w"> </span>calculation
+<span class="k">set</span><span class="w"> </span>row<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>focus<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>selected<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>selected<span class="k">]</span>
+<span class="nv">panel</span><span class="w"> </span>focus<span class="w"> </span>Console
+<span class="k">set</span><span class="w"> </span>panel<span class="w"> </span><span class="k">[</span><span class="nv">panel</span><span class="w"> </span>focused<span class="k">]</span>
+</pre></div>
+</div>
+<p>Without a path, <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">activate</span></code> keeps the current navigation row. With a path it validates the address before revealing
+Inspector, opens ancestors and scrolls to the row. Both forms preserve selection and the pinned property
+target. Activation is an interface operation. The queries and activation stay out of recordings. Explicit pane focus
+commands remain recordable because they can affect navigation and subsequent trace placement.</p>
+<p>A grab, for example in a modal form, blocks explicit focus transfers before any navigation. Show a hidden pane before
+requesting pane focus. Tk and the window manager may complete a focus change after the command returns, especially
+across floating windows. Queries always report actual focus, even while a request is pending.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="cmd-panel.html"><span class="doc">Panel commands</span></a>, <a class="reference internal" href="cmd-tab.html"><span class="doc">Tab commands</span></a>, <a class="reference internal" href="cmd-plot.html"><span class="doc">Plot commands</span></a></p>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="introduction.html" class="btn btn-neutral float-left" title="Objects and commands" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="data.html" class="btn btn-neutral float-right" title="Sources and traces" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

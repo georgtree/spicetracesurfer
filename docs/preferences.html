@@ -1,0 +1,663 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global preferences &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Activity log" href="activity.html" />
+    <link rel="prev" title="Inspecting and editing properties" href="properties.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Global preferences</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#r-guide-preferences-global-preferences">Global preferences</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#preferences-window-commands">Preferences window commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#graph-preference-inheritance">Graph preference inheritance</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#screen-renderer">Screen renderer</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#graph-visibility-and-diagnostics">Graph visibility and diagnostics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#global-legend-placement">Global legend placement</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#confirming-destructive-actions">Confirming destructive actions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#standalone-configuration-options">Standalone configuration options</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Global preferences</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="global-preferences">
+<span id="r-guide-preferences"></span><span id="r-3a3aguide3a3apreferences"></span><h1>Global preferences<a class="headerlink" href="#global-preferences" title="Link to this heading"></a></h1>
+<section id="r-guide-preferences-global-preferences">
+<span id="r-3a3aguide3a3apreferencesqzglobal20preferences"></span><span id="id1"></span><h2>Global preferences<a class="headerlink" href="#r-guide-preferences-global-preferences" title="Link to this heading"></a></h2>
+<p>Choose <strong>File → Preferences…</strong> and use the <strong>File</strong> button in the dialog. Use <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">post</span> <span class="pre">prefs</span></code> to open the same
+themed menu from the console. <strong>Save as defaults</strong> applies the draft and saves it for future launches. <strong>Reload
+saved</strong> replaces both current settings and the draft. <strong>Export…</strong> applies the draft and saves a separate
+file. <strong>Import…</strong> reads one without changing the location used at startup. Cancelling a file picker preserves the
+draft. A failed write leaves the applied settings in the session and reports the error in the console.</p>
+<p>Apply, OK and <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code> affect the running session. To remove saved overrides, choose <strong>Restore defaults</strong> followed by
+<strong>Save as defaults</strong>, or run <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">reset</span></code> then <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">save</span></code>. Closing the application does not save pending
+settings. An accepted <strong>Don’t ask again</strong> request writes only its own setting, even during shutdown. A later <strong>Save as
+defaults</strong> replaces the saved settings with the current session’s committed values.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Command</p></th>
+<th class="head"><p>Effect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">directory</span></code></p></td>
+<td><p>Read the configuration directory without creating it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">path</span></code></p></td>
+<td><p>Read the full path of the global preferences file.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">save</span> <span class="pre">?file?</span></code></p></td>
+<td><p>Save committed values. An explicit path exports a copy.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">load</span> <span class="pre">?file?</span></code></p></td>
+<td><p>Load global defaults or import the specified file.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>theme<span class="w"> </span>light<span class="w"> </span><span class="o">-</span>fontSize<span class="w"> </span><span class="mi">12</span>
+<span class="nv">prefs</span><span class="w"> </span>save
+<span class="nv">prefs</span><span class="w"> </span>save<span class="w"> </span><span class="k">[</span><span class="nb">file</span><span class="w"> </span>join<span class="w"> </span><span class="k">[</span><span class="nb">pwd</span><span class="k">]</span><span class="w"> </span>presentation.dict<span class="k">]</span>
+<span class="nv">prefs</span><span class="w"> </span>load
+</pre></div>
+</div>
+<p>When editing an open draft, run <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">apply</span></code> before <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">save</span></code> to match the dialog. Saving never enters a
+recording. Loading records only the resulting <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code> changes. Existing local plot overrides remain in
+effect. Startup geometry applies to the next window.</p>
+<p>The package and standalone executable share the following per-user locations.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Platform</p></th>
+<th class="head"><p>Default preferences file</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Windows</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">%APPDATA%/SpiceTraceSurfer/preferences.dict</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Linux and Unix</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">$XDG_CONFIG_HOME/spicetracesurfer/preferences.dict</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>macOS</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">~/Library/Application</span> <span class="pre">Support/SpiceTraceSurfer/preferences.dict</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>An unset, empty or relative XDG directory selects <code class="docutils literal notranslate"><span class="pre">~/.config</span></code>. The Windows fallback is <code class="docutils literal notranslate"><span class="pre">AppData/Roaming</span></code> under the home
+directory. Pass <code class="docutils literal notranslate"><span class="pre">-configdir</span> <span class="pre">directory</span></code> or <code class="docutils literal notranslate"><span class="pre">-noconfig</span></code> to <code class="docutils literal notranslate"><span class="pre">::spicetracesurfer::launchGui</span></code> or the Session constructor to
+override this behaviour. With <code class="docutils literal notranslate"><span class="pre">-noconfig</span></code>, directory and path queries return empty strings. Explicit files still work.</p>
+<p>Each file is a UTF-8 Tcl dictionary with <code class="docutils literal notranslate"><span class="pre">version</span> <span class="pre">1</span></code> and a <code class="docutils literal notranslate"><span class="pre">preferences</span></code> dictionary of differences from factory
+defaults. Settings are read as data. Other fields retain their factory values, including runtime renderer
+defaults. Startup skips invalid or unknown fields with a console diagnostic and tolerates a missing file. An explicit
+load requires a readable, supported file and validates all recognised fields before applying changes. Unknown keys are
+ignored. Saving replaces the file via a temporary file in the destination directory.</p>
+</section>
+<section id="preferences-window-commands">
+<span id="r-guide-preferences-preferences-window-commands"></span><span id="r-3a3aguide3a3apreferencesqzpreferences20window20commands"></span><h2>Preferences window commands<a class="headerlink" href="#preferences-window-commands" title="Link to this heading"></a></h2>
+<p>The controls and <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">draft</span></code> share the window’s draft variables. The session holds committed preferences. Read those
+with <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">get</span></code>, including while editing a draft.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Command</p></th>
+<th class="head"><p>Effect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">visible</span></code></p></td>
+<td><p>Report whether the window is open without creating it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">pages</span></code></p></td>
+<td><p>List nonempty pages in specification order.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">show</span></code></p></td>
+<td><p>Open with committed values or raise and retain pending edits.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">page</span> <span class="pre">?name?</span></code></p></td>
+<td><p>Select a page or read the selected name.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">sections</span> <span class="pre">page</span></code></p></td>
+<td><p>List top tabs without opening the window.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">section</span> <span class="pre">?name?</span></code></p></td>
+<td><p>Query or select a top tab on the active page.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">draft</span></code></p></td>
+<td><p>Read every field, including unfinished input.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">draft</span> <span class="pre">-fontSize</span></code></p></td>
+<td><p>Read one field.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">draft</span> <span class="pre">-fontSize</span> <span class="pre">12</span></code></p></td>
+<td><p>Validate and stage one or more option/value pairs.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">filter</span> <span class="pre">field</span> <span class="pre">?pattern?</span></code></p></td>
+<td><p>Read or set a dropdown filter. Use {} to clear it.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">choices</span> <span class="pre">field</span></code></p></td>
+<td><p>List matching values in display order.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">defaults</span></code></p></td>
+<td><p>Restore draft defaults. Use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">reset</span></code> to commit directly.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">apply</span></code></p></td>
+<td><p>Commit the draft and keep editing.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">accept</span></code></p></td>
+<td><p>Commit the draft and close on success.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">hide</span></code></p></td>
+<td><p>Discard pending edits and close. Safe when already closed.</p></td>
+</tr>
+</tbody>
+</table>
+<p>On Plots, General holds shared settings such as visibility, grid, renderer and labels. Graph holds Cartesian track
+controls. Polar and Smith hold their own input and legend settings. Section selection follows the live notebook. A page
+without sections returns an empty name. Navigation is transient. Accept or Apply records only the changed preferences.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>sections<span class="w"> </span>plots
+<span class="nv">prefs</span><span class="w"> </span>show
+<span class="nv">prefs</span><span class="w"> </span>page<span class="w"> </span>plots
+<span class="nv">prefs</span><span class="w"> </span>section<span class="w"> </span>graph
+<span class="nv">prefs</span><span class="w"> </span>draft<span class="w"> </span><span class="o">-</span>graphLegendPosition<span class="w"> </span>bottom<span class="w"> </span><span class="o">-</span>graphLegendRows<span class="w"> </span><span class="mi">1</span>
+<span class="nv">prefs</span><span class="w"> </span>section<span class="w"> </span>smith
+<span class="nv">prefs</span><span class="w"> </span>draft<span class="w"> </span><span class="o">-</span>smithLegendPosition<span class="w"> </span><span class="ow">ne</span>
+<span class="nv">prefs</span><span class="w"> </span>accept
+</pre></div>
+</div>
+<p>Use the exact switch from <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">draft</span></code> for each enum or provider-backed field. Filters are local to each field,
+including those on other pages. A search leaves the draft, page, focus and grab unchanged. An empty result is an empty
+list. Staging a value clears that field’s filter. Only committed changes enter the recording.</p>
+<p>Page selection, filtering, draft operations and submission require an open dialog. The modal grab directs input to
+Preferences, so run the sequence from a script or a single TkCon block.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>show
+<span class="nv">prefs</span><span class="w"> </span>page<span class="w"> </span>appearance
+<span class="nv">prefs</span><span class="w"> </span>filter<span class="w"> </span><span class="o">-</span>fixedFontFamily<span class="w"> </span><span class="o">*</span>mono<span class="o">*</span>
+<span class="k">set</span><span class="w"> </span>matches<span class="w"> </span><span class="k">[</span><span class="nv">prefs</span><span class="w"> </span>choices<span class="w"> </span><span class="o">-</span>fixedFontFamily<span class="k">]</span>
+<span class="k">if</span><span class="w"> </span><span class="o">{</span><span class="k">[</span><span class="nb">llength</span><span class="w"> </span><span class="nv">$matches</span><span class="k">]</span><span class="o">}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nv">prefs</span><span class="w"> </span>draft<span class="w"> </span><span class="o">-</span>fixedFontFamily<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="nv">$matches</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
+<span class="o">}</span>
+<span class="nv">prefs</span><span class="w"> </span>draft<span class="w"> </span><span class="o">-</span>fontSize<span class="w"> </span><span class="mi">12</span><span class="w"> </span><span class="o">-</span>fixedFontSize<span class="w"> </span><span class="mi">11</span>
+<span class="nv">prefs</span><span class="w"> </span>apply
+<span class="nv">prefs</span><span class="w"> </span>draft<span class="w"> </span><span class="o">-</span>fontSize<span class="w"> </span><span class="mi">14</span>
+<span class="nv">prefs</span><span class="w"> </span>hide
+<span class="nv">prefs</span><span class="w"> </span>get<span class="w"> </span><span class="o">-</span>key<span class="w"> </span>fontSize
+</pre></div>
+</div>
+<p>This leaves the interface font size at 12. The draft parser shares the switches and validation rules of <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code>. A
+rejected batch changes no fields. Apply and OK validate the full draft, including text typed into controls. A command
+error propagates to the caller. A button reports the error in TkCon. Both leave the rejected draft open.</p>
+<p>Only changed values from a successful submission produce a recorded <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code>.</p>
+</section>
+<section id="graph-preference-inheritance">
+<span id="r-guide-preferences-graph-preference-inheritance"></span><span id="r-3a3aguide3a3apreferencesqzgraph20preference20inheritance"></span><h2>Graph preference inheritance<a class="headerlink" href="#graph-preference-inheritance" title="Link to this heading"></a></h2>
+<p>Each panel keeps the defaults. Each plot window owns its inheritance flag and current values. New graphs receive all
+defaults. Later changes reach following graphs even on inactive tabs or in hidden or floating panes. Renaming a pane
+preserves its inheritance flag. Enabling title display later uses the latest name. A rename records only <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code>.</p>
+<p>A local preference edit stops propagation for the entire graph. Reset copies the current defaults once and leaves the
+flag unchanged. Enabling inheritance copies them and resumes propagation. Direct RBC calls bypass this policy. Use the
+plot window properties for edits that should stop inheritance. Theme changes, automatic pen colours and named fonts
+remain independent of this flag.</p>
+<section id="screen-renderer">
+<span id="r-guide-preferences-screen-renderer"></span><span id="r-3a3aguide3a3apreferencesqzscreen20renderer"></span><h3>Screen renderer<a class="headerlink" href="#screen-renderer" title="Link to this heading"></a></h3>
+<p>Choose <strong>Screen renderer</strong> under Preferences · Plots · General. For a single plot, edit <strong>Renderer</strong> in the Inspector or
+use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span> <span class="pre">$p</span> <span class="pre">-renderer</span> <span class="pre">native</span></code> for native drawing. The choice applies to the whole graph, including every
+track. Cartesian, polar and Smith plots all support the same presets. The graph, its waveforms and its current view stay
+in place when the renderer changes.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Preset</p></th>
+<th class="head"><p>Screen rendering behaviour</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">default</span></code></p></td>
+<td><p>Restore the renderer and antialiasing saved at plot creation.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">native</span></code></p></td>
+<td><p>Use native drawing. The antialias option has no visible effect.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cairo-default</span></code></p></td>
+<td><p>Use Cairo with the backend’s default antialiasing.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cairo-none</span></code></p></td>
+<td><p>Use Cairo with antialiasing disabled.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cairo-gray</span></code></p></td>
+<td><p>Request grayscale coverage antialiasing.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cairo-fast</span></code></p></td>
+<td><p>Request the Cairo fast quality hint.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cairo-good</span></code></p></td>
+<td><p>Request the Cairo good quality hint.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cairo-best</span></code></p></td>
+<td><p>Request the Cairo best quality hint.</p></td>
+</tr>
+</tbody>
+</table>
+<p>Startup and Restore defaults select <code class="docutils literal notranslate"><span class="pre">cairo-fast</span></code> on Cairo builds. Native-only builds use <code class="docutils literal notranslate"><span class="pre">default</span></code>, which retains native
+drawing. Explicitly choosing <code class="docutils literal notranslate"><span class="pre">default</span></code> always restores the original RBC and Tk settings. The dashed zoom rectangle,
+crosshairs, closest-point pointer and readout share one guide colour, near-black in Arc and white in Equilux. Cartesian
+plots omit vertical padding. With RBC’s <code class="docutils literal notranslate"><span class="pre">-trackgap</span></code> option, adjacent track boundaries are six pixels apart. A five-pixel
+divider fills the space between them in fit and scroll layouts. The theme sets its colour through
+<code class="docutils literal notranslate"><span class="pre">-trackseparatorcolor</span></code>. The three quality hints can produce identical results on some backends. This setting concerns
+the screen and raster snapshots. Vector exporters keep their own drawing paths.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>plotRenderer<span class="w"> </span>native
+<span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>list<span class="k">]</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
+<span class="nv">plot</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>renderer<span class="w"> </span>default
+<span class="k">set</span><span class="w"> </span>requested<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>renderer<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>state<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>actual<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$state</span><span class="w"> </span>screenrenderer<span class="k">]</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$state</span><span class="w"> </span>antialias<span class="k">]]</span>
+<span class="nv">plot</span><span class="w"> </span>inherit<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>true
+</pre></div>
+</div>
+<p>A local <code class="docutils literal notranslate"><span class="pre">default</span></code> restores the widget’s initial pair and stops inheritance. <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">reset</span></code> copies the current global
+preferences once. <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span></code> with true copies them and resumes propagation. The recorder stores requested presets,
+so <code class="docutils literal notranslate"><span class="pre">default</span></code> adapts to the destination build. An explicit Cairo request on a native-only build fails validation without
+changing preferences or inheritance.</p>
+</section>
+<section id="graph-visibility-and-diagnostics">
+<span id="r-guide-preferences-graph-visibility-and-diagnostics"></span><span id="r-3a3aguide3a3apreferencesqzgraph20visibility20and20diagnostics"></span><h3>Graph visibility and diagnostics<a class="headerlink" href="#graph-visibility-and-diagnostics" title="Link to this heading"></a></h3>
+<p>The grid setting <code class="docutils literal notranslate"><span class="pre">default</span></code> restores the visibility recorded at graph creation. Each track inherits grid and local legend
+visibility independently until explicitly overridden. For Cartesian graphs, <code class="docutils literal notranslate"><span class="pre">trackLegendMode</span></code> selects a shared legend
+(<code class="docutils literal notranslate"><span class="pre">global</span></code>), local legends (<code class="docutils literal notranslate"><span class="pre">perTrack</span></code>) or <code class="docutils literal notranslate"><span class="pre">both</span></code>. Hiding legends preserves this choice. A new track uses the graph’s
+current settings, including local edits made while inheritance is disabled.</p>
+</section>
+<section id="global-legend-placement">
+<span id="r-guide-preferences-global-legend-placement"></span><span id="r-3a3aguide3a3apreferencesqzglobal20legend20placement"></span><h3>Global legend placement<a class="headerlink" href="#global-legend-placement" title="Link to this heading"></a></h3>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Plots section</p></th>
+<th class="head"><p>Position preference</p></th>
+<th class="head"><p>Row preference</p></th>
+<th class="head"><p>Initial margin</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Graph</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">graphLegendPosition</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">graphLegendRows</span></code></p></td>
+<td><p>Right</p></td>
+</tr>
+<tr class="row-odd"><td><p>Polar</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">polarLegendPosition</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">polarLegendRows</span></code></p></td>
+<td><p>Top</p></td>
+</tr>
+<tr class="row-even"><td><p>Smith</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">smithLegendPosition</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">smithLegendRows</span></code></p></td>
+<td><p>Top</p></td>
+</tr>
+</tbody>
+</table>
+<p>Each plot accepts <code class="docutils literal notranslate"><span class="pre">left</span></code>, <code class="docutils literal notranslate"><span class="pre">right</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code> and <code class="docutils literal notranslate"><span class="pre">bottom</span></code> outside the plotting area. Polar and Smith charts also accept
+<code class="docutils literal notranslate"><span class="pre">nw</span></code>, <code class="docutils literal notranslate"><span class="pre">n</span></code>, <code class="docutils literal notranslate"><span class="pre">ne</span></code>, <code class="docutils literal notranslate"><span class="pre">w</span></code>, <code class="docutils literal notranslate"><span class="pre">center</span></code>, <code class="docutils literal notranslate"><span class="pre">e</span></code>, <code class="docutils literal notranslate"><span class="pre">sw</span></code>, <code class="docutils literal notranslate"><span class="pre">s</span></code> and <code class="docutils literal notranslate"><span class="pre">se</span></code> to draw inside the plot above the waveforms. For example, <code class="docutils literal notranslate"><span class="pre">top</span></code>
+reserves a margin while <code class="docutils literal notranslate"><span class="pre">n</span></code> overlays the top center of the chart.</p>
+<p>Top and bottom use automatic wrapping by default (<code class="docutils literal notranslate"><span class="pre">0</span></code>). Request <code class="docutils literal notranslate"><span class="pre">1</span></code> for a single horizontal row or a larger count for
+multiple rows. RBC limits the rows to the number of entries. The side margins and inside anchors use automatic layout
+and preserve the requested count for the next move to the top or bottom. Placement affects only the global legend. Local
+track legends keep their positions.</p>
+<p>Use <strong>Graph preferences</strong> to change the legend position. The Inspector and <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span></code> accept counts from 0
+through 10000. A local edit suspends inheritance until <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span></code> resumes it. The Inspector records <code class="docutils literal notranslate"><span class="pre">plot</span>
+<span class="pre">configure</span></code>.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>polarLegendPosition<span class="w"> </span>top<span class="w"> </span><span class="o">-</span>polarLegendRows<span class="w"> </span><span class="mi">1</span>
+<span class="k">set</span><span class="w"> </span>chart<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>polar<span class="k">]</span>
+<span class="nv">plot</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$chart</span><span class="w"> </span><span class="o">-</span>legendposition<span class="w"> </span>se
+<span class="nv">plot</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$chart</span><span class="w"> </span><span class="o">-</span>legendposition
+<span class="nv">plot</span><span class="w"> </span>inherit<span class="w"> </span><span class="nv">$chart</span><span class="w"> </span>true
+</pre></div>
+</div>
+<p>The plot inspector shows the configured choices in the first column below. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code> to compare those choices with
+the current rendering. Each query reads the rendering fields directly from RBC. These diagnostic fields are omitted from
+the inspector.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Configured choice</p></th>
+<th class="head"><p>Current rendering</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>title, showplottitles</p></td>
+<td><p>displaytitle, titlevisible</p></td>
+<td><p>Current text and whether it is nonempty</p></td>
+</tr>
+<tr class="row-odd"><td><p>renderer</p></td>
+<td><p>screenrenderer, antialias</p></td>
+<td><p>Live RBC renderer and antialias option</p></td>
+</tr>
+<tr class="row-even"><td><p>plotgrid</p></td>
+<td><p>gridvisible</p></td>
+<td><p>Graph grid before track overrides</p></td>
+</tr>
+<tr class="row-odd"><td><p>showplotlegend</p></td>
+<td><p>legendvisible</p></td>
+<td><p>Global legend only</p></td>
+</tr>
+<tr class="row-even"><td><p>Legend settings and overrides</p></td>
+<td><p>visibletracklegends</p></td>
+<td><p>Tracks showing a local legend, in order</p></td>
+</tr>
+<tr class="row-odd"><td><p>plotgrid and track overrides</p></td>
+<td><p>visibletrackgrids</p></td>
+<td><p>Tracks showing a grid, in order</p></td>
+</tr>
+</tbody>
+</table>
+<p>Only Cartesian graphs include the two track lists. The Cartesian graph menu uses the master legend switch because the
+global legend can be hidden while every local legend is visible. A displayed label cannot recover
+<code class="docutils literal notranslate"><span class="pre">tracelabelformat</span></code>. Use the configured format for future traces.</p>
+<p>For example, inspect the grid without losing the distinction between <code class="docutils literal notranslate"><span class="pre">default</span></code> and <code class="docutils literal notranslate"><span class="pre">on</span></code>.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>scope<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>list<span class="k">]</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>state<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$scope</span><span class="k">]</span>
+<span class="nb">list</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$state</span><span class="w"> </span>plotgrid<span class="k">]</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$state</span><span class="w"> </span>gridvisible<span class="k">]</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="confirming-destructive-actions">
+<span id="r-guide-preferences-confirming-destructive-actions"></span><span id="r-3a3aguide3a3apreferencesqzconfirming20destructive20actions"></span><h2>Confirming destructive actions<a class="headerlink" href="#confirming-destructive-actions" title="Link to this heading"></a></h2>
+<p>The main menu, window close button, context menus, plot header and tab close buttons use the same confirmation settings
+as their commands. All six settings default to true. Change them in Preferences or with <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code>. Save the
+preferences to carry them into the next session.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Preferences section</p></th>
+<th class="head"><p>Option</p></th>
+<th class="head"><p>Command</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>General</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-confirmSessionClose</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">close</span> <span class="pre">?-force?</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Script editor</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-editorConfirmClose</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">close</span> <span class="pre">?tab?</span> <span class="pre">?-force?</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Data</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-confirmSourceRemoval</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">remove</span> <span class="pre">source</span> <span class="pre">?-force?</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Data</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-confirmTraceRemoval</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">remove</span> <span class="pre">path</span> <span class="pre">?-force?</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Plots → General</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-confirmTabRemoval</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">remove</span> <span class="pre">tab</span> <span class="pre">?-force?</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Plots → General</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-confirmPlotRemoval</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">remove</span> <span class="pre">plot</span> <span class="pre">?-force?</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Don’t ask again</strong> starts unchecked. Check it and approve the action to disable only the matching preference. This also
+saves that one setting for the next launch, preserving other saved values and leaving unrelated session edits
+unsaved. With <code class="docutils literal notranslate"><span class="pre">-noconfig</span></code> the change lasts for this session. To restore a prompt, enable it in Preferences and choose
+<strong>Save as defaults</strong>. Cancel, Escape, closing the question and <code class="docutils literal notranslate"><span class="pre">-force</span></code> leave settings alone.</p>
+<p>On the editor prompt, both Save and Discard can turn off future questions. This disables future save prompts, so closing
+a modified script will discard its changes. A cancelled Save As or a failed save leaves the preference unchanged. During
+shutdown, all modified tabs still get their own question and the change applies only after all are accepted.</p>
+<p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">remember</span></code> reads the checkbox. Use <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">remember</span> <span class="pre">true</span></code> to check it before <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">answer</span> <span class="pre">yes</span></code>. The <code class="docutils literal notranslate"><span class="pre">remember</span></code>
+field of <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">info</span></code> reports the same state. The recorder keeps the approved action with <code class="docutils literal notranslate"><span class="pre">-force</span></code> and omits the
+preference change.</p>
+<p>Removing a file source leaves the file on disk. Removing a calculated trace can lose a result held only in
+memory. Deleting a plot tab asks once for the tab and all its plots, including detached and hidden plots. Hiding a pane
+keeps its contents and needs no decision.</p>
+<p>When closing a session, the editor asks about each modified document first, including background tabs. If these
+questions are enabled and at least one document is modified, they replace the general session question. Cancel or a
+cancelled Save As keeps the session and all tabs open. Any files already saved remain saved. Disabling
+<code class="docutils literal notranslate"><span class="pre">-editorConfirmClose</span></code> allows unsaved edits to be discarded. The session question still applies independently.</p>
+<p>Append <code class="docutils literal notranslate"><span class="pre">-force</span></code> to skip the questions for one command. In particular, <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">close</span> <span class="pre">-force</span></code> discards every unsaved
+script. Busy checks and layout constraints still apply. Cancelled removals return 0 and leave the recording
+unchanged. Successful removals return an empty string and are recorded with <code class="docutils literal notranslate"><span class="pre">-force</span></code> for unattended replay.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>confirmPlotRemoval<span class="w"> </span>false
+<span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>confirmTabRemoval<span class="w"> </span>true
+<span class="nv">data</span><span class="w"> </span>remove<span class="w"> </span>sample.csv<span class="w"> </span><span class="o">-</span>force
+</pre></div>
+</div>
+<p>Confirmation dialogs wait for a decision. Cancel has initial focus. Escape and the window close button cancel. A
+scheduled callback can inspect <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">info</span></code> and respond with <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">answer</span> <span class="pre">yes</span></code>, <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">answer</span> <span class="pre">no</span></code> or <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">answer</span>
+<span class="pre">cancel</span></code>. Yes activates the named action. No means Discard on a Save prompt and cancels a two-button question. The
+existing <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">accept</span></code> and <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">cancel</span></code> commands also work. Use <code class="docutils literal notranslate"><span class="pre">-force</span></code> for unattended scripts.</p>
+</section>
+<section id="standalone-configuration-options">
+<span id="r-guide-preferences-standalone-configuration-options"></span><span id="r-3a3aguide3a3apreferencesqzstandalone20configuration20options"></span><h2>Standalone configuration options<a class="headerlink" href="#standalone-configuration-options" title="Link to this heading"></a></h2>
+<p>The executable reads the same external <code class="docutils literal notranslate"><span class="pre">preferences.dict</span></code> as the installed package. The embedded ZIP stays
+unchanged. Open <strong>File → Preferences…</strong> and choose <strong>File → Save as defaults</strong> in the dialog, or use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">save</span></code> in
+the console. Use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">path</span></code> to inspect the resolved filename.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Launch option</p></th>
+<th class="head"><p>Behaviour</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>No option</p></td>
+<td><p>Use the per-user configuration directory.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--portable</span></code></p></td>
+<td><p>Use <code class="docutils literal notranslate"><span class="pre">SpiceTraceSurfer-data</span></code> beside the executable. The location must be writable to save.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--config-dir</span> <span class="pre">directory</span></code></p></td>
+<td><p>Use this directory instead. Relative paths resolve at launch.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--no-config</span></code></p></td>
+<td><p>Skip the global file. Explicit imports and exports remain available.</p></td>
+</tr>
+</tbody>
+</table>
+<p>Choose at most one option. Both the stage check and <code class="docutils literal notranslate"><span class="pre">--self-test</span></code> ignore user settings. Normal startup creates no
+configuration directory until the first explicit save. Upgrading the executable preserves the external file.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="cmd-prefs.html"><span class="doc">Prefs commands</span></a></p>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="properties.html" class="btn btn-neutral float-left" title="Inspecting and editing properties" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="activity.html" class="btn btn-neutral float-right" title="Activity log" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

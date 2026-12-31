@@ -1,0 +1,1352 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-dev-api-dispatch" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer developer manual"
+.SH NAME
+spicetracesurfer-dev-api-dispatch \- Command helpers
+.SH SYNOPSIS
+\fBcommands AddPlot\fP \fIpanel manager records opts\fP
+.br
+\fBcommands Aliases\fP \fIsession\fP
+.br
+\fBcommands Ancestor\fP \fImanager id level\fP
+.br
+\fBcommands Call\fP \fIobject method ?args?\fP
+.br
+\fBcommands CommandKind\fP \fIgroup operation argv\fP
+.br
+\fBcommands ConfigurationQuery\fP \fIcommand argv\fP
+.br
+\fBcommands CrosshairAction\fP \fIargv\fP
+.br
+\fBcommands Docked\fP \fIrecords title\fP
+.br
+\fBcommands Graph\fP \fIsession opts\fP
+.br
+\fBcommands Graphs\fP \fIpanel\fP
+.br
+\fBcommands Groups\fP
+.br
+\fBcommands Install\fP \fIsession\fP
+.br
+\fBcommands Invoke\fP \fIensemble session ?operation? ?args?\fP
+.br
+\fBcommands LayoutTree\fP \fImanager node\fP
+.br
+\fBcommands Lookup\fP \fIrecords key kind\fP
+.br
+\fBcommands Operations\fP \fIgroup ?kind?\fP
+.br
+\fBcommands Owner\fP \fIsession opts\fP
+.br
+\fBcommands PaneInfo\fP \fImanager title record\fP
+.br
+\fBcommands Panels\fP \fIsession manager\fP
+.br
+\fBcommands Parse\fP \fIcommand description spec argv\fP
+.br
+\fBcommands ParseConfiguration\fP \fIsession command description spec argv\fP
+.br
+\fBcommands PlotLayout\fP \fIsession\fP
+.br
+\fBcommands Properties\fP \fIobject keys\fP
+.br
+\fBcommands Register\fP \fIspec\fP
+.br
+\fBcommands ResolveTrace\fP \fIsession path\fP
+.br
+\fBcommands ScrollArguments\fP \fIopts\fP
+.br
+\fBcommands Sources\fP \fIsession\fP
+.br
+\fBcommands Switches\fP \fIoptions\fP
+.br
+\fBcommands Tabs\fP \fImanager\fP
+.br
+\fBcommands TracePath\fP \fItrace\fP
+.br
+\fBcommands Uninstall\fP \fIsession\fP
+.br
+\fBcommands Widget\fP \fIsession key\fP
+.br
+\fBcommands WindowGeometry\fP \fIwindow opts\fP
+.br
+\fBconsole Navigate\fP \fIstep\fP
+.br
+\fBconsole ReplaceInput\fP \fItext\fP
+.br
+\fBcursor Address\fP
+.br
+\fBcursor CreationOptions\fP \fIsession argv\fP
+.br
+\fBcursor Location\fP
+.br
+\fBcursor Manager\fP \fIsession opts\fP
+.br
+\fBcursor Script\fP \fIkind session ?args?\fP
+.br
+\fBcursor Settings\fP
+.br
+\fBdata Branches\fP \fIsession op opts\fP
+.br
+\fBdata Dialect\fP \fItype opts\fP
+.br
+\fBdata Item\fP \fIsession path ?sources?\fP
+.br
+\fBdata ItemPath\fP \fItree row\fP
+.br
+\fBdata Selection\fP \fItree\fP
+.br
+\fBdialog Active\fP \fIsession\fP
+.br
+\fBdropdown Current\fP \fIsession\fP
+.br
+\fBdropdown Require\fP \fIsession\fP
+.br
+\fBlog Filters\fP
+.br
+\fBlog Normalize\fP \fIopts\fP
+.br
+\fBmenu Index\fP \fImodel key\fP
+.br
+\fBmenu Resolve\fP \fIsession path\fP
+.br
+\fBmenu Root\fP \fIsession\fP
+.br
+\fBpane FloatingWindow\fP \fIsession group opts\fP
+.br
+\fBpane Resolve\fP \fIsession group opts\fP
+.br
+\fBpane Subject\fP \fIgroup ?options?\fP
+.br
+\fBprefs Options\fP
+.br
+\fBprefs Window\fP \fIsession\fP
+.br
+\fBtrack Order\fP \fIw\fP
+.br
+\fBview Navigate\fP \fIsession operation opts\fP
+.br
+\fBwaveform Destination\fP \fIsession opts\fP
+.br
+\fBwaveform Waveforms\fP \fIw opts ?default?\fP
+.br
+.SH COMMANDS
+.PP
+.RS -4n
+\fBcommands AddPlot\fR
+.RE
+.PP
+Reuse the Add pane menu's placement checks, factory callback and notifications\&.
+.RS 4n
+\fBcommands AddPlot\fP \fIpanel manager records opts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+panel
+Not documented\&.
+.TP
+manager
+Not documented\&.
+.TP
+records
+Not documented\&.
+.TP
+opts
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Aliases\fR
+.RE
+.PP
+Build the application command prefixes for installation and ownership checks\&.
+.RS 4n
+\fBcommands Aliases\fP \fIsession\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Session object bound to each operation\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Ancestor\fR
+.RE
+.PP
+Level zero denotes the reference pane itself\&.
+.RS 4n
+\fBcommands Ancestor\fP \fImanager id level\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+manager
+Not documented\&.
+.TP
+id
+Not documented\&.
+.TP
+level
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Call\fR
+.RE
+.PP
+Invoke a fixed GUI action in the owning object's context\&.
+.RS 4n
+\fBcommands Call\fP \fIobject method ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+object
+Not documented\&.
+.TP
+method
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands CommandKind\fR
+.RE
+.PP
+Resolve a declaration for one call before recording or refreshing the inspector\&.
+.RS 4n
+\fBcommands CommandKind\fP \fIgroup operation argv\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+group
+Public ensemble name\&.
+.TP
+operation
+Requested operation or the group help switch\&.
+.TP
+argv
+Original arguments following the operation\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Effective kind, or empty to let Tcl diagnose an unknown operation\&.
+.PP
+.RS -4n
+\fBcommands ConfigurationQuery\fR
+.RE
+.PP
+Classify reads before the session schedules a refresh or samples the recording\&.
+.RS 4n
+\fBcommands ConfigurationQuery\fP \fIcommand argv\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+command
+Public group and operation\&.
+.TP
+argv
+Original words following the operation\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An address and optional switch, or an empty list for normal parsing\&.
+.PP
+.RS -4n
+\fBcommands CrosshairAction\fR
+.RE
+.PP
+Separate transient pointer operations from recorded setting changes\&.
+.RS 4n
+\fBcommands CrosshairAction\fP \fIargv\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+argv
+Plot followed by a pixel pair, info, clear or configuration options\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Docked\fR
+.RE
+.PP
+Require a docked reference for relative placement\&.
+.RS 4n
+\fBcommands Docked\fP \fIrecords title\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+records
+Not documented\&.
+.TP
+title
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Graph\fR
+.RE
+.PP
+Resolve a plot record by its current title\&.
+.RS 4n
+\fBcommands Graph\fP \fIsession opts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Not documented\&.
+.TP
+opts
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Graphs\fR
+.RE
+.PP
+Flatten the panel's ordered destination records using unique plot titles\&.
+.RS 4n
+\fBcommands Graphs\fP \fIpanel\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+panel
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Groups\fR
+.RE
+.PP
+Return the registered groups in declaration order\&.
+.RS 4n
+\fBcommands Groups\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBcommands Install\fR
+.RE
+.PP
+Check every name before installing any aliases\&.
+.RS 4n
+\fBcommands Install\fP \fIsession\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Invoke\fR
+.RE
+.PP
+A bare group requests help\&. Tcl resolves the operation using the ensemble map\&.
+.RS 4n
+\fBcommands Invoke\fP \fIensemble session ?operation? ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+ensemble
+Not documented\&.
+.TP
+session
+Not documented\&.
+.TP
+operation
+Not documented\&. Optional, default -help\&.
+.RE
+.PP
+.RS -4n
+\fBcommands LayoutTree\fR
+.RE
+.PP
+Expose the split tree without transient widget names or splitlayout IDs\&.
+.RS 4n
+\fBcommands LayoutTree\fP \fImanager node\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+manager
+Not documented\&.
+.TP
+node
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Lookup\fR
+.RE
+.PP
+Resolve a literal name, including names containing glob metacharacters\&.
+.RS 4n
+\fBcommands Lookup\fP \fIrecords key kind\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+records
+Not documented\&.
+.TP
+key
+Not documented\&.
+.TP
+kind
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Operations\fR
+.RE
+.PP
+List public operations, excluding the automatically installed help entry\&.
+.RS 4n
+\fBcommands Operations\fP \fIgroup ?kind?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+group
+Registered group name\&.
+.TP
+kind
+Optional declared kind, independent of the arguments of any particular call\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Owner\fR
+.RE
+.PP
+Select a source or a RAW plot within it\&.
+.RS 4n
+\fBcommands Owner\fP \fIsession opts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Not documented\&.
+.TP
+opts
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands PaneInfo\fR
+.RE
+.PP
+Return public pane properties for either layout\&.
+.RS 4n
+\fBcommands PaneInfo\fP \fImanager title record\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+manager
+Not documented\&.
+.TP
+title
+Not documented\&.
+.TP
+record
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Panels\fR
+.RE
+.PP
+Identify top-level panels by their stable content frames\&.
+.RS 4n
+\fBcommands Panels\fP \fIsession manager\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Not documented\&.
+.TP
+manager
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Parse\fR
+.RE
+.PP
+Tailcall keeps argparse's help return in the operation procedure, before any GUI action\&.
+.RS 4n
+\fBcommands Parse\fP \fIcommand description spec argv\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+command
+Not documented\&.
+.TP
+description
+Not documented\&.
+.TP
+spec
+Not documented\&.
+.TP
+argv
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands ParseConfiguration\fR
+.RE
+.PP
+Read an option or pass complete option/value pairs to the usual setter parser\&.
+.RS 4n
+\fBcommands ParseConfiguration\fP \fIsession command description spec argv\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Owning session\&.
+.TP
+command
+Public group and operation\&.
+.TP
+description
+Interactive help text\&.
+.TP
+spec
+Argparse specification shared by queries and edits\&.
+.TP
+argv
+Original command arguments\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A query flag followed by the answer or parsed setter options\&.
+.PP
+.RS -4n
+\fBcommands PlotLayout\fR
+.RE
+.PP
+Locate the notebook inside the plots panel\&.
+.RS 4n
+\fBcommands PlotLayout\fP \fIsession\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Properties\fR
+.RE
+.PP
+Read the explicitly exposed scalar properties\&.
+.RS 4n
+\fBcommands Properties\fP \fIobject keys\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+object
+Not documented\&.
+.TP
+keys
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Register\fR
+.RE
+.PP
+Build the calling group's ensemble and publish its metadata together\&.
+.RS 4n
+\fBcommands Register\fP \fIspec\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+spec
+Triples of public operation, handler prefix and declared kind\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Relative handlers belong to the group\&. Shared handlers can bind leading arguments\&.
+Validate every row before installing the ensemble\&. Registration precedes the procedure bodies\&.
+.PP
+.RS -4n
+\fBcommands ResolveTrace\fR
+.RE
+.PP
+Accept two or three literal path components\&.
+.RS 4n
+\fBcommands ResolveTrace\fP \fIsession path\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Not documented\&.
+.TP
+path
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands ScrollArguments\fR
+.RE
+.PP
+Validate a Tk viewport request before touching a widget\&.
+.RS 4n
+\fBcommands ScrollArguments\fP \fIopts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+opts
+Optional operation, amount and units returned by argparse\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Sources\fR
+.RE
+.PP
+Index source rows by their current display names\&.
+.RS 4n
+\fBcommands Sources\fP \fIsession\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Switches\fR
+.RE
+.PP
+Convert parsed keys to option/value pairs without evaluating values\&.
+.RS 4n
+\fBcommands Switches\fP \fIoptions\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+options
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Tabs\fR
+.RE
+.PP
+Resolve page paths by title in notebook order\&.
+.RS 4n
+\fBcommands Tabs\fP \fImanager\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+manager
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands TracePath\fR
+.RE
+.PP
+Build a list from live owners, independently of the displayed label\&.
+.RS 4n
+\fBcommands TracePath\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Uninstall\fR
+.RE
+.PP
+Remove only aliases that still belong to this session\&.
+.RS 4n
+\fBcommands Uninstall\fP \fIsession\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands Widget\fR
+.RE
+.PP
+Resolve a session widget at the time of the call\&.
+.RS 4n
+\fBcommands Widget\fP \fIsession key\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Not documented\&.
+.TP
+key
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBcommands WindowGeometry\fR
+.RE
+.PP
+Let Tk parse geometry, including position-only requests and signed offsets\&.
+.RS 4n
+\fBcommands WindowGeometry\fP \fIwindow opts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+window
+Main toplevel or promoted splitlayout frame\&.
+.TP
+opts
+Parsed arguments with an optional geometry value\&.
+.RE
+.PP
+.RS -4n
+\fBconsole Navigate\fR
+.RE
+.PP
+Return the command recalled by TkCon, preserving its saved draft\&.
+.RS 4n
+\fBconsole Navigate\fP \fIstep\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+step
+Signed history increment\&.
+.RE
+.PP
+.RS -4n
+\fBconsole ReplaceInput\fR
+.RE
+.PP
+Replace the editable suffix using the same highlighting as history recall\&.
+.RS 4n
+\fBconsole ReplaceInput\fP \fItext\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+text
+Literal command draft\&.
+.RE
+.PP
+.RS -4n
+\fBcursor Address\fR
+.RE
+.PP
+Common plot and cursor arguments\&.
+.RS 4n
+\fBcursor Address\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBcursor CreationOptions\fR
+.RE
+.PP
+Resolve creation defaults consistently for execution and portable recordings\&.
+.RS 4n
+\fBcursor CreationOptions\fP \fIsession argv\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Owning session\&.
+.TP
+argv
+Original cursor add arguments\&.
+.RE
+.PP
+.RS -4n
+\fBcursor Location\fR
+.RE
+.PP
+Shared trajectory address for creation and movement\&.
+.RS 4n
+\fBcursor Location\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBcursor Manager\fR
+.RE
+.PP
+Resolve the live plot instead of retaining a title across renames\&.
+.RS 4n
+\fBcursor Manager\fP \fIsession opts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Owning session\&.
+.TP
+opts
+Arguments containing the plot title\&.
+.RE
+.PP
+.RS -4n
+\fBcursor Script\fR
+.RE
+.PP
+Parse script operations and share validation between dialogs and direct commands\&.
+.RS 4n
+\fBcursor Script\fP \fIkind session ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Row or callback\&.
+.TP
+session
+Owning session\&.
+.TP
+args
+Public arguments\&.
+.RE
+.PP
+.RS -4n
+\fBcursor Settings\fR
+.RE
+.PP
+Shared switch definitions for creation and configuration\&.
+.RS 4n
+\fBcursor Settings\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBdata Branches\fR
+.RE
+.PP
+Apply a fold request to the full tree or to one branch\&.
+.RS 4n
+\fBdata Branches\fP \fIsession op opts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Not documented\&.
+.TP
+op
+Not documented\&.
+.TP
+opts
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBdata Dialect\fR
+.RE
+.PP
+Validate an explicit dialect against the effective reader before opening a picker or file\&.
+.RS 4n
+\fBdata Dialect\fP \fItype opts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+type
+Resolved reader\&.
+.TP
+opts
+Parsed options\&.
+.RE
+.PP
+.RS -4n
+\fBdata Item\fR
+.RE
+.PP
+Resolve a literal tree path without reading waveform samples\&.
+.RS 4n
+\fBdata Item\fP \fIsession path ?sources?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Owning session\&.
+.TP
+path
+Source, optional RAW plot and optional trace or @type label pair\&.
+.TP
+sources
+Optional source index shared by all paths in this request\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBdata ItemPath\fR
+.RE
+.PP
+Read the current names from the row and its parents\&.
+.RS 4n
+\fBdata ItemPath\fP \fItree row\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tree
+Data treeview widget\&.
+.TP
+row
+Item ID or empty when there is no focus item\&.
+.RE
+.PP
+.RS -4n
+\fBdata Selection\fR
+.RE
+.PP
+Return selected paths in tree order, including rows under closed branches\&.
+.RS 4n
+\fBdata Selection\fP \fItree\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tree
+Data treeview widget\&.
+.RE
+.PP
+.RS -4n
+\fBdialog Active\fR
+.RE
+.PP
+Require an active application form in the calling session\&.
+.RS 4n
+\fBdialog Active\fP \fIsession\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Owning session\&.
+.RE
+.PP
+.RS -4n
+\fBdropdown Current\fR
+.RE
+.PP
+Resolve the active FilterCombobox belonging to this session\&.
+.RS 4n
+\fBdropdown Current\fP \fIsession\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Owning session\&.
+.RE
+.PP
+.RS -4n
+\fBdropdown Require\fR
+.RE
+.PP
+Require an open dropdown before navigation or acceptance\&.
+.RS 4n
+\fBdropdown Require\fP \fIsession\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBlog Filters\fR
+.RE
+.PP
+Common selection criteria for queries and the view\&.
+.RS 4n
+\fBlog Filters\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBlog Normalize\fR
+.RE
+.PP
+Accept the long spelling of the warning level\&.
+.RS 4n
+\fBlog Normalize\fP \fIopts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+opts
+Parsed criteria\&.
+.RE
+.PP
+.RS -4n
+\fBmenu Index\fR
+.RE
+.PP
+Resolve an exact label or a numeric selector such as #2 without Tk glob matching\&.
+.RS 4n
+\fBmenu Index\fP \fImodel key\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+model
+Current Tk menu\&.
+.TP
+key
+Label or selector\&.
+.RE
+.PP
+.RS -4n
+\fBmenu Resolve\fR
+.RE
+.PP
+Follow an exact cascade path and run lazy menu builders in posting order\&.
+.RS 4n
+\fBmenu Resolve\fP \fIsession path\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Not documented\&.
+.TP
+path
+List of labels or numeric selectors\&.
+.RE
+.PP
+.RS -4n
+\fBmenu Root\fR
+.RE
+.PP
+Restrict menu operations to models owned by the session\&.
+.RS 4n
+\fBmenu Root\fP \fIsession\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBpane FloatingWindow\fR
+.RE
+.PP
+Resolve a fresh floating token and guard against targeting a docked pane's parent\&.
+.RS 4n
+\fBpane FloatingWindow\fP \fIsession group opts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Owning session\&.
+.TP
+group
+Panel or plot ensemble\&.
+.TP
+opts
+Parsed arguments including the pane title\&.
+.RE
+.PP
+.RS -4n
+\fBpane Resolve\fR
+.RE
+.PP
+Resolve both the reference pane and the set of possible destinations\&.
+.RS 4n
+\fBpane Resolve\fP \fIsession group opts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Not documented\&.
+.TP
+group
+Not documented\&.
+.TP
+opts
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBpane Subject\fR
+.RE
+.PP
+Use the public group name for the leading title argument\&.
+.RS 4n
+\fBpane Subject\fP \fIgroup ?options?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+group
+Not documented\&.
+.TP
+options
+Not documented\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBprefs Options\fR
+.RE
+.PP
+Derive identical switches, validators and help for committed and draft edits\&.
+.RS 4n
+\fBprefs Options\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBprefs Window\fR
+.RE
+.PP
+Require an open dialog so a command cannot access a discarded draft\&.
+.RS 4n
+\fBprefs Window\fP \fIsession\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Owning session\&.
+.RE
+.PP
+.RS -4n
+\fBtrack Order\fR
+.RE
+.PP
+Require a Cartesian graph before using any track operations\&.
+.RS 4n
+\fBtrack Order\fP \fIw\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBview Navigate\fR
+.RE
+.PP
+Translate public axis references at the navigation boundary and keep RBC history ID-based\&.
+.RS 4n
+\fBview Navigate\fP \fIsession operation opts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Owning session\&.
+.TP
+operation
+Navigation operation returning a state dictionary\&.
+.TP
+opts
+Parsed public arguments\&.
+.RE
+.PP
+.RS -4n
+\fBwaveform Destination\fR
+.RE
+.PP
+Validate all Y traces and resolve the current plot and track for both insertion paths\&.
+.RS 4n
+\fBwaveform Destination\fP \fIsession opts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+session
+Owning application session\&.
+.TP
+opts
+Parsed arguments with plot, path, multiple and optional track\&.
+.RE
+.PP
+.RS -4n
+\fBwaveform Waveforms\fR
+.RE
+.PP
+Validate all names before changing selection, visibility or waveform membership\&.
+.RS 4n
+\fBwaveform Waveforms\fP \fIw opts ?default?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Target plot window\&.
+.TP
+opts
+Parsed options with an optional waveforms list\&.
+.TP
+default
+Window method supplying targets only when the list was omitted\&. Optional, default selectedWaveforms\&.
+.RE
+
+
+.SH SEE ALSO
+spicetracesurfer-dev(n)
+.br
+spicetracesurfer-dev-api-class(n)
+.br
+spicetracesurfer-dev-api-gui(n)
+.br
+spicetracesurfer-dev-api-model(n)

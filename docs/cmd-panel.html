@@ -1,0 +1,505 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel commands &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Tab commands" href="cmd-tab.html" />
+    <link rel="prev" title="Session commands" href="cmd-session.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Panel commands</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#commands">Commands</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#panel"><code class="docutils literal notranslate"><span class="pre">panel</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#panel-help"><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">-help</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#panel-dock"><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">dock</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#panel-focus"><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">focus</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#panel-focused"><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">focused</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#panel-geometry"><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">geometry</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#panel-hide"><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">hide</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#panel-info"><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">info</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#panel-layout"><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">layout</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#panel-list"><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">list</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#panel-lock"><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">lock</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#panel-move"><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">move</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#panel-proportions"><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">proportions</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#panel-show"><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">show</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#panel-state"><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">state</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#panel-swap"><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">swap</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#panel-undock"><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">undock</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Panel commands</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="panel-commands">
+<span id="r-cmd-panel"></span><span id="r-3a3acmd3a3apanel"></span><h1>Panel commands<a class="headerlink" href="#panel-commands" title="Link to this heading"></a></h1>
+<p>Run <code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">-help</span></code> for operations or <code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">operation</span> <span class="pre">-help</span></code> for arguments.</p>
+<section id="commands">
+<span id="r-cmd-panel-commands"></span><span id="r-3a3acmd3a3apanelqzcommands"></span><h2>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h2>
+<section id="panel">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span></code><a class="headerlink" href="#panel" title="Link to this heading"></a></h3>
+<p>A
+command
+ensemble.</p>
+<pre class="literal-block"><strong>panel</strong> <em>subcommand ...</em></pre>
+<p class="rubric">Description</p>
+<p>The ensemble supports the following subcommands:</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3apanel3a3apanel202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3apanel3a3apanel20dock"><span class="std std-ref">dock</span></a></dt><dd><p>Dock at the remembered location or beside another pane.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3apanel3a3apanel20focus"><span class="std std-ref">focus</span></a></dt><dd><p>Focus a visible pane.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3apanel3a3apanel20focused"><span class="std std-ref">focused</span></a></dt><dd><p>Find the pane containing live keyboard focus, including its header and descendants.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3apanel3a3apanel20geometry"><span class="std std-ref">geometry</span></a></dt><dd><p>Read or request the geometry of a floating pane.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3apanel3a3apanel20hide"><span class="std std-ref">hide</span></a></dt><dd><p>Hide a pane.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3apanel3a3apanel20info"><span class="std std-ref">info</span></a></dt><dd><p>Read the state and placement of a main panel.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3apanel3a3apanel20layout"><span class="std std-ref">layout</span></a></dt><dd><p>Read the hierarchy and proportions of the main panels.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3apanel3a3apanel20list"><span class="std std-ref">list</span></a></dt><dd><p>List main panel titles.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3apanel3a3apanel20lock"><span class="std std-ref">lock</span></a></dt><dd><p>Change pane locking.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3apanel3a3apanel20move"><span class="std std-ref">move</span></a></dt><dd><p>Move a docked pane.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3apanel3a3apanel20proportions"><span class="std std-ref">proportions</span></a></dt><dd><p>Read or set the enclosing split proportions.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3apanel3a3apanel20show"><span class="std std-ref">show</span></a></dt><dd><p>Restore a hidden pane.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3apanel3a3apanel20state"><span class="std std-ref">state</span></a></dt><dd><p>Read or request the window state of a floating pane. Use <code class="docutils literal notranslate"><span class="pre">info</span></code> to query docking.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3apanel3a3apanel20swap"><span class="std std-ref">swap</span></a></dt><dd><p>Exchange two docked panes.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3apanel3a3apanel20undock"><span class="std std-ref">undock</span></a></dt><dd><p>Float a pane in a separate window.</p>
+</dd>
+</dl>
+<p>Refer to the documentation of each subcommand for details.</p>
+</section>
+<section id="panel-help">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel202dhelp"></span><span id="index-1"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">-help</span></code><a class="headerlink" href="#panel-help" title="Link to this heading"></a></h3>
+<p>List the operations available in this command group.</p>
+<pre class="literal-block"><strong>panel -help</strong></pre>
+<p class="rubric">Description</p>
+<p>Prints the available operations for this group. Append <code class="docutils literal notranslate"><span class="pre">-help</span></code> to an operation to see its arguments and
+defaults.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="panel-dock">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel20dock"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">dock</span></code><a class="headerlink" href="#panel-dock" title="Link to this heading"></a></h3>
+<p>Dock at the remembered location or beside another pane.</p>
+<pre class="literal-block"><strong>panel dock</strong> <em>pane ?-relative title? ?-side side? ?-level count?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-level</span> <span class="pre">count</span></code></dt><dd><p>Extra levels above the destination. Defaults to zero.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-relative</span> <span class="pre">title</span></code></dt><dd><p>Docked destination title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-side</span> <span class="pre">side</span></code></dt><dd><p>Destination edge, defaults to right. Choose from <code class="docutils literal notranslate"><span class="pre">left</span></code>, <code class="docutils literal notranslate"><span class="pre">right</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">bottom</span></code>, <code class="docutils literal notranslate"><span class="pre">before</span></code>, <code class="docutils literal notranslate"><span class="pre">after</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>With no options, restores the remembered position of a floating pane. Placement options require a docked
+reference pane in the same manager.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="panel-focus">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel20focus"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">focus</span></code><a class="headerlink" href="#panel-focus" title="Link to this heading"></a></h3>
+<p>Focus a visible pane.</p>
+<pre class="literal-block"><strong>panel focus</strong> <em>pane</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Selects the containing tab for a docked plot and raises the window. Show a hidden pane before focusing it.
+The Console and Script editor panels focus their text inputs. Other panes focus the content frame.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="panel-focused">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel20focused"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">focused</span></code><a class="headerlink" href="#panel-focused" title="Link to this heading"></a></h3>
+<p>Find the pane containing live keyboard focus, including its header and descendants.</p>
+<pre class="literal-block"><strong>panel focused</strong></pre>
+<p class="rubric">Description</p>
+<p>A docked plot can also belong to the focused outer panel. A floating plot has
+its own toplevel and does not give focus to its former host.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The current title or an empty string when no pane in this layout has focus.</p>
+</section>
+<section id="panel-geometry">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel20geometry"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">geometry</span></code><a class="headerlink" href="#panel-geometry" title="Link to this heading"></a></h3>
+<p>Read or request the geometry of a floating pane.</p>
+<pre class="literal-block"><strong>panel geometry</strong> <em>pane ?geometry?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of a floating panel or plot.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">geometry</span></code></dt><dd><p>Optional Tk geometry, for example 640x400+40+60.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Current Tk geometry on a query or the requested geometry on a write.</p>
+</section>
+<section id="panel-hide">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel20hide"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">hide</span></code><a class="headerlink" href="#panel-hide" title="Link to this heading"></a></h3>
+<p>Hide a pane.</p>
+<pre class="literal-block"><strong>panel hide</strong> <em>pane</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Preserves the contents and remembers the docked or floating placement. Hiding an already hidden pane has
+no effect.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="panel-info">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel20info"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">info</span></code><a class="headerlink" href="#panel-info" title="Link to this heading"></a></h3>
+<p>Read the state and placement of a main panel.</p>
+<pre class="literal-block"><strong>panel info</strong> <em>panel</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">panel</span></code></dt><dd><p>Visible panel title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary with title, state and locked. Floating panels also report geometry.</p>
+</section>
+<section id="panel-layout">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel20layout"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">layout</span></code><a class="headerlink" href="#panel-layout" title="Link to this heading"></a></h3>
+<p>Read the hierarchy and proportions of the main panels.</p>
+<pre class="literal-block"><strong>panel layout</strong></pre>
+<p class="rubric">Description</p>
+<p>Only docked main panels appear in this tree.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A nested dictionary or an empty dictionary for an empty layout. A leaf has a title. A split has
+orient, proportions and an ordered list of children.</p>
+</section>
+<section id="panel-list">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel20list"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">list</span></code><a class="headerlink" href="#panel-list" title="Link to this heading"></a></h3>
+<p>List main panel titles.</p>
+<pre class="literal-block"><strong>panel list</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A list of main panel titles including hidden and floating panels.</p>
+</section>
+<section id="panel-lock">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel20lock"></span><span id="index-10"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">lock</span></code><a class="headerlink" href="#panel-lock" title="Link to this heading"></a></h3>
+<p>Change pane locking.</p>
+<pre class="literal-block"><strong>panel lock</strong> <em>pane enabled</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">enabled</span></code></dt><dd><p>Boolean indicating whether to lock the pane.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Locking a docked pane prevents moving and undocking it and protects the edges selected by the layout lock
+policy.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="panel-move">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel20move"></span><span id="index-11"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">move</span></code><a class="headerlink" href="#panel-move" title="Link to this heading"></a></h3>
+<p>Move a docked pane.</p>
+<pre class="literal-block"><strong>panel move</strong> <em>pane target ?-side side? ?-level count?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p>Reference pane title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-level</span> <span class="pre">count</span></code></dt><dd><p>Number of ancestors above the target. Defaults to zero.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-side</span> <span class="pre">side</span></code></dt><dd><p>Position relative to target. Choose from <code class="docutils literal notranslate"><span class="pre">left</span></code>, <code class="docutils literal notranslate"><span class="pre">right</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">bottom</span></code>, <code class="docutils literal notranslate"><span class="pre">before</span></code>, <code class="docutils literal notranslate"><span class="pre">after</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">right</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Both panes must be docked. Edge placements can create a new split. The before and after placements insert
+a sibling within the existing parent.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="panel-proportions">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel20proportions"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">proportions</span></code><a class="headerlink" href="#panel-proportions" title="Link to this heading"></a></h3>
+<p>Read or set the enclosing split proportions.</p>
+<pre class="literal-block"><strong>panel proportions</strong> <em>pane ?-level count? ?-weights weights?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-level</span> <span class="pre">count</span></code></dt><dd><p>Extra levels above the parent. Defaults to zero.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-weights</span> <span class="pre">weights</span></code></dt><dd><p>One positive weight per child.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Omit <code class="docutils literal notranslate"><span class="pre">-weights</span></code> to read the current split. For two children, weights of <code class="docutils literal notranslate"><span class="pre">{2</span> <span class="pre">1}</span></code> give the first child twice
+the share of the second.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The normalized list of proportions in child order.</p>
+</section>
+<section id="panel-show">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel20show"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">show</span></code><a class="headerlink" href="#panel-show" title="Link to this heading"></a></h3>
+<p>Restore a hidden pane.</p>
+<pre class="literal-block"><strong>panel show</strong> <em>pane</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Restores the previous placement. Showing a visible pane has no effect.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="panel-state">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel20state"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">state</span></code><a class="headerlink" href="#panel-state" title="Link to this heading"></a></h3>
+<p>Read or request the window state of a floating pane. Use <code class="docutils literal notranslate"><span class="pre">info</span></code> to query docking.</p>
+<pre class="literal-block"><strong>panel state</strong> <em>pane ?state?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of a floating panel or plot.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">state</span></code></dt><dd><p>Optional normal, zoomed (maximized) or iconic (minimized).</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Current state on a query or the requested state on a write.</p>
+</section>
+<section id="panel-swap">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel20swap"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">swap</span></code><a class="headerlink" href="#panel-swap" title="Link to this heading"></a></h3>
+<p>Exchange two docked panes.</p>
+<pre class="literal-block"><strong>panel swap</strong> <em>pane target</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p>Other pane title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Both panes must be docked in the same manager and allow movement.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="panel-undock">
+<span id="r-symbolqz3a3acmd3a3apanel3a3apanel20undock"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">undock</span></code><a class="headerlink" href="#panel-undock" title="Link to this heading"></a></h3>
+<p>Float a pane in a separate window.</p>
+<pre class="literal-block"><strong>panel undock</strong> <em>pane ?-geometry geometry?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-geometry</span> <span class="pre">geometry</span></code></dt><dd><p>Window geometry such as 640x400+80+60.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>The pane must be docked and allow undocking. Its contents remain available under the same title.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="workspace.html"><span class="doc">The workspace</span></a></p>
+</div>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="cmd-session.html" class="btn btn-neutral float-left" title="Session commands" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="cmd-tab.html" class="btn btn-neutral float-right" title="Tab commands" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,188 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-cmd-dropdown" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-cmd-dropdown \- Dropdown commands
+.SH SYNOPSIS
+\fBdropdown\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBdropdown -help\fP
+.br
+\fBdropdown accept\fP
+.br
+\fBdropdown close\fP
+.br
+\fBdropdown info\fP
+.br
+\fBdropdown post\fP \fIpreference -option switch\fP
+.br
+\fBdropdown post\fP \fIproperty|dialog|representation\fP
+.br
+\fBdropdown step\fP \fIdirection\fP
+.br
+.PP
+Run dropdown -help for operations or dropdown operation -help for arguments\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBdropdown\fR
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBdropdown\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIaccept\fP
+Commit the candidate through the editor's normal selection binding\&.
+.TP
+\fIclose\fP
+Dismiss the list and keep the original draft\&.
+.TP
+\fIinfo\fP
+Return the open dropdown's filter and candidate (original zero-based index and label)\&.
+.TP
+\fIpost\fP
+Open a visible choice editor\&. Select the preference page or start property editing first\&.
+.TP
+\fIstep\fP
+Highlight a visible neighbour without committing the draft\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBdropdown -help\fR
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBdropdown -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBdropdown accept\fR
+.RE
+.PP
+Commit the candidate through the editor's normal selection binding\&.
+.RS 4n
+\fBdropdown accept\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBdropdown close\fR
+.RE
+.PP
+Dismiss the list and keep the original draft\&.
+.RS 4n
+\fBdropdown close\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBdropdown info\fR
+.RE
+.PP
+Return the open dropdown's filter and candidate (original zero-based index and label)\&.
+.RS 4n
+\fBdropdown info\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+Empty when closed\&. A missing candidate is an empty dictionary\&.
+.PP
+.RS -4n
+\fBdropdown post\fR
+.RE
+.PP
+Open a visible choice editor\&. Select the preference page or start property editing first\&.
+.RS 4n
+\fBdropdown post\fP \fIpreference -option switch\fP
+.br
+\fBdropdown post\fP \fIproperty|dialog|representation\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+target
+Preference, property, dialog or representation\&.
+.TP
+-option name
+Preference switch, required only for preference\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBdropdown step\fR
+.RE
+.PP
+Highlight a visible neighbour without committing the draft\&.
+.RS 4n
+\fBdropdown step\fP \fIdirection\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+direction
+Next or previous\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-automation(n)
+.br
+spicetracesurfer-cmd-dialog(n)
+.br
+spicetracesurfer-cmd-menu(n)

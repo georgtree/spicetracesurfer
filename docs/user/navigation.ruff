@@ -1,0 +1,77 @@
+## Change the visible range
+
+Use the toolbar on the focused plot. Turn single-click selection off before dragging a zoom rectangle. Hold Shift while
+dragging to pan. Right-click a Cartesian axis to autoscale only that axis. Polar and Smith plots support autoscaling
+both axes together.
+
+| Operation                                 | Equivalent script for Plot 1              |
+|-------------------------------------------|-------------------------------------------|
+| Zoom in by a factor of two                | `view zoom {Plot 1} 0.5`                  |
+| Pan horizontally by one tenth of the view | `view pan {Plot 1} 0.1 0 -units fraction` |
+| Undo the last view change                 | `view previous {Plot 1}`                  |
+| Reset zoom history                        | `view reset {Plot 1}`                     |
+| Fit all axes                              | `view autoscale {Plot 1}`                 |
+
+Crosshairs track the pointer. For a persistent reading, create a measurement cursor with Ctrl+Shift+click on the
+waveform.
+
+## Crosshairs
+
+Open **Graph preferences · Properties...** to edit the crosshairs of one plot. The mode and closest format also appear
+in the graphtoolbar context menu. Changing either surface updates the other. Closest search settings can be prepared
+while another mode is active.
+
+| Inspector field         | Switch         | Meaning                                                      |
+|-------------------------|----------------|--------------------------------------------------------------|
+| Crosshairs mode         | `-mode`        | `current`, `closest`, `none` (lines only) or `disabled`      |
+| Closest format          | `-format`      | Coordinate format supported by the current representation    |
+| Interpolate             | `-interpolate` | Include points between samples in the search                 |
+| Search halo (px)        | `-halo`        | Nonnegative search radius in pixels                          |
+| Single closest waveform | `-single`      | Show one result overall or one for each visible waveform     |
+| Hide crosshair lines    | `-hide`        | Suppress the ordinary lines while closest markers are active |
+
+The graphtoolbar owns these settings. The inspector queries `crosshairs formats` for the available choices. Cartesian
+graphs use `axis`. Polar plots also offer `complex`, `polar` and `polardegrees`. Smith charts offer `gamma`,
+`impedance`, `admittance`, `normalizedimpedance` and `normalizedadmittance` in addition to `axis`. The default search
+interpolates within 10 pixels, shows one result and hides the ordinary lines. It is independent of Ctrl-click selection.
+
+```tcl
+set p [lindex [plot list] 0]
+view crosshairs $p -mode closest -format axis -halo 20 -interpolate false
+view crosshairs $p -single false -hide false
+set settings [view crosshairs $p]
+dict get [plot info $p] crosshairs halo
+```
+
+A single switch returns its value. Omitting all switches or submitting an update returns the complete six-field
+dictionary. An invalid batch leaves every field unchanged. Crosshair edits preserve plot inheritance. Only an explicit
+plot reset restores these local defaults. Navigation history is independent of crosshair settings.
+
+## Inspecting graph points
+
+Supply integer pixels relative to the graph drawing widget. The origin is its upper left corner. The toolbar resolves
+the track and visible interaction axes at that point. `view coordinates` returns pixel, track and axes. Each axis
+record includes its ID, display label, dimension and transformed value. Points outside the plot or in track gaps return
+empty. `view closest` returns the RBC hit dictionary including name, x and y. Search defaults come from the plot's
+crosshair settings. A miss returns empty.
+
+```tcl
+set p {Plot 1}
+set point [view coordinates $p 180 120]
+set hit [waveform identify $p 180 120 -halo 10 -interpolate true]
+if {$hit ne {}} {
+    waveform select $p [list $hit] -mode toggle
+} else {
+    waveform clear $p
+}
+view crosshairs $p -mode current
+view crosshairs $p 180 120
+view crosshairs $p info
+view crosshairs $p clear
+```
+
+Select by resolved waveform name to keep recordings independent of plot size. Manual crosshair placement uses the
+existing mode and marker styles without moving the system pointer. Motion or a mode change returns control to the
+mouse. Info reports the nearest hit for closest mode. Placement and clearing are transient. Recordings capture
+configuration changes. The former `view cursor`, `view cursorinfo` and `view clearcursor` commands have been
+removed. Use the three positional forms of `view crosshairs` shown above.

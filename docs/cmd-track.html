@@ -1,0 +1,440 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Track commands &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Waveform commands" href="cmd-waveform.html" />
+    <link rel="prev" title="Plot commands" href="cmd-plot.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Track commands</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#commands">Commands</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#track"><code class="docutils literal notranslate"><span class="pre">track</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#track-help"><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">-help</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#track-add"><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">add</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#track-bbox"><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">bbox</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#track-configure"><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">configure</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#track-identify"><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">identify</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#track-info"><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">info</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#track-list"><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">list</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#track-remove"><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">remove</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#track-sashpos"><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">sashpos</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#track-separator"><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">separator</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#track-view"><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">view</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Track commands</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="track-commands">
+<span id="r-cmd-track"></span><span id="r-3a3acmd3a3atrack"></span><h1>Track commands<a class="headerlink" href="#track-commands" title="Link to this heading"></a></h1>
+<p>Run <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">-help</span></code> for operations or <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">operation</span> <span class="pre">-help</span></code> for arguments.</p>
+<section id="commands">
+<span id="r-cmd-track-commands"></span><span id="r-3a3acmd3a3atrackqzcommands"></span><h2>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h2>
+<section id="track">
+<span id="r-symbolqz3a3acmd3a3atrack3a3atrack"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span></code><a class="headerlink" href="#track" title="Link to this heading"></a></h3>
+<p>A
+command
+ensemble.</p>
+<pre class="literal-block"><strong>track</strong> <em>subcommand ...</em></pre>
+<p class="rubric">Description</p>
+<p>The ensemble supports the following subcommands:</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrack3a3atrack202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrack3a3atrack20add"><span class="std std-ref">add</span></a></dt><dd><p>Add a track and return its name.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrack3a3atrack20bbox"><span class="std std-ref">bbox</span></a></dt><dd><p>Read the visible part of a track in widget coordinates.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrack3a3atrack20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read or edit track size, grid and local legend without changing plot inheritance.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrack3a3atrack20identify"><span class="std std-ref">identify</span></a></dt><dd><p>Return the track at graph-local pixels, including data within the resize handle.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrack3a3atrack20info"><span class="std std-ref">info</span></a></dt><dd><p>Read track properties.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrack3a3atrack20list"><span class="std std-ref">list</span></a></dt><dd><p>List track names.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrack3a3atrack20remove"><span class="std std-ref">remove</span></a></dt><dd><p>Remove a track and its plotted waveforms.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrack3a3atrack20sashpos"><span class="std std-ref">sashpos</span></a></dt><dd><p>Read or move the separator following a track. Recording captures the resulting sizes.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrack3a3atrack20separator"><span class="std std-ref">separator</span></a></dt><dd><p>Identify the track preceding a divider or its extended resize handle.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrack3a3atrack20view"><span class="std std-ref">view</span></a></dt><dd><p>Inspect or scroll the track stack without changing data ranges or navigation history.</p>
+</dd>
+</dl>
+<p>Refer to the documentation of each subcommand for details.</p>
+</section>
+<section id="track-help">
+<span id="r-symbolqz3a3acmd3a3atrack3a3atrack202dhelp"></span><span id="index-1"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">-help</span></code><a class="headerlink" href="#track-help" title="Link to this heading"></a></h3>
+<p>List the operations available in this command group.</p>
+<pre class="literal-block"><strong>track -help</strong></pre>
+<p class="rubric">Description</p>
+<p>Prints the available operations for this group. Append <code class="docutils literal notranslate"><span class="pre">-help</span></code> to an operation to see its arguments and
+defaults.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="track-add">
+<span id="r-symbolqz3a3acmd3a3atrack3a3atrack20add"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">add</span></code><a class="headerlink" href="#track-add" title="Link to this heading"></a></h3>
+<p>Add a track and return its name.</p>
+<pre class="literal-block"><strong>track add</strong> <em>plot ?-relative track? ?-side side?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Cartesian graph title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-relative</span> <span class="pre">track</span></code></dt><dd><p>Reference track, omit to append.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-side</span> <span class="pre">side</span></code></dt><dd><p>Placement relative to the reference. Choose from <code class="docutils literal notranslate"><span class="pre">before</span></code>, <code class="docutils literal notranslate"><span class="pre">after</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">after</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Creates a track with independent left and right Y axes. Without a reference track, the new track is appended.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The generated track name.</p>
+</section>
+<section id="track-bbox">
+<span id="r-symbolqz3a3acmd3a3atrack3a3atrack20bbox"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">bbox</span></code><a class="headerlink" href="#track-bbox" title="Link to this heading"></a></h3>
+<p>Read the visible part of a track in widget coordinates.</p>
+<pre class="literal-block"><strong>track bbox</strong> <em>plot track</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Cartesian graph title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Local track name.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Left, top, right and bottom in pixels. Offscreen tracks have zero visible extent.</p>
+</section>
+<section id="track-configure">
+<span id="r-symbolqz3a3acmd3a3atrack3a3atrack20configure"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">configure</span></code><a class="headerlink" href="#track-configure" title="Link to this heading"></a></h3>
+<p>Read or edit track size, grid and local legend without changing plot inheritance.</p>
+<pre class="literal-block"><strong>track configure</strong> <em>plot track ?option?</em>
+<strong>track configure</strong> <em>plot track option value ?option value ...?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Cartesian graph title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Local track name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-grid</span> <span class="pre">mode</span></code></dt><dd><p>Use <code class="docutils literal notranslate"><span class="pre">on</span></code>, <code class="docutils literal notranslate"><span class="pre">off</span></code> or <code class="docutils literal notranslate"><span class="pre">auto</span></code> to follow plot grid visibility.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-gridx</span> <span class="pre">axis</span></code></dt><dd><p>Shared X axis for vertical lines. Use <code class="docutils literal notranslate"><span class="pre">auto</span></code> for the primary X axis.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-gridy</span> <span class="pre">axis</span></code></dt><dd><p>Local Y axis for horizontal lines. Use <code class="docutils literal notranslate"><span class="pre">auto</span></code> for the first left axis.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-height</span> <span class="pre">pixels</span></code></dt><dd><p>Requested extent in scroll mode. Entering scroll mode captures the fitted extent.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-legend</span> <span class="pre">mode</span></code></dt><dd><p>Use <code class="docutils literal notranslate"><span class="pre">on</span></code> or <code class="docutils literal notranslate"><span class="pre">off</span></code> to override local legend visibility, or <code class="docutils literal notranslate"><span class="pre">auto</span></code> to follow plot settings.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-legendposition</span> <span class="pre">anchor</span></code></dt><dd><p>Use <code class="docutils literal notranslate"><span class="pre">auto</span></code> to follow the plot or pin the legend to <code class="docutils literal notranslate"><span class="pre">nw</span></code>, <code class="docutils literal notranslate"><span class="pre">n</span></code>, <code class="docutils literal notranslate"><span class="pre">ne</span></code>, <code class="docutils literal notranslate"><span class="pre">w</span></code>, <code class="docutils literal notranslate"><span class="pre">center</span></code>, <code class="docutils literal notranslate"><span class="pre">e</span></code>, <code class="docutils literal notranslate"><span class="pre">sw</span></code>, <code class="docutils literal notranslate"><span class="pre">s</span></code> or <code class="docutils literal notranslate"><span class="pre">se</span></code>. A query returns the policy. Read <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">info</span></code> for the live anchor.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-minheight</span> <span class="pre">pixels</span></code></dt><dd><p>Minimum extent in either layout, subject to available space in fit mode.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-weight</span> <span class="pre">number</span></code></dt><dd><p>Relative share of spare space in fit mode.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary of settings, one setting or an empty string after an edit.</p>
+</section>
+<section id="track-identify">
+<span id="r-symbolqz3a3acmd3a3atrack3a3atrack20identify"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">identify</span></code><a class="headerlink" href="#track-identify" title="Link to this heading"></a></h3>
+<p>Return the track at graph-local pixels, including data within the resize handle.</p>
+<pre class="literal-block"><strong>track identify</strong> <em>plot x y</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Cartesian plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Horizontal pixel.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">y</span></code></dt><dd><p>Vertical pixel.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+</section>
+<section id="track-info">
+<span id="r-symbolqz3a3acmd3a3atrack3a3atrack20info"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">info</span></code><a class="headerlink" href="#track-info" title="Link to this heading"></a></h3>
+<p>Read track properties.</p>
+<pre class="literal-block"><strong>track info</strong> <em>plot track</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Track name.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary with name, yaxes (left), y2axes (right), weight, height, minheight,
+effective <code class="docutils literal notranslate"><span class="pre">grid</span></code> and <code class="docutils literal notranslate"><span class="pre">legend</span></code> (<code class="docutils literal notranslate"><span class="pre">on</span></code> or <code class="docutils literal notranslate"><span class="pre">off</span></code>), grid axis names <code class="docutils literal notranslate"><span class="pre">gridx</span></code> and <code class="docutils literal notranslate"><span class="pre">gridy</span></code>, and <code class="docutils literal notranslate"><span class="pre">legendposition</span></code>.
+Each appearance field also has a <code class="docutils literal notranslate"><span class="pre">policy</span></code> suffix for the requested value, for example <code class="docutils literal notranslate"><span class="pre">gridypolicy</span></code>.
+Use <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">bbox</span></code> for the visible rectangle, which can be shorter than the requested height.</p>
+</section>
+<section id="track-list">
+<span id="r-symbolqz3a3acmd3a3atrack3a3atrack20list"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">list</span></code><a class="headerlink" href="#track-list" title="Link to this heading"></a></h3>
+<p>List track names.</p>
+<pre class="literal-block"><strong>track list</strong> <em>plot</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Every Cartesian graph starts with one track. Names are local to the plot.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Track names in display order.</p>
+</section>
+<section id="track-remove">
+<span id="r-symbolqz3a3acmd3a3atrack3a3atrack20remove"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">remove</span></code><a class="headerlink" href="#track-remove" title="Link to this heading"></a></h3>
+<p>Remove a track and its plotted waveforms.</p>
+<pre class="literal-block"><strong>track remove</strong> <em>plot track</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Cartesian graph title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Track name.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Removes the plotted waveforms and all generated Y axes. Source vectors survive. Removing the last
+or a protected track raises an error.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="track-sashpos">
+<span id="r-symbolqz3a3acmd3a3atrack3a3atrack20sashpos"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">sashpos</span></code><a class="headerlink" href="#track-sashpos" title="Link to this heading"></a></h3>
+<p>Read or move the separator following a track. Recording captures the resulting sizes.</p>
+<pre class="literal-block"><strong>track sashpos</strong> <em>plot track ?position?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Cartesian graph title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Name of the preceding track, which must have a neighbour.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">position</span></code></dt><dd><p>Optional widget coordinate in pixels along the stacking direction.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The actual separator position after clamping.</p>
+</section>
+<section id="track-separator">
+<span id="r-symbolqz3a3acmd3a3atrack3a3atrack20separator"></span><span id="index-10"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">separator</span></code><a class="headerlink" href="#track-separator" title="Link to this heading"></a></h3>
+<p>Identify the track preceding a divider or its extended resize handle.</p>
+<pre class="literal-block"><strong>track separator</strong> <em>plot x y</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Cartesian plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Horizontal pixel.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">y</span></code></dt><dd><p>Vertical pixel.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+</section>
+<section id="track-view">
+<span id="r-symbolqz3a3acmd3a3atrack3a3atrack20view"></span><span id="index-11"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">view</span></code><a class="headerlink" href="#track-view" title="Link to this heading"></a></h3>
+<p>Inspect or scroll the track stack without changing data ranges or navigation history.</p>
+<pre class="literal-block"><strong>track view</strong> <em>plot ?moveto fraction|scroll count units|pages?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Cartesian graph title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Optional moveto or scroll.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">amount</span></code></dt><dd><p>Fraction or signed scroll count.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">units</span></code></dt><dd><p>Units or pages for relative movement.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>First and last visible fractions. A fitted stack returns 0.0 1.0.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="plots.html"><span class="doc">Plots and tracks</span></a></p>
+</div>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="cmd-plot.html" class="btn btn-neutral float-left" title="Plot commands" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="cmd-waveform.html" class="btn btn-neutral float-right" title="Waveform commands" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

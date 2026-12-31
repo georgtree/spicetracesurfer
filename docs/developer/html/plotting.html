@@ -1,0 +1,285 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rendering and waveform ownership &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Cursor engine" href="cursors.html" />
+    <link rel="prev" title="Preferences and properties" href="preferences.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Architecture</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Application architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Data model and ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Command dispatch</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Implementation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Development conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="widgets.html">Megawidgets and dialogs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Preferences and properties</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Rendering and waveform ownership</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#rendering-state-and-application-metadata">Rendering state and application metadata</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#dropping-a-waveform-onto-a-track">Dropping a waveform onto a track</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#graph-defaults">Graph defaults</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#renderer-discovery">Renderer discovery</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#waveform-binding-and-move-policy">Waveform binding and move policy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#from-a-trace-to-a-plotted-waveform">From a trace to a plotted waveform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#inheritance-and-reset">Inheritance and reset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#track-overrides">Track overrides</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#manual-scale-overrides">Manual scale overrides</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="cursors.html">Cursor engine</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scripting.html">Console and editor integration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Maintenance</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and debugging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="distribution.html">Distribution and release builds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="documentation.html">Maintaining the manuals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Internal reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api-model.html">Data model API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-gui.html">GUI procedures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-application.html">Application and settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-plots.html">Plot widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-measurements.html">Measurement engine and table</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-inspector.html">Inspector and preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-editor.html">Script documents</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-activity.html">Activity services</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-controls.html">Main window controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-widgets.html">Shared controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-utilities.html">Styles and naming</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-class.html">Class object methods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-dispatch.html">Command helpers</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Rendering and waveform ownership</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="rendering-and-waveform-ownership">
+<span id="r-guide-plotting"></span><span id="r-3a3aguide3a3aplotting"></span><h1>Rendering and waveform ownership<a class="headerlink" href="#rendering-and-waveform-ownership" title="Link to this heading"></a></h1>
+<section id="rendering-state-and-application-metadata">
+<span id="r-guide-plotting-rendering-state-and-application-metadata"></span><span id="r-3a3aguide3a3aplottingqzrendering20state20and20application20metadata"></span><h2>Rendering state and application metadata<a class="headerlink" href="#rendering-state-and-application-metadata" title="Link to this heading"></a></h2>
+<p>RBC is the source of truth for current rendering values and graph relationships.
+<a class="reference internal" href="api-plots.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow"><span class="std std-ref">PlotWindow</span></a> records the application rules and user choices that RBC cannot infer.
+Query RBC when building menus, inspecting an object or applying an edit. Keep any snapshot needed for deletion, rollback
+or transfer local to that operation.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Information</p></th>
+<th class="head"><p>Owner</p></th>
+<th class="head"><p>Examples</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Current rendering values</p></td>
+<td><p>RBC</p></td>
+<td><p>Axis limits, scale, title, pen colour and width</p></td>
+</tr>
+<tr class="row-odd"><td><p>Current graph relationships</p></td>
+<td><p>RBC</p></td>
+<td><p>Track margins, waveform axes, vectors and pens</p></td>
+</tr>
+<tr class="row-even"><td><p>Application identity and lifetime</p></td>
+<td><p>PlotWindow</p></td>
+<td><p>Public name, allocation kind, creation serial</p></td>
+</tr>
+<tr class="row-odd"><td><p>Styling and allocation intent</p></td>
+<td><p>PlotWindow</p></td>
+<td><p>Quantity key, title following, explicit overrides</p></td>
+</tr>
+</tbody>
+</table>
+<p>Read the application plot type through the plot window’s immutable <code class="docutils literal notranslate"><span class="pre">-type</span></code> property. The public types are <code class="docutils literal notranslate"><span class="pre">graph</span></code>,
+<code class="docutils literal notranslate"><span class="pre">polar</span></code> and <code class="docutils literal notranslate"><span class="pre">smith</span></code>. PlotWindow maps <code class="docutils literal notranslate"><span class="pre">graph</span></code> to RBC’s <code class="docutils literal notranslate"><span class="pre">trackgraph</span></code> and maps both other types to RBC’s polar widget with
+the appropriate representation. Commands, menu actions and recordings use the public names.</p>
+<p>Splitlayout owns the pane name. <a class="reference internal" href="api-plots.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel"><span class="std std-ref">PlotsPanel</span></a> forwards each rename to the plot
+window’s <code class="docutils literal notranslate"><span class="pre">-title</span></code>, even when the graph title is hidden. A standalone window also has this logical name. RBC owns the
+title currently drawn on the graph.</p>
+<p>For example, <code class="docutils literal notranslate"><span class="pre">AxisSettings</span></code> is keyed by RBC axis ID. Its <code class="docutils literal notranslate"><span class="pre">kind</span></code>, <code class="docutils literal notranslate"><span class="pre">key</span></code>, optional <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">follow</span></code>, <code class="docutils literal notranslate"><span class="pre">edited</span></code> and <code class="docutils literal notranslate"><span class="pre">serial</span></code>
+fields describe allocation, identity and editing policy. The stored <code class="docutils literal notranslate"><span class="pre">title</span></code> is a comparison value, the last title
+assigned by the application. Read the displayed title from RBC. Comparing it with that snapshot protects a title
+changed directly through RBC from being overwritten during a rename or automatic cleanup.</p>
+<p><code class="docutils literal notranslate"><span class="pre">WaveformOverrides</span></code> maps a local waveform name to the fields explicitly set by the user. A missing entry means that the
+label, pen, coordinate mode and angle units follow their defaults. On a polar plot or Smith chart, <code class="docutils literal notranslate"><span class="pre">angleunits</span></code> pins
+the angle unit and <code class="docutils literal notranslate"><span class="pre">datacoordinates</span></code> pins the mode for a real pair. Smith charts also track <code class="docutils literal notranslate"><span class="pre">z0</span></code> for all waveforms and
+<code class="docutils literal notranslate"><span class="pre">cdataformat</span></code> for complex samples. Each override can match the current plot setting and remain independent. RBC owns
+the effective values. The normal pen name <code class="docutils literal notranslate"><span class="pre">autoN</span></code> already encodes the palette slot. Read the pen from the waveform and
+the values from that pen, including during selection. A user may deliberately choose the current automatic colour, so
+comparing colours cannot recover that intent. Theme changes skip pinned fields. Deletion drops the entry before the name
+can be reused. Read the explicitly overridden values at transfer time. Keep selection, track membership, visibility,
+axis mappings and vector bindings in RBC.</p>
+</section>
+<section id="dropping-a-waveform-onto-a-track">
+<span id="r-guide-plotting-dropping-a-waveform-onto-a-track"></span><span id="r-3a3aguide3a3aplottingqzdropping20a20waveform20onto20a20track"></span><h2>Dropping a waveform onto a track<a class="headerlink" href="#dropping-a-waveform-onto-a-track" title="Link to this heading"></a></h2>
+<p>Suppose the source is named <code class="docutils literal notranslate"><span class="pre">tran.raw</span></code>, its RAW plot is <code class="docutils literal notranslate"><span class="pre">plot0</span></code>, and the destination is an existing track named <code class="docutils literal notranslate"><span class="pre">track2</span></code>
+in <code class="docutils literal notranslate"><span class="pre">Plot</span> <span class="pre">1</span></code>. Dropping the waveform, choosing the same destination in the tree menu and typing the following command all
+create the same waveform.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span><span class="o">{</span><span class="nv">tran.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)</span><span class="o">}</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span>track2
+</pre></div>
+</div>
+<ol class="arabic simple">
+<li><p><strong>Collect the destination.</strong> <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">TraceDrag</span></code> handles the threshold and cursor. On release, <code class="docutils literal notranslate"><span class="pre">FindDropTarget</span></code> uses the final pointer position to identify the graph and track. An invalid drop ends here. The context menu already knows the destination and skips hit testing.</p></li>
+<li><p><strong>Translate the GUI choice.</strong> Both callbacks call <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">PlotTrace</span></code>. It finds the pane title with <code class="docutils literal notranslate"><span class="pre">locate</span></code> and <code class="docutils literal notranslate"><span class="pre">header</span></code>. The <code class="docutils literal notranslate"><span class="pre">TraceArguments</span></code> helper builds one path or an ordered list of paths. Changing the legend label format therefore has no effect on the recorded path. It then calls <code class="docutils literal notranslate"><span class="pre">my</span> <span class="pre">GuiAction</span> <span class="pre">waveform</span> <span class="pre">add</span> <span class="pre">{Plot</span> <span class="pre">1}</span> <span class="pre">{tran.raw</span> <span class="pre">plot0</span> <span class="pre">v(vdd)}</span> <span class="pre">-track</span> <span class="pre">track2</span></code>.</p></li>
+<li><p><strong>Enter the shared execution point.</strong> <code class="docutils literal notranslate"><span class="pre">GuiAction</span></code> calls <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">Execute</span></code>. TkCon and replay enter through the <code class="docutils literal notranslate"><span class="pre">::app::waveform</span></code> alias and <code class="docutils literal notranslate"><span class="pre">commands::Invoke</span></code>, which supplies the owning session and forwards the same words to <code class="docutils literal notranslate"><span class="pre">Execute</span></code>. While recording, the session first collects earlier tab and graph changes, then sets <code class="docutils literal notranslate"><span class="pre">Executing</span></code> and invokes the waveform ensemble.</p></li>
+<li><p><strong>Resolve and validate.</strong> The <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">add</span></code> handler resolves the destination window, track and all trace paths. <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">PlotTraces</span></code> checks the axes and asks the evaluator for any needed projections. A shared X vector is resolved once for the entire request.</p></li>
+<li><p><strong>Update the plot.</strong> For each result, <code class="docutils literal notranslate"><span class="pre">PlotTraces</span></code> builds the label and calls <code class="docutils literal notranslate"><span class="pre">PlotWindow</span> <span class="pre">addWaveform</span></code>, which obtains the vectors, selects both scales and creates the pen and RBC element. The panel handles <code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowTraceAdded&gt;&gt;</span></code> according to the followTrace preference. The session supplies the focus exception for console input.</p></li>
+<li><p><strong>Finish the command.</strong> On success, <code class="docutils literal notranslate"><span class="pre">Execute</span></code> appends one command while recording and returns the waveform name or ordered list. On error, it propagates the error without appending the command. In either case the recording guard is released and the baseline refreshed. <code class="docutils literal notranslate"><span class="pre">GuiAction</span></code> reports the error once at the GUI boundary. The drag handler restores the cursor in its own cleanup. Saving the successful operation produces this script line.</p></li>
+</ol>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="o">::</span><span class="nv">app</span><span class="o">::</span>waveform<span class="w"> </span>add<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span><span class="o">{</span><span class="nv">tran.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)</span><span class="o">}</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span>track2
+</pre></div>
+</div>
+</section>
+<section id="graph-defaults">
+<span id="r-guide-plotting-graph-defaults"></span><span id="r-3a3aguide3a3aplottingqzgraph20defaults"></span><h2>Graph defaults<a class="headerlink" href="#graph-defaults" title="Link to this heading"></a></h2>
+<p><a class="reference internal" href="api-plots.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel"><span class="std std-ref">PlotsPanel</span></a> and <a class="reference internal" href="api-plots.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow"><span class="std std-ref">PlotWindow</span></a> both use the
+<a class="reference internal" href="api-plots.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotpreferences"><span class="std std-ref">PlotPreferences</span></a> mixin.</p>
+</section>
+<section id="renderer-discovery">
+<span id="r-guide-plotting-renderer-discovery"></span><span id="r-3a3aguide3a3aplottingqzrenderer20discovery"></span><h2>Renderer discovery<a class="headerlink" href="#renderer-discovery" title="Link to this heading"></a></h2>
+<p><a class="reference internal" href="api-plots.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotpreferences"><span class="std std-ref">PlotPreferences</span></a> reads the build default from the RBC option descriptor when
+a graph is constructed. Its renderer list supplies both editors and command validation. PlotWindow keeps the initial
+pair for reset and the requested preset for inheritance. Read effective settings directly from RBC through <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code>.</p>
+</section>
+<section id="waveform-binding-and-move-policy">
+<span id="r-guide-plotting-waveform-binding-and-move-policy"></span><span id="r-3a3aguide3a3aplottingqzwaveform20binding20and20move20policy"></span><h2>Waveform binding and move policy<a class="headerlink" href="#waveform-binding-and-move-policy" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">ManualMappings</span></code> stores a separate <code class="docutils literal notranslate"><span class="pre">xvector</span></code> flag for an independent coordinate. <code class="docutils literal notranslate"><span class="pre">x</span></code> and <code class="docutils literal notranslate"><span class="pre">y</span></code> pin scale mappings
+only. Read live vector commands from RBC and resolve ownership through <code class="docutils literal notranslate"><span class="pre">Trace</span> <span class="pre">findByVector</span></code>. During source refresh,
+<code class="docutils literal notranslate"><span class="pre">vectorWaveforms</span></code> excludes pinned copies from propagation even if the vector commands compare equal.</p>
+<p><code class="docutils literal notranslate"><span class="pre">PlotWindow</span></code> captures the drag set at press time and uses its selection bindtag before graphtoolbar zoom. Both the
+submenu and a successful drop submit <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">move</span></code> through <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">Execute</span></code>. <code class="docutils literal notranslate"><span class="pre">ApplyMappings</span></code> supplies <code class="docutils literal notranslate"><span class="pre">-track</span></code> and
+<code class="docutils literal notranslate"><span class="pre">-mapy</span></code> together for each changed waveform. It keeps old tracks and axis IDs for rollback until all writes succeed, then
+releases unused axes and commits the new mapping policy. The same RBC objects stay alive throughout the move.</p>
+</section>
+<section id="from-a-trace-to-a-plotted-waveform">
+<span id="r-guide-plotting-from-a-trace-to-a-plotted-waveform"></span><span id="r-3a3aguide3a3aplottingqzfrom20a20trace20to20a20plotted20waveform"></span><h2>From a trace to a plotted waveform<a class="headerlink" href="#from-a-trace-to-a-plotted-waveform" title="Link to this heading"></a></h2>
+<p>Tree item IDs are model object commands. Display names need not identify a trace uniquely. Both menu selection and
+dragging resolve a graph and, for a Cartesian graph, a track name. The plot window obtains the X and Y trace vectors at
+insertion time and maps the waveform to automatically selected X and Y axes. With <code class="docutils literal notranslate"><span class="pre">followTrace</span></code> enabled, the panel
+selects the docked destination tab after insertion. It also focuses the plot unless the docked or floating console
+currently holds keyboard focus. This depends on the focused pane, regardless of how the waveform was added. Selection
+lives in each graph’s legend state. Removing a plotted waveform leaves the source trace and its vectors available for
+reuse.</p>
+</section>
+<section id="inheritance-and-reset">
+<span id="r-guide-plotting-inheritance-and-reset"></span><span id="r-3a3aguide3a3aplottingqzinheritance20and20reset"></span><h2>Inheritance and reset<a class="headerlink" href="#inheritance-and-reset" title="Link to this heading"></a></h2>
+<p>PlotsPanel resolves the separate Smith and polar defaults through <code class="docutils literal notranslate"><span class="pre">GraphPreferenceOption</span></code> for creation, propagation,
+reset and resuming inheritance. PlotWindow and waveform overrides use the same <code class="docutils literal notranslate"><span class="pre">-datacoordinates</span></code> and <code class="docutils literal notranslate"><span class="pre">-angleunits</span></code>
+switches for both plot types.</p>
+<p>Keep the configured preferences in <code class="docutils literal notranslate"><span class="pre">GraphPreferences</span></code> alongside the inheritance flag. An independent plot saves the
+initial preferences for reset. A managed plot asks its provider for the current defaults. Both keep the original grid
+visibility to resolve <code class="docutils literal notranslate"><span class="pre">default</span></code>. The construction guard suppresses the initial track event independently of the reset
+policy.</p>
+</section>
+<section id="track-overrides">
+<span id="r-guide-plotting-track-overrides"></span><span id="r-3a3aguide3a3aplottingqztrack20overrides"></span><h2>Track overrides<a class="headerlink" href="#track-overrides" title="Link to this heading"></a></h2>
+<p>PlotWindow stores pin flags in <code class="docutils literal notranslate"><span class="pre">TrackOverrides</span></code>. RBC owns the effective anchor, visibility and axis IDs. The first grid
+edit creates an RBC grid with a snapshot of the plot defaults. The <code class="docutils literal notranslate"><span class="pre">localgrid</span></code> flag identifies these grids for theme
+changes and visibility updates, even after all pins are cleared. New tracks start in automatic mode and deletion
+releases the pin before a name can be reused. Session records the plot title, track name and chosen policy.</p>
+</section>
+<section id="manual-scale-overrides">
+<span id="r-guide-plotting-manual-scale-overrides"></span><span id="r-3a3aguide3a3aplottingqzmanual20scale20overrides"></span><h2>Manual scale overrides<a class="headerlink" href="#manual-scale-overrides" title="Link to this heading"></a></h2>
+<p>Store only these exceptions in <code class="docutils literal notranslate"><span class="pre">ManualMappings</span></code>. Read the actual IDs from RBC’s <code class="docutils literal notranslate"><span class="pre">-mapx</span></code> and <code class="docutils literal notranslate"><span class="pre">-mapy</span></code> and the sides from
+the margin lists.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p></section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="preferences.html" class="btn btn-neutral float-left" title="Preferences and properties" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="cursors.html" class="btn btn-neutral float-right" title="Cursor engine" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

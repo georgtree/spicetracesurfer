@@ -1,0 +1,834 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plot commands &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Track commands" href="cmd-track.html" />
+    <link rel="prev" title="Trace commands" href="cmd-trace.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Plot commands</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#commands">Commands</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#plot"><code class="docutils literal notranslate"><span class="pre">plot</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-help"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">-help</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-add"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-configure"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-dock"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">dock</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-editname"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">editname</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-export"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">export</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-exportaccept"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportaccept</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-exportcancel"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportcancel</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-exportdialog"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportdialog</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-exportdraft"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportdraft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-exportinfo"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportinfo</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-exportreset"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportreset</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-focus"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">focus</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-focused"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">focused</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-geometry"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">geometry</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-hide"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">hide</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-info"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-inherit"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-list"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">list</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-lock"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">lock</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-move"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">move</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-proportions"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">proportions</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-remove"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">remove</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-rename"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-reset"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">reset</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-show"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">show</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-state"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">state</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-swap"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">swap</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-undock"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">undock</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Plot commands</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="plot-commands">
+<span id="r-cmd-plot"></span><span id="r-3a3acmd3a3aplot"></span><h1>Plot commands<a class="headerlink" href="#plot-commands" title="Link to this heading"></a></h1>
+<p>Run <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">-help</span></code> for operations or <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">operation</span> <span class="pre">-help</span></code> for arguments.</p>
+<section id="commands">
+<span id="r-cmd-plot-commands"></span><span id="r-3a3acmd3a3aplotqzcommands"></span><h2>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h2>
+<section id="plot">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span></code><a class="headerlink" href="#plot" title="Link to this heading"></a></h3>
+<p>A
+command
+ensemble.</p>
+<pre class="literal-block"><strong>plot</strong> <em>subcommand ...</em></pre>
+<p class="rubric">Description</p>
+<p>The ensemble supports the following subcommands:</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20add"><span class="std std-ref">add</span></a></dt><dd><p>Create a plot beside a docked plot or an enclosing group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read local graph settings or edit them to disable inheritance.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20dock"><span class="std std-ref">dock</span></a></dt><dd><p>Dock at the remembered location or beside another pane.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20editname"><span class="std std-ref">editname</span></a></dt><dd><p>Open the plot name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code> recording path.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20export"><span class="std std-ref">export</span></a></dt><dd><p>Save the plot using its current export settings.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20exportaccept"><span class="std std-ref">exportaccept</span></a></dt><dd><p>Write the draft and dismiss the form after success.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20exportcancel"><span class="std std-ref">exportcancel</span></a></dt><dd><p>Dismiss the vector export form without applying its draft.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20exportdialog"><span class="std std-ref">exportdialog</span></a></dt><dd><p>Open the corresponding plot export dialog and wait for it to close.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20exportdraft"><span class="std std-ref">exportdraft</span></a></dt><dd><p>Read or edit the open vector export form.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20exportinfo"><span class="std std-ref">exportinfo</span></a></dt><dd><p>Return format and draft or empty if the vector export dialog is closed.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20exportreset"><span class="std std-ref">exportreset</span></a></dt><dd><p>Reset the open export draft from current graph settings.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20focus"><span class="std std-ref">focus</span></a></dt><dd><p>Focus a visible pane.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20focused"><span class="std std-ref">focused</span></a></dt><dd><p>Find the pane containing live keyboard focus, including its header and descendants.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20geometry"><span class="std std-ref">geometry</span></a></dt><dd><p>Read or request the geometry of a floating pane.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20hide"><span class="std std-ref">hide</span></a></dt><dd><p>Hide a pane.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20info"><span class="std std-ref">info</span></a></dt><dd><p>Read placement, configured preferences and current RBC display values.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20inherit"><span class="std std-ref">inherit</span></a></dt><dd><p>Enable or disable following session preferences.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20list"><span class="std std-ref">list</span></a></dt><dd><p>List plots in tab order followed by floating and hidden plots.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20lock"><span class="std std-ref">lock</span></a></dt><dd><p>Change pane locking.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20move"><span class="std std-ref">move</span></a></dt><dd><p>Move a docked pane.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20proportions"><span class="std std-ref">proportions</span></a></dt><dd><p>Read or set the enclosing split proportions.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20remove"><span class="std std-ref">remove</span></a></dt><dd><p>Delete a plot and its waveforms.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20rename"><span class="std std-ref">rename</span></a></dt><dd><p>Rename a plot.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20reset"><span class="std std-ref">reset</span></a></dt><dd><p>Apply current defaults once.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20show"><span class="std std-ref">show</span></a></dt><dd><p>Restore a hidden pane.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20state"><span class="std std-ref">state</span></a></dt><dd><p>Read or request the window state of a floating pane. Use <code class="docutils literal notranslate"><span class="pre">info</span></code> to query docking.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20swap"><span class="std std-ref">swap</span></a></dt><dd><p>Exchange two docked panes.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20undock"><span class="std std-ref">undock</span></a></dt><dd><p>Float a pane in a separate window.</p>
+</dd>
+</dl>
+<p>Refer to the documentation of each subcommand for details.</p>
+</section>
+<section id="plot-help">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot202dhelp"></span><span id="index-1"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">-help</span></code><a class="headerlink" href="#plot-help" title="Link to this heading"></a></h3>
+<p>List the operations available in this command group.</p>
+<pre class="literal-block"><strong>plot -help</strong></pre>
+<p class="rubric">Description</p>
+<p>Prints the available operations for this group. Append <code class="docutils literal notranslate"><span class="pre">-help</span></code> to an operation to see its arguments and
+defaults.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="plot-add">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20add"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span></code><a class="headerlink" href="#plot-add" title="Link to this heading"></a></h3>
+<p>Create a plot beside a docked plot or an enclosing group.</p>
+<pre class="literal-block"><strong>plot add</strong> <em>?-type type? ?-relative title? ?-side side? ?-level count?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">-level</span> <span class="pre">count</span></code></dt><dd><p>Number of ancestors above the reference plot. Defaults to zero.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-relative</span> <span class="pre">title</span></code></dt><dd><p>Docked plot title, defaults to the first on the selected tab.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-side</span> <span class="pre">side</span></code></dt><dd><p>Placement edge. Choose from <code class="docutils literal notranslate"><span class="pre">left</span></code>, <code class="docutils literal notranslate"><span class="pre">right</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">bottom</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">right</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-type</span> <span class="pre">type</span></code></dt><dd><p>Graph type. Choose from <code class="docutils literal notranslate"><span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">polar</span></code>, <code class="docutils literal notranslate"><span class="pre">smith</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">graph</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Uses the same placement constraints as the Add pane menu. A positive level places the new plot beside an
+enclosing group. A Cartesian graph starts with one track. Use <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">add</span></code> to
+split the same plot into additional tracks without recreating its waveforms.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="w"> </span><span class="o">-</span>relative<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span><span class="o">-</span>side<span class="w"> </span>bottom
+</pre></div>
+</div>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The generated plot title.</p>
+</section>
+<section id="plot-configure">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20configure"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span></code><a class="headerlink" href="#plot-configure" title="Link to this heading"></a></h3>
+<p>Read local graph settings or edit them to disable inheritance.</p>
+<pre class="literal-block"><strong>plot configure</strong> <em>plot ?option?</em>
+<strong>plot configure</strong> <em>plot option value ?option value ...?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-angleunits</span> <span class="pre">units</span></code></dt><dd><p>Default radians or degrees for polar input and closest hits on this plot.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-cdataformat</span> <span class="pre">quantity</span></code></dt><dd><p>Complex Smith input, gamma, impedance (ohms) or admittance (siemens).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-datacoordinates</span> <span class="pre">mode</span></code></dt><dd><p>Polar plots and Smith charts. Use cartesian or polar (angle, radius).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-legendposition</span> <span class="pre">site</span></code></dt><dd><p>Outside margin <code class="docutils literal notranslate"><span class="pre">left</span></code>, <code class="docutils literal notranslate"><span class="pre">right</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code> or <code class="docutils literal notranslate"><span class="pre">bottom</span></code>. Polar and Smith plots also accept inside anchors <code class="docutils literal notranslate"><span class="pre">nw</span></code>, <code class="docutils literal notranslate"><span class="pre">n</span></code>, <code class="docutils literal notranslate"><span class="pre">ne</span></code>, <code class="docutils literal notranslate"><span class="pre">w</span></code>, <code class="docutils literal notranslate"><span class="pre">center</span></code>, <code class="docutils literal notranslate"><span class="pre">e</span></code>, <code class="docutils literal notranslate"><span class="pre">sw</span></code>, <code class="docutils literal notranslate"><span class="pre">s</span></code> and <code class="docutils literal notranslate"><span class="pre">se</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-legendrows</span> <span class="pre">count</span></code></dt><dd><p>Requested top or bottom rows from 0 to 10000. Zero wraps automatically.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-plotgrid</span> <span class="pre">mode</span></code></dt><dd><p>Grid visibility. Choose from <code class="docutils literal notranslate"><span class="pre">on</span></code>, <code class="docutils literal notranslate"><span class="pre">off</span></code>, <code class="docutils literal notranslate"><span class="pre">default</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-renderer</span> <span class="pre">preset</span></code></dt><dd><p>Use default, native, cairo-default, cairo-none, cairo-gray, cairo-fast, cairo-good or cairo-best. Cairo presets require a Cairo-enabled RBC build.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-showplotlegend</span> <span class="pre">boolean</span></code></dt><dd><p>Display legend.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-showplottitles</span> <span class="pre">boolean</span></code></dt><dd><p>Display plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-smithgrid</span> <span class="pre">mode</span></code></dt><dd><p>Smith grid family, impedance, admittance or both. Preserves input quantities.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-tracelabelformat</span> <span class="pre">format</span></code></dt><dd><p>Label depth. Use <code class="docutils literal notranslate"><span class="pre">short</span></code> for the trace, <code class="docutils literal notranslate"><span class="pre">plot</span></code> to include its RAW plot, or <code class="docutils literal notranslate"><span class="pre">full</span></code> to include the source.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-tracklegendmode</span> <span class="pre">mode</span></code></dt><dd><p>Track legend placement. Choose from <code class="docutils literal notranslate"><span class="pre">global</span></code>, <code class="docutils literal notranslate"><span class="pre">perTrack</span></code>, <code class="docutils literal notranslate"><span class="pre">both</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-tracklegendposition</span> <span class="pre">anchor</span></code></dt><dd><p>Default inside anchor for unpinned Cartesian tracks. Choose <code class="docutils literal notranslate"><span class="pre">nw</span></code>, <code class="docutils literal notranslate"><span class="pre">n</span></code>, <code class="docutils literal notranslate"><span class="pre">ne</span></code>, <code class="docutils literal notranslate"><span class="pre">w</span></code>, <code class="docutils literal notranslate"><span class="pre">center</span></code>, <code class="docutils literal notranslate"><span class="pre">e</span></code>, <code class="docutils literal notranslate"><span class="pre">sw</span></code>, <code class="docutils literal notranslate"><span class="pre">s</span></code> or <code class="docutils literal notranslate"><span class="pre">se</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-trackresize</span> <span class="pre">boolean</span></code></dt><dd><p>Enable separator dragging on a Cartesian plot.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-trackscroll</span> <span class="pre">boolean</span></code></dt><dd><p>Capture current track heights and scroll the stack. False restores fit.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-z0</span> <span class="pre">ohms</span></code></dt><dd><p>Positive finite reference impedance for Smith conversions and closest readings.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>A local edit disables inheritance for the entire plot. Queries preserve it. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code>
+to compare configured settings with rendering and <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span></code> to resume following changes.</p>
+<p>Omit settings to read all available options. Give one switch to read its value.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary with dash-prefixed keys, one value, or an empty string after editing.</p>
+</section>
+<section id="plot-dock">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20dock"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">dock</span></code><a class="headerlink" href="#plot-dock" title="Link to this heading"></a></h3>
+<p>Dock at the remembered location or beside another pane.</p>
+<pre class="literal-block"><strong>plot dock</strong> <em>pane ?-relative title? ?-side side? ?-level count?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-level</span> <span class="pre">count</span></code></dt><dd><p>Extra levels above the destination. Defaults to zero.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-relative</span> <span class="pre">title</span></code></dt><dd><p>Docked destination title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-side</span> <span class="pre">side</span></code></dt><dd><p>Destination edge, defaults to right. Choose from <code class="docutils literal notranslate"><span class="pre">left</span></code>, <code class="docutils literal notranslate"><span class="pre">right</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">bottom</span></code>, <code class="docutils literal notranslate"><span class="pre">before</span></code>, <code class="docutils literal notranslate"><span class="pre">after</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>With no options, restores the remembered position of a floating pane. Placement options require a docked
+reference pane in the same manager.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="plot-editname">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20editname"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">editname</span></code><a class="headerlink" href="#plot-editname" title="Link to this heading"></a></h3>
+<p>Open the plot name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code> recording path.</p>
+<pre class="literal-block"><strong>plot editname</strong> <em>plot</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title with a visible docked or floating header.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string without waiting for the edit.</p>
+</section>
+<section id="plot-export">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20export"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">export</span></code><a class="headerlink" href="#plot-export" title="Link to this heading"></a></h3>
+<p>Save the plot using its current export settings.</p>
+<pre class="literal-block"><strong>plot export</strong> <em>plot file ?-decorations boolean? ?-width value? ?-height value? ?-embedfonts boolean? ?-center boolean? ?-landscape boolean? ?-maxpect boolean? ?-padx value? ?-pady value? ?-paperwidth value? ?-paperheight value? ?-colormode value?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">file</span></code></dt><dd><p>Output path ending in .png, .ps, .eps, .svg or .pdf.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-center</span> <span class="pre">boolean</span></code></dt><dd><p>Center PostScript output.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-colormode</span> <span class="pre">value</span></code></dt><dd><p>PostScript color mode, one of <code class="docutils literal notranslate"><span class="pre">color</span></code>, <code class="docutils literal notranslate"><span class="pre">grayscale</span></code>, <code class="docutils literal notranslate"><span class="pre">greyscale</span></code> or <code class="docutils literal notranslate"><span class="pre">monochrome</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-decorations</span> <span class="pre">boolean</span></code></dt><dd><p>Include decorations in vector output.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-embedfonts</span> <span class="pre">boolean</span></code></dt><dd><p>Embed fonts in SVG or PDF.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-height</span> <span class="pre">value</span></code></dt><dd><p>Vector output height.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-landscape</span> <span class="pre">boolean</span></code></dt><dd><p>Rotate PostScript output.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-maxpect</span> <span class="pre">boolean</span></code></dt><dd><p>Maximize PostScript size preserving aspect ratio.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-padx</span> <span class="pre">value</span></code></dt><dd><p>PostScript horizontal padding.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-pady</span> <span class="pre">value</span></code></dt><dd><p>PostScript vertical padding.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-paperheight</span> <span class="pre">value</span></code></dt><dd><p>PostScript paper height.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-paperwidth</span> <span class="pre">value</span></code></dt><dd><p>PostScript paper width.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-width</span> <span class="pre">value</span></code></dt><dd><p>Vector output width.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>The filename extension selects the output format. PNG captures the current widget and accepts no vector
+export options. PDF and SVG support font embedding. PostScript settings apply only to PS and EPS files.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The requested output path.</p>
+</section>
+<section id="plot-exportaccept">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20exportaccept"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportaccept</span></code><a class="headerlink" href="#plot-exportaccept" title="Link to this heading"></a></h3>
+<p>Write the draft and dismiss the form after success.</p>
+<pre class="literal-block"><strong>plot exportaccept</strong> <em>plot ?file?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">file</span></code></dt><dd><p>Destination to write or omit for a file picker.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
+</section>
+<section id="plot-exportcancel">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20exportcancel"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportcancel</span></code><a class="headerlink" href="#plot-exportcancel" title="Link to this heading"></a></h3>
+<p>Dismiss the vector export form without applying its draft.</p>
+<pre class="literal-block"><strong>plot exportcancel</strong> <em>plot</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
+<section id="plot-exportdialog">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20exportdialog"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportdialog</span></code><a class="headerlink" href="#plot-exportdialog" title="Link to this heading"></a></h3>
+<p>Open the corresponding plot export dialog and wait for it to close.</p>
+<pre class="literal-block"><strong>plot exportdialog</strong> <em>plot format</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">format</span></code></dt><dd><p>Png, ps, eps, svg or pdf. Both ps and eps open the PostScript settings.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">export</span></code> for unattended output.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="plot-exportdraft">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20exportdraft"></span><span id="index-10"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportdraft</span></code><a class="headerlink" href="#plot-exportdraft" title="Link to this heading"></a></h3>
+<p>Read or edit the open vector export form.</p>
+<pre class="literal-block"><strong>plot exportdraft</strong> <em>plot ?changes?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">changes</span></code></dt><dd><p>Field values keyed by export option name without a dash.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
+<section id="plot-exportinfo">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20exportinfo"></span><span id="index-11"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportinfo</span></code><a class="headerlink" href="#plot-exportinfo" title="Link to this heading"></a></h3>
+<p>Return format and draft or empty if the vector export dialog is closed.</p>
+<pre class="literal-block"><strong>plot exportinfo</strong> <em>plot</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+</section>
+<section id="plot-exportreset">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20exportreset"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportreset</span></code><a class="headerlink" href="#plot-exportreset" title="Link to this heading"></a></h3>
+<p>Reset the open export draft from current graph settings.</p>
+<pre class="literal-block"><strong>plot exportreset</strong> <em>plot</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
+<section id="plot-focus">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20focus"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">focus</span></code><a class="headerlink" href="#plot-focus" title="Link to this heading"></a></h3>
+<p>Focus a visible pane.</p>
+<pre class="literal-block"><strong>plot focus</strong> <em>pane</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Selects the containing tab for a docked plot and raises the window. Show a hidden pane before focusing it.
+The Console and Script editor panels focus their text inputs. Other panes focus the content frame.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="plot-focused">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20focused"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">focused</span></code><a class="headerlink" href="#plot-focused" title="Link to this heading"></a></h3>
+<p>Find the pane containing live keyboard focus, including its header and descendants.</p>
+<pre class="literal-block"><strong>plot focused</strong></pre>
+<p class="rubric">Description</p>
+<p>A docked plot can also belong to the focused outer panel. A floating plot has
+its own toplevel and does not give focus to its former host.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The current title or an empty string when no pane in this layout has focus.</p>
+</section>
+<section id="plot-geometry">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20geometry"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">geometry</span></code><a class="headerlink" href="#plot-geometry" title="Link to this heading"></a></h3>
+<p>Read or request the geometry of a floating pane.</p>
+<pre class="literal-block"><strong>plot geometry</strong> <em>pane ?geometry?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of a floating panel or plot.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">geometry</span></code></dt><dd><p>Optional Tk geometry, for example 640x400+40+60.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Current Tk geometry on a query or the requested geometry on a write.</p>
+</section>
+<section id="plot-hide">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20hide"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">hide</span></code><a class="headerlink" href="#plot-hide" title="Link to this heading"></a></h3>
+<p>Hide a pane.</p>
+<pre class="literal-block"><strong>plot hide</strong> <em>pane</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Preserves the contents and remembers the docked or floating placement. Hiding an already hidden pane has
+no effect.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="plot-info">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20info"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code><a class="headerlink" href="#plot-info" title="Link to this heading"></a></h3>
+<p>Read placement, configured preferences and current RBC display values.</p>
+<pre class="literal-block"><strong>plot info</strong> <em>plot</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Visible plot title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>For a detached pane, tab identifies its remembered home.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary with title, state, locked, tab, type, inheritpreferences and configured settings.
+The renderer setting is the requested preset. The screenrenderer and antialias fields
+report the actual RBC options, including the resolution of default.
+Other live fields are displaytitle, titlevisible, gridvisible and legendvisible (global legend).
+Cartesian graphs include visibletrackgrids and visibletracklegends in track order.
+The crosshairs field contains the settings returned by <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code>.
+Floating panes also report geometry.</p>
+</section>
+<section id="plot-inherit">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20inherit"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span></code><a class="headerlink" href="#plot-inherit" title="Link to this heading"></a></h3>
+<p>Enable or disable following session preferences.</p>
+<pre class="literal-block"><strong>plot inherit</strong> <em>plot enabled</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">enabled</span></code></dt><dd><p>Boolean indicating whether to follow session preferences.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Enabling inheritance immediately applies current session defaults. Disabling it keeps the present
+settings.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="plot-list">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20list"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">list</span></code><a class="headerlink" href="#plot-list" title="Link to this heading"></a></h3>
+<p>List plots in tab order followed by floating and hidden plots.</p>
+<pre class="literal-block"><strong>plot list</strong> <em>?-tab title? ?-state state?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">-state</span> <span class="pre">state</span></code></dt><dd><p>Restrict to a pane state. Choose from <code class="docutils literal notranslate"><span class="pre">docked</span></code>, <code class="docutils literal notranslate"><span class="pre">floating</span></code>, <code class="docutils literal notranslate"><span class="pre">hidden</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-tab</span> <span class="pre">title</span></code></dt><dd><p>Restrict to plots docked on this tab.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Docked plots appear in tab and layout order, followed by floating and hidden plots. A tab filter includes
+only plots docked on that tab.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A list of matching plot titles.</p>
+</section>
+<section id="plot-lock">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20lock"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">lock</span></code><a class="headerlink" href="#plot-lock" title="Link to this heading"></a></h3>
+<p>Change pane locking.</p>
+<pre class="literal-block"><strong>plot lock</strong> <em>pane enabled</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">enabled</span></code></dt><dd><p>Boolean indicating whether to lock the pane.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Locking a docked pane prevents moving and undocking it and protects the edges selected by the layout lock
+policy.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="plot-move">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20move"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">move</span></code><a class="headerlink" href="#plot-move" title="Link to this heading"></a></h3>
+<p>Move a docked pane.</p>
+<pre class="literal-block"><strong>plot move</strong> <em>pane target ?-side side? ?-level count?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p>Reference pane title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-level</span> <span class="pre">count</span></code></dt><dd><p>Number of ancestors above the target. Defaults to zero.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-side</span> <span class="pre">side</span></code></dt><dd><p>Position relative to target. Choose from <code class="docutils literal notranslate"><span class="pre">left</span></code>, <code class="docutils literal notranslate"><span class="pre">right</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">bottom</span></code>, <code class="docutils literal notranslate"><span class="pre">before</span></code>, <code class="docutils literal notranslate"><span class="pre">after</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">right</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Both panes must be docked. Edge placements can create a new split. The before and after placements insert
+a sibling within the existing parent.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="plot-proportions">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20proportions"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">proportions</span></code><a class="headerlink" href="#plot-proportions" title="Link to this heading"></a></h3>
+<p>Read or set the enclosing split proportions.</p>
+<pre class="literal-block"><strong>plot proportions</strong> <em>pane ?-level count? ?-weights weights?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-level</span> <span class="pre">count</span></code></dt><dd><p>Extra levels above the parent. Defaults to zero.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-weights</span> <span class="pre">weights</span></code></dt><dd><p>One positive weight per child.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Omit <code class="docutils literal notranslate"><span class="pre">-weights</span></code> to read the current split. For two children, weights of <code class="docutils literal notranslate"><span class="pre">{2</span> <span class="pre">1}</span></code> give the first child twice
+the share of the second.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The normalized list of proportions in child order.</p>
+</section>
+<section id="plot-remove">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20remove"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">remove</span></code><a class="headerlink" href="#plot-remove" title="Link to this heading"></a></h3>
+<p>Delete a plot and its waveforms.</p>
+<pre class="literal-block"><strong>plot remove</strong> <em>plot ?-force?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Visible plot title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Deletes the pane and its plotted waveforms while retaining their source data. Layout constraints protect
+the last docked pane.</p>
+<dl class="field-list simple">
+<dt class="field-odd">-force<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Skip the confirmation for this operation.</p>
+</dd>
+</dl>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string on success or 0 on cancellation.</p>
+</section>
+<section id="plot-rename">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20rename"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code><a class="headerlink" href="#plot-rename" title="Link to this heading"></a></h3>
+<p>Rename a plot.</p>
+<pre class="literal-block"><strong>plot rename</strong> <em>plot name</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>New unique title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Titles must be nonblank and unique across docked, floating and hidden plots.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The accepted plot title.</p>
+</section>
+<section id="plot-reset">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20reset"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">reset</span></code><a class="headerlink" href="#plot-reset" title="Link to this heading"></a></h3>
+<p>Apply current defaults once.</p>
+<pre class="literal-block"><strong>plot reset</strong> <em>plot</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Copies the current session defaults once and restores the graphtoolbar crosshair defaults.
+Preserves the inheritance flag, axes and waveforms.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="plot-show">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20show"></span><span id="index-26"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">show</span></code><a class="headerlink" href="#plot-show" title="Link to this heading"></a></h3>
+<p>Restore a hidden pane.</p>
+<pre class="literal-block"><strong>plot show</strong> <em>pane</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Restores the previous placement. Showing a visible pane has no effect.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="plot-state">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20state"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">state</span></code><a class="headerlink" href="#plot-state" title="Link to this heading"></a></h3>
+<p>Read or request the window state of a floating pane. Use <code class="docutils literal notranslate"><span class="pre">info</span></code> to query docking.</p>
+<pre class="literal-block"><strong>plot state</strong> <em>pane ?state?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of a floating panel or plot.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">state</span></code></dt><dd><p>Optional normal, zoomed (maximized) or iconic (minimized).</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Current state on a query or the requested state on a write.</p>
+</section>
+<section id="plot-swap">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20swap"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">swap</span></code><a class="headerlink" href="#plot-swap" title="Link to this heading"></a></h3>
+<p>Exchange two docked panes.</p>
+<pre class="literal-block"><strong>plot swap</strong> <em>pane target</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p>Other pane title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Both panes must be docked in the same manager and allow movement.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="plot-undock">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20undock"></span><span id="index-29"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">undock</span></code><a class="headerlink" href="#plot-undock" title="Link to this heading"></a></h3>
+<p>Float a pane in a separate window.</p>
+<pre class="literal-block"><strong>plot undock</strong> <em>pane ?-geometry geometry?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Title of the pane in this layout.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-geometry</span> <span class="pre">geometry</span></code></dt><dd><p>Window geometry such as 640x400+80+60.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>The pane must be docked and allow undocking. Its contents remain available under the same title.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="workspace.html"><span class="doc">The workspace</span></a>, <a class="reference internal" href="plots.html"><span class="doc">Plots and tracks</span></a>, <a class="reference internal" href="measurements.html"><span class="doc">Measurement cursors</span></a>, <a class="reference internal" href="export.html"><span class="doc">Exporting a plot</span></a></p>
+</div>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="cmd-trace.html" class="btn btn-neutral float-left" title="Trace commands" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="cmd-track.html" class="btn btn-neutral float-right" title="Track commands" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

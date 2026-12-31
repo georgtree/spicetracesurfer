@@ -1,0 +1,106 @@
+## Console calculations
+
+Each session starts with an empty `calculation` source. From the application prompt use `evaluate {script}` (short for
+`session evaluate {script}`) to run Tcl in a persistent evaluator namespace. Braces keep the application from
+interpreting the script first. For example, from the repository root in a fresh session:
+
+```tcl
+data open test/tran.raw
+evaluate {
+    set gain 2
+    derive scaled {$gain * [trace tran.raw plot0 v(vdd)]} -type voltage
+}
+waveform add {Plot 1} {calculation scaled}
+```
+
+For interactive work, enter the following commands one at a time. The prompt changes for subsequent input. Query it with
+`session context`. Variables and procedures persist across switches and are shared with `evaluate`.
+
+```tcl
+session context evaluator
+derive original {[trace results scaled] / $gain}
+session context app
+trace list calculation
+```
+
+Choose **Application context** or **Evaluator context** from the **Console** menu or right-click in the console. The
+radio buttons follow the current prompt, including changes made with `session context`. Switching keeps unfinished input
+in the console.
+
+In the evaluator, `trace source ?rawplot? name` returns a vector. Use the current file display name, including after
+renaming. Both `results` and `calculation` refer to the result source. Use `::app::trace` for application operations and
+`::trace` for Tcl tracing. The application query `trace vector $path` accepts one path list. It resolves through the
+same evaluator, preserving dependency and axis tracking inside `derive`.
+
+Run `derive -help` or `publish -help` at the evaluator prompt. At the application prompt, use `evaluate {derive -help}`
+or `evaluate {publish -help}` without switching contexts.
+
+`derive` computes a snapshot. `publish` transfers an existing unowned vector to a new trace. Both add a tree row
+immediately and return its local trace name, whether entered directly or through `evaluate`. For example, use `set name
+[derive offset {1 + 2}]` followed by `trace results $name` to retrieve the vector. Standalone Evaluator methods return
+Trace objects.
+
+Supply an explicit axis when inference is ambiguous, for example `publish samples $v -axis {tran.raw plot0
+time}`. Completed results survive a later script error.
+
+Use `-representation` with `derive` or `publish` to describe a result you computed yourself. This does not convert the
+data or enable automatic naming. Inspect the representation through `trace info` or the Properties page.
+
+## Stale calculations
+
+Each calculation remembers the files read through `trace` during its derivation, including the expression inputs of
+earlier results. An arbitrary vector passed to `publish` or a vector command saved before `derive` carries no history of
+its own.
+
+A successful reload (even with unchanged names or sample counts) or removal marks dependent calculations **Stale** in
+the tree and removes their plotted waveforms. Renaming a source or failing to read a replacement file leaves results
+current. A surviving axis keeps its path for inspection. A missing axis leaves the cell blank.
+
+Check `dict get [trace info {calculation scaled}] stale` in the application console. Stale samples are still readable
+through `evaluate {[trace results scaled] range 0 end}`. Plotting and deriving from stale inputs are blocked. Rename or
+remove a stale result to reuse its name.
+
+## Renaming a calculation
+
+Choose **Rename trace...** on a calculation row or run `trace rename {calculation scaled} {scaled output}`. Use
+`::app::trace rename` in the evaluator context. File traces keep their imported names. Both stale and current results
+accept a nonblank name unique within the calculation source. The same vector, axis associations and plotted waveforms
+survive. Use the new name in subsequent expressions, for example `[trace results {scaled output}]`. Existing scripts
+are unchanged.
+
+## Removing a calculation
+
+Right-click a calculated trace and choose **Remove trace**, or run `trace remove {calculation scaled}` at the
+application prompt. In the evaluator context use `::app::trace remove {calculation scaled}`. This action is disabled for
+file traces.
+
+Removal releases the vector and removes every plotted copy, including copies on other tabs, hidden plots and floating
+windows. Other calculations keep their saved samples. If the deleted trace supplied an axis override, a compatible
+default replaces it. Waveforms with no usable replacement are removed. Reusing a name creates a new trace and leaves old
+references detached.
+
+The recorder saves one removal by path. The result must already exist at that point in replay because evaluator scripts
+are not recorded.
+
+## Axis compatibility
+
+The display axis can change without changing calculated samples. For example, given two CSV files with the same number
+of rows:
+
+```tcl
+evaluate {derive scaled {[trace input.csv voltage] * 2} -axis {reference.csv time}}
+set info [trace info {calculation scaled}]
+list [dict get $info stale] [dict get $info axisstatus]
+```
+
+Reloading `input.csv` invalidates the calculation. Reloading only `reference.csv` keeps the calculation current. A
+compatible axis of matching length keeps the waveform plotted. An unavailable, stale, incompatible or mismatched axis
+removes the waveform and blocks plotting until the axis is usable. A removed axis stays unassigned even if its name
+reappears. The tree keeps the full path of a surviving axis. Use `trace info` to inspect compatibility.
+
+Changing the model's `-axis` leaves sample dependencies intact. A current result can be plotted again with a compatible
+axis without recomputation. Reassigning the axis of a stale result cannot make it current.
+
+Evaluation runs synchronously in the application interpreter. Run only trusted commands. The action recorder skips
+context changes and evaluator scripts. Recreate any required calculations before replaying plot commands that reference
+them.

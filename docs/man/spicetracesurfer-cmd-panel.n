@@ -1,0 +1,566 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-cmd-panel" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-cmd-panel \- Panel commands
+.SH SYNOPSIS
+\fBpanel\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBpanel -help\fP
+.br
+\fBpanel dock\fP \fIpane ?-relative title? ?-side side? ?-level count?\fP
+.br
+\fBpanel focus\fP \fIpane\fP
+.br
+\fBpanel focused\fP
+.br
+\fBpanel geometry\fP \fIpane ?geometry?\fP
+.br
+\fBpanel hide\fP \fIpane\fP
+.br
+\fBpanel info\fP \fIpanel\fP
+.br
+\fBpanel layout\fP
+.br
+\fBpanel list\fP
+.br
+\fBpanel lock\fP \fIpane enabled\fP
+.br
+\fBpanel move\fP \fIpane target ?-side side? ?-level count?\fP
+.br
+\fBpanel proportions\fP \fIpane ?-level count? ?-weights weights?\fP
+.br
+\fBpanel show\fP \fIpane\fP
+.br
+\fBpanel state\fP \fIpane ?state?\fP
+.br
+\fBpanel swap\fP \fIpane target\fP
+.br
+\fBpanel undock\fP \fIpane ?-geometry geometry?\fP
+.br
+.PP
+Run panel -help for operations or panel operation -help for arguments\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBpanel\fR
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBpanel\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIdock\fP
+Dock at the remembered location or beside another pane\&.
+.TP
+\fIfocus\fP
+Focus a visible pane\&.
+.TP
+\fIfocused\fP
+Find the pane containing live keyboard focus, including its header and descendants\&.
+.TP
+\fIgeometry\fP
+Read or request the geometry of a floating pane\&.
+.TP
+\fIhide\fP
+Hide a pane\&.
+.TP
+\fIinfo\fP
+Read the state and placement of a main panel\&.
+.TP
+\fIlayout\fP
+Read the hierarchy and proportions of the main panels\&.
+.TP
+\fIlist\fP
+List main panel titles\&.
+.TP
+\fIlock\fP
+Change pane locking\&.
+.TP
+\fImove\fP
+Move a docked pane\&.
+.TP
+\fIproportions\fP
+Read or set the enclosing split proportions\&.
+.TP
+\fIshow\fP
+Restore a hidden pane\&.
+.TP
+\fIstate\fP
+Read or request the window state of a floating pane\&. Use info to query docking\&.
+.TP
+\fIswap\fP
+Exchange two docked panes\&.
+.TP
+\fIundock\fP
+Float a pane in a separate window\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBpanel -help\fR
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBpanel -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBpanel dock\fR
+.RE
+.PP
+Dock at the remembered location or beside another pane\&.
+.RS 4n
+\fBpanel dock\fP \fIpane ?-relative title? ?-side side? ?-level count?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+-level count
+Extra levels above the destination\&. Defaults to zero\&.
+.TP
+-relative title
+Docked destination title\&.
+.TP
+-side side
+Destination edge, defaults to right\&. Choose from left, right, top, bottom, before, after\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+With no options, restores the remembered position of a floating pane\&. Placement options require a docked
+reference pane in the same manager\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBpanel focus\fR
+.RE
+.PP
+Focus a visible pane\&.
+.RS 4n
+\fBpanel focus\fP \fIpane\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Selects the containing tab for a docked plot and raises the window\&. Show a hidden pane before focusing it\&.
+The Console and Script editor panels focus their text inputs\&. Other panes focus the content frame\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBpanel focused\fR
+.RE
+.PP
+Find the pane containing live keyboard focus, including its header and descendants\&.
+.RS 4n
+\fBpanel focused\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+A docked plot can also belong to the focused outer panel\&. A floating plot has
+its own toplevel and does not give focus to its former host\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+The current title or an empty string when no pane in this layout has focus\&.
+.PP
+.RS -4n
+\fBpanel geometry\fR
+.RE
+.PP
+Read or request the geometry of a floating pane\&.
+.RS 4n
+\fBpanel geometry\fP \fIpane ?geometry?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of a floating panel or plot\&.
+.TP
+geometry
+Optional Tk geometry, for example 640x400+40+60\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: configuration\&.
+.PP
+\fBReturn value\fR
+.PP
+Current Tk geometry on a query or the requested geometry on a write\&.
+.PP
+.RS -4n
+\fBpanel hide\fR
+.RE
+.PP
+Hide a pane\&.
+.RS 4n
+\fBpanel hide\fP \fIpane\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Preserves the contents and remembers the docked or floating placement\&. Hiding an already hidden pane has
+no effect\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBpanel info\fR
+.RE
+.PP
+Read the state and placement of a main panel\&.
+.RS 4n
+\fBpanel info\fP \fIpanel\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+panel
+Visible panel title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with title, state and locked\&. Floating panels also report geometry\&.
+.PP
+.RS -4n
+\fBpanel layout\fR
+.RE
+.PP
+Read the hierarchy and proportions of the main panels\&.
+.RS 4n
+\fBpanel layout\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Only docked main panels appear in this tree\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A nested dictionary or an empty dictionary for an empty layout\&. A leaf has a title\&. A split has
+orient, proportions and an ordered list of children\&.
+.PP
+.RS -4n
+\fBpanel list\fR
+.RE
+.PP
+List main panel titles\&.
+.RS 4n
+\fBpanel list\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of main panel titles including hidden and floating panels\&.
+.PP
+.RS -4n
+\fBpanel lock\fR
+.RE
+.PP
+Change pane locking\&.
+.RS 4n
+\fBpanel lock\fP \fIpane enabled\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+enabled
+Boolean indicating whether to lock the pane\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Locking a docked pane prevents moving and undocking it and protects the edges selected by the layout lock
+policy\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBpanel move\fR
+.RE
+.PP
+Move a docked pane\&.
+.RS 4n
+\fBpanel move\fP \fIpane target ?-side side? ?-level count?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+target
+Reference pane title\&.
+.TP
+-level count
+Number of ancestors above the target\&. Defaults to zero\&.
+.TP
+-side side
+Position relative to target\&. Choose from left, right, top, bottom, before, after\&. Defaults to right\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Both panes must be docked\&. Edge placements can create a new split\&. The before and after placements insert
+a sibling within the existing parent\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBpanel proportions\fR
+.RE
+.PP
+Read or set the enclosing split proportions\&.
+.RS 4n
+\fBpanel proportions\fP \fIpane ?-level count? ?-weights weights?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+-level count
+Extra levels above the parent\&. Defaults to zero\&.
+.TP
+-weights weights
+One positive weight per child\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Omit -weights to read the current split\&. For two children, weights of {2 1} give the first child twice
+the share of the second\&.
+.PP
+Command kind: configuration\&.
+.PP
+\fBReturn value\fR
+.PP
+The normalized list of proportions in child order\&.
+.PP
+.RS -4n
+\fBpanel show\fR
+.RE
+.PP
+Restore a hidden pane\&.
+.RS 4n
+\fBpanel show\fP \fIpane\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Restores the previous placement\&. Showing a visible pane has no effect\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBpanel state\fR
+.RE
+.PP
+Read or request the window state of a floating pane\&. Use info to query docking\&.
+.RS 4n
+\fBpanel state\fP \fIpane ?state?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of a floating panel or plot\&.
+.TP
+state
+Optional normal, zoomed (maximized) or iconic (minimized)\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: configuration\&.
+.PP
+\fBReturn value\fR
+.PP
+Current state on a query or the requested state on a write\&.
+.PP
+.RS -4n
+\fBpanel swap\fR
+.RE
+.PP
+Exchange two docked panes\&.
+.RS 4n
+\fBpanel swap\fP \fIpane target\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+target
+Other pane title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Both panes must be docked in the same manager and allow movement\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBpanel undock\fR
+.RE
+.PP
+Float a pane in a separate window\&.
+.RS 4n
+\fBpanel undock\fP \fIpane ?-geometry geometry?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+-geometry geometry
+Window geometry such as 640x400+80+60\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The pane must be docked and allow undocking\&. Its contents remain available under the same title\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-cmd-session(n)
+.br
+spicetracesurfer-cmd-tab(n)
+.br
+spicetracesurfer-workspace(n)

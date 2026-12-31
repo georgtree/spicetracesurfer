@@ -1,0 +1,127 @@
+## Rendering state and application metadata
+
+RBC is the source of truth for current rendering values and graph relationships.
+[PlotWindow][::spicetracesurfer::gui::PlotWindow] records the application rules and user choices that RBC cannot infer.
+Query RBC when building menus, inspecting an object or applying an edit. Keep any snapshot needed for deletion, rollback
+or transfer local to that operation.
+
+| Information                       | Owner      | Examples                                          |
+|-----------------------------------|------------|---------------------------------------------------|
+| Current rendering values          | RBC        | Axis limits, scale, title, pen colour and width   |
+| Current graph relationships       | RBC        | Track margins, waveform axes, vectors and pens    |
+| Application identity and lifetime | PlotWindow | Public name, allocation kind, creation serial     |
+| Styling and allocation intent     | PlotWindow | Quantity key, title following, explicit overrides |
+
+Read the application plot type through the plot window's immutable `-type` property. The public types are `graph`,
+`polar` and `smith`. PlotWindow maps `graph` to RBC's `trackgraph` and maps both other types to RBC's polar widget with
+the appropriate representation. Commands, menu actions and recordings use the public names.
+
+Splitlayout owns the pane name. [PlotsPanel][::spicetracesurfer::gui::PlotsPanel] forwards each rename to the plot
+window's `-title`, even when the graph title is hidden. A standalone window also has this logical name. RBC owns the
+title currently drawn on the graph.
+
+For example, `AxisSettings` is keyed by RBC axis ID. Its `kind`, `key`, optional `name`, `follow`, `edited` and `serial`
+fields describe allocation, identity and editing policy. The stored `title` is a comparison value, the last title
+assigned by the application. Read the displayed title from RBC. Comparing it with that snapshot protects a title
+changed directly through RBC from being overwritten during a rename or automatic cleanup.
+
+`WaveformOverrides` maps a local waveform name to the fields explicitly set by the user. A missing entry means that the
+label, pen, coordinate mode and angle units follow their defaults. On a polar plot or Smith chart, `angleunits` pins
+the angle unit and `datacoordinates` pins the mode for a real pair. Smith charts also track `z0` for all waveforms and
+`cdataformat` for complex samples. Each override can match the current plot setting and remain independent. RBC owns
+the effective values. The normal pen name `autoN` already encodes the palette slot. Read the pen from the waveform and
+the values from that pen, including during selection. A user may deliberately choose the current automatic colour, so
+comparing colours cannot recover that intent. Theme changes skip pinned fields. Deletion drops the entry before the name
+can be reused. Read the explicitly overridden values at transfer time. Keep selection, track membership, visibility,
+axis mappings and vector bindings in RBC.
+
+## Dropping a waveform onto a track
+
+Suppose the source is named `tran.raw`, its RAW plot is `plot0`, and the destination is an existing track named `track2`
+in `Plot 1`. Dropping the waveform, choosing the same destination in the tree menu and typing the following command all
+create the same waveform.
+
+```tcl
+waveform add {Plot 1} {tran.raw plot0 v(vdd)} -track track2
+```
+
+1. **Collect the destination.** `Session TraceDrag` handles the threshold and cursor. On release, `FindDropTarget` uses
+   the final pointer position to identify the graph and track. An invalid drop ends here. The context menu already knows
+   the destination and skips hit testing.
+2. **Translate the GUI choice.** Both callbacks call `Session PlotTrace`. It finds the pane title with `locate` and
+   `header`. The `TraceArguments` helper builds one path or an ordered list of paths. Changing the legend label format
+   therefore has no effect on the recorded path. It then calls `my GuiAction waveform add {Plot 1} {tran.raw plot0
+   v(vdd)} -track track2`.
+3. **Enter the shared execution point.** `GuiAction` calls `Session Execute`. TkCon and replay enter through the
+   `::app::waveform` alias and `commands::Invoke`, which supplies the owning session and forwards the same words to
+   `Execute`. While recording, the session first collects earlier tab and graph changes, then sets `Executing` and
+   invokes the waveform ensemble.
+4. **Resolve and validate.** The `waveform add` handler resolves the destination window, track and all trace
+   paths. `Session PlotTraces` checks the axes and asks the evaluator for any needed projections. A shared X vector is
+   resolved once for the entire request.
+5. **Update the plot.** For each result, `PlotTraces` builds the label and calls `PlotWindow addWaveform`, which obtains
+   the vectors, selects both scales and creates the pen and RBC element. The panel handles `<<PlotWindowTraceAdded>>`
+   according to the followTrace preference. The session supplies the focus exception for console input.
+6. **Finish the command.** On success, `Execute` appends one command while recording and returns the waveform name or
+   ordered list. On error, it propagates the error without appending the command. In either case the recording guard is
+   released and the baseline refreshed. `GuiAction` reports the error once at the GUI boundary. The drag handler
+   restores the cursor in its own cleanup. Saving the successful operation produces this script line.
+
+```tcl
+::app::waveform add {Plot 1} {tran.raw plot0 v(vdd)} -track track2
+```
+
+## Graph defaults
+
+[PlotsPanel][::spicetracesurfer::gui::PlotsPanel] and [PlotWindow][::spicetracesurfer::gui::PlotWindow] both use the
+[PlotPreferences][::spicetracesurfer::gui::PlotPreferences] mixin.
+
+## Renderer discovery
+
+[PlotPreferences][::spicetracesurfer::gui::PlotPreferences] reads the build default from the RBC option descriptor when
+a graph is constructed. Its renderer list supplies both editors and command validation. PlotWindow keeps the initial
+pair for reset and the requested preset for inheritance. Read effective settings directly from RBC through `plot info`.
+
+## Waveform binding and move policy
+
+`ManualMappings` stores a separate `xvector` flag for an independent coordinate. `x` and `y` pin scale mappings
+only. Read live vector commands from RBC and resolve ownership through `Trace findByVector`. During source refresh,
+`vectorWaveforms` excludes pinned copies from propagation even if the vector commands compare equal.
+
+`PlotWindow` captures the drag set at press time and uses its selection bindtag before graphtoolbar zoom. Both the
+submenu and a successful drop submit `waveform move` through `Session Execute`. `ApplyMappings` supplies `-track` and
+`-mapy` together for each changed waveform. It keeps old tracks and axis IDs for rollback until all writes succeed, then
+releases unused axes and commits the new mapping policy. The same RBC objects stay alive throughout the move.
+
+## From a trace to a plotted waveform
+
+Tree item IDs are model object commands. Display names need not identify a trace uniquely. Both menu selection and
+dragging resolve a graph and, for a Cartesian graph, a track name. The plot window obtains the X and Y trace vectors at
+insertion time and maps the waveform to automatically selected X and Y axes. With `followTrace` enabled, the panel
+selects the docked destination tab after insertion. It also focuses the plot unless the docked or floating console
+currently holds keyboard focus. This depends on the focused pane, regardless of how the waveform was added. Selection
+lives in each graph's legend state. Removing a plotted waveform leaves the source trace and its vectors available for
+reuse.
+
+## Inheritance and reset
+
+PlotsPanel resolves the separate Smith and polar defaults through `GraphPreferenceOption` for creation, propagation,
+reset and resuming inheritance. PlotWindow and waveform overrides use the same `-datacoordinates` and `-angleunits`
+switches for both plot types.
+
+Keep the configured preferences in `GraphPreferences` alongside the inheritance flag. An independent plot saves the
+initial preferences for reset. A managed plot asks its provider for the current defaults. Both keep the original grid
+visibility to resolve `default`. The construction guard suppresses the initial track event independently of the reset
+policy.
+
+## Track overrides
+
+PlotWindow stores pin flags in `TrackOverrides`. RBC owns the effective anchor, visibility and axis IDs. The first grid
+edit creates an RBC grid with a snapshot of the plot defaults. The `localgrid` flag identifies these grids for theme
+changes and visibility updates, even after all pins are cleared. New tracks start in automatic mode and deletion
+releases the pin before a name can be reused. Session records the plot title, track name and chosen policy.
+
+## Manual scale overrides
+
+Store only these exceptions in `ManualMappings`. Read the actual IDs from RBC's `-mapx` and `-mapy` and the sides from
+the margin lists.

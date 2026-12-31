@@ -1,0 +1,391 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trace commands &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Plot commands" href="cmd-plot.html" />
+    <link rel="prev" title="Rawplot commands" href="cmd-rawplot.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Trace commands</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#commands">Commands</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#trace"><code class="docutils literal notranslate"><span class="pre">trace</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#trace-help"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">-help</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#trace-axis"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#trace-editaxis"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">editaxis</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#trace-editname"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">editname</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#trace-info"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">info</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#trace-list"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">list</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#trace-remove"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">remove</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#trace-rename"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">rename</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#trace-vector"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">vector</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Trace commands</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="trace-commands">
+<span id="r-cmd-trace"></span><span id="r-3a3acmd3a3atrace"></span><h1>Trace commands<a class="headerlink" href="#trace-commands" title="Link to this heading"></a></h1>
+<p>Run <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">-help</span></code> for operations or <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">operation</span> <span class="pre">-help</span></code> for arguments.</p>
+<section id="commands">
+<span id="r-cmd-trace-commands"></span><span id="r-3a3acmd3a3atraceqzcommands"></span><h2>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h2>
+<section id="trace">
+<span id="r-symbolqz3a3acmd3a3atrace3a3atrace"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span></code><a class="headerlink" href="#trace" title="Link to this heading"></a></h3>
+<p>A
+command
+ensemble.</p>
+<pre class="literal-block"><strong>trace</strong> <em>subcommand ...</em></pre>
+<p class="rubric">Description</p>
+<p>The ensemble supports the following subcommands:</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrace3a3atrace202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrace3a3atrace20axis"><span class="std std-ref">axis</span></a></dt><dd><p>Change a trace’s display axis and update its existing waveforms.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrace3a3atrace20editaxis"><span class="std std-ref">editaxis</span></a></dt><dd><p>Open the trace axis chooser. Acceptance submits <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code>.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrace3a3atrace20editname"><span class="std std-ref">editname</span></a></dt><dd><p>Open the calculated trace name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">rename</span></code> recording path.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrace3a3atrace20info"><span class="std std-ref">info</span></a></dt><dd><p>Read trace metadata without loading samples.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrace3a3atrace20list"><span class="std std-ref">list</span></a></dt><dd><p>List trace names in a source or RAW plot.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrace3a3atrace20remove"><span class="std std-ref">remove</span></a></dt><dd><p>Delete a calculation trace, its vector and its plotted waveforms.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrace3a3atrace20rename"><span class="std std-ref">rename</span></a></dt><dd><p>Rename a calculation trace in place and refresh plotted labels and axis paths.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atrace3a3atrace20vector"><span class="std std-ref">vector</span></a></dt><dd><p>Resolve a public trace path through the session evaluator, loading samples if needed.</p>
+</dd>
+</dl>
+<p>Refer to the documentation of each subcommand for details.</p>
+</section>
+<section id="trace-help">
+<span id="r-symbolqz3a3acmd3a3atrace3a3atrace202dhelp"></span><span id="index-1"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">-help</span></code><a class="headerlink" href="#trace-help" title="Link to this heading"></a></h3>
+<p>List the operations available in this command group.</p>
+<pre class="literal-block"><strong>trace -help</strong></pre>
+<p class="rubric">Description</p>
+<p>Prints the available operations for this group. Append <code class="docutils literal notranslate"><span class="pre">-help</span></code> to an operation to see its arguments and
+defaults.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="trace-axis">
+<span id="r-symbolqz3a3acmd3a3atrace3a3atrace20axis"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code><a class="headerlink" href="#trace-axis" title="Link to this heading"></a></h3>
+<p>Change a trace’s display axis and update its existing waveforms.</p>
+<pre class="literal-block"><strong>trace axis</strong> <em>path axis ?-representation operation?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Tcl list of source, optional RAW plot and trace name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Trace path for the X coordinates or the literal word default.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-representation</span></code></dt><dd><p>Project a complex axis using real, imag, mag or ph (current phaseUnits).</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Complex RAW frequency defaults to real. Other complex axes require a projection.
+Choose a current trace with the same number of samples. Use default to restore
+the file’s first vector or column, or the association set when publishing a result.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">trace</span><span class="w"> </span>axis<span class="w"> </span><span class="o">{</span><span class="nv">input.csv</span><span class="w"> </span>voltage<span class="o">}</span><span class="w"> </span><span class="o">{</span><span class="nv">reference.csv</span><span class="w"> </span>time<span class="o">}</span>
+<span class="k">trace</span><span class="w"> </span>axis<span class="w"> </span><span class="o">{</span><span class="nv">input.csv</span><span class="w"> </span>voltage<span class="o">}</span><span class="w"> </span>default
+</pre></div>
+</div>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Effective axis path or an empty list if unassigned.</p>
+</section>
+<section id="trace-editaxis">
+<span id="r-symbolqz3a3acmd3a3atrace3a3atrace20editaxis"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">editaxis</span></code><a class="headerlink" href="#trace-editaxis" title="Link to this heading"></a></h3>
+<p>Open the trace axis chooser. Acceptance submits <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code>.</p>
+<pre class="literal-block"><strong>trace editaxis</strong> <em>path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>List of source, optional RAW plot and trace name.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string without waiting for the choice.</p>
+</section>
+<section id="trace-editname">
+<span id="r-symbolqz3a3acmd3a3atrace3a3atrace20editname"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">editname</span></code><a class="headerlink" href="#trace-editname" title="Link to this heading"></a></h3>
+<p>Open the calculated trace name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">rename</span></code> recording path.</p>
+<pre class="literal-block"><strong>trace editname</strong> <em>path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Calculated trace path.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string without waiting for the edit.</p>
+</section>
+<section id="trace-info">
+<span id="r-symbolqz3a3acmd3a3atrace3a3atrace20info"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">info</span></code><a class="headerlink" href="#trace-info" title="Link to this heading"></a></h3>
+<p>Read trace metadata without loading samples.</p>
+<pre class="literal-block"><strong>trace info</strong> <em>path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Tcl list of source and trace names, with the RAW plot name between them for RAW files.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary with name, type, numtype, representation, length and axis.
+The axis is a trace path or an empty list if no axis is associated.
+The stale flag reports changes to expression inputs. The independent
+axisstatus field is valid, missing, stale, complex, representation, lengthMismatch or unknown.
+axisrepresentation gives the effective X projection or an empty value. The axisoverride
+field contains the assigned path or an empty list when using the default.
+Automatic phase results report phaseunits. Phase axes report axisphaseunits.</p>
+</section>
+<section id="trace-list">
+<span id="r-symbolqz3a3acmd3a3atrace3a3atrace20list"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">list</span></code><a class="headerlink" href="#trace-list" title="Link to this heading"></a></h3>
+<p>List trace names in a source or RAW plot.</p>
+<pre class="literal-block"><strong>trace list</strong> <em>source ?-rawplot name?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">source</span></code></dt><dd><p>Source name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-rawplot</span> <span class="pre">name</span></code></dt><dd><p>RAW plot name.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">list</span> <span class="pre">$source</span> <span class="pre">-rawplot</span> <span class="pre">plot0</span></code> for a RAW plot and <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">list</span> <span class="pre">$source</span></code> for CSV columns.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A list of trace names directly owned by the selected source or RAW plot.</p>
+</section>
+<section id="trace-remove">
+<span id="r-symbolqz3a3acmd3a3atrace3a3atrace20remove"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">remove</span></code><a class="headerlink" href="#trace-remove" title="Link to this heading"></a></h3>
+<p>Delete a calculation trace, its vector and its plotted waveforms.</p>
+<pre class="literal-block"><strong>trace remove</strong> <em>path ?-force?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Tcl list containing the calculation source and local result name.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Both current and stale results can be removed. Other snapshots keep their samples.
+Use <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">remove</span></code> to remove a waveform from a graph while retaining the trace.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">trace</span><span class="w"> </span>remove<span class="w"> </span><span class="o">{</span><span class="nv">calculation</span><span class="w"> </span>scaled<span class="o">}</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">-force<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Skip the confirmation for this operation.</p>
+</dd>
+</dl>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string on success or 0 on cancellation.</p>
+</section>
+<section id="trace-rename">
+<span id="r-symbolqz3a3acmd3a3atrace3a3atrace20rename"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">rename</span></code><a class="headerlink" href="#trace-rename" title="Link to this heading"></a></h3>
+<p>Rename a calculation trace in place and refresh plotted labels and axis paths.</p>
+<pre class="literal-block"><strong>trace rename</strong> <em>path name</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Tcl list containing the calculation source and current result name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>New nonblank name unique within the calculation source.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">trace</span><span class="w"> </span>rename<span class="w"> </span><span class="o">{</span><span class="nv">calculation</span><span class="w"> </span>scaled<span class="o">}</span><span class="w"> </span><span class="o">{</span><span class="nv">scaled</span><span class="w"> </span>output<span class="o">}</span>
+</pre></div>
+</div>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The accepted local name.</p>
+</section>
+<section id="trace-vector">
+<span id="r-symbolqz3a3acmd3a3atrace3a3atrace20vector"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">vector</span></code><a class="headerlink" href="#trace-vector" title="Link to this heading"></a></h3>
+<p>Resolve a public trace path through the session evaluator, loading samples if needed.</p>
+<pre class="literal-block"><strong>trace vector</strong> <em>path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Tcl list of source, optional RAW plot and local trace name.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The live RBC vector command.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="data.html"><span class="doc">Sources and traces</span></a>, <a class="reference internal" href="calculations.html"><span class="doc">Calculations</span></a></p>
+</div>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="cmd-rawplot.html" class="btn btn-neutral float-left" title="Rawplot commands" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="cmd-plot.html" class="btn btn-neutral float-right" title="Plot commands" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

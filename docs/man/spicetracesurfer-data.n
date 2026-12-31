@@ -1,0 +1,344 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-data" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-data \- Sources and traces
+.SH "OPENING A SOURCE"
+.PP
+Choose Open from the File menu or use data browse -type raw or data browse -type csv\&. Use data open with a path
+in unattended scripts\&. Opening a RAW file lists its plots and traces before loading individual vectors\&. CSV files load
+their columns immediately\&. A source name identifies a file in this session\&. Use the name returned by the command when
+two directories contain files with the same basename\&.
+.PP
+CSV input defaults to UTF-8, delimiter detection and a header on the first nonblank line\&. Supply a header with unique
+names when opening a CSV in the GUI\&. Package users can pass -csvheader false to the DataSource constructor for
+headerless input\&. The first data row determines the real or complex type of each column\&. Quote complex pairs containing
+the column delimiter\&.
+.SH "RAW READER DIALECT"
+.PP
+Set \fBRAW dialect\fP on the Data page of Preferences\&. A filename alone cannot reliably identify the binary layout\&. The
+following rules apply to a new RAW source when the command omits -dialect\&.
+.PP
+.RS 4n
+.nf
+┌───────────────┬────────────────────────────────┬─────────────┐
+│ rawDialect    │ File menu or data browse       │ data open   │
+├───────────────┼────────────────────────────────┼─────────────┤
+│ ask (default) │ Prompt after choosing the file │ Use generic │
+│ generic       │ Use generic                    │ Use generic │
+│ ltspice       │ Use LTspice                    │ Use LTspice │
+└───────────────┴────────────────────────────────┴─────────────┘
+.fi
+.RE
+.PP
+An explicit -dialect generic or -dialect ltspice takes precedence on either command\&. Both commands reject a dialect
+for CSV\&. Reopening a registered path selects the existing source with its original reader\&. data reload keeps that
+dialect even after a preference change\&. Inspect it with data info or the read-only Dialect row in source properties\&.
+.PP
+.RS 4n
+.nf
+set source [data open sweep\&.raw -dialect ltspice]
+puts [dict get [data info $source] dialect]
+prefs set -rawDialect generic
+data reload $source
+.fi
+.RE
+.PP
+The native chooser closes before the application opens the modal choice form\&. While that form is pending, data browse
+returns an empty string\&. The form holds the grab and leaves the interpreter available for interface commands\&. To drive a
+pending RAW form, use
+.PP
+.RS 4n
+.nf
+dialog select ltspice
+dialog remember true
+dialog accept
+.fi
+.RE
+.PP
+\fBRemember this choice\fP starts unchecked\&. Acceptance submits data open\&. Only after a successful open does a checked
+box submit prefs set -rawDialect for this session\&. Both changes are replayable\&. Cancel discards the draft\&. A reader
+error leaves the form open for another attempt and preserves the previous preference\&. Set prefs set -rawDialect ask
+to resume prompting\&.
+.SH "GROUPING, FILTERING AND SELECTION"
+.PP
+\fBGroup traces by type\fP in Preferences → Data adds an expandable level under each RAW plot, CSV source and calculation
+source\&. Grey italic headings show the physical type (for example, voltage or current)\&. By default types appear in first
+occurrence order\&. Traces retain their model order within each group\&. New groups start open\&. CSV traces have type
+unknown unless the model supplies another type\&. The numeric type (real or complex) does not affect grouping\&. Turning
+grouping off applies the current sort to the flat list\&.
+.PP
+Trace paths always omit the group\&. To address a group itself, append @type and its exact label to the owner
+path\&. Group paths work for selection, focus, navigation and folding while grouping is enabled\&. Selecting a group selects
+only the heading\&. Drag individual traces to add waveforms\&. Grouping reads metadata without loading vectors\&.
+.PP
+.RS 4n
+.nf
+prefs set -dataGroupByType true
+data open test/tran\&.raw
+data collapse -path {tran\&.raw plot0 @type voltage}
+data see {tran\&.raw plot0 v(vdd)}
+prefs save
+.fi
+.RE
+.PP
+\fBFilter traces by name\fP using the row below the Expand/Collapse button\&. Enter a pattern, choose Glob or Regexp and
+tick the checkbox\&. Glob matches the whole local trace name\&. Regexp searches inside it\&. Both ignore case\&. Use * in a
+glob for any number of characters\&. For example, v(*) matches v(out) and v(1)\&. Source, plot and type names are
+excluded\&.
+.PP
+Edits apply after a short pause or immediately on Return\&. An invalid active regexp leaves the previous results in
+place\&. Press Escape to restore the last accepted settings\&. Unchecking the box retains the pattern\&. An empty pattern
+shows all traces\&. Filtering starts disabled in each session and leaves trace paths, plotted waveforms, selection and
+fold states intact\&. Groups and plots without matches disappear\&. Sources remain accessible\&. A drag includes only selected
+traces that pass the filter\&.
+.PP
+.RS 4n
+.nf
+data filter -enabled true -mode glob -pattern {v(*)}
+data matches
+data filter -mode regexp -pattern {^i\\(}
+data filter -enabled false
+.fi
+.RE
+.PP
+Use data filter to inspect all settings or data filter -pattern to read one\&. data matches returns trace paths in
+tree order, including those under folded branches\&. To reveal or edit a filtered-out row, first change or disable the
+filter\&. To operate the drop-down from a script, use menu post filter followed by menu invoke Regexp or menu invoke
+Glob\&.
+.PP
+A model item path is a Tcl list of names from the source down to the row\&. A RAW plot and a CSV or calculated trace each
+have two components\&. A RAW trace has three\&. Pass a \fBlist of paths\fP to data select, even for one row\&. All paths are
+resolved before selection changes\&. The default mode replaces the selection\&. Use -mode add to extend it or -mode
+toggle to toggle each distinct row once\&. Both data select and data selected return paths in tree order, including
+rows under collapsed branches\&.
+.PP
+.RS 4n
+.nf
+data open test/tran\&.raw
+set branch [list tran\&.raw plot0]
+set signal [list {*}$branch v(vdd)]
+session inspector data
+data select [list $signal]
+data select [list $branch] -mode add
+data selected
+data focus $signal
+data see $signal
+data expanded $branch
+data clear
+data focus
+.fi
+.RE
+.PP
+Item focus is the tree's keyboard navigation position\&. Setting it leaves keyboard focus in TkCon and does not select or
+reveal a row\&. Clearing selection preserves this position\&. data see reveals Data, opens the ancestors and scrolls to
+the requested row\&. It preserves item focus and selection\&. data expanded reads the row's own open flag (0 or 1)\&.
+.PP
+Navigation, including automatic pane reveal and ancestor opening, stays out of recordings\&. Use explicit panel show,
+data expand and data collapse commands for replayable changes\&.
+.SH "SORTING TRACES"
+.PP
+Click a heading to sort ascending\&. Click it again to reverse the direction\&. The arrow marks the active
+column\&. Shift-click any heading to restore model order\&. Dragging headings still moves columns\&. The current sort belongs
+to the session and applies to new and reloaded data\&.
+.PP
+Each source or RAW plot is sorted independently\&. Source and plot order stay fixed\&. With grouping enabled, \fBType\fP
+sorts the group headings\&. The other headings sort traces within each group\&. \fBLength\fP compares sample counts
+numerically\&. Name, Type, Num\&. type and Axis use Tcl dictionary order, so v(2) precedes v(10) in ascending
+order\&. Name uses the local trace name without the stale marker\&. Equal values keep their model order\&.
+.PP
+.RS 4n
+.nf
+data sort -column name -direction ascending
+data sort -direction descending
+data sort -column length
+data sort
+data sort -direction
+data matches
+data sort -column none
+.fi
+.RE
+.PP
+The logical columns are name, type, numtype, length and axis\&. Changing columns defaults to ascending unless
+you supply a direction\&. Filtered and folded rows participate in sorting\&. data matches reports matching traces in the
+resulting order\&. Recordings store the chosen column and direction so that playback is independent of earlier clicks\&.
+.SH "DATA TREE COLUMNS"
+.PP
+data columns returns the visible columns in display order\&. Pass a list to replace that order\&. Keep name first for
+the hierarchy\&. Omit optional columns to hide them\&. Hidden columns retain their values, widths and alignment\&. The initial
+order is name type numtype length axis\&. The commands also work with headings hidden\&.
+.PP
+.RS 4n
+.nf
+set previous [data columns]
+data columns {name axis type}
+data column name -width 190
+data column length -anchor e -minwidth 60
+data column axis -width 240
+set pixels [data column axis -width]
+data column axis -autowidth true
+data columns $previous
+.fi
+.RE
+.PP
+Address a column by its logical name even after moving it\&. The command data column axis returns a dictionary of the
+following settings\&. Other columns omit -autowidth\&.
+.PP
+.RS 4n
+.nf
+┌────────────┬────────────────────────────────────────────────────────────────────────┐
+│ Switch     │ Meaning                                                                │
+├────────────┼────────────────────────────────────────────────────────────────────────┤
+│ -width     │ Width in pixels, from the minimum through 32767\&.                       │
+│ -minwidth  │ Positive minimum in pixels\&. Raising it can widen the column\&.           │
+│ -anchor    │ Cell alignment, one of n, ne, e, se, s, sw, w, nw or center\&.           │
+│ -autowidth │ Axis only\&. Enable to refit and grow, disable to keep the current size\&. │
+└────────────┴────────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Setting a width explicitly pins Axis even when the width is unchanged\&. Omit -width when enabling automatic sizing\&. A
+refit measures all existing trace rows, including collapsed branches, starting at the larger of 100 pixels and the
+minimum\&. Subsequent full axis paths can widen the column automatically\&.
+.PP
+The tree owns the live display order and column settings\&. The panel compares the initial and final values of a heading
+or separator gesture and sends the final change through Execute\&. A heading drag records one ordered list\&. Resizing or
+double-clicking a separator records the resulting pixel width when it changes\&. Queries, intermediate motions and
+automatic growth stay out of the recording\&.
+.SH "TREE FITTING AND RECURSIVE NAVIGATION"
+.PP
+Alt+double-click (Option on Aqua) submits data autofit for every visible column\&. Replay measures the current contents
+again\&. A one-time fit pins Axis until automatic sizing is enabled again\&. Use the asterisk key to expand the focused
+subtree recursively\&.
+.PP
+.RS 4n
+.nf
+data autofit {name type}
+data expand -path [list input\&.raw] -recursive true
+data collapse -path [list input\&.raw] -recursive true
+.fi
+.RE
+.SH "TREE VIEWPORT AND CLIPBOARD"
+.PP
+data xview and data yview return the two visible fractions\&. The same syntax applies to session propertyview x and
+session propertyview y\&. Use moveto with a fraction or scroll with a signed count and units or pages\&. Tk
+selects or inverts rows in expanded branches, including rows outside the viewport\&. Copy uses Tk's visible columns and
+headings\&. These interface actions do not enter replay scripts\&.
+.PP
+.RS 4n
+.nf
+data xview moveto 0
+data yview scroll -1 pages
+data selectall
+data copy
+data invert
+.fi
+.RE
+.SH "CHANGING A TRACE AXIS"
+.PP
+Right-click a trace and choose \fBChange axis\&.\&.\&.\fP\&. The single-selection dialog lists current compatible traces of the
+same length across RAW plots, CSV files and calculations\&. Each choice shows the full path once\&. Opening the dialog reads
+metadata only\&. Choose \fBDefault\fP to clear the override\&. Selecting an explicit complex trace enables
+\fBRepresentation\fP\&. New selections start at real\&. Reopening an existing override restores its projection\&. Real and
+default choices need no projection\&. The dialog submits both parts in one trace axis operation\&.
+.PP
+The Inspector uses a plain \fBAxis\fP row and a separate \fBX representation\fP row\&. Choosing a new complex axis commits
+real immediately\&. The second row is editable only for explicit complex axes\&. Each accepted edit records one complete
+command\&. In the modal dialog, the representation field has its own inline filter\&. Filtering it leaves the vector list
+and the current dialog representation draft unchanged\&. Return selects a representation and returns control to the
+dialog\&. OK submits the axis change\&. Filter changes and navigation stay out of the recording\&.
+.PP
+.RS 4n
+.nf
+trace editaxis {ac\&.raw plot0 v(1)}
+dialog filter {*v(?)}
+set matches [dialog visible]
+dialog select {ac\&.raw plot0 v(2)}
+dialog representation mag
+dialog accept
+
+session properties trace {ac\&.raw plot0 v(1)}
+session editproperty axis
+session propertyfilter frequency
+set matchingKeys [session propertychoices]
+session cancelproperty
+session editproperty axisrepresentation
+session commitproperty ph
+.fi
+.RE
+.PP
+Use the same operation in the application console\&. Both arguments are literal Tcl lists\&. The second argument can also
+be the word default\&. Use -representation real|imag|mag|ph only with an explicit complex axis\&. Omitting it selects
+real for complex RAW frequency\&. Other complex axes require a choice\&. The returned path identifies the original axis\&.
+Read axisrepresentation in trace info for the effective operation, empty on real axes\&.
+.PP
+.RS 4n
+.nf
+trace axis {input\&.csv voltage} {reference\&.csv time}
+trace axis {run\&.raw plot0 v(out)} {run\&.raw plot0 sweep}
+trace axis {ac\&.raw plot0 v(1)} {ac\&.raw plot0 v(2)} -representation imag
+trace axis {calculation scaled} {input\&.csv time}
+trace axis {input\&.csv voltage} default
+.fi
+.RE
+.PP
+The command returns the effective axis path\&. In trace info, axis is the effective path and axisoverride is empty
+when following the default\&. Explicitly choosing the current first column pins that trace even if the file is
+reordered\&. The \fBDefault\fP choice follows the current first column or RAW vector\&. That first trace has no default axis
+of its own\&. For calculations, \fBDefault\fP restores the original association if it still exists\&.
+.PP
+The session records one trace axis operation with source, optional plot and trace names\&. It reconnects waveforms
+whose Y vector belongs to the edited trace and whose X vector matched its previous axis\&. This includes inactive tabs,
+hidden panes, floating windows and every track\&. Generated projections inherit the new coordinate, including when only
+the representation changes\&. A local axis override on a projection takes precedence\&. Resetting that projection to
+default restores the latest inherited axis\&. Polar plots follow through their parameter\&. A different X vector stays
+independent\&. Reconnecting preserves waveform names, labels, pens, selection and track assignments\&. Explicit overrides
+show their full paths in the tree\&.
+.PP
+Reload keeps a matching override even when columns move\&. If its target disappears, the trace falls back to its
+default\&. A reappearing name does not reclaim the override\&. A surviving but incompatible axis remains assigned for
+inspection\&. If the effective axis is missing or incompatible, affected waveforms are removed\&. Choose a compatible axis
+and add them again\&. Changing a display axis does not change calculation dependencies or recompute samples\&.
+.SH "RELOADING A SOURCE"
+.PP
+Choose \fBReload source\fP on a file row or run data reload $name in TkCon\&. The session reuses the registered file path,
+reader settings and display name\&. A busy source or a failed read leaves the tree and plots unchanged\&. The data model
+documents the limits of rollback during commit\&. Recording saves one command\&. Replay reads the file as it exists at that
+time\&.
+.PP
+The data panel updates surviving rows in place, adds new traces and plots and removes obsolete rows\&. Reload preserves
+selection and expansion on surviving rows\&. New traces are available in the tree without being added to graphs
+automatically\&.
+.PP
+Before reload, the plots panel identifies waveforms by their X and Y vectors across every tab, including floating and
+hidden panes\&. If X matched the Y trace's previous axis, the waveform follows that trace's new axis\&. A different X stays
+paired with the same trace\&. Surviving waveforms keep their names, labels, pens, selection and track
+assignments\&. Waveforms with missing inputs, changed numeric types or incompatible axes are removed\&. Unused RAW traces
+remain lazy\&.
+.SH "REMOVING A SOURCE"
+.PP
+Choose \fBRemove source\fP on a file row or run data remove $name in TkCon\&. Removal closes the session's file source and
+frees its vectors\&. The file stays on disk\&. Reopening it creates a fresh source\&. Calculation sources and externally
+supplied rows are protected\&. Rename permissions apply only to renaming\&.
+.PP
+The session checks for active evaluation and reload before touching the plots\&. Each plot removes waveforms whose Y
+vector belongs to the source\&. When only X disappears, a waveform following an override switches to a compatible default
+if available\&. Otherwise the waveform is removed\&. The plot retains tracks, default axes and unrelated
+waveforms\&. Recording captures one data remove command using the current name\&. Replay performs the same cleanup\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-axes(n)
+.br
+spicetracesurfer-cmd-data(n)
+.br
+spicetracesurfer-cmd-rawplot(n)
+.br
+spicetracesurfer-cmd-trace(n)
+.br
+spicetracesurfer-plots(n)
+.br
+spicetracesurfer-waveforms(n)

@@ -1,0 +1,63 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-dev-documentation" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer developer manual"
+.SH NAME
+spicetracesurfer-dev-documentation \- Maintaining the manuals
+.SH "SOURCES AND GENERATION"
+.PP
+The root README is the user landing page\&. Keep it usable on GitHub\&. docs/user/startPage\&.tcl reads it as UTF-8 data
+and removes the workflow badge\&. The developer introduction is docs/developer/index\&.ruff\&. Maintain chapters as
+Markdown in the two audience directories\&. They are read as data, so Tcl examples do not execute during generation\&. Use
+level-two headings inside a chapter, then level three for its subsections\&.
+.PP
+Register a new chapter in the corresponding chapters\&.tcl\&. Its key determines the source and installed page name\&. The
+ordered sections also drive the Sphinx navigation and related nroff pages\&. Keep user instructions with their equivalent
+public operations and move implementation decisions to the developer chapter\&. Use fully qualified Ruff references
+across namespaces\&.
+.PP
+docs/user/commandReference\&.tcl walks the live ensemble maps\&. It removes the hidden session prefix and copies the
+leading handler documentation\&. Declare the positional arguments before switches, give each form a Synopsis and describe
+its result\&. Change registration and documentation together\&. The command kind comes from the same metadata used for
+recording\&.
+.PP
+docs/developer/classReference\&.tcl adds class-object methods and command helpers\&. The real model and GUI namespaces
+supply TclOO classes, private methods and properties\&. The Sphinx formatter splits the GUI reference using the class
+groups in the manifest\&. Keep runtime namespaces stable\&. The nroff GUI API remains one searchable page with its complete
+synopsis\&.
+.SH "BUILDING AND CHECKING"
+.PP
+Install Ruff 3\&.1 with the Sphinx formatter and Tcllib textutil, htmlparse and uri::urn in the Tcl environment used by
+Make\&. Install Sphinx and sphinx-rtd-theme together\&. Set DOC_PYTHON to the desired interpreter\&. A display is
+unnecessary\&.
+.PP
+.RS 4n
+.nf
+python -m pip install sphinx sphinx-rtd-theme
+make doc
+make doc-check
+.fi
+.RE
+.PP
+Run make doc-user or make doc-dev to limit the audience\&. Use make doc-nroff without Python or make doc-html to
+build both sites\&. Ruff uses Markdown tables for Sphinx\&. Only the nroff pass temporarily converts tables to
+width-limited literal blocks\&. Keep pipes inside inline code or escape them in cells\&. Use an SVG-capable ditaa for
+diagrams or allow the text fallback when it is absent\&.
+.PP
+Shared generation helpers live in docs/helpers/\&. Both manuals publish section n pages in docs/man/\&. Running make
+doc-nroff retires each corresponding old file under docs/ after writing its replacement\&. Run make doc-check-layout
+for the Tcl link, anchor and format checks, or bash test/doc-install\&.sh to check the same layout after a staged
+installation and verify removal\&.
+.PP
+The HTML roots are docs/ and docs/developer/html/\&. Edit the maintained theme in docs/theme/\&. The generator writes its
+intermediates under docs/sphinx/\&. Use make doc-clean for temporary files\&. Commit published HTML, assets, search
+indexes and section n pages together\&. Remove superseded page files explicitly when renaming or retiring a chapter\&. Check
+installation into an empty DESTDIR before distributing a new layout\&.
+
+
+.SH SEE ALSO
+spicetracesurfer-dev(n)
+.br
+spicetracesurfer-dev-distribution(n)
+.br
+spicetracesurfer-dev-testing(n)

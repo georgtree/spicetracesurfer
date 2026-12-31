@@ -1,0 +1,408 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Command dispatch &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Development conventions" href="conventions.html" />
+    <link rel="prev" title="Data model and ownership" href="model.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Architecture</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Application architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Data model and ownership</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Command dispatch</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#command-registration-and-responsibilities">Command registration and responsibilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#how-actions-reach-the-recorder">How actions reach the recorder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#application-actions-and-widget-notifications">Application actions and widget notifications</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#observing-native-gestures">Observing native gestures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#settings-queries">Settings queries</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Implementation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Development conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="widgets.html">Megawidgets and dialogs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Preferences and properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plotting.html">Rendering and waveform ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cursors.html">Cursor engine</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scripting.html">Console and editor integration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Maintenance</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and debugging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="distribution.html">Distribution and release builds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="documentation.html">Maintaining the manuals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Internal reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api-model.html">Data model API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-gui.html">GUI procedures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-application.html">Application and settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-plots.html">Plot widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-measurements.html">Measurement engine and table</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-inspector.html">Inspector and preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-editor.html">Script documents</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-activity.html">Activity services</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-controls.html">Main window controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-widgets.html">Shared controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-utilities.html">Styles and naming</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-class.html">Class object methods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-dispatch.html">Command helpers</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Command dispatch</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="command-dispatch">
+<span id="r-guide-commands"></span><span id="r-3a3aguide3a3acommands"></span><h1>Command dispatch<a class="headerlink" href="#command-dispatch" title="Link to this heading"></a></h1>
+<section id="command-registration-and-responsibilities">
+<span id="r-guide-commands-command-registration-and-responsibilities"></span><span id="r-3a3aguide3a3acommandsqzcommand20registration20and20responsibilities"></span><h2>Command registration and responsibilities<a class="headerlink" href="#command-registration-and-responsibilities" title="Link to this heading"></a></h2>
+<p>Each public group in <code class="docutils literal notranslate"><span class="pre">guiCommands.tcl</span></code> declares its operations once. A row in <code class="docutils literal notranslate"><span class="pre">Register</span></code> contains the public name, a Tcl
+command prefix and the declared kind. The following excerpt shows some of the preference registrations.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">namespace</span><span class="w"> </span>eval<span class="w"> </span><span class="o">::</span>spicetracesurfer::gui::commands::prefs<span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="k">namespace</span><span class="w"> </span>path<span class="w"> </span><span class="k">[namespace</span><span class="w"> </span>parent<span class="k">]</span>
+<span class="w">    </span><span class="nv">Register</span><span class="w"> </span><span class="o">{</span>
+<span class="w">        </span><span class="nv">get</span><span class="w">           </span>Get<span class="w">           </span>query
+<span class="w">        </span><span class="k">set</span><span class="w">           </span>Set<span class="w">           </span>mutation
+<span class="w">        </span><span class="nv">reset</span><span class="w">         </span>Reset<span class="w">         </span>mutation
+<span class="w">        </span><span class="nv">show</span><span class="w">          </span>Show<span class="w">          </span>interface
+<span class="w">        </span><span class="nv">visible</span><span class="w">       </span>Visible<span class="w">       </span>query
+<span class="w">        </span><span class="nv">pages</span><span class="w">         </span>Pages<span class="w">         </span>query
+<span class="w">        </span><span class="nv">page</span><span class="w">          </span>Page<span class="w">          </span>interface
+<span class="w">        </span><span class="nv">draft</span><span class="w">         </span>Draft<span class="w">         </span>interface
+<span class="w">        </span><span class="nv">defaults</span><span class="w">      </span>Defaults<span class="w">      </span>interface
+<span class="w">        </span><span class="k">apply</span><span class="w">         </span>Apply<span class="w">         </span>interface
+<span class="w">        </span><span class="nv">accept</span><span class="w">        </span>Accept<span class="w">        </span>interface
+<span class="w">        </span><span class="nv">hide</span><span class="w">          </span>Hide<span class="w">          </span>interface
+<span class="w">    </span><span class="o">}</span>
+<span class="o">}</span>
+</pre></div>
+</div>
+<p><strong>Registration.</strong> <code class="docutils literal notranslate"><span class="pre">Register</span></code> validates every row before creating the exact-match namespace ensemble. It supplies the
+hidden session parameter and the shared <code class="docutils literal notranslate"><span class="pre">-help</span></code> operation. A handler can be a local procedure such as <code class="docutils literal notranslate"><span class="pre">Get</span></code> or a prefix
+with bound arguments. For example, panel and plot commands bind different layout names to the same pane handlers.
+Capitalized handler names leave Tcl’s <code class="docutils literal notranslate"><span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">info</span></code> and <code class="docutils literal notranslate"><span class="pre">set</span></code> available inside each namespace.</p>
+<p><strong>Storage.</strong> The ensemble map holds the executable prefixes. The <code class="docutils literal notranslate"><span class="pre">Metadata</span></code> dictionary in
+<code class="docutils literal notranslate"><span class="pre">::spicetracesurfer::gui::commands</span></code> holds the policy shared by all sessions. Its nested keys are group, operation and
+field. For example, <code class="docutils literal notranslate"><span class="pre">dict</span> <span class="pre">get</span> <span class="pre">$Metadata</span> <span class="pre">prefs</span> <span class="pre">show</span> <span class="pre">kind</span></code> returns <code class="docutils literal notranslate"><span class="pre">interface</span></code>. The <code class="docutils literal notranslate"><span class="pre">Groups</span></code> procedure reads the outer
+keys in registration order. The session uses them to install its aliases, the manual generator uses them to find
+handlers, and the integration suite uses them to check coverage. Closing a session removes its own aliases.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Declared kind</p></th>
+<th class="head"><p>Responsibility</p></th>
+<th class="head"><p>Examples</p></th>
+<th class="head"><p>Recorded</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">query</span></code></p></td>
+<td><p>Read existing state</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code>, <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">status</span></code></p></td>
+<td><p>Never</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mutation</span></code></p></td>
+<td><p>Change replayable state</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">add</span></code>, <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code></p></td>
+<td><p>On success</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">interface</span></code></p></td>
+<td><p>Operate the user interface</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">show</span></code>, <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span></code></p></td>
+<td><p>Never</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">configuration</span></code></p></td>
+<td><p>Read or edit by argument</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">configure</span></code>, <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code></p></td>
+<td><p>Edits only</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">control</span></code></p></td>
+<td><p>Control execution or output</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span></code>, <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">export</span></code></p></td>
+<td><p>Never</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Discovery.</strong> <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commands</span></code> returns group names. With <code class="docutils literal notranslate"><span class="pre">-group</span></code> it returns operation names in that group. With only
+<code class="docutils literal notranslate"><span class="pre">-kind</span></code> it returns a list of two-word Tcl lists, preserving the group for repeated operation names. Combining both
+switches filters within a group. An empty match returns an empty list. Discovery omits the automatic help entry and the
+<code class="docutils literal notranslate"><span class="pre">evaluate</span></code> alias, whose registered operation is <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">evaluate</span></code>.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">session</span><span class="w"> </span>commands<span class="w"> </span><span class="o">-</span>group<span class="w"> </span>prefs<span class="w"> </span><span class="o">-</span>kind<span class="w"> </span>interface
+<span class="o">#</span><span class="c"> Inspect the current set of interactive operations.</span>
+<span class="nv">session</span><span class="w"> </span>commands<span class="w"> </span><span class="o">-</span>group<span class="w"> </span>axis<span class="w"> </span><span class="o">-</span>kind<span class="w"> </span>mutation
+<span class="o">#</span><span class="c"> add rename reset remove</span>
+<span class="k">foreach</span><span class="w"> </span>command<span class="w"> </span><span class="k">[</span><span class="nv">session</span><span class="w"> </span>commands<span class="w"> </span><span class="o">-</span>kind<span class="w"> </span>configuration<span class="k">]</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nb">lassign</span><span class="w"> </span><span class="nv">$command</span><span class="w"> </span>group<span class="w"> </span>operation
+<span class="w">    </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"</span><span class="o">$</span><span class="s2">group </span><span class="o">$</span><span class="s2">operation"</span>
+<span class="o">}</span>
+</pre></div>
+</div>
+<p><strong>Execution.</strong> Discovery reports the declared kind. <code class="docutils literal notranslate"><span class="pre">CommandKind</span></code> resolves the current invocation before <code class="docutils literal notranslate"><span class="pre">Session</span>
+<span class="pre">Execute</span></code> schedules an inspector refresh or starts recording. Help is always a query. For settings, <code class="docutils literal notranslate"><span class="pre">ConfigurationQuery</span></code>
+distinguishes an address and optional switch from an edit. For panel and plot proportions, supplying <code class="docutils literal notranslate"><span class="pre">-weights</span></code> requests
+an edit. Window geometry and state operations take an optional final value after the window address. Only a supplied
+value requests an edit. The handler still owns argparse validation, name resolution and widget calls.</p>
+<p>Only mutations enter the recording guard. For example, <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">show</span></code> opens the dialog without holding the guard. Apply
+submits <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code>, and the recorder keeps just the changed preferences. Cancel alone leaves no entry. Likewise, <code class="docutils literal notranslate"><span class="pre">view</span>
+<span class="pre">cancel</span></code> ends a pending gesture. Pane focus remains a mutation because focusing a plot can select its tab. Evaluator
+scripts, exports and recorder controls run outside the replay script.</p>
+<p><strong>Adding an operation.</strong> Add a row to the group’s <code class="docutils literal notranslate"><span class="pre">Register</span></code> block and a documented handler. For a new group, create
+its namespace with the parent on its namespace path as shown above. Call <code class="docutils literal notranslate"><span class="pre">Parse</span></code> or <code class="docutils literal notranslate"><span class="pre">ParseConfiguration</span></code> before
+resolving widgets. Keep behaviour in the owning class, route application gestures through the session and test both
+command discovery and recording in <code class="docutils literal notranslate"><span class="pre">sessionIntegration.test</span></code>.</p>
+</section>
+<section id="how-actions-reach-the-recorder">
+<span id="r-guide-commands-how-actions-reach-the-recorder"></span><span id="r-3a3aguide3a3acommandsqzhow20actions20reach20the20recorder"></span><h2>How actions reach the recorder<a class="headerlink" href="#how-actions-reach-the-recorder" title="Link to this heading"></a></h2>
+<figure class="align-default" id="id1">
+<span id="r-guide-commands-recording-and-replay"></span><span id="r-3a3aguide3a3acommandsqzrecording20and20replay"></span><img alt="_images/Recording-and-replay.svg" src="_images/Recording-and-replay.svg" />
+<figcaption>
+<p><span class="caption-text">Figure 1. Recording and replay</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>The <code class="docutils literal notranslate"><span class="pre">Session</span></code> class owns the recording buffer and execution guard. GUI callbacks resolve objects to literal names, then
+pass the same arguments as the console to <code class="docutils literal notranslate"><span class="pre">Execute</span></code>. Only a successful outer mutation appends a command. Queries, help,
+recorder controls, session closure, opening the preferences dialog and file exports stay out of the buffer. A submitted
+preference change is a mutation.</p>
+</section>
+<section id="application-actions-and-widget-notifications">
+<span id="r-guide-commands-application-actions-and-widget-notifications"></span><span id="r-3a3aguide3a3acommandsqzapplication20actions20and20widget20notifications"></span><h2>Application actions and widget notifications<a class="headerlink" href="#application-actions-and-widget-notifications" title="Link to this heading"></a></h2>
+<p>A menu callback can submit an edit before it happens. The session supplies the constructor prefix <code class="docutils literal notranslate"><span class="pre">-actioncommand</span></code> to
+both panels. <a class="reference internal" href="api-plots.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel"><span class="std std-ref">PlotsPanel</span></a> passes it to each
+<a class="reference internal" href="api-plots.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow"><span class="std std-ref">PlotWindow</span></a>. The window calls <code class="docutils literal notranslate"><span class="pre">Action</span></code> only at the gesture boundary. Its prefix
+receives the window, the requested operation and its local arguments. <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">PlotAction</span></code> resolves the current pane
+title, axis name and track when the user commits the edit. A standalone window runs the local method. Once a host
+accepts a request, it owns the result even if it returns an empty string or an error.</p>
+<p>For example, <strong>Show grid</strong> passes <code class="docutils literal notranslate"><span class="pre">configure</span> <span class="pre">-plotgrid</span> <span class="pre">on</span></code> to the host when enabling the grid. The inspector already
+knows the public option from its row. Both routes enter <code class="docutils literal notranslate"><span class="pre">Execute</span></code> with the arguments of the same command.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">plot</span><span class="w"> </span>configure<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span><span class="o">-</span>plotgrid<span class="w"> </span>on
+</pre></div>
+</div>
+<p>The ensemble validates the option and calls the window setter directly. Calling <code class="docutils literal notranslate"><span class="pre">Action</span></code> inside that setter would
+re-enter the command. The resulting plot notification refreshes the inspector. Only <code class="docutils literal notranslate"><span class="pre">Execute</span></code> appends the command. For
+scripted changes use the public ensembles. Direct widget setters can emit notifications without producing a replay
+command.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Gesture</p></th>
+<th class="head"><p>Submission route</p></th>
+<th class="head"><p>Recorded operation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Graph preferences and reset</p></td>
+<td><p>PlotAction or inspector</p></td>
+<td><p>plot configure, inherit or reset</p></td>
+</tr>
+<tr class="row-odd"><td><p>Track separator drag</p></td>
+<td><p>SampleWindow compares native sizes</p></td>
+<td><p>track configure</p></td>
+</tr>
+<tr class="row-even"><td><p>Track scrollbar</p></td>
+<td><p>PlotAction submits track view</p></td>
+<td><p>None, viewport only</p></td>
+</tr>
+<tr class="row-odd"><td><p>Track and manual axis menus</p></td>
+<td><p>PlotAction with live names</p></td>
+<td><p>track add/remove, axis add/remove/rename</p></td>
+</tr>
+<tr class="row-even"><td><p>Cursor script dialog</p></td>
+<td><p>Session applies the accepted draft</p></td>
+<td><p>cursor row or callback add or configure</p></td>
+</tr>
+<tr class="row-odd"><td><p>Measurement sheet column menu</p></td>
+<td><p>CursorTable through GuiAction</p></td>
+<td><p>cursor edits and directed pair commands</p></td>
+</tr>
+<tr class="row-even"><td><p>Cursor drag and cursor menus</p></td>
+<td><p>PlotAction with coordinates or IDs</p></td>
+<td><p>cursor move or selected cursor command</p></td>
+</tr>
+<tr class="row-odd"><td><p>Click selection and clearing</p></td>
+<td><p>PlotAction with hit test result</p></td>
+<td><p>waveform select or clear</p></td>
+</tr>
+<tr class="row-even"><td><p>Ctrl+drag or Move to track</p></td>
+<td><p>PlotAction with resolved targets</p></td>
+<td><p>waveform move</p></td>
+</tr>
+<tr class="row-odd"><td><p>Selected waveforms menu</p></td>
+<td><p>PlotAction with explicit waveforms</p></td>
+<td><p>waveform axis, reset, hide, show, remove</p></td>
+</tr>
+<tr class="row-even"><td><p>Source or result name</p></td>
+<td><p>RenameItem from either editor</p></td>
+<td><p>data rename or trace rename</p></td>
+</tr>
+<tr class="row-odd"><td><p>Trace axis</p></td>
+<td><p>SetTraceAxis from dialog or inspector</p></td>
+<td><p>trace axis</p></td>
+</tr>
+<tr class="row-even"><td><p>File and calculated result menu</p></td>
+<td><p>Session callbacks with live paths</p></td>
+<td><p>data reload/remove or trace remove</p></td>
+</tr>
+<tr class="row-odd"><td><p>Tree toolbar</p></td>
+<td><p>DataPanel prefix with live fold state</p></td>
+<td><p>data expand or collapse</p></td>
+</tr>
+<tr class="row-even"><td><p>Add to graph with X vector</p></td>
+<td><p>AddWithX on chooser acceptance</p></td>
+<td><p>waveform add with -xvector</p></td>
+</tr>
+<tr class="row-odd"><td><p>Plot destination or drop</p></td>
+<td><p>PlotTrace with resolved destination</p></td>
+<td><p>waveform add</p></td>
+</tr>
+<tr class="row-even"><td><p>Trace drop into text</p></td>
+<td><p>InsertTrace with resolved text index</p></td>
+<td><p>None, interface edit only</p></td>
+</tr>
+<tr class="row-odd"><td><p>Properties request</p></td>
+<td><p>RequestProperties</p></td>
+<td><p>None, inspection only</p></td>
+</tr>
+</tbody>
+</table>
+<p>Selection toggles record the final selection. Explicit clearing records <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">clear</span></code>. Hide and show commands record
+the names that actually changed, even for an implicit selection or Show all. A visibility command with no changed
+targets adds no entry. Removing selected waveforms captures their names before deletion. Changes to selection or ranges
+caused by the same operation become the new baseline. A rejected edit leaves no entry.</p>
+</section>
+<section id="observing-native-gestures">
+<span id="r-guide-commands-observing-native-gestures"></span><span id="r-3a3aguide3a3acommandsqzobserving20native20gestures"></span><h2>Observing native gestures<a class="headerlink" href="#observing-native-gestures" title="Link to this heading"></a></h2>
+<p>A tree disclosure click, a splitlayout gesture or a built-in graphtoolbar action can finish inside the widget. For
+example, the tree open and close bindings report individual branches. Independent widget operations have already
+happened when the session observes them. Translate their notifications into commands without executing them again. Each
+layout keeps a local index from frames to titles and from split IDs to a descendant title and ancestor level. This
+preserves the old identity across removal, movement and rename. An Add pane event precedes the graph factory. The
+session waits for <code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotsPanelGraphAdded&gt;&gt;</span></code> with the leaf and window before recording the graph type. Dock events omit
+the target. Use the resulting sibling order and proportions to recover the placement.</p>
+<p>For native legend clicks, <code class="docutils literal notranslate"><span class="pre">SampleWindow</span></code> reads the selected and hidden names together. Graphtoolbar owns the state. The
+recorder retains only the preceding snapshot for comparison. <code class="docutils literal notranslate"><span class="pre">RecordLegend</span></code> emits visibility changes before any
+remaining selection change. A click that takes an active waveform to hidden therefore records one <code class="docutils literal notranslate"><span class="pre">waveform</span>
+<span class="pre">hide</span></code>. Restoring it records <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">show</span></code> even when the active selection stays empty. A transition directly from
+hidden to active needs only <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">select</span></code>. Multiple queued clicks between samples reproduce the final state.</p>
+<p>Graphtoolbar queues navigation, legend and crosshair notifications. On <code class="docutils literal notranslate"><span class="pre">&lt;&lt;GraphtoolbarCrosshairsChanged&gt;&gt;</span></code>, refresh the
+inspector and compare the current settings with the recording baseline. Record the changed fields together in one <code class="docutils literal notranslate"><span class="pre">view</span>
+<span class="pre">crosshairs</span></code> command. Updating the baseline after a command or plot reset suppresses queued echoes. The same comparison
+runs before recording another command and when reading, stopping or saving the buffer. Several changes between
+observations can collapse into one command. Replays reproduce axis ranges independently of the navigation history.</p>
+<p>The recording contains actions since Start or Clear. It does not serialize the initial layout, input samples, arbitrary
+Tcl code, native window gestures or custom widget contents. Keep the starting titles, preferences and input files
+consistent. A script stops at the first Tcl error and leaves earlier actions in place. A new recording replaces the old
+buffer.</p>
+</section>
+<section id="settings-queries">
+<span id="r-guide-commands-settings-queries"></span><span id="r-3a3aguide3a3acommandsqzsettings20queries"></span><h2>Settings queries<a class="headerlink" href="#settings-queries" title="Link to this heading"></a></h2>
+<p><strong>Convention for future commands.</strong> Give each new settings command the same three forms. Declare the operation as
+<code class="docutils literal notranslate"><span class="pre">configuration</span></code>, describe its target in <code class="docutils literal notranslate"><span class="pre">ConfigurationQuery</span></code>, and use <code class="docutils literal notranslate"><span class="pre">ParseConfiguration</span></code> in the handler. Derive
+readable switches from the argparse spec and live values exposed by <code class="docutils literal notranslate"><span class="pre">info</span></code>. Keep address selectors separate from
+properties. Return the query result before invoking a setter. The session uses the same classification before scheduling
+inspector refreshes or sampling the recorder. Test that reads preserve inheritance, selection, navigation history and
+the recording, and that a successful edit records once.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p></section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="model.html" class="btn btn-neutral float-left" title="Data model and ownership" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="conventions.html" class="btn btn-neutral float-right" title="Development conventions" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

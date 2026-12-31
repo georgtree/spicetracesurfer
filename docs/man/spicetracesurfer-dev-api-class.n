@@ -1,0 +1,807 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-dev-api-class" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer developer manual"
+.SH NAME
+spicetracesurfer-dev-api-class \- Class object methods
+.SH SYNOPSIS
+\fBCursorManager styleMap\fP \fI?type?\fP
+.br
+\fBCursorManager validColor\fP \fIvalue\fP
+.br
+\fBCursorScripts defaults\fP \fIkind\fP
+.br
+\fBCursorTable unknown\fP \fIw ?args?\fP
+.br
+\fBCursorTable validFormat\fP \fIpattern\fP
+.br
+\fBDataPanel unknown\fP \fIw ?args?\fP
+.br
+\fBFilterCombobox postedIn\fP \fIwindow\fP
+.br
+\fBFilteredList unknown\fP \fIw ?args?\fP
+.br
+\fBModalDialog confirm\fP \fIparent title message action ?alternative? ?rememberVar?\fP
+.br
+\fBModalDialog unknown\fP \fIw ?args?\fP
+.br
+\fBPlotPreferences defaultRenderer\fP
+.br
+\fBPlotPreferences describeWidget\fP \fIdocumentation\fP
+.br
+\fBPlotPreferences legendAnchors\fP
+.br
+\fBPlotPreferences legendPositions\fP \fItype\fP
+.br
+\fBPlotPreferences renderers\fP \fI?graph?\fP
+.br
+\fBPlotsPanel unknown\fP \fIw ?args?\fP
+.br
+\fBPlotWindow unknown\fP \fIw ?args?\fP
+.br
+\fBPreferencesWindow unknown\fP \fIw ?args?\fP
+.br
+\fBPropertyEditor unknown\fP \fIw ?args?\fP
+.br
+\fBScriptDocument unknown\fP \fIw ?args?\fP
+.br
+\fBScriptEditor unknown\fP \fIw ?args?\fP
+.br
+\fBSession preferenceArguments\fP \fIfields\fP
+.br
+\fBSession preferenceDefault\fP \fIfield\fP
+.br
+\fBSession preferenceFields\fP \fIpages\fP
+.br
+\fBSettingsStore directory\fP \fIos environment home\fP
+.br
+\fBSettingsStore path\fP \fIoptions\fP
+.br
+\fBSettingsStore read\fP \fIpath\fP
+.br
+\fBSettingsStore write\fP \fIpath values\fP
+.br
+\fBStatusBar unknown\fP \fIw ?args?\fP
+.br
+\fBToolbar unknown\fP \fIw ?args?\fP
+.br
+\fBWindowReveal Created\fP \fIcommand code w operation\fP
+.br
+\fBWindowReveal ForgetParent\fP \fIparent\fP
+.br
+\fBWindowReveal prepare\fP \fIw ?repeat?\fP
+.br
+\fBWindowReveal watch\fP \fIparent\fP
+.br
+\fBWindowReveal WatchParent\fP \fIparent\fP
+.br
+.PP
+These commands belong to the class object\&. Call them using the class name\&.
+The unknown handlers implement widget construction syntax\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBCursorManager styleMap\fR
+.RE
+.PP
+Map appearance switches to their shared preference names\&.
+.RS 4n
+\fBCursorManager styleMap\fP \fI?type?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+type
+Plot type controlling the available label locations\&. Optional, default graph\&.
+.RE
+.PP
+.RS -4n
+\fBCursorManager validColor\fR
+.RE
+.PP
+Check a guide colour before committing preferences or a local override\&.
+.RS 4n
+\fBCursorManager validColor\fP \fIvalue\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+Tk colour or auto for the graph foreground\&.
+.RE
+.PP
+.RS -4n
+\fBCursorScripts defaults\fR
+.RE
+.PP
+Share definition defaults between command registration and the editor\&.
+.RS 4n
+\fBCursorScripts defaults\fP \fIkind\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Row or callback\&.
+.RE
+.PP
+.RS -4n
+\fBCursorTable unknown\fR
+.RE
+.PP
+Construct a table at a widget path\&.
+.RS 4n
+\fBCursorTable unknown\fP \fIw ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Frame pathname or class operation\&.
+.TP
+args
+Provider and optional action prefix\&.
+.RE
+.PP
+.RS -4n
+\fBCursorTable validFormat\fR
+.RE
+.PP
+Accept one bounded Tcl floating-point conversion or engineering notation\&.
+.RS 4n
+\fBCursorTable validFormat\fP \fIpattern\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pattern
+User-supplied display format\&. No substitution or evaluation is performed\&.
+.RE
+.PP
+.RS -4n
+\fBDataPanel unknown\fR
+.RE
+.PP
+Construct the megawidget for a dot-prefixed pathname and delegate other class calls\&.
+.RS 4n
+\fBDataPanel unknown\fP \fIw ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Requested widget pathname or unrecognised class subcommand\&.
+.TP
+args
+Constructor arguments or arguments forwarded to the next implementation\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The widget pathname on successful construction or the delegated result\&.
+.PP
+.RS -4n
+\fBFilterCombobox postedIn\fR
+.RE
+.PP
+Identify the choice popup holding a dialog's grab, if any\&.
+.RS 4n
+\fBFilterCombobox postedIn\fP \fIwindow\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+window
+Dialog pathname\&.
+.RE
+.PP
+.RS -4n
+\fBFilteredList unknown\fR
+.RE
+.PP
+Construct a list at a Tk pathname\&.
+.RS 4n
+\fBFilteredList unknown\fP \fIw ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Frame pathname or class method\&.
+.TP
+args
+List options\&.
+.RE
+.PP
+.RS -4n
+\fBModalDialog confirm\fR
+.RE
+.PP
+Wait for a themed decision while the invoking operation is suspended\&.
+.RS 4n
+\fBModalDialog confirm\fP \fIparent title message action ?alternative? ?rememberVar?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+parent
+Owner widget\&.
+.TP
+title
+Dialog title\&.
+.TP
+message
+Question and consequences\&.
+.TP
+action
+Affirmative button caption\&.
+.TP
+alternative
+Optional negative button caption\&. Optional, default ""\&.
+.TP
+rememberVar
+Optional caller variable receiving the checkbox on acceptance\&. Optional, default ""\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+yes, no or cancel\&. Closing the window always cancels\&.
+.PP
+.RS -4n
+\fBModalDialog unknown\fR
+.RE
+.PP
+Construct a dialog at a dot-prefixed widget pathname\&.
+.RS 4n
+\fBModalDialog unknown\fP \fIw ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Widget pathname or other class subcommand\&.
+.TP
+args
+Constructor options or arguments to the delegated subcommand\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The widget pathname or delegated result\&.
+.PP
+.RS -4n
+\fBPlotPreferences defaultRenderer\fR
+.RE
+.PP
+Prefer fast Cairo drawing when available\&. Keep native-only builds on RBC defaults\&.
+.RS 4n
+\fBPlotPreferences defaultRenderer\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBPlotPreferences describeWidget\fR
+.RE
+.PP
+Include the mixin's property descriptions in a plot widget's Ruff entry\&.
+.RS 4n
+\fBPlotPreferences describeWidget\fP \fIdocumentation\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+documentation
+Class overview and descriptions of the widget's own properties\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Combined documentation, with local descriptions taking precedence\&.
+.PP
+.RS -4n
+\fBPlotPreferences legendAnchors\fR
+.RE
+.PP
+Map Tk anchors to the labels shared by chart and track legend menus\&.
+.RS 4n
+\fBPlotPreferences legendAnchors\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBPlotPreferences legendPositions\fR
+.RE
+.PP
+Return the four outside margins plus the supported inside anchors\&.
+.RS 4n
+\fBPlotPreferences legendPositions\fP \fItype\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+type
+Application plot type\&.
+.RE
+.PP
+.RS -4n
+\fBPlotPreferences renderers\fR
+.RE
+.PP
+List supported screen presets for the current interpreter\&.
+.RS 4n
+\fBPlotPreferences renderers\fP \fI?graph?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+graph
+Optional RBC graph supplying the build default at construction\&. Optional, default ""\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+RBC defaults to Cairo exactly when compiled with it\&. Use the option descriptor's
+default, independent of the active renderer and any Tk option database entries\&.
+Before any widget exists the headless schema accepts the complete vocabulary\&.
+.PP
+.RS -4n
+\fBPlotsPanel unknown\fR
+.RE
+.PP
+Construct the megawidget for a dot-prefixed pathname and delegate other class calls\&.
+.RS 4n
+\fBPlotsPanel unknown\fP \fIw ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Requested widget pathname or unrecognised class subcommand\&.
+.TP
+args
+Constructor arguments or arguments forwarded to the next implementation\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The widget pathname on successful construction or the delegated result\&.
+.PP
+.RS -4n
+\fBPlotWindow unknown\fR
+.RE
+.PP
+Construct the megawidget for a dot-prefixed pathname and delegate other class calls\&.
+.RS 4n
+\fBPlotWindow unknown\fP \fIw ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Requested widget pathname or unrecognised class subcommand\&.
+.TP
+args
+Constructor arguments or arguments forwarded to the next implementation\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The widget pathname on successful construction or the delegated result\&.
+.PP
+.RS -4n
+\fBPreferencesWindow unknown\fR
+.RE
+.PP
+Construct the megawidget for a dot-prefixed pathname and delegate other class calls\&.
+.RS 4n
+\fBPreferencesWindow unknown\fP \fIw ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Requested widget pathname or unrecognised class subcommand\&.
+.TP
+args
+Constructor arguments or arguments forwarded to the next implementation\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The widget pathname on successful construction or the delegated result\&.
+.PP
+.RS -4n
+\fBPropertyEditor unknown\fR
+.RE
+.PP
+Construct an editor at a widget path\&.
+.RS 4n
+\fBPropertyEditor unknown\fP \fIw ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Frame pathname or class method\&.
+.TP
+args
+Remaining class arguments\&.
+.RE
+.PP
+.RS -4n
+\fBScriptDocument unknown\fR
+.RE
+.PP
+Construct the editor at a Tk pathname or forward an unrecognised class operation\&.
+.RS 4n
+\fBScriptDocument unknown\fP \fIw ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Widget pathname or class operation\&.
+.TP
+args
+Optional host callback or remaining class arguments\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The editor pathname or delegated result\&.
+.PP
+.RS -4n
+\fBScriptEditor unknown\fR
+.RE
+.PP
+Construct the editor at a Tk pathname or forward an unrecognised class operation\&.
+.RS 4n
+\fBScriptEditor unknown\fP \fIw ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Widget pathname or class operation\&.
+.TP
+args
+Optional host callback or remaining class arguments\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The editor pathname or delegated result\&.
+.PP
+.RS -4n
+\fBSession preferenceArguments\fR
+.RE
+.PP
+Compile the field definitions into an argparse specification for partial updates\&.
+.RS 4n
+\fBSession preferenceArguments\fP \fIfields\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+fields
+Indexed field definitions\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+A trusted validate expression sees $arg and runs alongside the type and range checks\&. For enums with
+a custom expression, membership is checked in the expression as well\&.
+.PP
+\fBReturn value\fR
+.PP
+Argument definitions without defaults for omitted switches\&.
+.PP
+.RS -4n
+\fBSession preferenceDefault\fR
+.RE
+.PP
+Resolve a runtime default after the first plot has established RBC capabilities\&.
+.RS 4n
+\fBSession preferenceDefault\fP \fIfield\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+field
+Preference definition with an optional defaultcommand prefix\&.
+.RE
+.PP
+.RS -4n
+\fBSession preferenceFields\fR
+.RE
+.PP
+Check page and field definitions and index the fields by preference name\&.
+.RS 4n
+\fBSession preferenceFields\fP \fIpages\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pages
+Ordered page triples from the session specification\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An ordered dictionary mapping unique keys to field specifications\&.
+.PP
+.RS -4n
+\fBSettingsStore directory\fR
+.RE
+.PP
+Resolve a per-user directory without touching the filesystem\&.
+.RS 4n
+\fBSettingsStore directory\fP \fIos environment home\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+os
+Tcl platform OS name\&.
+.TP
+environment
+Environment dictionary\&.
+.TP
+home
+User home directory\&.
+.RE
+.PP
+.RS -4n
+\fBSettingsStore path\fR
+.RE
+.PP
+Resolve the default file once, before console commands can change the working directory\&.
+.RS 4n
+\fBSettingsStore path\fP \fIoptions\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+options
+Parsed session startup options\&.
+.RE
+.PP
+.RS -4n
+\fBSettingsStore read\fR
+.RE
+.PP
+Read a UTF-8 Tcl dictionary\&. Never evaluate file contents\&.
+.RS 4n
+\fBSettingsStore read\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Preferences file\&.
+.RE
+.PP
+.RS -4n
+\fBSettingsStore write\fR
+.RE
+.PP
+Close a private temporary file before replacing the destination in the same directory\&.
+.RS 4n
+\fBSettingsStore write\fP \fIpath values\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Preferences file\&.
+.TP
+values
+Committed deviations from factory defaults\&.
+.RE
+.PP
+.RS -4n
+\fBStatusBar unknown\fR
+.RE
+.PP
+Construct at a Tk pathname or forward an unknown class operation\&.
+.RS 4n
+\fBStatusBar unknown\fP \fIw ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Widget pathname or class operation\&.
+.TP
+args
+Constructor or class arguments\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Widget pathname or delegated result\&.
+.PP
+.RS -4n
+\fBToolbar unknown\fR
+.RE
+.PP
+Construct at a Tk pathname or forward an unknown class operation\&.
+.RS 4n
+\fBToolbar unknown\fP \fIw ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Widget pathname or class operation\&.
+.TP
+args
+Constructor or class arguments\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Widget pathname or delegated result\&.
+.PP
+.RS -4n
+\fBWindowReveal Created\fR
+.RE
+.PP
+Prepare library dialogs before their first idle geometry pass\&.
+.RS 4n
+\fBWindowReveal Created\fP \fIcommand code w operation\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+command
+Toplevel creation command\&.
+.TP
+code
+Completion code\&.
+.TP
+w
+New pathname on success or diagnostic on failure\&.
+.TP
+operation
+Execution trace phase\&.
+.RE
+.PP
+.RS -4n
+\fBWindowReveal ForgetParent\fR
+.RE
+.PP
+Release the observer when no dialog owners remain\&.
+.RS 4n
+\fBWindowReveal ForgetParent\fP \fIparent\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+parent
+Destroyed frame\&.
+.RE
+.PP
+.RS -4n
+\fBWindowReveal prepare\fR
+.RE
+.PP
+Hide the first Windows paint before the window manager maps a toplevel\&.
+.RS 4n
+\fBWindowReveal prepare\fP \fIw ?repeat?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+New toplevel pathname\&.
+.TP
+repeat
+Also prepare later mappings of a reusable dialog\&. Optional, default true\&.
+.RE
+.PP
+.RS -4n
+\fBWindowReveal watch\fR
+.RE
+.PP
+Observe library dialogs created directly inside a particular widget on Windows\&.
+.RS 4n
+\fBWindowReveal watch\fP \fIparent\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+parent
+Embedded console or graph toolbar frame\&.
+.RE
+.PP
+.RS -4n
+\fBWindowReveal WatchParent\fR
+.RE
+.PP
+Share one creation observer until the final registered frame is destroyed\&.
+.RS 4n
+\fBWindowReveal WatchParent\fP \fIparent\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+parent
+Widget that owns the library's dialogs\&.
+.RE
+
+
+.SH SEE ALSO
+spicetracesurfer-dev(n)
+.br
+spicetracesurfer-dev-api-dispatch(n)
+.br
+spicetracesurfer-dev-api-gui(n)
+.br
+spicetracesurfer-dev-api-model(n)

@@ -1,0 +1,40 @@
+## Object lifetime
+
+The session owns the sources visible in the Inspector. A file source holds a reader and its analysis objects for RAW
+input, or directly owns the traces created from CSV columns. The calculation source belongs to the session and receives
+published evaluator results.
+
+| Owner      | Owned resource                                       | Lifetime boundary              |
+|------------|------------------------------------------------------|--------------------------------|
+| DataSource | RAW reader, RawPlot instances, direct traces         | Release or replace the source  |
+| RawPlot    | Traces for one analysis                              | Release the analysis           |
+| Trace      | Sample metadata and an RBC vector when loaded        | Release the trace              |
+| PlotWindow | Waveforms, axis allocation policy and cursor manager | Remove the plot                |
+| Evaluator  | Script namespace and calculation bookkeeping         | Reset or destroy the evaluator |
+
+Use [DataSource][::spicetracesurfer::DataSource] and [Trace][::spicetracesurfer::Trace] registration methods to update
+both sides of ownership. Until a new trace has been accepted the caller is responsible for cleaning it up. Never infer
+ownership from the displayed name or a vector name. A trace can appear on many plots. Removing one plotted instance
+only releases that instance and its associated rendering resources.
+
+## Acquisition and identity
+
+Keep RAW browsing lazy. Listing metadata, grouping or sorting traces should not force every vector into memory. Request
+a vector when a display or calculation needs it. CSV parsing fixes each column's numeric representation from its first
+cell and appends transposed batches to RBC vectors. The batch size limits temporary lists. The completed vectors remain
+resident.
+
+Use object commands while working inside the model. Convert to Tcl lists of public names at the session boundary. A RAW
+path includes the analysis name. A CSV path goes directly from source to trace. Type groups exist only in the
+tree. Never split a formatted legend string to reconstruct a path.
+
+## Changes to live data
+
+Check the effects on both coordinate and value vectors before removing data. A trace's axis refers to another
+trace. Explicit waveform mappings may override the default. A reload must revalidate mappings, clear cursor sampling
+hints and preserve the selected dialect. Exercise a rejected reload as well as a successful replacement. Keep prior data
+usable on a failed read.
+
+For a calculation, distinguish dependencies of the expression from the trace used for display coordinates. A changed
+input can invalidate a result while its previously calculated samples remain available. See the Evaluator API for
+publication, asynchronous checkpoints, error handling and reset semantics.

@@ -1,0 +1,133 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-cmd-rawplot" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-cmd-rawplot \- Rawplot commands
+.SH SYNOPSIS
+\fBrawplot\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBrawplot -help\fP
+.br
+\fBrawplot info\fP \fIsource rawplot\fP
+.br
+\fBrawplot list\fP \fIsource\fP
+.br
+.PP
+Run rawplot -help for operations or rawplot operation -help for arguments\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBrawplot\fR
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBrawplot\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIinfo\fP
+Read RAW plot metadata\&.
+.TP
+\fIlist\fP
+List RAW plots in a source\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBrawplot -help\fR
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBrawplot -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBrawplot info\fR
+.RE
+.PP
+Read RAW plot metadata\&.
+.RS 4n
+\fBrawplot info\fP \fIsource rawplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Source name\&.
+.TP
+rawplot
+RAW plot name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with the local name, zero-based index and original plotname from the file\&.
+.PP
+.RS -4n
+\fBrawplot list\fR
+.RE
+.PP
+List RAW plots in a source\&.
+.RS 4n
+\fBrawplot list\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Source name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+These names identify data in the source file\&. Use plot list to inspect the plots displayed in the GUI\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of local RAW plot names, empty for sources without RAW plots\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-cmd-data(n)
+.br
+spicetracesurfer-cmd-trace(n)
+.br
+spicetracesurfer-data(n)

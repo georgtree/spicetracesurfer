@@ -1,0 +1,210 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Preferences and properties &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Rendering and waveform ownership" href="plotting.html" />
+    <link rel="prev" title="Megawidgets and dialogs" href="widgets.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Architecture</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Application architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Data model and ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Command dispatch</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Implementation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Development conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="widgets.html">Megawidgets and dialogs</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Preferences and properties</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#preference-flow">Preference flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#editing-a-setting">Editing a setting</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#persistence">Persistence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#registering-inspector-fields">Registering Inspector fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#inspector-callbacks">Inspector callbacks</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="plotting.html">Rendering and waveform ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cursors.html">Cursor engine</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scripting.html">Console and editor integration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Maintenance</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and debugging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="distribution.html">Distribution and release builds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="documentation.html">Maintaining the manuals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Internal reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api-model.html">Data model API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-gui.html">GUI procedures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-application.html">Application and settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-plots.html">Plot widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-measurements.html">Measurement engine and table</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-inspector.html">Inspector and preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-editor.html">Script documents</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-activity.html">Activity services</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-controls.html">Main window controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-widgets.html">Shared controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-utilities.html">Styles and naming</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-class.html">Class object methods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-dispatch.html">Command helpers</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Preferences and properties</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="preferences-and-properties">
+<span id="r-guide-preferences"></span><span id="r-3a3aguide3a3apreferences"></span><h1>Preferences and properties<a class="headerlink" href="#preferences-and-properties" title="Link to this heading"></a></h1>
+<section id="preference-flow">
+<span id="r-guide-preferences-preference-flow"></span><span id="r-3a3aguide3a3apreferencesqzpreference20flow"></span><h2>Preference flow<a class="headerlink" href="#preference-flow" title="Link to this heading"></a></h2>
+<p>The session specification groups fields into pages. A page can contain a <code class="docutils literal notranslate"><span class="pre">sections</span></code> list of name, title and field
+triples. PreferencesWindow renders these as top tabs within the page. Session flattens their fields in declaration
+order for validation and propagation. All sections share one draft and preference names remain unique across the entire
+dialog.</p>
+<p>A field supplies a default and type, and can name several session actions and widget targets. The same definitions drive
+the dialog, argument validation and initial widget options. To add a field, choose its editor through its type and route
+it to the component that owns the setting. Use a values provider for dynamic choices.</p>
+<p>Preferences uses <a class="reference internal" href="api-widgets.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox"><span class="std std-ref">FilterCombobox</span></a> for enums and strings with a values
+provider. For example, open Appearance and type part of a family name in either font field. Matching ignores case. Use
+<code class="docutils literal notranslate"><span class="pre">*</span></code> and <code class="docutils literal notranslate"><span class="pre">?</span></code> for wildcard searches. Up and Down move between matches. Return chooses a match and Escape dismisses the
+list. Tab dismisses it and moves focus. Only a chosen value reaches <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">draft</span></code>. Apply or OK commits that
+draft. Cancel discards staged changes, and Restore defaults refreshes the controls without applying them.</p>
+<p>Both font fields share one call to <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">fontFamilies</span></code> per opening. A family missing from the refreshed list remains
+visible until another value is selected. Raising a visible Preferences window preserves pending choices.</p>
+<p>Two methods on the session class prepare the schema during initialisation. The call <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceFields</span> <span class="pre">$pages</span></code>
+indexes fields by key and checks for duplicates. <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceArguments</span> <span class="pre">$fields</span></code> builds the argparse definition
+for partial updates. Keep defaults out of this parser so changing one field preserves the remaining values.</p>
+<p><a class="reference internal" href="api-inspector.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow"><span class="std std-ref">PreferencesWindow</span></a> edits a draft. Apply and OK pass option/value pairs to
+the session, which validates the request, stores changed values, runs each affected action once and then configures each
+affected widget. Programmatic writes use the same path. A failure during propagation does not roll back earlier
+changes. Reopening the dialog reloads the committed values.</p>
+</section>
+<section id="editing-a-setting">
+<span id="r-guide-preferences-editing-a-setting"></span><span id="r-3a3aguide3a3apreferencesqzediting20a20setting"></span><h2>Editing a setting<a class="headerlink" href="#editing-a-setting" title="Link to this heading"></a></h2>
+<p>Start with <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceSpec</span></code> and its flattened field definitions. Reuse the preference’s type, label, bounds and
+choices in the property sheet. A property action can translate a local edit to a different public operation, such as
+attaching a cursor. Keep that translation in the session. Use <code class="docutils literal notranslate"><span class="pre">RefreshProperties</span></code> to resolve live values for the
+selected target and <code class="docutils literal notranslate"><span class="pre">ApplyProperty</span></code> to submit the same command as the console.</p>
+<p>Keep explicit local overrides even when the chosen value equals the current global default. Otherwise a theme switch can
+silently undo a user’s decision. Resetting an inherited field removes that override and resolves the current
+default. Test both a later preference change and the reset path.</p>
+</section>
+<section id="persistence">
+<span id="r-guide-preferences-persistence"></span><span id="r-3a3aguide3a3apreferencesqzpersistence"></span><h2>Persistence<a class="headerlink" href="#persistence" title="Link to this heading"></a></h2>
+<p>SettingsStore resolves the external file and reads or writes dictionary data. Session validates the values and chooses
+when to save. Avoid evaluating saved text as Tcl. The file belongs to the user, outside the mounted standalone ZIP.
+Exercise missing, malformed and read-only paths using temporary directories. Keep transient geometry, activity entries
+and unsaved scripts out of defaults.</p>
+</section>
+<section id="registering-inspector-fields">
+<span id="r-guide-preferences-registering-inspector-fields"></span><span id="r-3a3aguide3a3apreferencesqzregistering20inspector20fields"></span><h2>Registering Inspector fields<a class="headerlink" href="#registering-inspector-fields" title="Link to this heading"></a></h2>
+<p>To extend the Inspector, add the target address to <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span></code> and PropertyPath. Declare captions, editors and
+actions in the Session class constant <code class="docutils literal notranslate"><span class="pre">PropertySpec</span></code>. Additional <code class="docutils literal notranslate"><span class="pre">info</span></code> fields appear in command order and are
+read-only by default. A <code class="docutils literal notranslate"><span class="pre">preference</span></code> reference reuses the field type, caption and choices from <code class="docutils literal notranslate"><span class="pre">PreferenceSpec</span></code>. Use
+<code class="docutils literal notranslate"><span class="pre">&#64;</span></code> for the plot type prefix and <code class="docutils literal notranslate"><span class="pre">label</span></code> for a shorter Inspector caption. A <code class="docutils literal notranslate"><span class="pre">policy</span></code> identifies the stored setting and
+adds <code class="docutils literal notranslate"><span class="pre">auto</span></code> to inherited enumeration choices. PrepareProperties handles live availability and lazy axis
+choices. ApplyProperty sends writable fields to the target’s <code class="docutils literal notranslate"><span class="pre">configure</span></code> command unless an explicit action is specified.
+Keep validation and recording in the underlying commands.</p>
+</section>
+<section id="inspector-callbacks">
+<span id="r-guide-preferences-inspector-callbacks"></span><span id="r-3a3aguide3a3apreferencesqzinspector20callbacks"></span><h2>Inspector callbacks<a class="headerlink" href="#inspector-callbacks" title="Link to this heading"></a></h2>
+<p>The session stores object identity and resolves names at the time of each edit. Plot windows request inspection through
+<code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowProperties&gt;&gt;</span></code>. The session builds rows from the corresponding info command and supplies edit and optional
+reset callbacks. The table never writes into a model object. Both callbacks send public operations through Execute, so
+recording captures a successful edit once. Opening a page is navigation and does not enter the recording. Compatible
+axis paths are collected only when opening the chooser or inspecting its row.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p></section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="widgets.html" class="btn btn-neutral float-left" title="Megawidgets and dialogs" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="plotting.html" class="btn btn-neutral float-right" title="Rendering and waveform ownership" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

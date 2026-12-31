@@ -1,0 +1,316 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Record commands &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Prefs commands" href="cmd-prefs.html" />
+    <link rel="prev" title="Editor commands" href="cmd-editor.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Record commands</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#commands">Commands</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#record"><code class="docutils literal notranslate"><span class="pre">record</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#record-help"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">-help</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#record-clear"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">clear</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3acmd3a3arecord3a3arecord20commands"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">commands</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#record-save"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">save</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#record-saveas"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">saveas</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#record-start"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#record-status"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">status</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#record-stop"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">stop</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Record commands</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="record-commands">
+<span id="r-cmd-record"></span><span id="r-3a3acmd3a3arecord"></span><h1>Record commands<a class="headerlink" href="#record-commands" title="Link to this heading"></a></h1>
+<p>Run <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">-help</span></code> for operations or <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">operation</span> <span class="pre">-help</span></code> for arguments.</p>
+<section id="commands">
+<span id="r-cmd-record-commands"></span><span id="r-3a3acmd3a3arecordqzcommands"></span><h2>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h2>
+<section id="record">
+<span id="r-symbolqz3a3acmd3a3arecord3a3arecord"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span></code><a class="headerlink" href="#record" title="Link to this heading"></a></h3>
+<p>A
+command
+ensemble.</p>
+<pre class="literal-block"><strong>record</strong> <em>subcommand ...</em></pre>
+<p class="rubric">Description</p>
+<p>The ensemble supports the following subcommands:</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3arecord3a3arecord202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3arecord3a3arecord20clear"><span class="std std-ref">clear</span></a></dt><dd><p>Discard recorded commands without changing the recording state.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3arecord3a3arecord20commands"><span class="std std-ref">commands</span></a></dt><dd><p>Inspect the recording without stopping it.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3arecord3a3arecord20save"><span class="std std-ref">save</span></a></dt><dd><p>Write a replay script using fully qualified application commands.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3arecord3a3arecord20saveas"><span class="std std-ref">saveas</span></a></dt><dd><p>Choose a replay script destination and submit it to <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">save</span></code>.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3arecord3a3arecord20start"><span class="std std-ref">start</span></a></dt><dd><p>Start a fresh recording from the current application state.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3arecord3a3arecord20status"><span class="std std-ref">status</span></a></dt><dd><p>Check whether the current session is recording.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3arecord3a3arecord20stop"><span class="std std-ref">stop</span></a></dt><dd><p>Finish recording and retain the buffer for inspection or saving.</p>
+</dd>
+</dl>
+<p>Refer to the documentation of each subcommand for details.</p>
+</section>
+<section id="record-help">
+<span id="r-symbolqz3a3acmd3a3arecord3a3arecord202dhelp"></span><span id="index-1"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">-help</span></code><a class="headerlink" href="#record-help" title="Link to this heading"></a></h3>
+<p>List the operations available in this command group.</p>
+<pre class="literal-block"><strong>record -help</strong></pre>
+<p class="rubric">Description</p>
+<p>Prints the available operations for this group. Append <code class="docutils literal notranslate"><span class="pre">-help</span></code> to an operation to see its arguments and
+defaults.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="record-clear">
+<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20clear"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">clear</span></code><a class="headerlink" href="#record-clear" title="Link to this heading"></a></h3>
+<p>Discard recorded commands without changing the recording state.</p>
+<pre class="literal-block"><strong>record clear</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="r-symbolqz3a3acmd3a3arecord3a3arecord20commands">
+<span id="index-3"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">commands</span></code><a class="headerlink" href="#r-symbolqz3a3acmd3a3arecord3a3arecord20commands" title="Link to this heading"></a></h3>
+<p>Inspect the recording without stopping it.</p>
+<pre class="literal-block"><strong>record commands</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A list of Tcl command lists using the short names available in the application console.</p>
+</section>
+<section id="record-save">
+<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20save"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">save</span></code><a class="headerlink" href="#record-save" title="Link to this heading"></a></h3>
+<p>Write a replay script using fully qualified application commands.</p>
+<pre class="literal-block"><strong>record save</strong> <em>file ?-force boolean?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">file</span></code></dt><dd><p>Destination Tcl script.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-force</span> <span class="pre">boolean</span></code></dt><dd><p>Allow replacement of an existing file. Defaults to false.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Replay with <code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">-encoding</span> <span class="pre">utf-8</span> <span class="pre">session.tcl</span></code>. Data files are referenced by absolute path.
+Saving leaves the recording state unchanged.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The supplied file path.</p>
+</section>
+<section id="record-saveas">
+<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20saveas"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">saveas</span></code><a class="headerlink" href="#record-saveas" title="Link to this heading"></a></h3>
+<p>Choose a replay script destination and submit it to <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">save</span></code>.</p>
+<pre class="literal-block"><strong>record saveas</strong></pre>
+<p class="rubric">Description</p>
+<p>The native chooser confirms replacement. Saving preserves the recording mode and buffer.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The chosen path, or an empty string on cancellation.</p>
+</section>
+<section id="record-start">
+<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20start"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span></code><a class="headerlink" href="#record-start" title="Link to this heading"></a></h3>
+<p>Start a fresh recording from the current application state.</p>
+<pre class="literal-block"><strong>record start</strong></pre>
+<p class="rubric">Description</p>
+<p>Discards the previous recording. Replay requires the same starting tabs, plots, data and preferences.
+Start in a new session to build a script for another fresh session.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="record-status">
+<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20status"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">status</span></code><a class="headerlink" href="#record-status" title="Link to this heading"></a></h3>
+<p>Check whether the current session is recording.</p>
+<pre class="literal-block"><strong>record status</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>One while recording, otherwise zero.</p>
+</section>
+<section id="record-stop">
+<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20stop"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">stop</span></code><a class="headerlink" href="#record-stop" title="Link to this heading"></a></h3>
+<p>Finish recording and retain the buffer for inspection or saving.</p>
+<pre class="literal-block"><strong>record stop</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A list of Tcl command lists in execution order.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="recording.html"><span class="doc">Recording and replay</span></a></p>
+</div>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="cmd-editor.html" class="btn btn-neutral float-left" title="Editor commands" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="cmd-prefs.html" class="btn btn-neutral float-right" title="Prefs commands" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

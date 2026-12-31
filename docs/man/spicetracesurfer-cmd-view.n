@@ -1,0 +1,573 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-cmd-view" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-cmd-view \- View commands
+.SH SYNOPSIS
+\fBview\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBview -help\fP
+.br
+\fBview autoscale\fP \fIplot ?-axes axes|-dimension x|y? ?-track name?\fP
+.br
+\fBview cancel\fP \fIplot\fP
+.br
+\fBview closest\fP \fIplot x y ?-halo pixels? ?-interpolate boolean?\fP
+.br
+\fBview coordinates\fP \fIplot x y\fP
+.br
+\fBview crosshairs\fP \fIplot x y\fP
+.br
+\fBview crosshairs\fP \fIplot info|clear\fP
+.br
+\fBview crosshairs\fP \fIplot ?option?\fP
+.br
+\fBview crosshairs\fP \fIplot option value ?option value \&.\&.\&.?\fP
+.br
+\fBview get\fP \fIplot ?-axes axes? ?-track name?\fP
+.br
+\fBview pan\fP \fIplot dx dy ?-axes axes? ?-track name? ?-units units?\fP
+.br
+\fBview previous\fP \fIplot\fP
+.br
+\fBview reset\fP \fIplot\fP
+.br
+\fBview scale\fP \fIplot axis mode ?-track track?\fP
+.br
+\fBview set\fP \fIplot ranges ?-track track?\fP
+.br
+\fBview zoom\fP \fIplot factor ?-axes axes? ?-track name? ?-centers dict?\fP
+.br
+.PP
+Run view -help for operations or view operation -help for arguments\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBview\fR
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBview\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIautoscale\fP
+Fit the displayed ranges to the data\&.
+.TP
+\fIcancel\fP
+Cancel the current gesture\&.
+.TP
+\fIclosest\fP
+Return the nearest hit dictionary or empty on a miss\&. Polar hits report angle in the matched waveform's angleUnits (radians or degrees)\&.
+.TP
+\fIcoordinates\fP
+Read axis coordinates and track at a point\&.
+.TP
+\fIcrosshairs\fP
+Position transient crosshairs, inspect or clear them, or change their settings\&.
+.TP
+\fIget\fP
+Read axis ranges\&.
+.TP
+\fIpan\fP
+Pan selected axes\&.
+.TP
+\fIprevious\fP
+Undo the previous view change\&.
+.TP
+\fIreset\fP
+Restore the initial view\&.
+.TP
+\fIscale\fP
+Change axis scale\&.
+.TP
+\fIset\fP
+Restore axis ranges\&.
+.TP
+\fIzoom\fP
+Zoom selected axes\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBview -help\fR
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBview -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBview autoscale\fR
+.RE
+.PP
+Fit the displayed ranges to the data\&.
+.RS 4n
+\fBview autoscale\fP \fIplot ?-axes axes|-dimension x|y? ?-track name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+-axes axes
+List of axis names\&. Omit to use all eligible axes in the selected scope\&.
+.TP
+-dimension dimension
+Fit all Cartesian x or y axes in scope\&. Mutually exclusive with -axes\&.
+.TP
+-track name
+Track name\&. Includes the shared X axes and the selected track's Y axes\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Restores automatic limits for the selected axes without changing their scale\&.
+The Cartesian axis menu uses view autoscale $plot -axes [list $name] for one axis,
+adding -track $track for a local Y axis\&.
+.PP
+Polar and Smith charts support only a full fit\&. Omit both axis selectors for all axes\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes\&.
+.PP
+.RS -4n
+\fBview cancel\fR
+.RE
+.PP
+Cancel the current gesture\&.
+.RS 4n
+\fBview cancel\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Leaves completed navigation steps in history\&.
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+True if a pan or rectangle zoom was cancelled, otherwise false\&.
+.PP
+.RS -4n
+\fBview closest\fR
+.RE
+.PP
+Return the nearest hit dictionary or empty on a miss\&.
+Polar hits report angle in the matched waveform's angleUnits (radians or degrees)\&.
+.RS 4n
+\fBview closest\fP \fIplot x y ?-halo pixels? ?-interpolate boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+x
+Graph-local horizontal pixel\&.
+.TP
+y
+Graph-local vertical pixel\&.
+.TP
+-halo value
+Maximum pixel distance\&.
+.TP
+-interpolate value
+Search between samples\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+.RS -4n
+\fBview coordinates\fR
+.RE
+.PP
+Read axis coordinates and track at a point\&.
+.RS 4n
+\fBview coordinates\fP \fIplot x y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+x
+Graph-local horizontal pixel\&.
+.TP
+y
+Graph-local vertical pixel\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+.RS -4n
+\fBview crosshairs\fR
+.RE
+.PP
+Position transient crosshairs, inspect or clear them, or change their settings\&.
+.RS 4n
+\fBview crosshairs\fP \fIplot x y\fP
+.br
+\fBview crosshairs\fP \fIplot info|clear\fP
+.br
+\fBview crosshairs\fP \fIplot ?option?\fP
+.br
+\fBview crosshairs\fP \fIplot option value ?option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Graph-local horizontal pixel\&.
+.TP
+y
+Graph-local vertical pixel\&.
+.TP
+plot
+Plot title\&.
+.TP
+-format format
+Closest-point coordinate format supported by the plot representation\&.
+.TP
+-halo pixels
+Nonnegative integer search radius\&.
+.TP
+-hide boolean
+Hide ordinary crosshair lines in closest mode\&.
+.TP
+-interpolate boolean
+Search between samples\&.
+.TP
+-mode mode
+Crosshair mode\&. Choose current, closest, none or disabled\&.
+.TP
+-single boolean
+Show one result across all waveforms or one per waveform\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+A partial edit preserves the other values and plot inheritance\&.
+Closest-point options can be set while another mode is active\&.
+.PP
+Omit settings to read all available options\&. Give one switch to read its value\&.
+.PP
+Command kind: configuration\&.
+.PP
+\fBReturn value\fR
+.PP
+Live data for info, one value for a switch or the settings dictionary\&.
+.PP
+.RS -4n
+\fBview get\fR
+.RE
+.PP
+Read axis ranges\&.
+.RS 4n
+\fBview get\fP \fIplot ?-axes axes? ?-track name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+-axes axes
+List of axis names\&. Omit to use all eligible axes in the selected scope\&.
+.TP
+-track name
+Track name\&. Includes the shared X axes and the selected track's Y axes\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The result can be passed to view set\&. Use axis info for the current numerical limits of an
+automatically scaled axis\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes\&.
+.PP
+.RS -4n
+\fBview pan\fR
+.RE
+.PP
+Pan selected axes\&.
+.RS 4n
+\fBview pan\fP \fIplot dx dy ?-axes axes? ?-track name? ?-units units?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+dx
+Horizontal shift\&.
+.TP
+dy
+Vertical shift\&.
+.TP
+-axes axes
+List of axis names\&. Omit to use all eligible axes in the selected scope\&.
+.TP
+-track name
+Track name\&. Includes the shared X axes and the selected track's Y axes\&.
+.TP
+-units units
+Distance units\&. Choose from fraction, pixels\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Positive distances move the viewport toward increasing axis values\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes\&.
+.PP
+.RS -4n
+\fBview previous\fR
+.RE
+.PP
+Undo the previous view change\&.
+.RS 4n
+\fBview previous\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Restores the most recent saved ranges and scales\&. An empty history leaves the view unchanged\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBview reset\fR
+.RE
+.PP
+Restore the initial view\&.
+.RS 4n
+\fBview reset\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Restores the oldest saved view and clears navigation history\&. An empty history leaves the view unchanged\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBview scale\fR
+.RE
+.PP
+Change axis scale\&.
+.RS 4n
+\fBview scale\fP \fIplot axis mode ?-track track?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+axis
+Axis name\&.
+.TP
+mode
+Scale mode\&. Choose from linear, log, toggle\&.
+.TP
+-track track
+Resolve axis names in this track\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Changes one axis and records its previous scale in navigation history\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes\&.
+.PP
+.RS -4n
+\fBview set\fR
+.RE
+.PP
+Restore axis ranges\&.
+.RS 4n
+\fBview set\fP \fIplot ranges ?-track track?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+ranges
+Dictionary returned by view get\&.
+.TP
+-track track
+Resolve axis names in this track\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Restores the supplied settings through the navigation history\&.
+.PP
+.RS 4n
+.nf
+set saved [view get $plot]
+view zoom $plot 0\&.5
+view set $plot $saved
+.fi
+.RE
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes\&.
+.PP
+.RS -4n
+\fBview zoom\fR
+.RE
+.PP
+Zoom selected axes\&.
+.RS 4n
+\fBview zoom\fP \fIplot factor ?-axes axes? ?-track name? ?-centers dict?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+factor
+Below one zooms in\&.
+.TP
+-axes axes
+List of axis names\&. Omit to use all eligible axes in the selected scope\&.
+.TP
+-centers dict
+Dictionary mapping selected axis names to zoom centers\&.
+.TP
+-track name
+Track name\&. Includes the shared X axes and the selected track's Y axes\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+A factor below one zooms in\&. A factor above one zooms out\&. The change shares navigation history with mouse
+gestures\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-cmd-axis(n)
+.br
+spicetracesurfer-cmd-plot(n)
+.br
+spicetracesurfer-cmd-track(n)
+.br
+spicetracesurfer-cmd-waveform(n)
+.br
+spicetracesurfer-navigation(n)

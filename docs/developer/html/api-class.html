@@ -1,0 +1,610 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Class object methods &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Command helpers" href="api-dispatch.html" />
+    <link rel="prev" title="Styles and naming" href="api-utilities.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Architecture</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Application architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Data model and ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Command dispatch</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Implementation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Development conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="widgets.html">Megawidgets and dialogs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Preferences and properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plotting.html">Rendering and waveform ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cursors.html">Cursor engine</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scripting.html">Console and editor integration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Maintenance</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and debugging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="distribution.html">Distribution and release builds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="documentation.html">Maintaining the manuals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Internal reference</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="api-model.html">Data model API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-gui.html">GUI procedures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-application.html">Application and settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-plots.html">Plot widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-measurements.html">Measurement engine and table</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-inspector.html">Inspector and preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-editor.html">Script documents</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-activity.html">Activity services</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-controls.html">Main window controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-widgets.html">Shared controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-utilities.html">Styles and naming</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Class object methods</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#commands">Commands</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#cursormanager-stylemap"><code class="docutils literal notranslate"><span class="pre">CursorManager</span> <span class="pre">styleMap</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursormanager-validcolor"><code class="docutils literal notranslate"><span class="pre">CursorManager</span> <span class="pre">validColor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursorscripts-defaults"><code class="docutils literal notranslate"><span class="pre">CursorScripts</span> <span class="pre">defaults</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursortable-unknown"><code class="docutils literal notranslate"><span class="pre">CursorTable</span> <span class="pre">unknown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursortable-validformat"><code class="docutils literal notranslate"><span class="pre">CursorTable</span> <span class="pre">validFormat</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#datapanel-unknown"><code class="docutils literal notranslate"><span class="pre">DataPanel</span> <span class="pre">unknown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#filtercombobox-postedin"><code class="docutils literal notranslate"><span class="pre">FilterCombobox</span> <span class="pre">postedIn</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#filteredlist-unknown"><code class="docutils literal notranslate"><span class="pre">FilteredList</span> <span class="pre">unknown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#modaldialog-confirm"><code class="docutils literal notranslate"><span class="pre">ModalDialog</span> <span class="pre">confirm</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#modaldialog-unknown"><code class="docutils literal notranslate"><span class="pre">ModalDialog</span> <span class="pre">unknown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plotpreferences-defaultrenderer"><code class="docutils literal notranslate"><span class="pre">PlotPreferences</span> <span class="pre">defaultRenderer</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plotpreferences-describewidget"><code class="docutils literal notranslate"><span class="pre">PlotPreferences</span> <span class="pre">describeWidget</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plotpreferences-legendanchors"><code class="docutils literal notranslate"><span class="pre">PlotPreferences</span> <span class="pre">legendAnchors</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plotpreferences-legendpositions"><code class="docutils literal notranslate"><span class="pre">PlotPreferences</span> <span class="pre">legendPositions</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plotpreferences-renderers"><code class="docutils literal notranslate"><span class="pre">PlotPreferences</span> <span class="pre">renderers</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plotspanel-unknown"><code class="docutils literal notranslate"><span class="pre">PlotsPanel</span> <span class="pre">unknown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plotwindow-unknown"><code class="docutils literal notranslate"><span class="pre">PlotWindow</span> <span class="pre">unknown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#preferenceswindow-unknown"><code class="docutils literal notranslate"><span class="pre">PreferencesWindow</span> <span class="pre">unknown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#propertyeditor-unknown"><code class="docutils literal notranslate"><span class="pre">PropertyEditor</span> <span class="pre">unknown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#scriptdocument-unknown"><code class="docutils literal notranslate"><span class="pre">ScriptDocument</span> <span class="pre">unknown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#scripteditor-unknown"><code class="docutils literal notranslate"><span class="pre">ScriptEditor</span> <span class="pre">unknown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#session-preferencearguments"><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceArguments</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#session-preferencedefault"><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceDefault</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#session-preferencefields"><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceFields</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#settingsstore-directory"><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">directory</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#settingsstore-path"><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">path</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#settingsstore-read"><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">read</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#settingsstore-write"><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">write</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#statusbar-unknown"><code class="docutils literal notranslate"><span class="pre">StatusBar</span> <span class="pre">unknown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#toolbar-unknown"><code class="docutils literal notranslate"><span class="pre">Toolbar</span> <span class="pre">unknown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#windowreveal-created"><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">Created</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#windowreveal-forgetparent"><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">ForgetParent</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#windowreveal-prepare"><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">prepare</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#windowreveal-watch"><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">watch</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#windowreveal-watchparent"><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">WatchParent</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="api-dispatch.html">Command helpers</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Class object methods</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="class-object-methods">
+<span id="r-classmethods"></span><span id="r-3a3aclassmethods"></span><h1>Class object methods<a class="headerlink" href="#class-object-methods" title="Link to this heading"></a></h1>
+<p>These commands belong to the class object. Call them using the class name.
+The unknown handlers implement widget construction syntax.</p>
+<section id="commands">
+<span id="r-classmethods-commands"></span><span id="r-3a3aclassmethodsqzcommands"></span><h2>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h2>
+<section id="cursormanager-stylemap">
+<span id="r-symbolqz3a3aclassmethods3a3acursormanager20stylemap"></span><span id="index-1"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">CursorManager</span> <span class="pre">styleMap</span></code><a class="headerlink" href="#cursormanager-stylemap" title="Link to this heading"></a></h3>
+<p>Map appearance switches to their shared preference names.</p>
+<pre class="literal-block"><strong>CursorManager styleMap</strong> <em>?type?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">type</span></code></dt><dd><p>Plot type controlling the available label locations. Optional, default <code class="docutils literal notranslate"><span class="pre">graph</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="cursormanager-validcolor">
+<span id="r-symbolqz3a3aclassmethods3a3acursormanager20validcolor"></span><span id="index-3"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">CursorManager</span> <span class="pre">validColor</span></code><a class="headerlink" href="#cursormanager-validcolor" title="Link to this heading"></a></h3>
+<p>Check a guide colour before committing preferences or a local override.</p>
+<pre class="literal-block"><strong>CursorManager validColor</strong> <em>value</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>Tk colour or auto for the graph foreground.</p>
+</dd>
+</dl>
+</section>
+<section id="cursorscripts-defaults">
+<span id="r-symbolqz3a3aclassmethods3a3acursorscripts20defaults"></span><span id="index-5"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">CursorScripts</span> <span class="pre">defaults</span></code><a class="headerlink" href="#cursorscripts-defaults" title="Link to this heading"></a></h3>
+<p>Share definition defaults between command registration and the editor.</p>
+<pre class="literal-block"><strong>CursorScripts defaults</strong> <em>kind</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">kind</span></code></dt><dd><p>Row or callback.</p>
+</dd>
+</dl>
+</section>
+<section id="cursortable-unknown">
+<span id="r-symbolqz3a3aclassmethods3a3acursortable20unknown"></span><span id="index-7"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">CursorTable</span> <span class="pre">unknown</span></code><a class="headerlink" href="#cursortable-unknown" title="Link to this heading"></a></h3>
+<p>Construct a table at a widget path.</p>
+<pre class="literal-block"><strong>CursorTable unknown</strong> <em>w ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Frame pathname or class operation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Provider and optional action prefix.</p>
+</dd>
+</dl>
+</section>
+<section id="cursortable-validformat">
+<span id="r-symbolqz3a3aclassmethods3a3acursortable20validformat"></span><span id="index-9"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">CursorTable</span> <span class="pre">validFormat</span></code><a class="headerlink" href="#cursortable-validformat" title="Link to this heading"></a></h3>
+<p>Accept one bounded Tcl floating-point conversion or engineering notation.</p>
+<pre class="literal-block"><strong>CursorTable validFormat</strong> <em>pattern</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pattern</span></code></dt><dd><p>User-supplied display format. No substitution or evaluation is performed.</p>
+</dd>
+</dl>
+</section>
+<section id="datapanel-unknown">
+<span id="r-symbolqz3a3aclassmethods3a3adatapanel20unknown"></span><span id="index-11"></span><span id="index-10"></span><h3><code class="docutils literal notranslate"><span class="pre">DataPanel</span> <span class="pre">unknown</span></code><a class="headerlink" href="#datapanel-unknown" title="Link to this heading"></a></h3>
+<p>Construct the megawidget for a dot-prefixed pathname and delegate other class calls.</p>
+<pre class="literal-block"><strong>DataPanel unknown</strong> <em>w ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Requested widget pathname or unrecognised class subcommand.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Constructor arguments or arguments forwarded to the next implementation.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The widget pathname on successful construction or the delegated result.</p>
+</section>
+<section id="filtercombobox-postedin">
+<span id="r-symbolqz3a3aclassmethods3a3afiltercombobox20postedin"></span><span id="index-13"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">FilterCombobox</span> <span class="pre">postedIn</span></code><a class="headerlink" href="#filtercombobox-postedin" title="Link to this heading"></a></h3>
+<p>Identify the choice popup holding a dialog’s grab, if any.</p>
+<pre class="literal-block"><strong>FilterCombobox postedIn</strong> <em>window</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">window</span></code></dt><dd><p>Dialog pathname.</p>
+</dd>
+</dl>
+</section>
+<section id="filteredlist-unknown">
+<span id="r-symbolqz3a3aclassmethods3a3afilteredlist20unknown"></span><span id="index-15"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">FilteredList</span> <span class="pre">unknown</span></code><a class="headerlink" href="#filteredlist-unknown" title="Link to this heading"></a></h3>
+<p>Construct a list at a Tk pathname.</p>
+<pre class="literal-block"><strong>FilteredList unknown</strong> <em>w ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Frame pathname or class method.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>List options.</p>
+</dd>
+</dl>
+</section>
+<section id="modaldialog-confirm">
+<span id="r-symbolqz3a3aclassmethods3a3amodaldialog20confirm"></span><span id="index-17"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">ModalDialog</span> <span class="pre">confirm</span></code><a class="headerlink" href="#modaldialog-confirm" title="Link to this heading"></a></h3>
+<p>Wait for a themed decision while the invoking operation is suspended.</p>
+<pre class="literal-block"><strong>ModalDialog confirm</strong> <em>parent title message action ?alternative? ?rememberVar?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">parent</span></code></dt><dd><p>Owner widget.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">title</span></code></dt><dd><p>Dialog title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">message</span></code></dt><dd><p>Question and consequences.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">action</span></code></dt><dd><p>Affirmative button caption.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">alternative</span></code></dt><dd><p>Optional negative button caption. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">rememberVar</span></code></dt><dd><p>Optional caller variable receiving the checkbox on acceptance. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>yes, no or cancel. Closing the window always cancels.</p>
+</section>
+<section id="modaldialog-unknown">
+<span id="r-symbolqz3a3aclassmethods3a3amodaldialog20unknown"></span><span id="index-19"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">ModalDialog</span> <span class="pre">unknown</span></code><a class="headerlink" href="#modaldialog-unknown" title="Link to this heading"></a></h3>
+<p>Construct a dialog at a dot-prefixed widget pathname.</p>
+<pre class="literal-block"><strong>ModalDialog unknown</strong> <em>w ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Widget pathname or other class subcommand.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Constructor options or arguments to the delegated subcommand.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The widget pathname or delegated result.</p>
+</section>
+<section id="plotpreferences-defaultrenderer">
+<span id="r-symbolqz3a3aclassmethods3a3aplotpreferences20defaultrenderer"></span><span id="index-21"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">PlotPreferences</span> <span class="pre">defaultRenderer</span></code><a class="headerlink" href="#plotpreferences-defaultrenderer" title="Link to this heading"></a></h3>
+<p>Prefer fast Cairo drawing when available. Keep native-only builds on RBC defaults.</p>
+<pre class="literal-block"><strong>PlotPreferences defaultRenderer</strong></pre>
+</section>
+<section id="plotpreferences-describewidget">
+<span id="r-symbolqz3a3aclassmethods3a3aplotpreferences20describewidget"></span><span id="index-23"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">PlotPreferences</span> <span class="pre">describeWidget</span></code><a class="headerlink" href="#plotpreferences-describewidget" title="Link to this heading"></a></h3>
+<p>Include the mixin’s property descriptions in a plot widget’s Ruff entry.</p>
+<pre class="literal-block"><strong>PlotPreferences describeWidget</strong> <em>documentation</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">documentation</span></code></dt><dd><p>Class overview and descriptions of the widget’s own properties.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Combined documentation, with local descriptions taking precedence.</p>
+</section>
+<section id="plotpreferences-legendanchors">
+<span id="r-symbolqz3a3aclassmethods3a3aplotpreferences20legendanchors"></span><span id="index-25"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">PlotPreferences</span> <span class="pre">legendAnchors</span></code><a class="headerlink" href="#plotpreferences-legendanchors" title="Link to this heading"></a></h3>
+<p>Map Tk anchors to the labels shared by chart and track legend menus.</p>
+<pre class="literal-block"><strong>PlotPreferences legendAnchors</strong></pre>
+</section>
+<section id="plotpreferences-legendpositions">
+<span id="r-symbolqz3a3aclassmethods3a3aplotpreferences20legendpositions"></span><span id="index-27"></span><span id="index-26"></span><h3><code class="docutils literal notranslate"><span class="pre">PlotPreferences</span> <span class="pre">legendPositions</span></code><a class="headerlink" href="#plotpreferences-legendpositions" title="Link to this heading"></a></h3>
+<p>Return the four outside margins plus the supported inside anchors.</p>
+<pre class="literal-block"><strong>PlotPreferences legendPositions</strong> <em>type</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">type</span></code></dt><dd><p>Application plot type.</p>
+</dd>
+</dl>
+</section>
+<section id="plotpreferences-renderers">
+<span id="r-symbolqz3a3aclassmethods3a3aplotpreferences20renderers"></span><span id="index-29"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">PlotPreferences</span> <span class="pre">renderers</span></code><a class="headerlink" href="#plotpreferences-renderers" title="Link to this heading"></a></h3>
+<p>List supported screen presets for the current interpreter.</p>
+<pre class="literal-block"><strong>PlotPreferences renderers</strong> <em>?graph?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">graph</span></code></dt><dd><p>Optional RBC graph supplying the build default at construction. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>RBC defaults to Cairo exactly when compiled with it. Use the option descriptor’s
+default, independent of the active renderer and any Tk option database entries.
+Before any widget exists the headless schema accepts the complete vocabulary.</p>
+</section>
+<section id="plotspanel-unknown">
+<span id="r-symbolqz3a3aclassmethods3a3aplotspanel20unknown"></span><span id="index-31"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">PlotsPanel</span> <span class="pre">unknown</span></code><a class="headerlink" href="#plotspanel-unknown" title="Link to this heading"></a></h3>
+<p>Construct the megawidget for a dot-prefixed pathname and delegate other class calls.</p>
+<pre class="literal-block"><strong>PlotsPanel unknown</strong> <em>w ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Requested widget pathname or unrecognised class subcommand.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Constructor arguments or arguments forwarded to the next implementation.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The widget pathname on successful construction or the delegated result.</p>
+</section>
+<section id="plotwindow-unknown">
+<span id="r-symbolqz3a3aclassmethods3a3aplotwindow20unknown"></span><span id="index-33"></span><span id="index-32"></span><h3><code class="docutils literal notranslate"><span class="pre">PlotWindow</span> <span class="pre">unknown</span></code><a class="headerlink" href="#plotwindow-unknown" title="Link to this heading"></a></h3>
+<p>Construct the megawidget for a dot-prefixed pathname and delegate other class calls.</p>
+<pre class="literal-block"><strong>PlotWindow unknown</strong> <em>w ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Requested widget pathname or unrecognised class subcommand.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Constructor arguments or arguments forwarded to the next implementation.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The widget pathname on successful construction or the delegated result.</p>
+</section>
+<section id="preferenceswindow-unknown">
+<span id="r-symbolqz3a3aclassmethods3a3apreferenceswindow20unknown"></span><span id="index-35"></span><span id="index-34"></span><h3><code class="docutils literal notranslate"><span class="pre">PreferencesWindow</span> <span class="pre">unknown</span></code><a class="headerlink" href="#preferenceswindow-unknown" title="Link to this heading"></a></h3>
+<p>Construct the megawidget for a dot-prefixed pathname and delegate other class calls.</p>
+<pre class="literal-block"><strong>PreferencesWindow unknown</strong> <em>w ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Requested widget pathname or unrecognised class subcommand.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Constructor arguments or arguments forwarded to the next implementation.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The widget pathname on successful construction or the delegated result.</p>
+</section>
+<section id="propertyeditor-unknown">
+<span id="r-symbolqz3a3aclassmethods3a3apropertyeditor20unknown"></span><span id="index-37"></span><span id="index-36"></span><h3><code class="docutils literal notranslate"><span class="pre">PropertyEditor</span> <span class="pre">unknown</span></code><a class="headerlink" href="#propertyeditor-unknown" title="Link to this heading"></a></h3>
+<p>Construct an editor at a widget path.</p>
+<pre class="literal-block"><strong>PropertyEditor unknown</strong> <em>w ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Frame pathname or class method.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Remaining class arguments.</p>
+</dd>
+</dl>
+</section>
+<section id="scriptdocument-unknown">
+<span id="r-symbolqz3a3aclassmethods3a3ascriptdocument20unknown"></span><span id="index-39"></span><span id="index-38"></span><h3><code class="docutils literal notranslate"><span class="pre">ScriptDocument</span> <span class="pre">unknown</span></code><a class="headerlink" href="#scriptdocument-unknown" title="Link to this heading"></a></h3>
+<p>Construct the editor at a Tk pathname or forward an unrecognised class operation.</p>
+<pre class="literal-block"><strong>ScriptDocument unknown</strong> <em>w ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Widget pathname or class operation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Optional host callback or remaining class arguments.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The editor pathname or delegated result.</p>
+</section>
+<section id="scripteditor-unknown">
+<span id="r-symbolqz3a3aclassmethods3a3ascripteditor20unknown"></span><span id="index-41"></span><span id="index-40"></span><h3><code class="docutils literal notranslate"><span class="pre">ScriptEditor</span> <span class="pre">unknown</span></code><a class="headerlink" href="#scripteditor-unknown" title="Link to this heading"></a></h3>
+<p>Construct the editor at a Tk pathname or forward an unrecognised class operation.</p>
+<pre class="literal-block"><strong>ScriptEditor unknown</strong> <em>w ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Widget pathname or class operation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Optional host callback or remaining class arguments.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The editor pathname or delegated result.</p>
+</section>
+<section id="session-preferencearguments">
+<span id="r-symbolqz3a3aclassmethods3a3asession20preferencearguments"></span><span id="index-43"></span><span id="index-42"></span><h3><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceArguments</span></code><a class="headerlink" href="#session-preferencearguments" title="Link to this heading"></a></h3>
+<p>Compile the field definitions into an argparse specification for partial updates.</p>
+<pre class="literal-block"><strong>Session preferenceArguments</strong> <em>fields</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">fields</span></code></dt><dd><p>Indexed field definitions.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>A trusted <code class="docutils literal notranslate"><span class="pre">validate</span></code> expression sees <code class="docutils literal notranslate"><span class="pre">$arg</span></code> and runs alongside the type and range checks. For enums with
+a custom expression, membership is checked in the expression as well.</p>
+<p class="rubric">Return value</p>
+<p>Argument definitions without defaults for omitted switches.</p>
+</section>
+<section id="session-preferencedefault">
+<span id="r-symbolqz3a3aclassmethods3a3asession20preferencedefault"></span><span id="index-45"></span><span id="index-44"></span><h3><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceDefault</span></code><a class="headerlink" href="#session-preferencedefault" title="Link to this heading"></a></h3>
+<p>Resolve a runtime default after the first plot has established RBC capabilities.</p>
+<pre class="literal-block"><strong>Session preferenceDefault</strong> <em>field</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">field</span></code></dt><dd><p>Preference definition with an optional defaultcommand prefix.</p>
+</dd>
+</dl>
+</section>
+<section id="session-preferencefields">
+<span id="r-symbolqz3a3aclassmethods3a3asession20preferencefields"></span><span id="index-47"></span><span id="index-46"></span><h3><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceFields</span></code><a class="headerlink" href="#session-preferencefields" title="Link to this heading"></a></h3>
+<p>Check page and field definitions and index the fields by preference name.</p>
+<pre class="literal-block"><strong>Session preferenceFields</strong> <em>pages</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pages</span></code></dt><dd><p>Ordered page triples from the session specification.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>An ordered dictionary mapping unique keys to field specifications.</p>
+</section>
+<section id="settingsstore-directory">
+<span id="r-symbolqz3a3aclassmethods3a3asettingsstore20directory"></span><span id="index-49"></span><span id="index-48"></span><h3><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">directory</span></code><a class="headerlink" href="#settingsstore-directory" title="Link to this heading"></a></h3>
+<p>Resolve a per-user directory without touching the filesystem.</p>
+<pre class="literal-block"><strong>SettingsStore directory</strong> <em>os environment home</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">os</span></code></dt><dd><p>Tcl platform OS name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">environment</span></code></dt><dd><p>Environment dictionary.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">home</span></code></dt><dd><p>User home directory.</p>
+</dd>
+</dl>
+</section>
+<section id="settingsstore-path">
+<span id="r-symbolqz3a3aclassmethods3a3asettingsstore20path"></span><span id="index-51"></span><span id="index-50"></span><h3><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">path</span></code><a class="headerlink" href="#settingsstore-path" title="Link to this heading"></a></h3>
+<p>Resolve the default file once, before console commands can change the working directory.</p>
+<pre class="literal-block"><strong>SettingsStore path</strong> <em>options</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">options</span></code></dt><dd><p>Parsed session startup options.</p>
+</dd>
+</dl>
+</section>
+<section id="settingsstore-read">
+<span id="r-symbolqz3a3aclassmethods3a3asettingsstore20read"></span><span id="index-53"></span><span id="index-52"></span><h3><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">read</span></code><a class="headerlink" href="#settingsstore-read" title="Link to this heading"></a></h3>
+<p>Read a UTF-8 Tcl dictionary. Never evaluate file contents.</p>
+<pre class="literal-block"><strong>SettingsStore read</strong> <em>path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Preferences file.</p>
+</dd>
+</dl>
+</section>
+<section id="settingsstore-write">
+<span id="r-symbolqz3a3aclassmethods3a3asettingsstore20write"></span><span id="index-55"></span><span id="index-54"></span><h3><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">write</span></code><a class="headerlink" href="#settingsstore-write" title="Link to this heading"></a></h3>
+<p>Close a private temporary file before replacing the destination in the same directory.</p>
+<pre class="literal-block"><strong>SettingsStore write</strong> <em>path values</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Preferences file.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">values</span></code></dt><dd><p>Committed deviations from factory defaults.</p>
+</dd>
+</dl>
+</section>
+<section id="statusbar-unknown">
+<span id="r-symbolqz3a3aclassmethods3a3astatusbar20unknown"></span><span id="index-57"></span><span id="index-56"></span><h3><code class="docutils literal notranslate"><span class="pre">StatusBar</span> <span class="pre">unknown</span></code><a class="headerlink" href="#statusbar-unknown" title="Link to this heading"></a></h3>
+<p>Construct at a Tk pathname or forward an unknown class operation.</p>
+<pre class="literal-block"><strong>StatusBar unknown</strong> <em>w ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Widget pathname or class operation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Constructor or class arguments.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Widget pathname or delegated result.</p>
+</section>
+<section id="toolbar-unknown">
+<span id="r-symbolqz3a3aclassmethods3a3atoolbar20unknown"></span><span id="index-59"></span><span id="index-58"></span><h3><code class="docutils literal notranslate"><span class="pre">Toolbar</span> <span class="pre">unknown</span></code><a class="headerlink" href="#toolbar-unknown" title="Link to this heading"></a></h3>
+<p>Construct at a Tk pathname or forward an unknown class operation.</p>
+<pre class="literal-block"><strong>Toolbar unknown</strong> <em>w ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Widget pathname or class operation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Constructor or class arguments.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Widget pathname or delegated result.</p>
+</section>
+<section id="windowreveal-created">
+<span id="r-symbolqz3a3aclassmethods3a3awindowreveal20created"></span><span id="index-61"></span><span id="index-60"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">Created</span></code><a class="headerlink" href="#windowreveal-created" title="Link to this heading"></a></h3>
+<p>Prepare library dialogs before their first idle geometry pass.</p>
+<pre class="literal-block"><strong>WindowReveal Created</strong> <em>command code w operation</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">command</span></code></dt><dd><p>Toplevel creation command.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">code</span></code></dt><dd><p>Completion code.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>New pathname on success or diagnostic on failure.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Execution trace phase.</p>
+</dd>
+</dl>
+</section>
+<section id="windowreveal-forgetparent">
+<span id="r-symbolqz3a3aclassmethods3a3awindowreveal20forgetparent"></span><span id="index-63"></span><span id="index-62"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">ForgetParent</span></code><a class="headerlink" href="#windowreveal-forgetparent" title="Link to this heading"></a></h3>
+<p>Release the observer when no dialog owners remain.</p>
+<pre class="literal-block"><strong>WindowReveal ForgetParent</strong> <em>parent</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">parent</span></code></dt><dd><p>Destroyed frame.</p>
+</dd>
+</dl>
+</section>
+<section id="windowreveal-prepare">
+<span id="r-symbolqz3a3aclassmethods3a3awindowreveal20prepare"></span><span id="index-65"></span><span id="index-64"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">prepare</span></code><a class="headerlink" href="#windowreveal-prepare" title="Link to this heading"></a></h3>
+<p>Hide the first Windows paint before the window manager maps a toplevel.</p>
+<pre class="literal-block"><strong>WindowReveal prepare</strong> <em>w ?repeat?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>New toplevel pathname.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">repeat</span></code></dt><dd><p>Also prepare later mappings of a reusable dialog. Optional, default <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="windowreveal-watch">
+<span id="r-symbolqz3a3aclassmethods3a3awindowreveal20watch"></span><span id="index-67"></span><span id="index-66"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">watch</span></code><a class="headerlink" href="#windowreveal-watch" title="Link to this heading"></a></h3>
+<p>Observe library dialogs created directly inside a particular widget on Windows.</p>
+<pre class="literal-block"><strong>WindowReveal watch</strong> <em>parent</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">parent</span></code></dt><dd><p>Embedded console or graph toolbar frame.</p>
+</dd>
+</dl>
+</section>
+<section id="windowreveal-watchparent">
+<span id="r-symbolqz3a3aclassmethods3a3awindowreveal20watchparent"></span><span id="index-69"></span><span id="index-68"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">WatchParent</span></code><a class="headerlink" href="#windowreveal-watchparent" title="Link to this heading"></a></h3>
+<p>Share one creation observer until the final registered frame is destroyed.</p>
+<pre class="literal-block"><strong>WindowReveal WatchParent</strong> <em>parent</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">parent</span></code></dt><dd><p>Widget that owns the library’s dialogs.</p>
+</dd>
+</dl>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p></section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="api-utilities.html" class="btn btn-neutral float-left" title="Styles and naming" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="api-dispatch.html" class="btn btn-neutral float-right" title="Command helpers" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

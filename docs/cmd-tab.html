@@ -1,0 +1,394 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tab commands &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Data commands" href="cmd-data.html" />
+    <link rel="prev" title="Panel commands" href="cmd-panel.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Tab commands</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#commands">Commands</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#tab"><code class="docutils literal notranslate"><span class="pre">tab</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tab-help"><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">-help</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tab-add"><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">add</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tab-current"><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">current</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tab-editname"><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">editname</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tab-info"><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">info</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tab-layout"><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">layout</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tab-list"><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">list</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tab-move"><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">move</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tab-remove"><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">remove</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tab-rename"><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">rename</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tab-select"><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">select</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Tab commands</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="tab-commands">
+<span id="r-cmd-tab"></span><span id="r-3a3acmd3a3atab"></span><h1>Tab commands<a class="headerlink" href="#tab-commands" title="Link to this heading"></a></h1>
+<p>Run <code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">-help</span></code> for operations or <code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">operation</span> <span class="pre">-help</span></code> for arguments.</p>
+<section id="commands">
+<span id="r-cmd-tab-commands"></span><span id="r-3a3acmd3a3atabqzcommands"></span><h2>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h2>
+<section id="tab">
+<span id="r-symbolqz3a3acmd3a3atab3a3atab"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span></code><a class="headerlink" href="#tab" title="Link to this heading"></a></h3>
+<p>A
+command
+ensemble.</p>
+<pre class="literal-block"><strong>tab</strong> <em>subcommand ...</em></pre>
+<p class="rubric">Description</p>
+<p>The ensemble supports the following subcommands:</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atab3a3atab202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atab3a3atab20add"><span class="std std-ref">add</span></a></dt><dd><p>Create and select a tab with a Cartesian plot and return its title.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atab3a3atab20current"><span class="std std-ref">current</span></a></dt><dd><p>Return the selected tab title.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atab3a3atab20editname"><span class="std std-ref">editname</span></a></dt><dd><p>Open the tab name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">rename</span></code> recording path.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atab3a3atab20info"><span class="std std-ref">info</span></a></dt><dd><p>Read tab properties.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atab3a3atab20layout"><span class="std std-ref">layout</span></a></dt><dd><p>Read a tab hierarchy and split proportions.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atab3a3atab20list"><span class="std std-ref">list</span></a></dt><dd><p>List tab titles in display order.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atab3a3atab20move"><span class="std std-ref">move</span></a></dt><dd><p>Reorder a tab.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atab3a3atab20remove"><span class="std std-ref">remove</span></a></dt><dd><p>Delete a tab and its panes.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atab3a3atab20rename"><span class="std std-ref">rename</span></a></dt><dd><p>Rename a tab.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3atab3a3atab20select"><span class="std std-ref">select</span></a></dt><dd><p>Select a tab.</p>
+</dd>
+</dl>
+<p>Refer to the documentation of each subcommand for details.</p>
+</section>
+<section id="tab-help">
+<span id="r-symbolqz3a3acmd3a3atab3a3atab202dhelp"></span><span id="index-1"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">-help</span></code><a class="headerlink" href="#tab-help" title="Link to this heading"></a></h3>
+<p>List the operations available in this command group.</p>
+<pre class="literal-block"><strong>tab -help</strong></pre>
+<p class="rubric">Description</p>
+<p>Prints the available operations for this group. Append <code class="docutils literal notranslate"><span class="pre">-help</span></code> to an operation to see its arguments and
+defaults.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="tab-add">
+<span id="r-symbolqz3a3acmd3a3atab3a3atab20add"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">add</span></code><a class="headerlink" href="#tab-add" title="Link to this heading"></a></h3>
+<p>Create and select a tab with a Cartesian plot and return its title.</p>
+<pre class="literal-block"><strong>tab add</strong></pre>
+<p class="rubric">Description</p>
+<p>The new tab contains one Cartesian graph with a single track. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">list</span> <span class="pre">-tab</span> <span class="pre">$title</span></code> to find its name.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The generated title of the selected tab.</p>
+</section>
+<section id="tab-current">
+<span id="r-symbolqz3a3acmd3a3atab3a3atab20current"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">current</span></code><a class="headerlink" href="#tab-current" title="Link to this heading"></a></h3>
+<p>Return the selected tab title.</p>
+<pre class="literal-block"><strong>tab current</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The selected title or an empty string when no tab is selected.</p>
+</section>
+<section id="tab-editname">
+<span id="r-symbolqz3a3acmd3a3atab3a3atab20editname"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">editname</span></code><a class="headerlink" href="#tab-editname" title="Link to this heading"></a></h3>
+<p>Open the tab name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">rename</span></code> recording path.</p>
+<pre class="literal-block"><strong>tab editname</strong> <em>tab</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">tab</span></code></dt><dd><p>Visible tab title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string without waiting for the edit.</p>
+</section>
+<section id="tab-info">
+<span id="r-symbolqz3a3acmd3a3atab3a3atab20info"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">info</span></code><a class="headerlink" href="#tab-info" title="Link to this heading"></a></h3>
+<p>Read tab properties.</p>
+<pre class="literal-block"><strong>tab info</strong> <em>tab</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">tab</span></code></dt><dd><p>Tab title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary with title, selected and plots. The plots field contains docked titles in layout
+order.</p>
+</section>
+<section id="tab-layout">
+<span id="r-symbolqz3a3acmd3a3atab3a3atab20layout"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">layout</span></code><a class="headerlink" href="#tab-layout" title="Link to this heading"></a></h3>
+<p>Read a tab hierarchy and split proportions.</p>
+<pre class="literal-block"><strong>tab layout</strong> <em>tab</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">tab</span></code></dt><dd><p>Tab title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Reports the docked hierarchy without selecting the tab.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A nested dictionary or an empty dictionary for an empty layout. A leaf has a title. A split has
+orient, proportions and an ordered list of children.</p>
+</section>
+<section id="tab-list">
+<span id="r-symbolqz3a3acmd3a3atab3a3atab20list"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">list</span></code><a class="headerlink" href="#tab-list" title="Link to this heading"></a></h3>
+<p>List tab titles in display order.</p>
+<pre class="literal-block"><strong>tab list</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A list of tab titles in notebook order.</p>
+</section>
+<section id="tab-move">
+<span id="r-symbolqz3a3acmd3a3atab3a3atab20move"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">move</span></code><a class="headerlink" href="#tab-move" title="Link to this heading"></a></h3>
+<p>Reorder a tab.</p>
+<pre class="literal-block"><strong>tab move</strong> <em>tab target ?-side side?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">tab</span></code></dt><dd><p>Tab title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p>Reference tab title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-side</span> <span class="pre">side</span></code></dt><dd><p>Position relative to target. Choose from <code class="docutils literal notranslate"><span class="pre">before</span></code>, <code class="docutils literal notranslate"><span class="pre">after</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">after</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Reorders the tab together with its panes.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="tab-remove">
+<span id="r-symbolqz3a3acmd3a3atab3a3atab20remove"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">remove</span></code><a class="headerlink" href="#tab-remove" title="Link to this heading"></a></h3>
+<p>Delete a tab and its panes.</p>
+<pre class="literal-block"><strong>tab remove</strong> <em>tab ?-force?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">tab</span></code></dt><dd><p>Tab title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Deletes the tab and its docked plots, including hidden and floating panes whose remembered home is this
+tab. Source data remains available.</p>
+<dl class="field-list simple">
+<dt class="field-odd">-force<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Skip the confirmation for this operation.</p>
+</dd>
+</dl>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string on success or 0 on cancellation.</p>
+</section>
+<section id="tab-rename">
+<span id="r-symbolqz3a3acmd3a3atab3a3atab20rename"></span><span id="index-10"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">rename</span></code><a class="headerlink" href="#tab-rename" title="Link to this heading"></a></h3>
+<p>Rename a tab.</p>
+<pre class="literal-block"><strong>tab rename</strong> <em>tab name</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">tab</span></code></dt><dd><p>Tab title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>New unique title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>The title must be nonblank and unique among tabs.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The accepted tab title.</p>
+</section>
+<section id="tab-select">
+<span id="r-symbolqz3a3acmd3a3atab3a3atab20select"></span><span id="index-11"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">select</span></code><a class="headerlink" href="#tab-select" title="Link to this heading"></a></h3>
+<p>Select a tab.</p>
+<pre class="literal-block"><strong>tab select</strong> <em>tab</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">tab</span></code></dt><dd><p>Tab title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="workspace.html"><span class="doc">The workspace</span></a></p>
+</div>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="cmd-panel.html" class="btn btn-neutral float-left" title="Panel commands" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="cmd-data.html" class="btn btn-neutral float-right" title="Data commands" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

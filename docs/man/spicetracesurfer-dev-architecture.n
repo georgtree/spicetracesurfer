@@ -1,0 +1,66 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-dev-architecture" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer developer manual"
+.SH NAME
+spicetracesurfer-dev-architecture \- Application architecture
+.SH "STARTUP AND WINDOW MAPPING"
+.PP
+These notes describe the current implementation for maintainers\&. The interfaces are still evolving\&. Loading the class
+definitions does not start Tk\&. The package entry point launchGui loads the GUI dependencies and constructs a
+\fISession\fP around the existing root window\&.
+.PP
+During startup launchGui withdraws the root before loading GUI dependencies\&. The session activates the selected theme
+and colours the toplevel before creating its children\&. Once the panels, menus and embedded console exist, the usual
+preference actions configure them\&. The session then processes pending geometry work and shows the window in its
+requested state\&. On Windows the first map is transparent\&. A one-shot bindtag waits for the toplevel's own mapping, then
+schedules a 10 ms timer at idle to let the first paint finish before revealing it\&. The main window uses this workaround
+only at startup\&. Preferences, modal forms and embedded TkCon and Graphtoolbar dialogs use it each time they open\&. An
+unmap cancels any pending reveal and prepares a reused dialog for its next map\&. Destruction releases the private tag and
+cancels either callback stage\&.
+.PP
+Create application dialogs while withdrawn and call WindowReveal prepare $w before showing them\&. For external widgets
+without a before-show callback, WindowReveal watch $parent observes successful toplevel creation on Windows\&. Only
+direct dialog children of registered console and graph toolbar frames qualify\&. The last parent removes the execution
+trace\&. Splitlayout floating panes, menus, tooltips and native file or message dialogs are outside this mechanism\&.
+.SH "GUI SOURCE LAYOUT"
+.PP
+Load guiClasses\&.tcl to register the GUI without starting Tk\&. It contains shared helpers and sources the widget
+files\&. \fIDataPanel\fP lives in
+dataPanel\&.tcl\&. \fIPlotsPanel\fP and \fIPlotWindow\fP
+share plots\&.tcl\&. The measurement classes and \fICursorTable\fP share cursors\&.tcl\&.
+The \fISession\fP controller lives in
+session\&.tcl\&. \fIPlotPreferences\fP is a shared mixin defined in guiClasses\&.tcl
+before either plot widget is loaded\&. All application ensembles, including editor, are registered in
+guiCommands\&.tcl\&.
+.SH "OWNERSHIP AND IDENTITY"
+.PP
+\fISession\fP coordinates the Inspector, Plots panel, Console, Script editor, Cursor
+measurements and Activity log in the outer splitlayout\&. \fIPlotsPanel\fP owns a second
+splitlayout for plot tabs and panes\&. Keep cross-panel decisions in the session\&. For example,
+\fIDataPanel\fP reports a context request and the session asks the plots panel for
+destinations when it builds the menu\&.
+.PP
+The toolbar, status bar, plot, panel and preferences classes accept a dot-prefixed pathname through their class-level
+unknown methods\&. For example, DataPanel \&.data -showheadings true creates the panel and returns \&.data\&. Other
+unknown subcommands are passed to the next implementation\&.
+.PP
+A panel replaces the Tk frame command with its TclOO object command\&. Use the widget pathname to call the object\&. Moving
+a pane preserves its content widgets\&. A graph record's path identifies the RBC graphtoolbar\&. The window field
+identifies the \fIPlotWindow\fP that wraps it\&. Each window owns one graph, its context
+menus, track operations, selection and local preferences\&. It can run without a layout\&. The panel owns shared fonts and
+follows successful insertions\&. Resolve pane and tab membership from the layout when needed, since either can change
+independently of the widget\&.
+.PP
+File sources are indexed by normalized path\&. Opening a file again reveals its existing row without reloading it\&. A new
+source starts with the filename and gains parent directories from right to left until the name is available\&. Opening
+another file never renames an existing source\&. Hover over the source row to see its full path\&. Display names are literal
+strings, including spaces and punctuation\&.
+
+
+.SH SEE ALSO
+spicetracesurfer-dev(n)
+.br
+spicetracesurfer-dev-commands(n)
+.br
+spicetracesurfer-dev-model(n)

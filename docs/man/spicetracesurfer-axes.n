@@ -1,0 +1,211 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-axes" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-axes \- Axes and scales
+.SH "AUTOMATIC X AND Y AXES"
+.PP
+On Cartesian plots, choosing the X \fBsamples\fP and choosing their \fBscale\fP are separate operations\&. trace axis
+supplies the coordinate trace and projection\&. The viewer classifies the resulting real trace for X and the plotted trace
+for Y\&. It applies the same rules to file data, evaluator results and generated projections\&. Polar and Smith plots bypass
+allocation\&.
+.PP
+A graph shares its X axes across all tracks\&. Each track owns its Y axes\&. On each dimension a matching key wins over a
+free slot\&. X starts at the bottom (x) and reveals the top (x2) for the next distinct key\&. Y starts on the left and
+reveals the right next\&. Further keys add axes on the less populated margin, preferring bottom or left on ties\&.
+.PP
+The quantity Q is the trimmed, lower-case trace type, or unknown for an empty type\&. Keys are Tcl lists\&. For example,
+a real voltage sweep and an unprojected voltage sweep share the X key voltage\&. On Y their keys are voltage real and
+voltage\&. This rule applies to every quantity\&. Phase groups different quantities by angular unit\&.
+.PP
+.RS 4n
+.nf
+┌────────────────┬───────────────┬───────────────┐
+│ Representation │ X key         │ Y key         │
+├────────────────┼───────────────┼───────────────┤
+│ default        │ Q             │ Q             │
+│ real           │ Q             │ Q real        │
+│ mag            │ Q             │ Q             │
+│ imag           │ Q imag        │ Q imag        │
+│ db             │ Q db          │ Q db          │
+│ ph degrees     │ phase         │ phase         │
+│ ph radians     │ phase radians │ phase radians │
+└────────────────┴───────────────┴───────────────┘
+.fi
+.RE
+.PP
+Inspect both keys after plotting a complex trace\&.
+.PP
+.RS 4n
+.nf
+set p [plot add -type graph]
+set lines [waveform add $p {ac_multiplot\&.raw plot0 v(1)} -track track1]
+foreach line $lines {
+    set info [waveform info $p $line]
+    foreach field {mapx mapy} {
+        set name [dict get $info $field]
+        puts [list $line $field $name [dict get [axis info $p $name -track track1] key]]
+    }
+}
+.fi
+.RE
+.PP
+Recording stores the insertion\&. Replay allocates scales in insertion order\&. After coordinate changes or reload, resolve
+automatic mappings from the live vectors\&. A manual choice pins just that dimension on that waveform\&.
+.PP
+Removing or moving the last waveform frees an unedited default slot and hides a vacant secondary slot\&. Unused extra axes
+are deleted\&. Markers retain their axes and a graph or track grid can retain an extra axis\&. Renaming, changing
+appearance, setting bounds or selecting log scale preserves the assignment\&. Manual axes survive until explicitly
+removed\&. Removing a track releases its waveforms before deleting its own Y axes\&. Other tracks keep their shared X
+mappings\&.
+.SH "AXIS NAMES, TITLES AND IDS"
+.PP
+A managed axis has a stable RBC ID, a public name and a title drawn beside the scale\&. The public name appears in the
+axis, waveform and autoscale menus\&. Use \fBRename axis\fP in either axis menu or axis rename to change it\&. The title
+follows the name unless supplied explicitly, including an empty title\&. Automatic phase axes initially display the unit
+in their title\&. Unnamed slots and unmanaged axes use their RBC IDs\&.
+.PP
+Names are literal, case-sensitive and unique within one track\&. A shared X name must be unique across all tracks\&. Empty
+names, auto, native IDs and generated ID families such as xExtra1 and yManual1 are reserved\&. If a quantity name is
+taken, allocation tries a numbered suffix such as Voltage 1\&. Renaming keeps the quantity key, existing waveforms and
+view history\&. A renamed axis remains reserved when emptied\&. Its immutable ID is available in the id field of axis
+info\&.
+.PP
+.RS 4n
+.nf
+set p [plot add -type graph]
+set t [track add $p]
+axis add $p -name Power -track track1
+axis add $p -name Power -track $t -title {Power (W)}
+axis rename $p Power {Drain power} -track $t
+view autoscale $p -track $t -axes [list {Drain power}]
+.fi
+.RE
+.PP
+Right-click a Cartesian axis and choose \fBAxes · Autoscale\fP to restore automatic limits for that axis alone\&. Other axes
+keep their current limits\&. A shared X axis affects all tracks\&. The recorder uses view autoscale with a one-element
+-axes list and includes -track for a local Y axis\&. Use view previous $p to undo the fit in one step\&.
+.PP
+Use -track to disambiguate repeated names\&. The waveform axis command infers the track from the waveforms\&. Graph-wide
+axis list and view dictionaries use IDs for repeated names so that entries cannot overwrite each other\&. View results
+always use graph-wide references, even for a scoped request\&. Pass a snapshot to view set before renaming its axes or
+use IDs for long-lived references\&. IDs are accepted alongside names throughout the command interface\&.
+.SH "EDITING AXIS PROPERTIES"
+.PP
+Right-click the plot, open \fBAxes\fP, choose \fBX axes\fP or \fBY axes\fP, then \fBAxis properties\fP\&. Each list includes
+hidden axes so you can show them again\&. A Cartesian graph lists shared X axes and the Y axes of the targeted track\&.
+Between tracks the shared X axes remain available\&. Editing a shared axis affects every track\&. Use axis list -dimension
+x or axis list -dimension y with a plot title to inspect the corresponding lists in margin order\&. For Y, pass
+-track to match the clicked track or omit it to include all tracks in display order\&. Use session properties axis to
+open the same sheet from the console\&.
+.PP
+.RS 4n
+.nf
+set p [plot add -type graph]
+set t [track add $p]
+axis add $p -track $t -name Power
+axis list $p -dimension x
+axis list $p -dimension y -track $t
+session properties axis $p Power -track $t
+axis configure $p Power -track $t -title {Power (W)} -min 1 -max 100 -logscale true
+axis configure $p x -title {Time (s)} -loose true
+axis configure $p Power -track $t -min {} -max {} -followname true
+.fi
+.RE
+.PP
+The name is editable for managed axes\&. An explicit title, even an empty one, stops following the name\&. Enable \fBTitle
+follows name\fP to restore it\&. Disabling that setting freezes the current title\&. Identity, placement, quantity key and
+displayed limits are read-only\&. Minimum and Maximum set fixed bounds independently\&. Clear a field to restore automatic
+scaling\&. Fixed logarithmic bounds must be positive\&. A major step of zero selects automatic spacing\&. The remaining
+controls adjust direction, visibility, rounding and tick appearance\&.
+.PP
+The inspector pins the plot window and the specific axis instance\&. Renaming either preserves the target\&. Deleting an
+axis or its track clears the sheet even if a new axis reuses the ID\&. Appearance edits preserve an automatic axis when
+its last waveform is removed\&. Bounds and log scale share graphtoolbar navigation history\&. \fBPrevious view\fP leaves
+appearance edits intact\&. A failed combined edit restores the old settings\&. Recording captures each successful edit as
+one public command and omits opening the sheet\&.
+.SH "ADDING AND REMOVING AXES"
+.PP
+Use \fBAxes · X axes\fP to add a bottom or top scale\&. Use \fBAxes · Y axes\fP to add a left or right scale\&. Right-click
+inside the destination track for a local Y scale\&. X scales always span the graph\&. Each new axis gets a local name such
+as Axis 1\&. Assign waveforms with \fBSelected waveforms · Change X axis\fP or \fBChange Y axis\fP\&. Click the axis line to
+toggle logarithmic scaling\&.
+.PP
+The following example temporarily pins the Y scale of line1 and restores automatic mapping\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+set a [axis add $p -side right -name Power -title {Power (W)}]
+waveform axis $p -y $a -waveforms line1
+axis info $p $a
+waveform axis $p -y auto -waveforms line1
+axis remove $p $a
+.fi
+.RE
+.PP
+For a Cartesian graph, supply a track only for Y axes\&.
+.PP
+.RS 4n
+.nf
+set p [plot add -type graph]
+set t [track add $p]
+set a [axis add $p -track $t -side left]
+track info $p $t
+axis remove $p $a -track $t
+.fi
+.RE
+.PP
+The kind field of axis info describes the lifetime of the axis\&.
+.TP
+\(bu
+default denotes a protected slot in the original pair on a graph or track\&.
+.TP
+\(bu
+extra denotes an automatically allocated axis\&. A retained extra axis can be removed when unused\&.
+.TP
+\(bu
+manual denotes an axis reserved for explicit assignment\&. Automatic allocation and cleanup skip it even when it has no title or waveforms\&. Removing the owning track also removes its axes\&.
+.TP
+\(bu
+unmanaged includes axes created directly through RBC\&. The menu cannot delete them\&.
+.PP
+\fBRemove axis\fP disables protected axes and axes used by waveforms, markers or grids\&. Reassign or remove those
+references before deleting an axis\&. Recording captures explicit additions and removals\&. Automatic axis creation and
+cleanup remain part of the waveform operation\&.
+.SH "CHANGING WAVEFORM AXES"
+.PP
+Select waveforms with Ctrl-click and use \fBSelected waveforms · Change X axis\fP or \fBChange Y axis\fP\&. X accepts a
+selection spanning tracks\&. Y requires one track\&. Properties applies the same operation to the inspected waveform\&. A
+named choice pins the scale even when it already matches the automatic choice\&. Select automatic mapping to follow the
+effective trace again\&. Moving to a hidden axis reveals it\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+axis add $p -side top -name Sweep
+set output [axis add $p -side right -name Output]
+waveform axis $p -x Sweep -y $output -waveforms {line1 line2}
+waveform axis $p -y auto -waveforms line1
+waveform info $p line1
+waveform axis $p -x auto -y auto -waveforms {line1 line2}
+.fi
+.RE
+.PP
+Supply either switch or both\&. Omitted dimensions keep their policy\&. Omitting -waveforms targets the selection\&. The
+recorder captures explicit waveform IDs so replay needs no selection\&. Inspect mapx and mapy for the scales and
+automapx and automapy for their policies\&. A move preserves the samples, track, selection, pen and destination
+key\&. A manually occupied unassigned slot stays unavailable to the allocator until vacant\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-cmd-axis(n)
+.br
+spicetracesurfer-data(n)
+.br
+spicetracesurfer-plots(n)
+.br
+spicetracesurfer-waveforms(n)

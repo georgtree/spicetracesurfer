@@ -1,0 +1,170 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-dev-conventions" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer developer manual"
+.SH NAME
+spicetracesurfer-dev-conventions \- Development conventions
+.SH "SOURCE CONVENTIONS"
+.PP
+Keep the package entry point loadable without a display\&. Load Tk-dependent resources at GUI startup\&. Put new public
+operations in guiCommands\&.tcl and their owning logic in the model or widget\&. Keep one file per major widget with
+related helpers together, as in the editor, plot and cursor modules\&.
+.TP
+\(bu
+Place the class overview in _ruffClassHook\&. Describe properties, defaults, ownership, validation and any side effects that a caller must manage\&.
+.TP
+\(bu
+Keep construction and destruction together, then public methods, then private helpers grouped by responsibility\&. Start private method names with a capital letter and public methods with a lower-case letter\&.
+.TP
+\(bu
+Use the project's four-space indentation, multiline conditionals, separate commands on separate lines and parentheses around compound conditions\&.  Brace literal strings and expressions\&. Use double quotes for substitution\&.
+.TP
+\(bu
+Document each argument in leading Ruff comments\&. Include the return contract and the conditions that raise errors\&. Keep UI labels separate from stable IDs\&.
+.TP
+\(bu
+Make scheduled callbacks safe under cancellation and destruction\&. Release grabs, traces, bindings, timers, widgets and model objects at their owner\&.
+.SH "FEATURE REVIEW"
+.PP
+.RS 4n
+.nf
+┌─────────────────────────────┬───────────────────────────────────────────────────────────────┐
+│ Question                    │ Evidence to provide                                           │
+├─────────────────────────────┼───────────────────────────────────────────────────────────────┤
+│ Who owns the data?          │ Creation, removal, reload and cleanup tests                   │
+│ How does a user perform it? │ Gesture, direct command, discovery and help                   │
+│ What is persisted?          │ Schema, local overrides, reset and preference propagation     │
+│ What is recorded?           │ Exact replay after success and no mutation after cancellation │
+│ Could data be lost?         │ Confirmation preference, cancellation and explicit force path │
+│ What is reported?           │ One meaningful activity entry or failure diagnostic           │
+│ How is it documented?       │ Usage chapter, handler comments, developer decision and tests │
+└─────────────────────────────┴───────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.SH "CHOOSING A ROUTE FOR A NEW FEATURE"
+.PP
+Start with the public command and its arguments\&. Keep widget behavior in the owning class and put parsing, name
+resolution and validation in the ensemble handler\&. Declare the operation and its kind in Register\&. Document its
+arguments in Ruff and argparse\&. Then choose who initiates the edit\&.
+.TP
+\(bu
+\fBApplication callback before the edit\&.\fP Collect the accepted dialog values or menu choice, translate internal references into public names and call my GuiAction with separate Tcl words\&.  Leave cancellation in the callback\&. Let Execute record the successful change once\&.  For a new plot gesture, add the translation to PlotAction and keep a standalone implementation in the widget\&. For a tree edit, reuse the session callback from the inspector\&. Test both paths with recording disabled as well as enabled\&.
+.TP
+\(bu
+\fBWidget notification after the edit\&.\fP A sash drag has already changed the split\&. In LayoutChanged, use the previous layout index to identify the split and record its final weights as a proportions command\&. Calling Execute here would apply the edit a second time\&.  Ignore events during command execution and compare queued changes with the saved baseline\&.
+.TP
+\(bu
+\fBRead-only operation\&.\fP Declare a pure read as query\&. For a command that also accepts edits, use configuration and test both forms\&. Keep the classification in the registration and argument handling code so Execute can apply one policy across all groups\&.
+.PP
+In sessionIntegration\&.test, check the typed command and the GUI action, assert one recorded change and replay it in a
+fresh session with the same inputs\&. Check the resulting widget state and verify that cancellation and invalid arguments
+leave the recording unchanged\&.
+.SH "ERROR REPORTING CONVENTION"
+.PP
+Report a failure once, where the interactive action ends\&. The model, ensembles and Execute propagate Tcl errors\&. After
+cleanup use return -options $options $message to preserve -errorcode and -errorinfo\&. A script can catch a failure
+without opening the console\&. An uncaught replay error stops the script\&. Earlier successful operations remain in effect\&.
+.PP
+.RS 4n
+.nf
+┌──────────────────────────┬──────────────────────────┬─────────────────────────────────────────────────┬──────────────┐
+│ Origin                   │ Handler                  │ User feedback                                   │ Recorded     │
+├──────────────────────────┼──────────────────────────┼─────────────────────────────────────────────────┼──────────────┤
+│ Model or widget API      │ Calling script           │ Return a Tcl error to the caller                │ No           │
+│ Caught command error     │ Script or replay caller  │ Caller chooses how to recover                   │ No           │
+│ Uncaught prompt error    │ TkCon EvalCmd            │ One console diagnostic                          │ No           │
+│ Menu, button or drop     │ Session GuiAction        │ One console diagnostic                          │ Success only │
+│ Source or trace rename   │ DataPanel SubmitName     │ Keep rejected draft on Enter and report why     │ Success only │
+│ Tab or plot title        │ PlotsPanel ValidateTitle │ Reject the edit and report why                  │ Success only │
+│ Preferences              │ PreferencesWindow Apply  │ Keep the draft and report why                   │ Changes only │
+│ Modal form               │ ModalDialog accept       │ Keep the draft and show the reason inline and   │ Success only │
+│                          │                          │ in TkCon                                        │              │
+│ Binding or timer error   │ Session BackgroundError  │ Console diagnostic with stack details           │ No           │
+│ Automatic console reveal │ Session RevealConsole    │ Restore the hidden pane without selecting it    │ No           │
+│ Cancel or Escape         │ Initiating widget        │ Discard the draft silently                      │ No           │
+└──────────────────────────┴──────────────────────────┴─────────────────────────────────────────────────┴──────────────┘
+.fi
+.RE
+.PP
+Use my GuiAction for a session callback that can finish after reporting a failure\&. Editors that must distinguish
+rejection from an empty result call my Execute through their apply callback and handle the error locally\&. Use puts
+stderr for a short validation message\&. Keep confirmation prompts for decisions that need an answer\&. Do not open a
+second dialog to report an error\&.
+.PP
+TkCon's embedded -errorcommand runs after an error or nonempty stderr output\&. It restores the hidden console in its
+last docked or floating state\&. Ordinary stdout leaves it hidden\&. The reveal preserves the active editor and grab\&. With
+TkCon hot errors enabled, click a command or background error to inspect its stack\&. Simple validation messages have no
+stack link\&.
+.PP
+The session installs an interp bgerror handler for uncaught callbacks in the application interpreter\&. Closing the
+session restores the previous handler if the session still owns it\&. Explicitly handled errors must not be raised again
+from a GUI callback\&.
+.SH "LOGGING CONVENTIONS FOR NEW FEATURES"
+.PP
+\fISession\fP owns one \fIActivityHistory\fP service
+backed by Tcllib logger 0\&.9\&.5 or later\&. The standalone image includes
+it\&. \fIActivityLog\fP in activityLog\&.tcl presents the history\&.
+\fIStatusBar\fP in statusBar\&.tcl owns the notification timer and
+counts\&. \fIToolbar\fP in toolbar\&.tcl owns the navigation buttons and
+icons\&. \fISession\fP resolves focus and routes commands\&. Keep collection independent of
+Tk\&. Use the existing categories below when adding operations\&.
+.PP
+.RS 4n
+.nf
+┌─────────────┬─────────────────────────────────────────────────────────────────┐
+│ Category    │ Typical outcomes                                                │
+├─────────────┼─────────────────────────────────────────────────────────────────┤
+│ session     │ Startup, shutdown, tab lifecycle and background failures        │
+│ source      │ RAW and CSV open, reload, rename, removal and lost waveforms    │
+│ trace       │ Calculated results, publication, axis reassignment and fallback │
+│ plot        │ Plots, tracks, axes and waveform batches                        │
+│ evaluation  │ Completed scripts, selections and interactive Tcl exceptions    │
+│ editor      │ File open, save and deliberately discarded edits                │
+│ export      │ Completed output files and export failures                      │
+│ preferences │ Settings changes, persistence and invalid startup values        │
+│ record      │ Recorder start, stop, clear and written scripts                 │
+│ user        │ Messages explicitly submitted through the log ensemble          │
+└─────────────┴─────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+For each new feature, decide which result a user can act on\&. Emit it once at the shared implementation after a
+successful commit\&. Use a completion event if both the native gesture and command reach that event\&. Use my Log in
+Session or Call $session Log in a command handler\&. Preserve the original result, Tcl return options and recording
+behaviour\&.
+.PP
+.RS 4n
+.nf
+set details [dict create plot $title count [llength $names]]
+my Log info plot "Added [llength $names] waveforms to $title" $details
+.fi
+.RE
+.TP
+\(bu
+Aggregate a selection into one entry\&. Include names, counts, elapsed milliseconds or output paths where useful\&. Keep additional fields in details and avoid logging whole scripts, vector values, credentials or command arguments\&.
+.TP
+\(bu
+Report unexpected losses separately at warn level\&. A script may publish results before a later error\&. Keep those completed entries and omit the script success message\&.
+.TP
+\(bu
+Preserve intentional catch handling\&. Command errors propagate to their caller\&. Record errors when displayed by the GUI, interactive console or background handler\&. A command invoked directly by a Tcl script can handle or explicitly log its own error\&. Ordinary stderr output and stdout do not create entries\&.
+.TP
+\(bu
+Keep cancellation, draft typing, queries, selection, cursor movement, zoom, pan, scrolling, rearrangement and focus changes silent\&. Never feed automatic reporting back through the recorder or recursively log the log viewer's operations\&.
+.TP
+\(bu
+Add regression tests for the command and GUI path, an unsuccessful or cancelled operation, and the number of messages for a batch\&. Update this category table, command help and the relevant feature section together\&.
+
+
+.SH SEE ALSO
+spicetracesurfer-dev(n)
+.br
+spicetracesurfer-dev-cursors(n)
+.br
+spicetracesurfer-dev-plotting(n)
+.br
+spicetracesurfer-dev-preferences(n)
+.br
+spicetracesurfer-dev-scripting(n)
+.br
+spicetracesurfer-dev-widgets(n)

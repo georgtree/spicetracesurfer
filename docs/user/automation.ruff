@@ -1,0 +1,262 @@
+## Inspecting and operating the interface
+
+Use the public commands to exercise a workflow without generating pointer events. Tests of actual bindings should still
+send the event. A menu or dropdown command is transient. When its callback makes a change, the normal action records
+that change once. For example, invoking **Hide** records `waveform hide` and omits menu navigation. Within `::app`,
+use `::menu` to create a native Tk menu.
+
+| Surface          | Inspect                             | Operate                                              |
+|------------------|-------------------------------------|------------------------------------------------------|
+| Keyboard         | `session focus`                     | `data activate`, `panel focus`, `plot focus`         |
+| Trace order      | `data sort`, `data matches`         | `data sort`                                          |
+| Trace filter     | `data filter`, `data matches`       | `data filter`, `menu post filter`                    |
+| Tree drag        | `data draginfo`                     | `data dragcancel`, `data inserttrace`                |
+| Waveform drag    | `waveform draginfo`                 | `waveform dragstart`, `dragto`, `drop`, `dragcancel` |
+| Cartesian tracks | `track identify`, `track separator` | `track sashpos`, `track view`                        |
+| Popup menu       | `menu posted`, `menu entries`       | `menu post`, `menu invoke`, `menu close`             |
+| Choice editor    | `dropdown info`                     | `dropdown post`, `step`, `accept`, `close`           |
+| Selection list   | `dialog active`, `dialog view`      | `dialog activate`, `dialog see`                      |
+| Console          | `console cursor`, `console yview`   | `console see`, `console complete`                    |
+
+**Menus.** Post a visible target, then pass a Tcl list of exact labels to inspect a submenu or invoke an action. A row
+dictionary contains `index`, `type`, `label`, `state` and `selected`. Use a zero-based selector such as `#3` for
+duplicate labels. Read indices afresh after a change. Lazy submenus rebuild on access. Disabled actions and cascades
+cannot be invoked. Posting returns immediately on Windows too. Invoking a command can still open a blocking native file
+chooser or export form.
+
+```tcl
+menu post main -section View
+set rows [menu entries]
+menu close
+menu post console
+menu close
+set source [lindex [data list] 0]
+data see [list $source]
+menu post data -path [list $source]
+menu invoke Properties...
+set plot [lindex [plot list -tab [tab current]] 0]
+menu post addpane -plot $plot
+menu close
+menu post plot -plot $plot -x 100 -y 100
+set choices [menu entries {Axes {Y axes}}]
+menu close
+```
+
+Use graph-local integer pixels for `menu post plot`, `track identify` and `track separator`. The latter returns the
+preceding track at a resize handle. A handle can overlap data, so both queries can return a track at one point. The
+actual gap has no data owner. Axis inversion swaps the stacking direction.
+
+**Plotting selected traces.** Ctrl-click toggles individual traces. Drag any selected trace to a Cartesian track, polar
+plot or Smith chart, or right-click a selected trace and choose Add to graph. Both routes use tree order and skip source
+and RAW plot rows. Right-clicking an unselected trace targets that trace alone. A plain click on a selected trace
+collapses the selection on release unless a drag starts. `data draginfo` reports the pressed `path`, all pending or
+dragged `paths` and the destination. Cancelling restores the previous cursor without adding waveforms.
+
+Pass `-multiple true` to distinguish an ordered list of paths from a single path
+containing spaces. The selection is optional for scripts. Recording stores one
+`waveform add` with explicit paths so replay is independent of the current selection.
+
+```tcl
+set paths {{sample.csv a} {sample.csv b}}
+data select $paths
+waveform add {Plot 1} $paths -multiple true -track track1
+```
+
+Each trace follows its own X vector by default, even across different sample counts. For equal lengths, use `waveform
+adddialog` with the same arguments to choose one shared X vector, or pass `-xvector` to `waveform add`. This leaves the
+source axes unchanged. The result lists waveform names in input order. Each complex trace contributes magnitude then
+phase on Cartesian tracks and one waveform on polar and Smith charts. If insertion fails, the session removes the
+waveforms and automatic projections created by that request.
+
+**Dropping traces into text.** Drag a trace from Data onto the active script or the editable part of the console. The
+release position chooses the gap between characters, including on wrapped lines. A steady caret previews that gap in the
+editor or console using the native text cursor. Leaving editable text or cancelling restores its previous position. On
+release the cursor follows the inserted lookup. Dropping on a selection keeps the surrounding text. A drop never runs
+the script or loads RAW samples. Prompt text and previous output are protected. Escape or `data dragcancel` cancels a
+drag.
+
+To reach hidden code, hold the dragged trace just inside the top or bottom edge of the script text. Scrolling starts
+after a short pause and speeds up closer to the edge. With word wrap off, the left and right edges scroll long lines
+horizontally. A corner can scroll both ways. The preview and `data draginfo` follow the text under the pointer even when
+the mouse is still. Move back toward the centre to stop scrolling and fine-tune the position. Releasing inserts the
+lookup there. Cancelling leaves the new view in place and restores the original text cursor. The console does not
+auto-scroll during a trace drag.
+
+Selected traces appear in tree order, separated by spaces. One Undo removes the whole insertion in the editor. A time or
+frequency trace can be inserted without an X axis. The existing axis and freshness checks still apply to graph drops.
+
+| Destination                                                         | Example for a RAW trace                         |
+|---------------------------------------------------------------------|-------------------------------------------------|
+| Script editor by default or evaluator prompt                        | `[trace tran.raw plot0 v(vdd)]`                 |
+| Application prompt                                                  | `[trace vector {tran.raw plot0 v(vdd)}]`        |
+| Script editor with full qualification or a custom console namespace | `[::app::trace vector {tran.raw plot0 v(vdd)}]` |
+
+The short form is for evaluator scripts. For a script that runs in either context, enable **Preferences → Script editor
+→ Use fully qualified trace lookups on drop** or run `prefs set -editorFullTrace true`. This affects future editor
+insertions. The console follows its active namespace independently. CSV columns and calculated results omit the RAW
+plot component, for example `[trace calculation scaled]`.
+
+Use `data inserttrace target index path` to insert at a Tk text index and return the inserted text. Use `insert` for the
+caret, `end` to append, or `limit` for the beginning of the console draft. With `-multiple true`, supply an ordered list
+of paths. A failed lookup leaves the document unchanged. While dragging over writable text, `data draginfo` includes
+`target` (`editor` or `console`) and `index`.
+
+```tcl
+set source [data open test/tran.raw]
+set path [list $source plot0 v(vdd)]
+panel show {Script editor}
+editor new
+editor set {set voltage }
+data inserttrace editor end $path
+editor evaluate evaluator
+```
+
+**Choice editors.** Open a visible field with `dropdown post preference -option -theme`, `dropdown post property`,
+`dropdown post dialog` (RAW dialect) or `dropdown post representation`. One popup owns the grab. Its candidate includes
+the original zero-based index and display label. Stepping changes only the highlight. Acceptance uses the same
+selection binding as a click. A property can commit immediately, while preferences and dialogs still require their own
+Apply or OK action.
+
+```tcl
+prefs show
+prefs page appearance
+prefs filter -theme dark
+dropdown post preference -option -theme
+set candidate [dict get [dropdown info] candidate]
+dropdown accept
+prefs hide
+```
+
+On a selection form, `dialog activate` moves the active row independently of `dialog select`. Both `dialog activate` and
+`dialog see` expect a visible key. Use `dialog view y scroll 1 pages` to scroll vertically. The console accepts Tk text
+indices. For scripts driving the idle input, `console cursor limit` moves to the start of the draft. Use `console
+complete` with `auto`, `command`, `variable` or `file` to apply TkCon completion at the insertion point.
+
+## Interactive edits
+
+These interface commands open the same editors as the corresponding gestures and return immediately. Use the last column
+in scripts that already know the intended value.
+
+| Open editor                              | Target                            | Recorded on acceptance |
+|------------------------------------------|-----------------------------------|------------------------|
+| `data editname source`                   | Rename-enabled source             | `data rename`          |
+| `trace editname path`                    | Calculated trace                  | `trace rename`         |
+| `waveform adddialog plot path ?options?` | X vector for a new waveform       | `waveform add`         |
+| `trace editaxis path`                    | Trace axis chooser                | `trace axis`           |
+| `editor editname tab`                    | Visible script tab without a file | `editor rename`        |
+| `tab editname tab`                       | Visible tab                       | `tab rename`           |
+| `plot editname plot`                     | Visible docked or floating header | `plot rename`          |
+| `axis editname plot axis ?-track track?` | Managed axis                      | `axis rename`          |
+
+Tree name editors reveal Data and scroll to the row. For a plot on another tab, select its tab first. Specify a track
+when several Y axes share a name. Opening or cancelling an editor produces no recording. Accepting a changed name
+records the corresponding rename operation.
+
+### Inline names
+
+The five inline editors share these session commands. They also work after starting an edit with the mouse. The modal
+axis dialog and the Properties sheet have separate lifetimes.
+
+| Command                     | Behaviour                                                             |
+|-----------------------------|-----------------------------------------------------------------------|
+| `session nameedit`          | Return `kind`, `target` and `draft`, or an empty dictionary when idle |
+| `session namedraft ?name?`  | Read or replace the current entry without submitting it               |
+| `session commitname ?name?` | Submit replacement text or the current entry when omitted             |
+| `session cancelname`        | Discard pending text. Safe when idle                                  |
+
+The kind is `source`, `trace`, `editor`, `tab` or `plot`. The target is the committed source name, calculated trace
+path, tab title or plot title. The draft contains the exact entry text. Both draft commands read the live widget when
+called without a value. They require an active editor. Pass `{}` to clear a text entry or `-- -help` to enter the
+literal help word. Text may be incomplete while editing. Validation runs on submission and a rejected name remains open
+for correction. Normal keyboard and focus-loss behaviour still applies.
+
+```tcl
+tab editname [tab current]
+set before [session nameedit]
+session namedraft Transient
+set pending [session namedraft]
+session commitname
+plot editname {Plot 1}
+session namedraft {Temporary title}
+session cancelname
+```
+
+DataPanel owns the tree entry and submits through the live object's rename callback. Splitlayout owns the title entry
+and its validation. Read both through their editor APIs so keyboard focus, widget paths and copied draft state are
+unnecessary. Only a changed, accepted name is recorded. Use the corresponding `rename` command for direct automation.
+
+## Inspecting and operating a form
+
+The `dialog` ensemble follows the current grab within the session. It handles application forms opened by a menu or
+command, including forms on floating plots. When forms are nested, closing the inner one restores the previous
+grab. Preferences use `prefs`. Native file choosers, TkCon windows and Graphtoolbar export dialogs have their own APIs.
+
+| Command                                 | Effect                                                     |
+|-----------------------------------------|------------------------------------------------------------|
+| `dialog info`                           | Read the form, or an empty dictionary when idle            |
+| `dialog filter ?pattern?`               | Read or set the label filter                               |
+| `dialog visible`                        | Read matching keys and labels in display order             |
+| `dialog representation ?value?`         | Read or set the secondary choice when available            |
+| `dialog representationfilter ?pattern?` | Read or set the secondary filter                           |
+| `dialog representationchoices`          | List matching representations in display order             |
+| `dialog choices`                        | Read choice keys and labels in display order               |
+| `dialog remember ?boolean?`             | Read or set the optional checkbox on choices or prompts    |
+| `dialog draft ?value?`                  | Read or replace text or the complete list of selected keys |
+| `dialog select key`                     | Replace the selection with one key                         |
+| `dialog toggle key`                     | Toggle one key, respecting the selection mode              |
+| `dialog selectall`                      | Select all visible keys in multiple mode                   |
+| `dialog clear`                          | Clear visible keys in multiple mode or the single choice   |
+| `dialog answer response`                | Respond to a confirmation                                  |
+| `dialog accept`                         | Run the OK callback and close on success                   |
+| `dialog cancel`                         | Discard the form without applying it. Safe when idle       |
+
+For confirmations, `type` is `confirmation` and `notext` names the optional Discard button. `dialog info` returns
+`type`, `title`, `label`, `draft`, `message`, `oktext` and `canceltext`. A colour form reports `type` as `color` and
+its draft as a literal colour or policy. A choice form reports a single value, `choices`, `filter`, `visible` and, when
+enabled, `remember`. Use `dialog select` or `dialog draft` for its value. Toggle and bulk operations apply only to list
+forms. A selection form also reports `multiple`, `choices`, `filter` and `visible`. Forms with a secondary selector
+report `representations` and the current `representation`. Use the dictionary keys to select rows, since labels may
+repeat. A selection draft is always a list of keys in display order, even for one choice. Invalid keys and excess
+choices leave the previous selection intact.
+
+The two representation search commands require an enabled selector. They work even with the dropdown closed. Searches
+ignore case and match substrings, or the whole value when the pattern contains `*` or `?`. Filtering leaves the selected
+vector, its staged representation and the main list filter unchanged. Searches never enter the recording. For example,
+after selecting a complex axis with the default representations,
+
+```tcl
+dialog representationfilter *ag
+dialog representationchoices
+# Returns imag mag
+dialog representationfilter {}
+dialog representation imag
+```
+
+With a compatible CSV source already loaded, choose a trace as follows.
+
+```tcl
+trace editaxis {sample.csv signal}
+set choices [dialog choices]
+dialog select {sample.csv time}
+dialog accept
+```
+
+Use `dialog select default` to restore the default axis. The picker keeps its opening paths as keys and resolves the
+original objects at submission. A rename therefore uses the new path in the recording. Removing a candidate and reusing
+its name cannot redirect the edit.
+
+For an existing axis, submit literal text instead.
+
+```tcl
+axis editname {Plot 1} Power
+dialog draft {Drain power}
+if {[catch {dialog accept} reason]} {
+    puts [dict get [dialog info] message]
+    dialog cancel
+}
+```
+
+A failed callback leaves the draft and grab intact. The OK button reports the error to TkCon. The command raises it to
+the caller. Both display the same inline message. Only successful underlying operations such as `trace axis` and `axis
+rename` enter the recording. For new selection forms, supply public keys and keep object references in the callback. The
+dialog owns the live draft and the session needs no copy.

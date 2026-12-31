@@ -1,0 +1,1147 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shared controls &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Styles and naming" href="api-utilities.html" />
+    <link rel="prev" title="Main window controls" href="api-controls.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Architecture</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Application architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Data model and ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Command dispatch</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Implementation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Development conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="widgets.html">Megawidgets and dialogs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Preferences and properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plotting.html">Rendering and waveform ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cursors.html">Cursor engine</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scripting.html">Console and editor integration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Maintenance</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and debugging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="distribution.html">Distribution and release builds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="documentation.html">Maintaining the manuals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Internal reference</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="api-model.html">Data model API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-gui.html">GUI procedures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-application.html">Application and settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-plots.html">Plot widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-measurements.html">Measurement engine and table</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-inspector.html">Inspector and preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-editor.html">Script documents</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-activity.html">Activity services</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-controls.html">Main window controls</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Shared controls</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#modaldialog"><code class="docutils literal notranslate"><span class="pre">ModalDialog</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#constructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#destructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#accept"><code class="docutils literal notranslate"><span class="pre">accept</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#answer"><code class="docutils literal notranslate"><span class="pre">answer</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#choicelabels"><code class="docutils literal notranslate"><span class="pre">ChoiceLabels</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#choices"><code class="docutils literal notranslate"><span class="pre">choices</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#choose"><code class="docutils literal notranslate"><span class="pre">choose</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#createrepresentation"><code class="docutils literal notranslate"><span class="pre">CreateRepresentation</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#createscript"><code class="docutils literal notranslate"><span class="pre">CreateScript</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#createselection"><code class="docutils literal notranslate"><span class="pre">CreateSelection</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#describe"><code class="docutils literal notranslate"><span class="pre">describe</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#draft"><code class="docutils literal notranslate"><span class="pre">draft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dropdown"><code class="docutils literal notranslate"><span class="pre">Dropdown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#filter"><code class="docutils literal notranslate"><span class="pre">filter</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#navigatelist"><code class="docutils literal notranslate"><span class="pre">NavigateList</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#remember"><code class="docutils literal notranslate"><span class="pre">remember</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#representation"><code class="docutils literal notranslate"><span class="pre">representation</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#representationchoices"><code class="docutils literal notranslate"><span class="pre">representationchoices</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#representationfilter"><code class="docutils literal notranslate"><span class="pre">representationfilter</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#representationinput"><code class="docutils literal notranslate"><span class="pre">RepresentationInput</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#scriptdraft"><code class="docutils literal notranslate"><span class="pre">ScriptDraft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#scriptmode"><code class="docutils literal notranslate"><span class="pre">ScriptMode</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#show"><code class="docutils literal notranslate"><span class="pre">show</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#submit"><code class="docutils literal notranslate"><span class="pre">Submit</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#syncrepresentation"><code class="docutils literal notranslate"><span class="pre">SyncRepresentation</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#value"><code class="docutils literal notranslate"><span class="pre">value</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#visible"><code class="docutils literal notranslate"><span class="pre">visible</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#windowdestroyed"><code class="docutils literal notranslate"><span class="pre">WindowDestroyed</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#colorpicker"><code class="docutils literal notranslate"><span class="pre">ColorPicker</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3aconstructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3adestructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#channels"><code class="docutils literal notranslate"><span class="pre">Channels</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3adraft"><code class="docutils literal notranslate"><span class="pre">draft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#fromrgb"><code class="docutils literal notranslate"><span class="pre">FromRGB</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#fromtext"><code class="docutils literal notranslate"><span class="pre">FromText</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#gradient"><code class="docutils literal notranslate"><span class="pre">Gradient</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#hex"><code class="docutils literal notranslate"><span class="pre">Hex</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#input"><code class="docutils literal notranslate"><span class="pre">input</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#inputs"><code class="docutils literal notranslate"><span class="pre">inputs</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#preview"><code class="docutils literal notranslate"><span class="pre">Preview</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#select"><code class="docutils literal notranslate"><span class="pre">Select</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#sync"><code class="docutils literal notranslate"><span class="pre">Sync</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#validate"><code class="docutils literal notranslate"><span class="pre">validate</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#filtercombobox"><code class="docutils literal notranslate"><span class="pre">FilterCombobox</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aconstructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3adestructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aaccept"><code class="docutils literal notranslate"><span class="pre">accept</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#candidate"><code class="docutils literal notranslate"><span class="pre">candidate</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cget"><code class="docutils literal notranslate"><span class="pre">cget</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3achoices"><code class="docutils literal notranslate"><span class="pre">Choices</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aconfigure"><code class="docutils literal notranslate"><span class="pre">configure</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#current"><code class="docutils literal notranslate"><span class="pre">current</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3adraft"><code class="docutils literal notranslate"><span class="pre">draft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3afilter"><code class="docutils literal notranslate"><span class="pre">filter</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#hascandidate"><code class="docutils literal notranslate"><span class="pre">hasCandidate</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#highlight"><code class="docutils literal notranslate"><span class="pre">Highlight</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#link"><code class="docutils literal notranslate"><span class="pre">Link</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#matches"><code class="docutils literal notranslate"><span class="pre">matches</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#outside"><code class="docutils literal notranslate"><span class="pre">Outside</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#pick"><code class="docutils literal notranslate"><span class="pre">Pick</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#post"><code class="docutils literal notranslate"><span class="pre">post</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#posted"><code class="docutils literal notranslate"><span class="pre">posted</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#readvariable"><code class="docutils literal notranslate"><span class="pre">ReadVariable</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#search"><code class="docutils literal notranslate"><span class="pre">Search</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#selectdraft"><code class="docutils literal notranslate"><span class="pre">SelectDraft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#set"><code class="docutils literal notranslate"><span class="pre">set</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#stage"><code class="docutils literal notranslate"><span class="pre">Stage</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#step"><code class="docutils literal notranslate"><span class="pre">Step</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#unknown"><code class="docutils literal notranslate"><span class="pre">unknown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#unlink"><code class="docutils literal notranslate"><span class="pre">Unlink</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#unpost"><code class="docutils literal notranslate"><span class="pre">unpost</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3avisible"><code class="docutils literal notranslate"><span class="pre">visible</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#filteredlist"><code class="docutils literal notranslate"><span class="pre">FilteredList</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3aconstructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3adestructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#enterlist"><code class="docutils literal notranslate"><span class="pre">EnterList</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3afilter"><code class="docutils literal notranslate"><span class="pre">filter</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#match"><code class="docutils literal notranslate"><span class="pre">Match</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#replace"><code class="docutils literal notranslate"><span class="pre">replace</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#rows"><code class="docutils literal notranslate"><span class="pre">rows</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3avisible"><code class="docutils literal notranslate"><span class="pre">visible</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="api-utilities.html">Styles and naming</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-class.html">Class object methods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-dispatch.html">Command helpers</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Shared controls</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="shared-controls">
+<h1>Shared controls<a class="headerlink" href="#shared-controls" title="Link to this heading"></a></h1>
+<section id="modaldialog">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog"></span><span id="index-1"></span><span id="index-0"></span><h2><code class="docutils literal notranslate"><span class="pre">ModalDialog</span></code><a class="headerlink" href="#modaldialog" title="Link to this heading"></a></h2>
+<p>Construct a one-shot dialog with a widget pathname, <code class="docutils literal notranslate"><span class="pre">-spec</span></code> dictionary and <code class="docutils literal notranslate"><span class="pre">-applycommand</span></code> command
+prefix. Call <code class="docutils literal notranslate"><span class="pre">show</span></code> to open it. The first callback argument is the entry text, a single choice value or
+a list of selected IDs in display order. Return normally to accept. Raise a Tcl error to display its
+message and keep the draft open. Cancel, Escape and the window close button discard the draft without
+calling the prefix. Closing destroys the dialog.</p>
+<p>All forms require <code class="docutils literal notranslate"><span class="pre">type</span></code> and <code class="docutils literal notranslate"><span class="pre">title</span></code>. Optional keys are <code class="docutils literal notranslate"><span class="pre">label</span></code>, <code class="docutils literal notranslate"><span class="pre">initial</span></code>, <code class="docutils literal notranslate"><span class="pre">oktext</span></code> and
+<code class="docutils literal notranslate"><span class="pre">canceltext</span></code>. For <code class="docutils literal notranslate"><span class="pre">entry</span></code>, the initial value is literal text.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">color</span></code>, supply an initial Tk colour and an optional <code class="docutils literal notranslate"><span class="pre">policies</span></code> dictionary mapping
+special values to button captions. <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker"><span class="std std-ref">ColorPicker</span></a> edits the draft until acceptance.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">script</span></code>, supply <code class="docutils literal notranslate"><span class="pre">targets</span></code> and an <code class="docutils literal notranslate"><span class="pre">initial</span></code> dictionary containing <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">target</span></code>, <code class="docutils literal notranslate"><span class="pre">context</span></code>,
+<code class="docutils literal notranslate"><span class="pre">enabled</span></code> and <code class="docutils literal notranslate"><span class="pre">script</span></code>. Optional <code class="docutils literal notranslate"><span class="pre">mode</span></code> and <code class="docutils literal notranslate"><span class="pre">arguments</span></code> select a script body or a command
+prefix with an ordered argument list. The editor preserves newlines and returns the same dictionary
+shape to the apply callback. The host owns script validation and execution.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">confirmation</span></code>, use <code class="docutils literal notranslate"><span class="pre">oktext</span></code> for the affirmative action and optional <code class="docutils literal notranslate"><span class="pre">notext</span></code> for a
+second action such as Discard. The callback receives yes or no. Cancel has initial focus.
+Set <code class="docutils literal notranslate"><span class="pre">remember</span> <span class="pre">true</span></code> to add <strong>Don’t ask again</strong> and pass its boolean as a second callback
+argument. Use the class method <code class="docutils literal notranslate"><span class="pre">confirm</span></code> for a synchronous decision.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">choice</span></code>, supply a nonempty list of <code class="docutils literal notranslate"><span class="pre">values</span></code> for <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox"><span class="std std-ref">FilterCombobox</span></a>. The optional <code class="docutils literal notranslate"><span class="pre">caption</span></code> labels
+the field. The initial value defaults to the first item. Set <code class="docutils literal notranslate"><span class="pre">remember</span> <span class="pre">true</span></code> to show an unchecked
+checkbox and pass its boolean value as a second callback argument. The caller decides how to store the
+choice.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">selection</span></code>, supply <code class="docutils literal notranslate"><span class="pre">choices</span></code> as an ordered dictionary of IDs to labels and <code class="docutils literal notranslate"><span class="pre">initial</span></code> as a list of
+IDs.  Labels may repeat. By default a click toggles a row. Set <code class="docutils literal notranslate"><span class="pre">multiple</span></code> to false for single selection
+without bulk actions. An empty selection is valid unless the callback rejects it.  Use <code class="docutils literal notranslate"><span class="pre">describe</span></code> to
+inspect the form and <code class="docutils literal notranslate"><span class="pre">value</span></code> to read its draft. The <code class="docutils literal notranslate"><span class="pre">draft</span></code> method replaces the input without
+submitting it. Use <code class="docutils literal notranslate"><span class="pre">choose</span></code> for selection gestures. <code class="docutils literal notranslate"><span class="pre">filter</span></code> defaults to true for selection
+forms. Optional <code class="docutils literal notranslate"><span class="pre">representation</span></code> on a single-selection form takes a dictionary with <code class="docutils literal notranslate"><span class="pre">values</span></code>, <code class="docutils literal notranslate"><span class="pre">enabled</span></code>
+(eligible IDs) and optional <code class="docutils literal notranslate"><span class="pre">initial</span></code>. This adds a second callback argument, the current option or an
+empty string for an ineligible ID. A new eligible ID selects the first value.</p>
+<p class="rubric">Method summary</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adestructor"><span class="std std-ref">destructor</span></a></dt><dd><p>Destructor for the class.</p>
+</dd>
+<dt><a class="reference external" href="https://www.tcl-lang.org/man/tcl9.0/TclCmd/index.html">configure</a></dt><dd><p>Configure properties. See <a class="reference external" href="https://www.tcl-lang.org/man/tcl9.0/TclCmd/index.html">::oo::configuresupport::configurable</a>.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3aaccept"><span class="std std-ref">accept</span></a></dt><dd><p>Apply the draft, preserving it and displaying an inline message on error.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3aanswer"><span class="std std-ref">answer</span></a></dt><dd><p>Resolve a confirmation through the same callback as its buttons.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3achoicelabels"><span class="std std-ref">ChoiceLabels</span></a></dt><dd><p>Map each combobox value to its own display label.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3achoices"><span class="std std-ref">choices</span></a></dt><dd><p>Read the selection keys and their visible labels in display order.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3achoose"><span class="std std-ref">choose</span></a></dt><dd><p>Apply a selection gesture using the same keys as the callback.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3acreaterepresentation"><span class="std std-ref">CreateRepresentation</span></a></dt><dd><p>Attach a secondary choice to eligible IDs on single-selection forms.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3acreatescript"><span class="std std-ref">CreateScript</span></a></dt><dd><p>Build the multiline editor, leaving Return available for new lines.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3acreateselection"><span class="std std-ref">CreateSelection</span></a></dt><dd><p>Build a scrollable list with private row IDs and optional bulk actions.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adescribe"><span class="std std-ref">describe</span></a></dt><dd><p>Return public form metadata and the current draft without changing focus.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adraft"><span class="std std-ref">draft</span></a></dt><dd><p>Replace the live draft without invoking the application callback.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adropdown"><span class="std std-ref">Dropdown</span></a></dt><dd><p>Resolve a standalone choice or the representation editor on a selection form.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3afilter"><span class="std std-ref">filter</span></a></dt><dd><p>Read or change a selection filter without changing the draft.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3anavigatelist"><span class="std std-ref">NavigateList</span></a></dt><dd><p>Move within visible choices without changing the selected keys.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3aremember"><span class="std std-ref">remember</span></a></dt><dd><p>Inspect or toggle the optional checkbox independently of the selected value.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3arepresentation"><span class="std std-ref">representation</span></a></dt><dd><p>Read or set the secondary draft. An ineligible choice reads as empty.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3arepresentationchoices"><span class="std std-ref">representationchoices</span></a></dt><dd><p>Return matching representation values in display order.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3arepresentationfilter"><span class="std std-ref">representationfilter</span></a></dt><dd><p>Read or change the search independently of the primary list and both drafts.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3arepresentationinput"><span class="std std-ref">RepresentationInput</span></a></dt><dd><p>Resolve the enabled selector after synchronising any pending row change.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3ascriptdraft"><span class="std std-ref">ScriptDraft</span></a></dt><dd><p>Validate the complete dictionary before replacing any controls.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3ascriptmode"><span class="std std-ref">ScriptMode</span></a></dt><dd><p>Keep the chosen argument order when temporarily switching back to a body.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3ashow"><span class="std std-ref">show</span></a></dt><dd><p>Centre the window over its owner and take a local grab without waiting for a result.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3asubmit"><span class="std std-ref">Submit</span></a></dt><dd><p>Run the form callback once and close only after successful validation.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3asyncrepresentation"><span class="std std-ref">SyncRepresentation</span></a></dt><dd><p>Preserve a staged choice across queued selection events for the same ID.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3avalue"><span class="std std-ref">value</span></a></dt><dd><p>Read the current draft without applying it.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3avisible"><span class="std std-ref">visible</span></a></dt><dd><p>Return matching IDs and labels in display order.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3awindowdestroyed"><span class="std std-ref">WindowDestroyed</span></a></dt><dd><p>Release the dialog object if the window was destroyed externally.</p>
+</dd>
+</dl>
+<section id="constructor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3aconstructor"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#constructor" title="Link to this heading"></a></h3>
+<p>Build a withdrawn dialog and prepare the initial draft.</p>
+<pre class="literal-block"><strong>ModalDialog create OBJNAME</strong> <em>?args?</em>
+<strong>ModalDialog new</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Window pathname followed by required -spec and -applycommand options.</p>
+</dd>
+</dl>
+</section>
+<section id="destructor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adestructor"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#destructor" title="Link to this heading"></a></h3>
+<p>Restore the previous focus and grab and release the window, including on construction failure.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ destroy</strong></pre>
+</section>
+<section id="accept">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3aaccept"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">accept</span></code><a class="headerlink" href="#accept" title="Link to this heading"></a></h3>
+<p>Apply the draft, preserving it and displaying an inline message on error.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ accept</strong></pre>
+<p class="rubric">Return value</p>
+<p>True if accepted or false if the callback rejected the draft.</p>
+</section>
+<section id="answer">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3aanswer"></span><span id="index-6"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">answer</span></code><a class="headerlink" href="#answer" title="Link to this heading"></a></h3>
+<p>Resolve a confirmation through the same callback as its buttons.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ answer</strong> <em>response</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">response</span></code></dt><dd><p>Yes, no or cancel.</p>
+</dd>
+</dl>
+</section>
+<section id="choicelabels">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3achoicelabels"></span><span id="index-8"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">ChoiceLabels</span></code><a class="headerlink" href="#choicelabels" title="Link to this heading"></a></h3>
+<p>Map each combobox value to its own display label.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ ChoiceLabels</strong> <em>values</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">values</span></code></dt><dd><p>All or filtered values.</p>
+</dd>
+</dl>
+</section>
+<section id="choices">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3achoices"></span><span id="index-10"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">choices</span></code><a class="headerlink" href="#choices" title="Link to this heading"></a></h3>
+<p>Read the selection keys and their visible labels in display order.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ choices</strong></pre>
+<p class="rubric">Return value</p>
+<p>A dictionary. Entry dialogs have no choices.</p>
+</section>
+<section id="choose">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3achoose"></span><span id="index-12"></span><span id="index-11"></span><h3><code class="docutils literal notranslate"><span class="pre">choose</span></code><a class="headerlink" href="#choose" title="Link to this heading"></a></h3>
+<p>Apply a selection gesture using the same keys as the callback.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ choose</strong> <em>operation ?key?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Select, toggle, selectall or clear.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Literal choice key for select and toggle. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Selected keys in display order.</p>
+</section>
+<section id="createrepresentation">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3acreaterepresentation"></span><span id="index-14"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateRepresentation</span></code><a class="headerlink" href="#createrepresentation" title="Link to this heading"></a></h3>
+<p>Attach a secondary choice to eligible IDs on single-selection forms.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ CreateRepresentation</strong> <em>pane spec</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pane</span></code></dt><dd><p>Filtered list pathname.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">spec</span></code></dt><dd><p>Values, enabled IDs and optional initial value.</p>
+</dd>
+</dl>
+</section>
+<section id="createscript">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3acreatescript"></span><span id="index-16"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateScript</span></code><a class="headerlink" href="#createscript" title="Link to this heading"></a></h3>
+<p>Build the multiline editor, leaving Return available for new lines.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ CreateScript</strong> <em>f targets initial</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">f</span></code></dt><dd><p>Dialog content frame.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">targets</span></code></dt><dd><p>Permitted measurement selectors.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">initial</span></code></dt><dd><p>Complete script definition.</p>
+</dd>
+</dl>
+</section>
+<section id="createselection">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3acreateselection"></span><span id="index-18"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateSelection</span></code><a class="headerlink" href="#createselection" title="Link to this heading"></a></h3>
+<p>Build a scrollable list with private row IDs and optional bulk actions.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ CreateSelection</strong> <em>f choices initial multiple filter</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">f</span></code></dt><dd><p>Dialog form.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">choices</span></code></dt><dd><p>Dictionary mapping caller IDs to display labels.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">initial</span></code></dt><dd><p>List of initially selected IDs.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">multiple</span></code></dt><dd><p>Allow independent toggling of several choices.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">filter</span></code></dt><dd><p>Show the search entry above the choices.</p>
+</dd>
+</dl>
+</section>
+<section id="describe">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adescribe"></span><span id="index-20"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">describe</span></code><a class="headerlink" href="#describe" title="Link to this heading"></a></h3>
+<p>Return public form metadata and the current draft without changing focus.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ describe</strong></pre>
+<p class="rubric">Return value</p>
+<p>A dictionary of captions, draft, feedback and selection settings.</p>
+</section>
+<section id="draft">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adraft"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">draft</span></code><a class="headerlink" href="#draft" title="Link to this heading"></a></h3>
+<p>Replace the live draft without invoking the application callback.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ draft</strong> <em>value</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>Literal text, one choice value or a list of selection keys.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The new text or selected keys in display order.</p>
+</section>
+<section id="dropdown">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adropdown"></span><span id="index-23"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">Dropdown</span></code><a class="headerlink" href="#dropdown" title="Link to this heading"></a></h3>
+<p>Resolve a standalone choice or the representation editor on a selection form.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ Dropdown</strong> <em>target</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p>Dialog or representation.</p>
+</dd>
+</dl>
+</section>
+<section id="filter">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3afilter"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">filter</span></code><a class="headerlink" href="#filter" title="Link to this heading"></a></h3>
+<p>Read or change a selection filter without changing the draft.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ filter</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Optional pattern.</p>
+</dd>
+</dl>
+</section>
+<section id="navigatelist">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3anavigatelist"></span><span id="index-26"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">NavigateList</span></code><a class="headerlink" href="#navigatelist" title="Link to this heading"></a></h3>
+<p>Move within visible choices without changing the selected keys.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ NavigateList</strong> <em>operation ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Active, activate, see or view.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Public key or validated viewport arguments.</p>
+</dd>
+</dl>
+</section>
+<section id="remember">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3aremember"></span><span id="index-28"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">remember</span></code><a class="headerlink" href="#remember" title="Link to this heading"></a></h3>
+<p>Inspect or toggle the optional checkbox independently of the selected value.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ remember</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Optional boolean.</p>
+</dd>
+</dl>
+</section>
+<section id="representation">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3arepresentation"></span><span id="index-30"></span><span id="index-29"></span><h3><code class="docutils literal notranslate"><span class="pre">representation</span></code><a class="headerlink" href="#representation" title="Link to this heading"></a></h3>
+<p>Read or set the secondary draft. An ineligible choice reads as empty.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ representation</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Optional value from the supplied list.</p>
+</dd>
+</dl>
+</section>
+<section id="representationchoices">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3arepresentationchoices"></span><span id="index-32"></span><span id="index-31"></span><h3><code class="docutils literal notranslate"><span class="pre">representationchoices</span></code><a class="headerlink" href="#representationchoices" title="Link to this heading"></a></h3>
+<p>Return matching representation values in display order.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ representationchoices</strong></pre>
+</section>
+<section id="representationfilter">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3arepresentationfilter"></span><span id="index-34"></span><span id="index-33"></span><h3><code class="docutils literal notranslate"><span class="pre">representationfilter</span></code><a class="headerlink" href="#representationfilter" title="Link to this heading"></a></h3>
+<p>Read or change the search independently of the primary list and both drafts.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ representationfilter</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Optional search pattern. An empty pattern clears the search.</p>
+</dd>
+</dl>
+</section>
+<section id="representationinput">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3arepresentationinput"></span><span id="index-36"></span><span id="index-35"></span><h3><code class="docutils literal notranslate"><span class="pre">RepresentationInput</span></code><a class="headerlink" href="#representationinput" title="Link to this heading"></a></h3>
+<p>Resolve the enabled selector after synchronising any pending row change.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ RepresentationInput</strong></pre>
+</section>
+<section id="scriptdraft">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3ascriptdraft"></span><span id="index-38"></span><span id="index-37"></span><h3><code class="docutils literal notranslate"><span class="pre">ScriptDraft</span></code><a class="headerlink" href="#scriptdraft" title="Link to this heading"></a></h3>
+<p>Validate the complete dictionary before replacing any controls.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ ScriptDraft</strong> <em>draft</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">draft</span></code></dt><dd><p>Script caption, target, context, enabled flag and Tcl body.</p>
+</dd>
+</dl>
+</section>
+<section id="scriptmode">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3ascriptmode"></span><span id="index-40"></span><span id="index-39"></span><h3><code class="docutils literal notranslate"><span class="pre">ScriptMode</span></code><a class="headerlink" href="#scriptmode" title="Link to this heading"></a></h3>
+<p>Keep the chosen argument order when temporarily switching back to a body.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ ScriptMode</strong></pre>
+</section>
+<section id="show">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3ashow"></span><span id="index-41"></span><h3><code class="docutils literal notranslate"><span class="pre">show</span></code><a class="headerlink" href="#show" title="Link to this heading"></a></h3>
+<p>Centre the window over its owner and take a local grab without waiting for a result.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ show</strong></pre>
+</section>
+<section id="submit">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3asubmit"></span><span id="index-42"></span><h3><code class="docutils literal notranslate"><span class="pre">Submit</span></code><a class="headerlink" href="#submit" title="Link to this heading"></a></h3>
+<p>Run the form callback once and close only after successful validation.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ Submit</strong> <em>report</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">report</span></code></dt><dd><p>Print a GUI error or propagate it to a command caller.</p>
+</dd>
+</dl>
+</section>
+<section id="syncrepresentation">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3asyncrepresentation"></span><span id="index-44"></span><span id="index-43"></span><h3><code class="docutils literal notranslate"><span class="pre">SyncRepresentation</span></code><a class="headerlink" href="#syncrepresentation" title="Link to this heading"></a></h3>
+<p>Preserve a staged choice across queued selection events for the same ID.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ SyncRepresentation</strong></pre>
+</section>
+<section id="value">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3avalue"></span><span id="index-45"></span><h3><code class="docutils literal notranslate"><span class="pre">value</span></code><a class="headerlink" href="#value" title="Link to this heading"></a></h3>
+<p>Read the current draft without applying it.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ value</strong></pre>
+<p class="rubric">Return value</p>
+<p>Entry text, one choice value, a script dictionary or selected IDs in tree order.</p>
+</section>
+<section id="visible">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3avisible"></span><span id="index-46"></span><h3><code class="docutils literal notranslate"><span class="pre">visible</span></code><a class="headerlink" href="#visible" title="Link to this heading"></a></h3>
+<p>Return matching IDs and labels in display order.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ visible</strong></pre>
+</section>
+<section id="windowdestroyed">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3awindowdestroyed"></span><span id="index-47"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowDestroyed</span></code><a class="headerlink" href="#windowdestroyed" title="Link to this heading"></a></h3>
+<p>Release the dialog object if the window was destroyed externally.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ WindowDestroyed</strong> <em>w</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Widget receiving the destruction event.</p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="colorpicker">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker"></span><span id="index-49"></span><span id="index-48"></span><h2><code class="docutils literal notranslate"><span class="pre">ColorPicker</span></code><a class="headerlink" href="#colorpicker" title="Link to this heading"></a></h2>
+<p>A themed colour editor hosted by ModalDialog. The colour plane, RGB controls and
+literal Tk colour entry share one draft. The caller supplies the non-colour policies
+supported by the target field and remains responsible for committing the draft.</p>
+<p class="rubric">Method summary</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3adestructor"><span class="std std-ref">destructor</span></a></dt><dd><p>Destructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3achannels"><span class="std std-ref">Channels</span></a></dt><dd><p>Convert HSV to byte values, preserving red at both hue endpoints.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3adraft"><span class="std std-ref">draft</span></a></dt><dd><p>Replace the colour text and update all controls for valid values.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3afromrgb"><span class="std std-ref">FromRGB</span></a></dt><dd><p>Convert completed RGB edits and mark incomplete input as invalid.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3afromtext"><span class="std std-ref">FromText</span></a></dt><dd><p>Synchronise the HSV indicators without replacing literal Tk colour names.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3agradient"><span class="std std-ref">Gradient</span></a></dt><dd><p>Composite saturation and brightness ramps over the pure hue in native Tk.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3ahex"><span class="std std-ref">Hex</span></a></dt><dd><p>Format three 8-bit colour components.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3ainput"><span class="std std-ref">input</span></a></dt><dd><p>Return the initial focus target for the dialog.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3ainputs"><span class="std std-ref">inputs</span></a></dt><dd><p>Return the entries that submit the colour on Return.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3apreview"><span class="std std-ref">Preview</span></a></dt><dd><p>Draw a colour or a labelled special value.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3aselect"><span class="std std-ref">Select</span></a></dt><dd><p>Clamp a pointer press or drag to the colour plane or hue strip.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3async"><span class="std std-ref">Sync</span></a></dt><dd><p>Move the indicators and update the RGB values without recursive edits.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3avalidate"><span class="std std-ref">validate</span></a></dt><dd><p>Reject partial channel edits and unsupported colour names on submission.</p>
+</dd>
+</dl>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3aconstructor">
+<span id="index-50"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3aconstructor" title="Link to this heading"></a></h3>
+<p>Create the controls and the two reusable transparency gradients.</p>
+<pre class="literal-block"><strong>ColorPicker create OBJNAME</strong> <em>frame initial policies</em>
+<strong>ColorPicker new</strong> <em>frame initial policies</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">frame</span></code></dt><dd><p>Child path in the dialog.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">initial</span></code></dt><dd><p>Current property value.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">policies</span></code></dt><dd><p>Dictionary of special values and their button captions.</p>
+</dd>
+</dl>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3adestructor">
+<span id="index-51"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3adestructor" title="Link to this heading"></a></h3>
+<p>Release Tk photos even when the parent window is destroyed externally.</p>
+<pre class="literal-block"><strong>COLORPICKEROBJ destroy</strong></pre>
+</section>
+<section id="channels">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3achannels"></span><span id="index-53"></span><span id="index-52"></span><h3><code class="docutils literal notranslate"><span class="pre">Channels</span></code><a class="headerlink" href="#channels" title="Link to this heading"></a></h3>
+<p>Convert HSV to byte values, preserving red at both hue endpoints.</p>
+<pre class="literal-block"><strong>COLORPICKEROBJ Channels</strong> <em>h s v</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">h</span></code></dt><dd><p>Hue in sectors from zero to six.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">s</span></code></dt><dd><p>Saturation from zero to one.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">v</span></code></dt><dd><p>Brightness from zero to one.</p>
+</dd>
+</dl>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3adraft">
+<span id="index-54"></span><span id="id3"></span><h3><code class="docutils literal notranslate"><span class="pre">draft</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3adraft" title="Link to this heading"></a></h3>
+<p>Replace the colour text and update all controls for valid values.</p>
+<pre class="literal-block"><strong>COLORPICKEROBJ draft</strong> <em>value</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>Tk colour or supported policy.</p>
+</dd>
+</dl>
+</section>
+<section id="fromrgb">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3afromrgb"></span><span id="index-56"></span><span id="index-55"></span><h3><code class="docutils literal notranslate"><span class="pre">FromRGB</span></code><a class="headerlink" href="#fromrgb" title="Link to this heading"></a></h3>
+<p>Convert completed RGB edits and mark incomplete input as invalid.</p>
+<pre class="literal-block"><strong>COLORPICKEROBJ FromRGB</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Variable trace arguments.</p>
+</dd>
+</dl>
+</section>
+<section id="fromtext">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3afromtext"></span><span id="index-58"></span><span id="index-57"></span><h3><code class="docutils literal notranslate"><span class="pre">FromText</span></code><a class="headerlink" href="#fromtext" title="Link to this heading"></a></h3>
+<p>Synchronise the HSV indicators without replacing literal Tk colour names.</p>
+<pre class="literal-block"><strong>COLORPICKEROBJ FromText</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Variable trace arguments.</p>
+</dd>
+</dl>
+</section>
+<section id="gradient">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3agradient"></span><span id="index-60"></span><span id="index-59"></span><h3><code class="docutils literal notranslate"><span class="pre">Gradient</span></code><a class="headerlink" href="#gradient" title="Link to this heading"></a></h3>
+<p>Composite saturation and brightness ramps over the pure hue in native Tk.</p>
+<pre class="literal-block"><strong>COLORPICKEROBJ Gradient</strong></pre>
+</section>
+<section id="hex">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3ahex"></span><span id="index-62"></span><span id="index-61"></span><h3><code class="docutils literal notranslate"><span class="pre">Hex</span></code><a class="headerlink" href="#hex" title="Link to this heading"></a></h3>
+<p>Format three 8-bit colour components.</p>
+<pre class="literal-block"><strong>COLORPICKEROBJ Hex</strong> <em>channels</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">channels</span></code></dt><dd><p>Red, green and blue.</p>
+</dd>
+</dl>
+</section>
+<section id="input">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3ainput"></span><span id="index-64"></span><span id="index-63"></span><h3><code class="docutils literal notranslate"><span class="pre">input</span></code><a class="headerlink" href="#input" title="Link to this heading"></a></h3>
+<p>Return the initial focus target for the dialog.</p>
+<pre class="literal-block"><strong>COLORPICKEROBJ input</strong></pre>
+</section>
+<section id="inputs">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3ainputs"></span><span id="index-66"></span><span id="index-65"></span><h3><code class="docutils literal notranslate"><span class="pre">inputs</span></code><a class="headerlink" href="#inputs" title="Link to this heading"></a></h3>
+<p>Return the entries that submit the colour on Return.</p>
+<pre class="literal-block"><strong>COLORPICKEROBJ inputs</strong></pre>
+</section>
+<section id="preview">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3apreview"></span><span id="index-68"></span><span id="index-67"></span><h3><code class="docutils literal notranslate"><span class="pre">Preview</span></code><a class="headerlink" href="#preview" title="Link to this heading"></a></h3>
+<p>Draw a colour or a labelled special value.</p>
+<pre class="literal-block"><strong>COLORPICKEROBJ Preview</strong> <em>chip value</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">chip</span></code></dt><dd><p>Preview canvas.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>Draft or original value.</p>
+</dd>
+</dl>
+</section>
+<section id="select">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3aselect"></span><span id="index-70"></span><span id="index-69"></span><h3><code class="docutils literal notranslate"><span class="pre">Select</span></code><a class="headerlink" href="#select" title="Link to this heading"></a></h3>
+<p>Clamp a pointer press or drag to the colour plane or hue strip.</p>
+<pre class="literal-block"><strong>COLORPICKEROBJ Select</strong> <em>control x y</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">control</span></code></dt><dd><p>Plane or hue.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Horizontal pointer pixel.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">y</span></code></dt><dd><p>Vertical pointer pixel.</p>
+</dd>
+</dl>
+</section>
+<section id="sync">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3async"></span><span id="index-71"></span><h3><code class="docutils literal notranslate"><span class="pre">Sync</span></code><a class="headerlink" href="#sync" title="Link to this heading"></a></h3>
+<p>Move the indicators and update the RGB values without recursive edits.</p>
+<pre class="literal-block"><strong>COLORPICKEROBJ Sync</strong> <em>channels</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">channels</span></code></dt><dd><p>RGB byte list.</p>
+</dd>
+</dl>
+</section>
+<section id="validate">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3avalidate"></span><span id="index-73"></span><span id="index-72"></span><h3><code class="docutils literal notranslate"><span class="pre">validate</span></code><a class="headerlink" href="#validate" title="Link to this heading"></a></h3>
+<p>Reject partial channel edits and unsupported colour names on submission.</p>
+<pre class="literal-block"><strong>COLORPICKEROBJ validate</strong></pre>
+</section>
+</section>
+<section id="filtercombobox">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox"></span><span id="index-75"></span><span id="index-74"></span><h2><code class="docutils literal notranslate"><span class="pre">FilterCombobox</span></code><a class="headerlink" href="#filtercombobox" title="Link to this heading"></a></h2>
+<p>This inline choice editor combines a ttk field with a <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist"><span class="std std-ref">FilteredList</span></a> popup.  Supply <code class="docutils literal notranslate"><span class="pre">-values</span></code> at
+construction or refresh the choices with <code class="docutils literal notranslate"><span class="pre">configure</span> <span class="pre">-values</span></code>.  Refreshing clears the filter and
+preserves the draft even when its label is absent.  <code class="docutils literal notranslate"><span class="pre">current</span></code> returns the original list index, or -1
+for a value outside the list.</p>
+<p>The optional <code class="docutils literal notranslate"><span class="pre">-textvariable</span></code> names a global or namespace-qualified variable, including an array
+element. External writes update the draft. Selecting a row or calling <code class="docutils literal notranslate"><span class="pre">set</span></code> or <code class="docutils literal notranslate"><span class="pre">current</span> <span class="pre">index</span></code> updates
+the variable. <code class="docutils literal notranslate"><span class="pre">get</span></code> reads the field during a search, while <code class="docutils literal notranslate"><span class="pre">draft</span></code> reads the last accepted
+label. Typing, filtering and dismissing the popup never publish the pattern.</p>
+<p>Only the focused field selects its draft for replacement. Moving focus away clears the text selection
+without changing the draft or filter.</p>
+<p>Return accepts a highlighted match after typing or navigating. Escape and Tab dismiss the popup and
+restore any previous grab. A user selection emits <code class="docutils literal notranslate"><span class="pre">&lt;&lt;ComboboxSelected&gt;&gt;</span></code>. The host decides when to
+commit it.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span><span class="o">::</span>family<span class="w"> </span>default
+<span class="o">::</span><span class="nv">spicetracesurfer</span><span class="o">::</span>gui::FilterCombobox<span class="w"> </span>.family<span class="w"> </span><span class="o">-</span>textvariable<span class="w"> </span><span class="o">::</span>family
+<span class="nv">.family</span><span class="w"> </span>configure<span class="w"> </span><span class="o">-</span>values<span class="w"> </span><span class="k">[</span><span class="o">::</span><span class="nv">spicetracesurfer</span><span class="o">::</span>gui::Session<span class="w"> </span>fontFamilies<span class="k">]</span>
+<span class="nv">pack</span><span class="w"> </span>.family<span class="w"> </span><span class="o">-</span>fill<span class="w"> </span>x
+</pre></div>
+</div>
+<p class="rubric">Method summary</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3adestructor"><span class="std std-ref">destructor</span></a></dt><dd><p>Destructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aaccept"><span class="std std-ref">accept</span></a></dt><dd><p>Accept the highlighted match, if any.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3acandidate"><span class="std std-ref">candidate</span></a></dt><dd><p>Return the highlighted original index and label without committing a choice.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3acget"><span class="std std-ref">cget</span></a></dt><dd><p>Return the public variable name or the native ttk option.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3achoices"><span class="std std-ref">Choices</span></a></dt><dd><p>Index the original list so duplicate labels remain distinct.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aconfigure"><span class="std std-ref">configure</span></a></dt><dd><p>Update dynamic choices and bindings while retaining unavailable labels.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3acurrent"><span class="std std-ref">current</span></a></dt><dd><p>Get or stage an original choice index, independent of any typed label.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3adraft"><span class="std std-ref">draft</span></a></dt><dd><p>Return the staged label even while the field displays a pattern.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3afilter"><span class="std std-ref">filter</span></a></dt><dd><p>Read or change the filter independently of the current index.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3ahascandidate"><span class="std std-ref">hasCandidate</span></a></dt><dd><p>Opening the list alone must not pin an inherited property on Return.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3ahighlight"><span class="std std-ref">Highlight</span></a></dt><dd><p>Highlight a visible match without selecting a new property value.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3alink"><span class="std std-ref">Link</span></a></dt><dd><p>Link only accepted values to the caller’s variable.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3amatches"><span class="std std-ref">matches</span></a></dt><dd><p>Return the matching values in their original order, including duplicates.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aoutside"><span class="std std-ref">Outside</span></a></dt><dd><p>Close on a press outside the popup.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3apick"><span class="std std-ref">Pick</span></a></dt><dd><p>Accept a visible item using its original index.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3apost"><span class="std std-ref">post</span></a></dt><dd><p>Fit the widest label inside the work area, opening above when needed.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aposted"><span class="std std-ref">posted</span></a></dt><dd><p>Return whether the live choice list is open.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3areadvariable"><span class="std std-ref">ReadVariable</span></a></dt><dd><p>Reflect external writes without publishing a second write.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3asearch"><span class="std std-ref">Search</span></a></dt><dd><p>Filter live edits including paste and deletion.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aselectdraft"><span class="std std-ref">SelectDraft</span></a></dt><dd><p>Select the displayed draft for typing only in the active field.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aset"><span class="std std-ref">set</span></a></dt><dd><p>Stage the initial display label, which may be outside the list.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3astage"><span class="std std-ref">Stage</span></a></dt><dd><p>Update the actual draft without treating widget writes as search input.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3astep"><span class="std std-ref">Step</span></a></dt><dd><p>Navigate visible matches with keyboard focus in the input.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aunknown"><span class="std std-ref">unknown</span></a></dt><dd><p>Forward ordinary ttk operations to the inline field.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aunlink"><span class="std std-ref">Unlink</span></a></dt><dd><p>Remove the exact trace installed in the global variable scope.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aunpost"><span class="std std-ref">unpost</span></a></dt><dd><p>Dismiss the popup without changing the draft.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3avisible"><span class="std std-ref">visible</span></a></dt><dd><p>Return matching original indices.</p>
+</dd>
+</dl>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aconstructor">
+<span id="index-76"></span><span id="id4"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aconstructor" title="Link to this heading"></a></h3>
+<p>Keep a stable draft while filtering from the inline field.</p>
+<pre class="literal-block"><strong>FilterCombobox create OBJNAME</strong> <em>w ?args?</em>
+<strong>FilterCombobox new</strong> <em>w ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Widget pathname.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Ordered labels, optional draft variable and entry width.</p>
+</dd>
+</dl>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3adestructor">
+<span id="index-77"></span><span id="id5"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3adestructor" title="Link to this heading"></a></h3>
+<p>Release the variable trace and grab when the owner removes its editor.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ destroy</strong></pre>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aaccept">
+<span id="index-78"></span><span id="id6"></span><h3><code class="docutils literal notranslate"><span class="pre">accept</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aaccept" title="Link to this heading"></a></h3>
+<p>Accept the highlighted match, if any.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ accept</strong></pre>
+</section>
+<section id="candidate">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3acandidate"></span><span id="index-80"></span><span id="index-79"></span><h3><code class="docutils literal notranslate"><span class="pre">candidate</span></code><a class="headerlink" href="#candidate" title="Link to this heading"></a></h3>
+<p>Return the highlighted original index and label without committing a choice.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ candidate</strong></pre>
+</section>
+<section id="cget">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3acget"></span><span id="index-82"></span><span id="index-81"></span><h3><code class="docutils literal notranslate"><span class="pre">cget</span></code><a class="headerlink" href="#cget" title="Link to this heading"></a></h3>
+<p>Return the public variable name or the native ttk option.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ cget</strong> <em>option</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">option</span></code></dt><dd><p>Widget switch.</p>
+</dd>
+</dl>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3achoices">
+<span id="index-83"></span><span id="id7"></span><h3><code class="docutils literal notranslate"><span class="pre">Choices</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3achoices" title="Link to this heading"></a></h3>
+<p>Index the original list so duplicate labels remain distinct.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Choices</strong> <em>values</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">values</span></code></dt><dd><p>Display labels.</p>
+</dd>
+</dl>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aconfigure">
+<span id="index-84"></span><span id="id8"></span><h3><code class="docutils literal notranslate"><span class="pre">configure</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aconfigure" title="Link to this heading"></a></h3>
+<p>Update dynamic choices and bindings while retaining unavailable labels.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ configure</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Widget switches or a single option query.</p>
+</dd>
+</dl>
+</section>
+<section id="current">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3acurrent"></span><span id="index-86"></span><span id="index-85"></span><h3><code class="docutils literal notranslate"><span class="pre">current</span></code><a class="headerlink" href="#current" title="Link to this heading"></a></h3>
+<p>Get or stage an original choice index, independent of any typed label.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ current</strong> <em>?index?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">index</span></code></dt><dd><p>Optional zero-based index into the original values. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3adraft">
+<span id="index-87"></span><span id="id9"></span><h3><code class="docutils literal notranslate"><span class="pre">draft</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3adraft" title="Link to this heading"></a></h3>
+<p>Return the staged label even while the field displays a pattern.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ draft</strong></pre>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3afilter">
+<span id="index-88"></span><span id="id10"></span><h3><code class="docutils literal notranslate"><span class="pre">filter</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3afilter" title="Link to this heading"></a></h3>
+<p>Read or change the filter independently of the current index.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ filter</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Optional pattern.</p>
+</dd>
+</dl>
+</section>
+<section id="hascandidate">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3ahascandidate"></span><span id="index-90"></span><span id="index-89"></span><h3><code class="docutils literal notranslate"><span class="pre">hasCandidate</span></code><a class="headerlink" href="#hascandidate" title="Link to this heading"></a></h3>
+<p>Opening the list alone must not pin an inherited property on Return.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ hasCandidate</strong></pre>
+</section>
+<section id="highlight">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3ahighlight"></span><span id="index-91"></span><h3><code class="docutils literal notranslate"><span class="pre">Highlight</span></code><a class="headerlink" href="#highlight" title="Link to this heading"></a></h3>
+<p>Highlight a visible match without selecting a new property value.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Highlight</strong></pre>
+</section>
+<section id="link">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3alink"></span><span id="index-93"></span><span id="index-92"></span><h3><code class="docutils literal notranslate"><span class="pre">Link</span></code><a class="headerlink" href="#link" title="Link to this heading"></a></h3>
+<p>Link only accepted values to the caller’s variable.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Link</strong> <em>name</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>Global or namespace-qualified variable, or empty to disconnect.</p>
+</dd>
+</dl>
+</section>
+<section id="matches">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3amatches"></span><span id="index-95"></span><span id="index-94"></span><h3><code class="docutils literal notranslate"><span class="pre">matches</span></code><a class="headerlink" href="#matches" title="Link to this heading"></a></h3>
+<p>Return the matching values in their original order, including duplicates.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ matches</strong></pre>
+</section>
+<section id="outside">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aoutside"></span><span id="index-97"></span><span id="index-96"></span><h3><code class="docutils literal notranslate"><span class="pre">Outside</span></code><a class="headerlink" href="#outside" title="Link to this heading"></a></h3>
+<p>Close on a press outside the popup.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Outside</strong> <em>x y</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Screen X.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">y</span></code></dt><dd><p>Screen Y.</p>
+</dd>
+</dl>
+</section>
+<section id="pick">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3apick"></span><span id="index-99"></span><span id="index-98"></span><h3><code class="docutils literal notranslate"><span class="pre">Pick</span></code><a class="headerlink" href="#pick" title="Link to this heading"></a></h3>
+<p>Accept a visible item using its original index.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Pick</strong> <em>?x? ?y?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Optional pointer X. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">y</span></code></dt><dd><p>Optional pointer Y. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="post">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3apost"></span><span id="index-101"></span><span id="index-100"></span><h3><code class="docutils literal notranslate"><span class="pre">post</span></code><a class="headerlink" href="#post" title="Link to this heading"></a></h3>
+<p>Fit the widest label inside the work area, opening above when needed.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ post</strong></pre>
+</section>
+<section id="posted">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aposted"></span><span id="index-103"></span><span id="index-102"></span><h3><code class="docutils literal notranslate"><span class="pre">posted</span></code><a class="headerlink" href="#posted" title="Link to this heading"></a></h3>
+<p>Return whether the live choice list is open.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ posted</strong></pre>
+</section>
+<section id="readvariable">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3areadvariable"></span><span id="index-105"></span><span id="index-104"></span><h3><code class="docutils literal notranslate"><span class="pre">ReadVariable</span></code><a class="headerlink" href="#readvariable" title="Link to this heading"></a></h3>
+<p>Reflect external writes without publishing a second write.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ ReadVariable</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Tcl variable trace arguments.</p>
+</dd>
+</dl>
+</section>
+<section id="search">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3asearch"></span><span id="index-106"></span><h3><code class="docutils literal notranslate"><span class="pre">Search</span></code><a class="headerlink" href="#search" title="Link to this heading"></a></h3>
+<p>Filter live edits including paste and deletion.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Search</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Text variable trace arguments.</p>
+</dd>
+</dl>
+</section>
+<section id="selectdraft">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aselectdraft"></span><span id="index-108"></span><span id="index-107"></span><h3><code class="docutils literal notranslate"><span class="pre">SelectDraft</span></code><a class="headerlink" href="#selectdraft" title="Link to this heading"></a></h3>
+<p>Select the displayed draft for typing only in the active field.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ SelectDraft</strong></pre>
+</section>
+<section id="set">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aset"></span><span id="index-110"></span><span id="index-109"></span><h3><code class="docutils literal notranslate"><span class="pre">set</span></code><a class="headerlink" href="#set" title="Link to this heading"></a></h3>
+<p>Stage the initial display label, which may be outside the list.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ set</strong> <em>value</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>Property display text.</p>
+</dd>
+</dl>
+</section>
+<section id="stage">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3astage"></span><span id="index-112"></span><span id="index-111"></span><h3><code class="docutils literal notranslate"><span class="pre">Stage</span></code><a class="headerlink" href="#stage" title="Link to this heading"></a></h3>
+<p>Update the actual draft without treating widget writes as search input.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Stage</strong> <em>operation value ?publish?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Native set or current command.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>Display text or original index.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">publish</span></code></dt><dd><p>Write the new selection to the external draft variable. Optional, default <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="step">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3astep"></span><span id="index-114"></span><span id="index-113"></span><h3><code class="docutils literal notranslate"><span class="pre">Step</span></code><a class="headerlink" href="#step" title="Link to this heading"></a></h3>
+<p>Navigate visible matches with keyboard focus in the input.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Step</strong> <em>direction</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">direction</span></code></dt><dd><p>One for Down or negative one for Up.</p>
+</dd>
+</dl>
+</section>
+<section id="unknown">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aunknown"></span><span id="index-116"></span><span id="index-115"></span><h3><code class="docutils literal notranslate"><span class="pre">unknown</span></code><a class="headerlink" href="#unknown" title="Link to this heading"></a></h3>
+<p>Forward ordinary ttk operations to the inline field.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ unknown</strong> <em>method ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">method</span></code></dt><dd><p>Widget operation such as current, get or configure.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Arguments to the operation.</p>
+</dd>
+</dl>
+</section>
+<section id="unlink">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aunlink"></span><span id="index-118"></span><span id="index-117"></span><h3><code class="docutils literal notranslate"><span class="pre">Unlink</span></code><a class="headerlink" href="#unlink" title="Link to this heading"></a></h3>
+<p>Remove the exact trace installed in the global variable scope.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Unlink</strong></pre>
+</section>
+<section id="unpost">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aunpost"></span><span id="index-120"></span><span id="index-119"></span><h3><code class="docutils literal notranslate"><span class="pre">unpost</span></code><a class="headerlink" href="#unpost" title="Link to this heading"></a></h3>
+<p>Dismiss the popup without changing the draft.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ unpost</strong></pre>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3avisible">
+<span id="index-121"></span><span id="id11"></span><h3><code class="docutils literal notranslate"><span class="pre">visible</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3avisible" title="Link to this heading"></a></h3>
+<p>Return matching original indices.</p>
+<pre class="literal-block"><strong>FILTERCOMBOBOXOBJ visible</strong></pre>
+</section>
+</section>
+<section id="filteredlist">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist"></span><span id="index-123"></span><span id="index-122"></span><h2><code class="docutils literal notranslate"><span class="pre">FilteredList</span></code><a class="headerlink" href="#filteredlist" title="Link to this heading"></a></h2>
+<p>Supply an ordered <code class="docutils literal notranslate"><span class="pre">-choices</span></code> dictionary of IDs to labels. The tree keeps one stable row per ID,
+including when labels repeat. <code class="docutils literal notranslate"><span class="pre">filter</span></code> changes row visibility and <code class="docutils literal notranslate"><span class="pre">visible</span></code> returns matching IDs. Set
+<code class="docutils literal notranslate"><span class="pre">-multiple</span> <span class="pre">true</span></code> for toggle selection or <code class="docutils literal notranslate"><span class="pre">-filter</span> <span class="pre">false</span></code> for a compact list without a search entry.</p>
+<p class="rubric">Method summary</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3adestructor"><span class="std std-ref">destructor</span></a></dt><dd><p>Destructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3aenterlist"><span class="std std-ref">EnterList</span></a></dt><dd><p>Move from the search entry to the focused match.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3afilter"><span class="std std-ref">filter</span></a></dt><dd><p>Read or replace the search pattern. An empty string restores the full list.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3amatch"><span class="std std-ref">Match</span></a></dt><dd><p>Hide unmatched rows without changing the selection or its order.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3areplace"><span class="std std-ref">replace</span></a></dt><dd><p>Replace rows in display order, resetting the old selection and search.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3arows"><span class="std std-ref">rows</span></a></dt><dd><p>Return the complete mapping of tree rows to caller IDs.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3avisible"><span class="std std-ref">visible</span></a></dt><dd><p>Return matching IDs in display order, including duplicate labels.</p>
+</dd>
+</dl>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3aconstructor">
+<span id="index-124"></span><span id="id12"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3aconstructor" title="Link to this heading"></a></h3>
+<p>Build a searchable tree with stable private row IDs.</p>
+<pre class="literal-block"><strong>FilteredList create OBJNAME</strong> <em>w ?args?</em>
+<strong>FilteredList new</strong> <em>w ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Frame pathname.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Ordered -choices dictionary, -filter, -multiple and -height.</p>
+</dd>
+</dl>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3adestructor">
+<span id="index-125"></span><span id="id13"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3adestructor" title="Link to this heading"></a></h3>
+<p>Remove the filter trace before releasing the tree.</p>
+<pre class="literal-block"><strong>FILTEREDLISTOBJ destroy</strong></pre>
+</section>
+<section id="enterlist">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3aenterlist"></span><span id="index-127"></span><span id="index-126"></span><h3><code class="docutils literal notranslate"><span class="pre">EnterList</span></code><a class="headerlink" href="#enterlist" title="Link to this heading"></a></h3>
+<p>Move from the search entry to the focused match.</p>
+<pre class="literal-block"><strong>FILTEREDLISTOBJ EnterList</strong></pre>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3afilter">
+<span id="index-128"></span><span id="id14"></span><h3><code class="docutils literal notranslate"><span class="pre">filter</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3afilter" title="Link to this heading"></a></h3>
+<p>Read or replace the search pattern. An empty string restores the full list.</p>
+<pre class="literal-block"><strong>FILTEREDLISTOBJ filter</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Optional case-insensitive substring or wildcard expression.</p>
+</dd>
+</dl>
+</section>
+<section id="match">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3amatch"></span><span id="index-130"></span><span id="index-129"></span><h3><code class="docutils literal notranslate"><span class="pre">Match</span></code><a class="headerlink" href="#match" title="Link to this heading"></a></h3>
+<p>Hide unmatched rows without changing the selection or its order.</p>
+<pre class="literal-block"><strong>FILTEREDLISTOBJ Match</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Tk variable trace arguments.</p>
+</dd>
+</dl>
+</section>
+<section id="replace">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3areplace"></span><span id="index-132"></span><span id="index-131"></span><h3><code class="docutils literal notranslate"><span class="pre">replace</span></code><a class="headerlink" href="#replace" title="Link to this heading"></a></h3>
+<p>Replace rows in display order, resetting the old selection and search.</p>
+<pre class="literal-block"><strong>FILTEREDLISTOBJ replace</strong> <em>choices</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">choices</span></code></dt><dd><p>Dictionary mapping stable IDs to labels.</p>
+</dd>
+</dl>
+</section>
+<section id="rows">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3arows"></span><span id="index-133"></span><h3><code class="docutils literal notranslate"><span class="pre">rows</span></code><a class="headerlink" href="#rows" title="Link to this heading"></a></h3>
+<p>Return the complete mapping of tree rows to caller IDs.</p>
+<pre class="literal-block"><strong>FILTEREDLISTOBJ rows</strong></pre>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3avisible">
+<span id="index-134"></span><span id="id15"></span><h3><code class="docutils literal notranslate"><span class="pre">visible</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3avisible" title="Link to this heading"></a></h3>
+<p>Return matching IDs in display order, including duplicate labels.</p>
+<pre class="literal-block"><strong>FILTEREDLISTOBJ visible</strong></pre>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="api-controls.html" class="btn btn-neutral float-left" title="Main window controls" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="api-utilities.html" class="btn btn-neutral float-right" title="Styles and naming" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

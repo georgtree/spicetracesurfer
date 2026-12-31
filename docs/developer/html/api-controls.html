@@ -1,0 +1,289 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Main window controls &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Shared controls" href="api-widgets.html" />
+    <link rel="prev" title="Activity services" href="api-activity.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Architecture</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Application architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Data model and ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Command dispatch</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Implementation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Development conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="widgets.html">Megawidgets and dialogs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Preferences and properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plotting.html">Rendering and waveform ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cursors.html">Cursor engine</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scripting.html">Console and editor integration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Maintenance</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and debugging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="distribution.html">Distribution and release builds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="documentation.html">Maintaining the manuals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Internal reference</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="api-model.html">Data model API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-gui.html">GUI procedures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-application.html">Application and settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-plots.html">Plot widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-measurements.html">Measurement engine and table</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-inspector.html">Inspector and preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-editor.html">Script documents</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-activity.html">Activity services</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Main window controls</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#toolbar"><code class="docutils literal notranslate"><span class="pre">Toolbar</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#constructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#destructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#refreshtoolbaricons"><code class="docutils literal notranslate"><span class="pre">RefreshToolbarIcons</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#target"><code class="docutils literal notranslate"><span class="pre">target</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#statusbar"><code class="docutils literal notranslate"><span class="pre">StatusBar</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aconstructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3adestructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#acknowledge"><code class="docutils literal notranslate"><span class="pre">acknowledge</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#display"><code class="docutils literal notranslate"><span class="pre">Display</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#expire"><code class="docutils literal notranslate"><span class="pre">Expire</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#notify"><code class="docutils literal notranslate"><span class="pre">notify</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#status"><code class="docutils literal notranslate"><span class="pre">status</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="api-widgets.html">Shared controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-utilities.html">Styles and naming</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-class.html">Class object methods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-dispatch.html">Command helpers</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Main window controls</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="main-window-controls">
+<h1>Main window controls<a class="headerlink" href="#main-window-controls" title="Link to this heading"></a></h1>
+<section id="toolbar">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar"></span><span id="index-1"></span><span id="index-0"></span><h2><code class="docutils literal notranslate"><span class="pre">Toolbar</span></code><a class="headerlink" href="#toolbar" title="Link to this heading"></a></h2>
+<p>Provides themed navigation controls and a shared waveform selection toggle. The session resolves plot focus and dispatches actions.</p>
+<p class="rubric">Method summary</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3adestructor"><span class="std std-ref">destructor</span></a></dt><dd><p>Destructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3arefreshtoolbaricons"><span class="std std-ref">RefreshToolbarIcons</span></a></dt><dd><p>Recolour the original vector artwork for the current theme.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3atarget"><span class="std std-ref">target</span></a></dt><dd><p>Update navigation controls for the focused plot.</p>
+</dd>
+</dl>
+<section id="constructor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3aconstructor"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#constructor" title="Link to this heading"></a></h3>
+<p>Build the toolbar without taking keyboard focus from the active plot.</p>
+<pre class="literal-block"><strong>Toolbar create OBJNAME</strong> <em>path selection selectCommand viewCommand</em>
+<strong>Toolbar new</strong> <em>path selection selectCommand viewCommand</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Toolbar frame pathname.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">selection</span></code></dt><dd><p>Fully qualified variable shared by all plots.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">selectCommand</span></code></dt><dd><p>Callback for the selection toggle.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">viewCommand</span></code></dt><dd><p>Callback prefix receiving the navigation operation.</p>
+</dd>
+</dl>
+</section>
+<section id="destructor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3adestructor"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#destructor" title="Link to this heading"></a></h3>
+<p>Release all normal and disabled images.</p>
+<pre class="literal-block"><strong>TOOLBAROBJ destroy</strong></pre>
+</section>
+<section id="refreshtoolbaricons">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3arefreshtoolbaricons"></span><span id="index-5"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshToolbarIcons</span></code><a class="headerlink" href="#refreshtoolbaricons" title="Link to this heading"></a></h3>
+<p>Recolour the original vector artwork for the current theme.</p>
+<pre class="literal-block"><strong>TOOLBAROBJ RefreshToolbarIcons</strong></pre>
+</section>
+<section id="target">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3atarget"></span><span id="index-7"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">target</span></code><a class="headerlink" href="#target" title="Link to this heading"></a></h3>
+<p>Update navigation controls for the focused plot.</p>
+<pre class="literal-block"><strong>TOOLBAROBJ target</strong> <em>type</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">type</span></code></dt><dd><p>Plot type or empty when no plot has focus.</p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="statusbar">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar"></span><span id="index-9"></span><span id="index-8"></span><h2><code class="docutils literal notranslate"><span class="pre">StatusBar</span></code><a class="headerlink" href="#statusbar" title="Link to this heading"></a></h2>
+<p>Displays the current activity and counts unacknowledged warnings and errors.</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>Either field invokes the supplied command to reveal the log.
+</pre></div>
+</div>
+<p class="rubric">Method summary</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3adestructor"><span class="std std-ref">destructor</span></a></dt><dd><p>Destructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aacknowledge"><span class="std std-ref">acknowledge</span></a></dt><dd><p>Dismiss the current notification and reset both counters.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3adisplay"><span class="std std-ref">Display</span></a></dt><dd><p>Keep counts visible even when a long message needs truncation.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aexpire"><span class="std std-ref">Expire</span></a></dt><dd><p>Remove temporary feedback without resetting counters.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3anotify"><span class="std std-ref">notify</span></a></dt><dd><p>Count unseen issues independently of temporary messages.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3astatus"><span class="std std-ref">status</span></a></dt><dd><p>Return the same information exposed in the status bar.</p>
+</dd>
+</dl>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aconstructor">
+<span id="index-10"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aconstructor" title="Link to this heading"></a></h3>
+<p>Build the two recessed fields independently of the console and log pane.</p>
+<pre class="literal-block"><strong>StatusBar create OBJNAME</strong> <em>path history command</em>
+<strong>StatusBar new</strong> <em>path history command</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Frame pathname.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">history</span></code></dt><dd><p>Activity history providing severity comparisons.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">command</span></code></dt><dd><p>Command to reveal the activity log.</p>
+</dd>
+</dl>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3adestructor">
+<span id="index-11"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3adestructor" title="Link to this heading"></a></h3>
+<p>Cancel any pending message expiry.</p>
+<pre class="literal-block"><strong>STATUSBAROBJ destroy</strong></pre>
+</section>
+<section id="acknowledge">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aacknowledge"></span><span id="index-13"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">acknowledge</span></code><a class="headerlink" href="#acknowledge" title="Link to this heading"></a></h3>
+<p>Dismiss the current notification and reset both counters.</p>
+<pre class="literal-block"><strong>STATUSBAROBJ acknowledge</strong></pre>
+</section>
+<section id="display">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3adisplay"></span><span id="index-15"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">Display</span></code><a class="headerlink" href="#display" title="Link to this heading"></a></h3>
+<p>Keep counts visible even when a long message needs truncation.</p>
+<pre class="literal-block"><strong>STATUSBAROBJ Display</strong></pre>
+</section>
+<section id="expire">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aexpire"></span><span id="index-17"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">Expire</span></code><a class="headerlink" href="#expire" title="Link to this heading"></a></h3>
+<p>Remove temporary feedback without resetting counters.</p>
+<pre class="literal-block"><strong>STATUSBAROBJ Expire</strong></pre>
+</section>
+<section id="notify">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3anotify"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">notify</span></code><a class="headerlink" href="#notify" title="Link to this heading"></a></h3>
+<p>Count unseen issues independently of temporary messages.</p>
+<pre class="literal-block"><strong>STATUSBAROBJ notify</strong> <em>entry threshold</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">entry</span></code></dt><dd><p>New entry or empty on clear.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">threshold</span></code></dt><dd><p>Minimum severity for a status bar notification.</p>
+</dd>
+</dl>
+</section>
+<section id="status">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3astatus"></span><span id="index-20"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">status</span></code><a class="headerlink" href="#status" title="Link to this heading"></a></h3>
+<p>Return the same information exposed in the status bar.</p>
+<pre class="literal-block"><strong>STATUSBAROBJ status</strong></pre>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="api-activity.html" class="btn btn-neutral float-left" title="Activity services" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="api-widgets.html" class="btn btn-neutral float-right" title="Shared controls" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

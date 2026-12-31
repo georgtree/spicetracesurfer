@@ -1,0 +1,624 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prefs commands &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Log commands" href="cmd-log.html" />
+    <link rel="prev" title="Record commands" href="cmd-record.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Prefs commands</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#commands">Commands</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#prefs"><code class="docutils literal notranslate"><span class="pre">prefs</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-help"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">-help</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-accept"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">accept</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-apply"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">apply</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-choices"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">choices</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-defaults"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">defaults</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-directory"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">directory</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-draft"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">draft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-filter"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">filter</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-get"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">get</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-hide"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">hide</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-load"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">load</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-page"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">page</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-pages"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">pages</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-path"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">path</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-pickcolor"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">pickcolor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-reset"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">reset</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-save"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">save</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-section"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">section</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-sections"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">sections</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-set"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-show"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">show</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#prefs-visible"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">visible</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Prefs commands</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="prefs-commands">
+<span id="r-cmd-prefs"></span><span id="r-3a3acmd3a3aprefs"></span><h1>Prefs commands<a class="headerlink" href="#prefs-commands" title="Link to this heading"></a></h1>
+<p>Run <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">-help</span></code> for operations or <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">operation</span> <span class="pre">-help</span></code> for arguments.</p>
+<section id="commands">
+<span id="r-cmd-prefs-commands"></span><span id="r-3a3acmd3a3aprefsqzcommands"></span><h2>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h2>
+<section id="prefs">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span></code><a class="headerlink" href="#prefs" title="Link to this heading"></a></h3>
+<p>A
+command
+ensemble.</p>
+<pre class="literal-block"><strong>prefs</strong> <em>subcommand ...</em></pre>
+<p class="rubric">Description</p>
+<p>The ensemble supports the following subcommands:</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20accept"><span class="std std-ref">accept</span></a></dt><dd><p>Commit the open draft through <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code> and close the window on success.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20apply"><span class="std std-ref">apply</span></a></dt><dd><p>Commit the open draft through <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code> and keep the window open.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20choices"><span class="std std-ref">choices</span></a></dt><dd><p>List the current matches for a preference in the open window.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20defaults"><span class="std std-ref">defaults</span></a></dt><dd><p>Restore defaults in the open draft, leaving committed preferences unchanged.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20directory"><span class="std std-ref">directory</span></a></dt><dd><p>Return the default configuration directory without creating it.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20draft"><span class="std std-ref">draft</span></a></dt><dd><p>Read or update the open dialog’s draft using the switches accepted by <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code>.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20filter"><span class="std std-ref">filter</span></a></dt><dd><p>Read or change one preference search without selecting a value or opening its dropdown.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20get"><span class="std std-ref">get</span></a></dt><dd><p>Read all preferences or one key.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20hide"><span class="std std-ref">hide</span></a></dt><dd><p>Cancel pending changes without reversing a previous Apply. Safe when already closed.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20load"><span class="std std-ref">load</span></a></dt><dd><p>Replace current preferences and any open draft with saved values.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20page"><span class="std std-ref">page</span></a></dt><dd><p>Query or select a page in the open window.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20pages"><span class="std std-ref">pages</span></a></dt><dd><p>List available preference pages without opening the window.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20path"><span class="std std-ref">path</span></a></dt><dd><p>Return the default preferences filename without creating it.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20pickcolor"><span class="std std-ref">pickcolor</span></a></dt><dd><p>Open the themed colour picker in Preferences. Acceptance edits only the draft.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20reset"><span class="std std-ref">reset</span></a></dt><dd><p>Restore the application defaults.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20save"><span class="std std-ref">save</span></a></dt><dd><p>Save committed preferences for future launches or export them to a file.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20section"><span class="std std-ref">section</span></a></dt><dd><p>Query or select a section of the current preference page.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20sections"><span class="std std-ref">sections</span></a></dt><dd><p>List the top tabs of a preference page without opening the window.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20set"><span class="std std-ref">set</span></a></dt><dd><p>Apply one or more session preferences.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20show"><span class="std std-ref">show</span></a></dt><dd><p>Open the preferences window.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aprefs3a3aprefs20visible"><span class="std std-ref">visible</span></a></dt><dd><p>Check whether the preferences window is open without creating it.</p>
+</dd>
+</dl>
+<p>Refer to the documentation of each subcommand for details.</p>
+</section>
+<section id="prefs-help">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs202dhelp"></span><span id="index-1"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">-help</span></code><a class="headerlink" href="#prefs-help" title="Link to this heading"></a></h3>
+<p>List the operations available in this command group.</p>
+<pre class="literal-block"><strong>prefs -help</strong></pre>
+<p class="rubric">Description</p>
+<p>Prints the available operations for this group. Append <code class="docutils literal notranslate"><span class="pre">-help</span></code> to an operation to see its arguments and
+defaults.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="prefs-accept">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20accept"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">accept</span></code><a class="headerlink" href="#prefs-accept" title="Link to this heading"></a></h3>
+<p>Commit the open draft through <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code> and close the window on success.</p>
+<pre class="literal-block"><strong>prefs accept</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The committed preferences.</p>
+</section>
+<section id="prefs-apply">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20apply"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">apply</span></code><a class="headerlink" href="#prefs-apply" title="Link to this heading"></a></h3>
+<p>Commit the open draft through <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code> and keep the window open.</p>
+<pre class="literal-block"><strong>prefs apply</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The committed preferences. Validation errors leave the draft available for correction.</p>
+</section>
+<section id="prefs-choices">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20choices"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">choices</span></code><a class="headerlink" href="#prefs-choices" title="Link to this heading"></a></h3>
+<p>List the current matches for a preference in the open window.</p>
+<pre class="literal-block"><strong>prefs choices</strong> <em>option</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">option</span></code></dt><dd><p>Choice field switch such as <code class="docutils literal notranslate"><span class="pre">-fixedFontFamily</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Values in display order. Stage a selection with <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">draft</span></code>.</p>
+</section>
+<section id="prefs-defaults">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20defaults"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">defaults</span></code><a class="headerlink" href="#prefs-defaults" title="Link to this heading"></a></h3>
+<p>Restore defaults in the open draft, leaving committed preferences unchanged.</p>
+<pre class="literal-block"><strong>prefs defaults</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The updated draft dictionary.</p>
+</section>
+<section id="prefs-directory">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20directory"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">directory</span></code><a class="headerlink" href="#prefs-directory" title="Link to this heading"></a></h3>
+<p>Return the default configuration directory without creating it.</p>
+<pre class="literal-block"><strong>prefs directory</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Absolute directory or an empty string when global settings are disabled.</p>
+</section>
+<section id="prefs-draft">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20draft"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">draft</span></code><a class="headerlink" href="#prefs-draft" title="Link to this heading"></a></h3>
+<p>Read or update the open dialog’s draft using the switches accepted by <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code>.</p>
+<pre class="literal-block"><strong>prefs draft</strong> <em>?option ?value ?option value ...???</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">option</span></code></dt><dd><p>Preference switch such as <code class="docutils literal notranslate"><span class="pre">-theme</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>Proposed value. Omit it for a single-option query.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>A write validates every supplied pair before changing any field. Unrelated fields retain
+their current text, including incomplete input. Apply or accept to commit.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>One value for a single switch, otherwise the draft dictionary keyed like <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">get</span></code>.</p>
+</section>
+<section id="prefs-filter">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20filter"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">filter</span></code><a class="headerlink" href="#prefs-filter" title="Link to this heading"></a></h3>
+<p>Read or change one preference search without selecting a value or opening its dropdown.</p>
+<pre class="literal-block"><strong>prefs filter</strong> <em>option ?pattern?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">option</span></code></dt><dd><p>Choice field switch such as <code class="docutils literal notranslate"><span class="pre">-fontFamily</span></code> or <code class="docutils literal notranslate"><span class="pre">-theme</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">pattern</span></code></dt><dd><p>Optional case-insensitive substring or wildcard pattern. Empty restores all choices.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Current filter for this field in the open Preferences window.</p>
+</section>
+<section id="prefs-get">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20get"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">get</span></code><a class="headerlink" href="#prefs-get" title="Link to this heading"></a></h3>
+<p>Read all preferences or one key.</p>
+<pre class="literal-block"><strong>prefs get</strong> <em>?-key name?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">-key</span> <span class="pre">name</span></code></dt><dd><p>Preference name without a dash.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Keys are case-sensitive. For example, use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">get</span> <span class="pre">-key</span> <span class="pre">traceLabelFormat</span></code>.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The current preference dictionary or the value of the requested key.</p>
+</section>
+<section id="prefs-hide">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20hide"></span><span id="index-10"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">hide</span></code><a class="headerlink" href="#prefs-hide" title="Link to this heading"></a></h3>
+<p>Cancel pending changes without reversing a previous Apply. Safe when already closed.</p>
+<pre class="literal-block"><strong>prefs hide</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="prefs-load">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20load"></span><span id="index-11"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">load</span></code><a class="headerlink" href="#prefs-load" title="Link to this heading"></a></h3>
+<p>Replace current preferences and any open draft with saved values.</p>
+<pre class="literal-block"><strong>prefs load</strong> <em>?file?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">file</span></code></dt><dd><p>Optional source file. Omit to reload the global preferences.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Missing fields revert to factory defaults. Only changed settings enter the recording as prefs set.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Committed preferences dictionary.</p>
+</section>
+<section id="prefs-page">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20page"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">page</span></code><a class="headerlink" href="#prefs-page" title="Link to this heading"></a></h3>
+<p>Query or select a page in the open window.</p>
+<pre class="literal-block"><strong>prefs page</strong> <em>?name?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>Optional page name from <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">pages</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The selected page name.</p>
+</section>
+<section id="prefs-pages">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20pages"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">pages</span></code><a class="headerlink" href="#prefs-pages" title="Link to this heading"></a></h3>
+<p>List available preference pages without opening the window.</p>
+<pre class="literal-block"><strong>prefs pages</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Page names in notebook order.</p>
+</section>
+<section id="prefs-path">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20path"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">path</span></code><a class="headerlink" href="#prefs-path" title="Link to this heading"></a></h3>
+<p>Return the default preferences filename without creating it.</p>
+<pre class="literal-block"><strong>prefs path</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Absolute filename or an empty string when global settings are disabled.</p>
+</section>
+<section id="prefs-pickcolor">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20pickcolor"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">pickcolor</span></code><a class="headerlink" href="#prefs-pickcolor" title="Link to this heading"></a></h3>
+<p>Open the themed colour picker in Preferences. Acceptance edits only the draft.</p>
+<pre class="literal-block"><strong>prefs pickcolor</strong> <em>option</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">option</span></code></dt><dd><p>Colour option such as -cursorColor.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
+<section id="prefs-reset">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20reset"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">reset</span></code><a class="headerlink" href="#prefs-reset" title="Link to this heading"></a></h3>
+<p>Restore the application defaults.</p>
+<pre class="literal-block"><strong>prefs reset</strong></pre>
+<p class="rubric">Description</p>
+<p>Applies the defaults through the same update path as <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code>. Local plot overrides remain in effect.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The complete dictionary of default preferences.</p>
+</section>
+<section id="prefs-save">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20save"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">save</span></code><a class="headerlink" href="#prefs-save" title="Link to this heading"></a></h3>
+<p>Save committed preferences for future launches or export them to a file.</p>
+<pre class="literal-block"><strong>prefs save</strong> <em>?file?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">file</span></code></dt><dd><p>Optional destination. An existing file is replaced.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Use prefs apply first to include an open draft. Saving never enters the recording.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Absolute destination filename.</p>
+</section>
+<section id="prefs-section">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20section"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">section</span></code><a class="headerlink" href="#prefs-section" title="Link to this heading"></a></h3>
+<p>Query or select a section of the current preference page.</p>
+<pre class="literal-block"><strong>prefs section</strong> <em>?name?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>Optional section name from prefs sections.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Active section name or an empty string for a flat page.</p>
+</section>
+<section id="prefs-sections">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20sections"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">sections</span></code><a class="headerlink" href="#prefs-sections" title="Link to this heading"></a></h3>
+<p>List the top tabs of a preference page without opening the window.</p>
+<pre class="literal-block"><strong>prefs sections</strong> <em>page</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">page</span></code></dt><dd><p>Page name from prefs pages.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Ordered section names, or an empty list for a flat page.</p>
+</section>
+<section id="prefs-set">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20set"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code><a class="headerlink" href="#prefs-set" title="Link to this heading"></a></h3>
+<p>Apply one or more session preferences.</p>
+<pre class="literal-block"><strong>prefs set</strong> <em>option value ?option value ...?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">-cursorChartLabelPosition</span> <span class="pre">ends</span></code></dt><dd><p>Polar and Smith label ends, topleft, topright, bottomleft or bottomright.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-cursorColor</span> <span class="pre">colour</span></code></dt><dd><p>Fixed Tk colour or auto to use the foreground.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-cursorColorMode</span> <span class="pre">mode</span></code></dt><dd><p>Fixed colour (fixed) or a stable per-plot palette (sequence).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-cursorDigits</span> <span class="pre">digits</span></code></dt><dd><p>Precision from 1 to 17 for dynamic precision and engineering.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-cursorFormat</span> <span class="pre">pattern</span></code></dt><dd><p>Numeric table format such as %.*g, %.3f, %.3e, engineering or eng:%.3f.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-cursorLabelPosition</span> <span class="pre">side</span></code></dt><dd><p>Cartesian label end, top or bottom.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-dataGroupByType</span> <span class="pre">boolean</span></code></dt><dd><p>Group traces by physical type within each owner.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-dataShowHeadings</span> <span class="pre">boolean</span></code></dt><dd><p>Show column headings in the data tree.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-fixedFontFamily</span> <span class="pre">family</span></code></dt><dd><p>Fixed-width font family or <code class="docutils literal notranslate"><span class="pre">default</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-fixedFontSize</span> <span class="pre">points</span></code></dt><dd><p>Fixed-width font size from 6 to 40 points.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-followTrace</span> <span class="pre">boolean</span></code></dt><dd><p>Reveal the destination and focus it unless the console has focus.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-fontFamily</span> <span class="pre">family</span></code></dt><dd><p>Interface font family or <code class="docutils literal notranslate"><span class="pre">default</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-fontSize</span> <span class="pre">points</span></code></dt><dd><p>Interface font size from 6 to 40 points.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-graphLegendPosition</span> <span class="pre">site</span></code></dt><dd><p>Cartesian global legend margin, left, right (default), top or bottom.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-graphLegendRows</span> <span class="pre">count</span></code></dt><dd><p>Top or bottom rows, 0 for automatic wrapping or 1 for a horizontal row.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-opaqueResize</span> <span class="pre">boolean</span></code></dt><dd><p>Resize pane contents continuously while dragging a sash.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-phaseUnits</span> <span class="pre">units</span></code></dt><dd><p>Degrees or radians for new automatic phase results. Existing samples are preserved.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-plotGrid</span> <span class="pre">mode</span></code></dt><dd><p>Set grid visibility to <code class="docutils literal notranslate"><span class="pre">default</span></code>, <code class="docutils literal notranslate"><span class="pre">on</span></code> or <code class="docutils literal notranslate"><span class="pre">off</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-plotRenderer</span> <span class="pre">preset</span></code></dt><dd><p>Screen renderer for following plots. Starts at cairo-fast when available. Use default to restore the original RBC and Tk settings.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-plotShowStructure</span> <span class="pre">boolean</span></code></dt><dd><p>Outline plot split regions.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-plotTooltips</span> <span class="pre">boolean</span></code></dt><dd><p>Show plot pane tooltips.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-polarAngleUnits</span> <span class="pre">units</span></code></dt><dd><p>Polar angle input and closest results, radians (default) or degrees.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-polarDataCoordinates</span> <span class="pre">mode</span></code></dt><dd><p>Default real polar input, cartesian or polar (angle, radius).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-polarLegendPosition</span> <span class="pre">site</span></code></dt><dd><p>Outside margin (default top) or inside Tk anchor for polar plots.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-polarLegendRows</span> <span class="pre">count</span></code></dt><dd><p>Polar top or bottom legend rows, initially automatic.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-rawDialect</span> <span class="pre">mode</span></code></dt><dd><p>RAW reader default, ask (default), generic or ltspice.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-showPlotLegend</span> <span class="pre">boolean</span></code></dt><dd><p>Display graph legends.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-showPlotTitles</span> <span class="pre">boolean</span></code></dt><dd><p>Display pane titles on graphs.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-smithAngleUnits</span> <span class="pre">units</span></code></dt><dd><p>Smith angle input and closest results, radians (default) or degrees.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-smithDataCoordinates</span> <span class="pre">mode</span></code></dt><dd><p>Real Gamma pairs, cartesian (default) or polar (angle, radius).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-smithDataFormat</span> <span class="pre">quantity</span></code></dt><dd><p>Complex Smith input, gamma (default), impedance or admittance.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-smithGrid</span> <span class="pre">mode</span></code></dt><dd><p>Smith grid family, impedance (default), admittance or both.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-smithLegendPosition</span> <span class="pre">site</span></code></dt><dd><p>Outside margin (default top) or inside Tk anchor for Smith charts.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-smithLegendRows</span> <span class="pre">count</span></code></dt><dd><p>Smith top or bottom legend rows, initially automatic.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-smithZ0</span> <span class="pre">ohms</span></code></dt><dd><p>Positive finite Smith reference impedance, initially 50 ohms.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-theme</span> <span class="pre">theme</span></code></dt><dd><p>Use <code class="docutils literal notranslate"><span class="pre">light</span></code> or <code class="docutils literal notranslate"><span class="pre">dark</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-traceLabelFormat</span> <span class="pre">format</span></code></dt><dd><p>Use <code class="docutils literal notranslate"><span class="pre">short</span></code>, <code class="docutils literal notranslate"><span class="pre">plot</span></code> or <code class="docutils literal notranslate"><span class="pre">full</span></code> waveform labels.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-trackLegendMode</span> <span class="pre">mode</span></code></dt><dd><p>Use <code class="docutils literal notranslate"><span class="pre">global</span></code>, <code class="docutils literal notranslate"><span class="pre">perTrack</span></code> or <code class="docutils literal notranslate"><span class="pre">both</span></code> for track legends.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-trackLegendPosition</span> <span class="pre">anchor</span></code></dt><dd><p>Default anchor inside Cartesian tracks, initially <code class="docutils literal notranslate"><span class="pre">ne</span></code> (top right).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-trackResize</span> <span class="pre">boolean</span></code></dt><dd><p>Allow interactive Cartesian track resizing. Defaults to true.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-trackScroll</span> <span class="pre">boolean</span></code></dt><dd><p>Scroll fixed-height tracks. Defaults to false.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-winHeight</span> <span class="pre">pixels</span></code></dt><dd><p>Initial window height, at least 480 pixels.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-winMaximized</span> <span class="pre">boolean</span></code></dt><dd><p>Start the main window maximized.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-winWidth</span> <span class="pre">pixels</span></code></dt><dd><p>Initial window width, at least 640 pixels.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Supply at least one option and value. Omitted keys retain their values. Plot settings propagate to plots
+that follow session preferences. The startup geometry options take effect when a window is created.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The complete preference dictionary after the update.</p>
+</section>
+<section id="prefs-show">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20show"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">show</span></code><a class="headerlink" href="#prefs-show" title="Link to this heading"></a></h3>
+<p>Open the preferences window.</p>
+<pre class="literal-block"><strong>prefs show</strong></pre>
+<p class="rubric">Description</p>
+<p>Opens the preferences dialog with the current settings. Apply or OK commits the draft.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="prefs-visible">
+<span id="r-symbolqz3a3acmd3a3aprefs3a3aprefs20visible"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">visible</span></code><a class="headerlink" href="#prefs-visible" title="Link to this heading"></a></h3>
+<p>Check whether the preferences window is open without creating it.</p>
+<pre class="literal-block"><strong>prefs visible</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>1 while open or 0 when closed.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="preferences.html"><span class="doc">Global preferences</span></a></p>
+</div>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="cmd-record.html" class="btn btn-neutral float-left" title="Record commands" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="cmd-log.html" class="btn btn-neutral float-right" title="Log commands" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

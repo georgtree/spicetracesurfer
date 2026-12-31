@@ -1,0 +1,961 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Measurement cursors &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Calculations" href="calculations.html" />
+    <link rel="prev" title="Navigation and crosshairs" href="navigation.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Measurement cursors</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#r-guide-measurements-measurement-cursors">Measurement cursors</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-preferences">Cursor preferences</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#individual-cursor-properties">Individual cursor properties</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cartesian-cursor-overlays-and-gestures">Cartesian cursor overlays and gestures</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#visibility-and-summon">Visibility and summon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#attachments-and-measurements">Attachments and measurements</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#multiple-cartesian-crossings">Multiple Cartesian crossings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#directed-cursor-pairs">Directed cursor pairs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#polar-and-smith-measurement-cursors">Polar and Smith measurement cursors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-measurement-table">Cursor measurement table</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#scripted-measurements-and-movement-callbacks">Scripted measurements and movement callbacks</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Measurement cursors</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="measurement-cursors">
+<span id="r-guide-measurements"></span><span id="r-3a3aguide3a3ameasurements"></span><h1>Measurement cursors<a class="headerlink" href="#measurement-cursors" title="Link to this heading"></a></h1>
+<section id="r-guide-measurements-measurement-cursors">
+<span id="r-3a3aguide3a3ameasurementsqzmeasurement20cursors"></span><span id="id1"></span><h2>Measurement cursors<a class="headerlink" href="#r-guide-measurements-measurement-cursors" title="Link to this heading"></a></h2>
+<p>A cursor stores a Cartesian X coordinate or a position on a polar or Smith trajectory. Its ID survives renaming the
+cursor, renaming the plot, docking and changing tabs. Each plot has its own ID sequence, with no fixed cursor
+limit. Destroying the plot releases its cursors. New cursors are visible by default. The mouse crosshairs and <code class="docutils literal notranslate"><span class="pre">view</span>
+<span class="pre">crosshairs</span></code> remain independent.</p>
+<p>In the application console, open the example transient data and measure two positions inside the first waveform’s
+sweep. In an evaluator script use <code class="docutils literal notranslate"><span class="pre">::app::cursor</span></code>.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="k">set</span><span class="w"> </span>src<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>w<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$src</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)]]</span>
+<span class="k">set</span><span class="w"> </span>a<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>waveform<span class="w"> </span><span class="nv">$w</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mi">1</span>e-9<span class="w"> </span><span class="o">-</span>name<span class="w"> </span>Start<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>b<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>waveform<span class="w"> </span><span class="nv">$w</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mi">2</span>e-9<span class="w"> </span><span class="o">-</span>name<span class="w"> </span>End<span class="w"> </span><span class="o">-</span>autopair<span class="w"> </span>true<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>pair<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>list<span class="w"> </span><span class="nv">$p</span><span class="k">]</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
+<span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>values<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$pair</span>
+<span class="nv">cursor</span><span class="w"> </span>move<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span><span class="mf">1.5</span>e-9
+<span class="nv">cursor</span><span class="w"> </span>value<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span>y
+</pre></div>
+</div>
+<section id="cursor-preferences">
+<span id="r-guide-measurements-cursor-preferences"></span><span id="r-3a3aguide3a3ameasurementsqzcursor20preferences"></span><h3>Cursor preferences<a class="headerlink" href="#cursor-preferences" title="Link to this heading"></a></h3>
+<p>Open <strong>Preferences → Cursors</strong> or use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code>. These settings belong to the user profile. The plot still owns the
+individual cursors, pairs and scripts.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Preference</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Effect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorMode</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">linear</span></code></p></td>
+<td><p>Interpolate or use <code class="docutils literal notranslate"><span class="pre">nearest</span></code> to snap new cursors to samples.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorAutoPair</span></code></p></td>
+<td><p>true</p></td>
+<td><p>Create a directed pair when the cursor count reaches two.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowLabels</span></code></p></td>
+<td><p>true</p></td>
+<td><p>Show cursor names at the selected guide ends.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowPoints</span></code></p></td>
+<td><p>true</p></td>
+<td><p>Mark waveform readings with dots.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorLabelPosition</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">top</span></code></p></td>
+<td><p>Cartesian labels at the <code class="docutils literal notranslate"><span class="pre">top</span></code> or <code class="docutils literal notranslate"><span class="pre">bottom</span></code> of each track.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorChartLabelPosition</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">topright</span></code></p></td>
+<td><p>Polar and Smith guide ends, one of <code class="docutils literal notranslate"><span class="pre">topleft</span></code>, <code class="docutils literal notranslate"><span class="pre">topright</span></code>, <code class="docutils literal notranslate"><span class="pre">bottomleft</span></code>, <code class="docutils literal notranslate"><span class="pre">bottomright</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorColorMode</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fixed</span></code></p></td>
+<td><p>Use the fixed colour or assign a <code class="docutils literal notranslate"><span class="pre">sequence</span></code> by creation order.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorColor</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
+<td><p>Fixed guide and tag colour. Automatic colour follows the graph foreground.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorDashes</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
+<td><p>Automatic pattern is solid when locked and dashed otherwise.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorPointSize</span></code></p></td>
+<td><p>10</p></td>
+<td><p>Font size of waveform dots in points, from 1 to 48.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorLineWidth</span></code></p></td>
+<td><p>1</p></td>
+<td><p>Guide width in pixels, from 1 to 10.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorGrabRadius</span></code></p></td>
+<td><p>5</p></td>
+<td><p>Grab radius for each guide, from 0 to 30 pixels.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorFormat</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">%.*g</span></code></p></td>
+<td><p>Numeric display format for built-in table measurements.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorDigits</span></code></p></td>
+<td><p>9</p></td>
+<td><p>Precision from 1 to 17 for <code class="docutils literal notranslate"><span class="pre">.*</span></code> formats and <code class="docutils literal notranslate"><span class="pre">engineering</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorFollowDrag</span></code></p></td>
+<td><p>true</p></td>
+<td><p>Select the dragged cursor’s plot in the visible table.</p></td>
+</tr>
+</tbody>
+</table>
+<p>The first two settings apply when adding a cursor with the mouse or a command. They leave existing cursors and pairs
+unchanged. Use <code class="docutils literal notranslate"><span class="pre">-mode</span></code> and <code class="docutils literal notranslate"><span class="pre">-autopair</span></code> on <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span></code> to override them for one addition. Recordings include both
+effective options so replay uses the original sampling and pairing decisions. The other settings apply immediately
+across all plots, respecting local overrides. Table formatting leaves script results, command queries, sample indices
+and clipboard data unchanged.</p>
+<p>In <strong>Preferences → Cursors</strong>, select a number format or type a single Tcl floating-point conversion. The supported
+conversions are <code class="docutils literal notranslate"><span class="pre">f</span></code>, <code class="docutils literal notranslate"><span class="pre">e</span></code>, <code class="docutils literal notranslate"><span class="pre">E</span></code>, <code class="docutils literal notranslate"><span class="pre">g</span></code> and <code class="docutils literal notranslate"><span class="pre">G</span></code>. Width and precision can each contain up to two digits. A precision of <code class="docutils literal notranslate"><span class="pre">.*</span></code>
+uses <code class="docutils literal notranslate"><span class="pre">cursorDigits</span></code>. Fixed precision in the format takes precedence. Complex measurements use the same format for both
+components.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Format</p></th>
+<th class="head"><p>Display of 0.0000123456</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">%.7f</span></code></p></td>
+<td><p>0.0000123</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">%.3e</span></code></p></td>
+<td><p>1.235e-05</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">eng:%.3f</span></code></p></td>
+<td><p>12.346e-06</p></td>
+</tr>
+</tbody>
+</table>
+<p>Engineering notation uses a multiple of three for the exponent. The application accepts <code class="docutils literal notranslate"><span class="pre">engineering</span></code> as shorthand for
+<code class="docutils literal notranslate"><span class="pre">eng:%.*f</span></code>. Use <code class="docutils literal notranslate"><span class="pre">eng:</span></code> with a fixed-point conversion to specify decimal places independently. Rounding a mantissa to
+1000 advances the exponent by three.</p>
+<p><strong>Choose…</strong> opens the themed colour picker beside the fixed colour sample. The equivalent command is <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">pickcolor</span>
+<span class="pre">-cursorColor</span></code> while Preferences is open. Use <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span></code>, <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">accept</span></code> or <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">cancel</span></code> as in the
+Inspector. Accepting the picker changes only the draft. Apply or OK commits the preferences. The fixed colour is
+retained while the sequence is selected. Each plot has its own sequence, with separate light and dark palettes.
+Renaming or deleting a cursor leaves other colours stable. The palette repeats after 256 IDs.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>cursorMode<span class="w"> </span>nearest<span class="w"> </span><span class="o">-</span>cursorAutoPair<span class="w"> </span>false
+<span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>cursorLineWidth<span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">-</span>cursorDigits<span class="w"> </span><span class="mi">6</span>
+<span class="k">set</span><span class="w"> </span>digits<span class="w"> </span><span class="k">[</span><span class="nv">prefs</span><span class="w"> </span>get<span class="w"> </span><span class="o">-</span>key<span class="w"> </span>cursorDigits<span class="k">]</span>
+</pre></div>
+</div>
+</section>
+<section id="individual-cursor-properties">
+<span id="r-guide-measurements-individual-cursor-properties"></span><span id="r-3a3aguide3a3ameasurementsqzindividual20cursor20properties"></span><h3>Individual cursor properties<a class="headerlink" href="#individual-cursor-properties" title="Link to this heading"></a></h3>
+<p>Right-click a graph and choose <strong>Cursors → cursor name → Properties…</strong> or right-click a cursor column in the
+measurement table and choose <strong>Properties…</strong>. Both open the Inspector for that plot and cursor ID. Renaming the
+cursor or plot keeps the sheet pinned. Removing the cursor clears the sheet.</p>
+<p>Edit <strong>Requested X</strong> to move an unlocked cursor. This is the requested coordinate even when sampling snaps to a
+different X. <strong>Attachment</strong> accepts a waveform ID, <code class="docutils literal notranslate"><span class="pre">free</span></code> or <code class="docutils literal notranslate"><span class="pre">-all</span></code>. A single waveform supplies the X axis. Detach or
+select all waveforms to choose a shared X axis yourself. The remaining measurement controls change the name, visibility,
+lock and sampling mode.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Local option</p></th>
+<th class="head"><p>Global preference</p></th>
+<th class="head"><p>Accepted values</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-labelposition</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursorLabelPosition</span></code> or <code class="docutils literal notranslate"><span class="pre">cursorChartLabelPosition</span></code></p></td>
+<td><p>The positions for this plot type</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-colormode</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursorColorMode</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fixed</span></code> or <code class="docutils literal notranslate"><span class="pre">sequence</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-color</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursorColor</span></code></p></td>
+<td><p>Tk colour or <code class="docutils literal notranslate"><span class="pre">auto</span></code> for the graph foreground in fixed mode</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-linewidth</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursorLineWidth</span></code></p></td>
+<td><p>1 to 10 pixels</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-dashes</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursorDashes</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code>, <code class="docutils literal notranslate"><span class="pre">solid</span></code>, <code class="docutils literal notranslate"><span class="pre">dashed</span></code>, <code class="docutils literal notranslate"><span class="pre">dotted</span></code>, <code class="docutils literal notranslate"><span class="pre">dashdot</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-showlabel</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursorShowLabels</span></code></p></td>
+<td><p>Boolean</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-showpoints</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursorShowPoints</span></code></p></td>
+<td><p>Boolean</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-pointsize</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursorPointSize</span></code></p></td>
+<td><p>1 to 48 points for the dot font</p></td>
+</tr>
+</tbody>
+</table>
+<p>Omitted appearance options follow the current global preferences. The sheet marks these rows <strong>(inherited)</strong>. An
+explicit value pins that field even if it matches the current default. Select or type <code class="docutils literal notranslate"><span class="pre">inherit</span></code> to return one field to
+its global setting. An explicit <code class="docutils literal notranslate"><span class="pre">auto</span></code> selects the graph foreground or the lock-dependent pattern even if the global
+preference specifies a different colour or pattern. The guide and name tag share a colour. Dots retain their waveform
+colours.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="k">set</span><span class="w"> </span>id<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mf">1.5</span>e-9<span class="w"> </span><span class="o">-</span>name<span class="w"> </span>Reference<span class="w"> </span><span class="o">-</span>color<span class="w"> </span><span class="o">#</span>e59037<span class="k">]</span>
+<span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>cursor<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span>
+<span class="nv">cursor</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span><span class="w"> </span><span class="o">-</span>linewidth<span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">-</span>dashes<span class="w"> </span>dotted<span class="w"> </span><span class="o">-</span>showpoints<span class="w"> </span>false
+<span class="nv">cursor</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span><span class="w"> </span><span class="o">-</span>labelposition<span class="w"> </span>bottom<span class="w"> </span><span class="o">-</span>colormode<span class="w"> </span>fixed<span class="w"> </span><span class="o">-</span>color<span class="w"> </span><span class="o">#</span>e59037
+<span class="nv">cursor</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span><span class="w"> </span><span class="o">-</span>colormode<span class="w"> </span>inherit<span class="w"> </span><span class="o">-</span>labelposition<span class="w"> </span>inherit
+<span class="k">set</span><span class="w"> </span>width<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span><span class="w"> </span><span class="o">-</span>linewidth<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>pinned<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span><span class="k">]</span><span class="w"> </span>overrides<span class="k">]</span>
+<span class="nv">cursor</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span><span class="w"> </span><span class="o">-</span>linewidth<span class="w"> </span>inherit
+<span class="nv">cursor</span><span class="w"> </span>reset<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span></code> reports effective values. The <code class="docutils literal notranslate"><span class="pre">overrides</span></code> dictionary in <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">info</span></code> contains only explicit
+appearance settings. <strong>Reset to defaults</strong> and <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">reset</span></code> restore inheritance for all appearance fields. They
+preserve the measurement definition, pairs, rows and callbacks. Recordings replay the edits and resets, so inherited
+fields follow the receiving session’s preferences.</p>
+</section>
+<section id="cartesian-cursor-overlays-and-gestures">
+<span id="r-guide-measurements-cartesian-cursor-overlays-and-gestures"></span><span id="r-3a3aguide3a3ameasurementsqzcartesian20cursor20overlays20and20gestures"></span><h3>Cartesian cursor overlays and gestures<a class="headerlink" href="#cartesian-cursor-overlays-and-gestures" title="Link to this heading"></a></h3>
+<p>Visible cursors draw a guide and name on each Cartesian track. A coloured dot marks each valid reading on its own
+waveform. Hiding a waveform suppresses its dot while keeping its readings available to scripts. In all-waveforms mode
+the guide stays at the requested X, so snapped dots can lie on either side of it.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Gesture</p></th>
+<th class="head"><p>Effect</p></th>
+<th class="head"><p>Command</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Ctrl+Shift+click a waveform</p></td>
+<td><p>Add a cursor attached to that waveform</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span> <span class="pre">$p</span> <span class="pre">-x</span> <span class="pre">$x</span> <span class="pre">-waveform</span> <span class="pre">$w</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Ctrl+Shift+click empty plot space</p></td>
+<td><p>Add a free cursor on the primary X axis</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span> <span class="pre">$p</span> <span class="pre">-x</span> <span class="pre">$x</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Drag a guide or its label with button 1</p></td>
+<td><p>Preview the reading and commit at release</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">move</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">$x</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Escape during a drag</p></td>
+<td><p>Restore the original reading</p></td>
+<td><p>No command recorded</p></td>
+</tr>
+<tr class="row-even"><td><p>Right-click a different waveform, choose Cursors, the cursor name and Attach to</p></td>
+<td><p>Follow the new waveform and its X axis</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">attach</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">$w</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Cursors, Add on all waveforms</p></td>
+<td><p>Read the primary X group at the pointer</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span> <span class="pre">$p</span> <span class="pre">-x</span> <span class="pre">$x</span> <span class="pre">-all</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Cursor submenu, All waveforms or Detach</p></td>
+<td><p>Change the attachment on the current axis</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">attach</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">-all</span></code> or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">detach</span> <span class="pre">$p</span> <span class="pre">$a</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Cursor submenu, X axis</p></td>
+<td><p>Change a free or all-waveforms cursor’s axis</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">-axis</span> <span class="pre">$axis</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Cursor submenu, Previous or Next sample</p></td>
+<td><p>Step along a single waveform</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">step</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">-1</span></code> or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">step</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">1</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Cursor submenu, Lock or Unlock</p></td>
+<td><p>Toggle movement protection</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">-locked</span> <span class="pre">true</span></code> or <code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Cursor submenu, Snap to samples or Interpolate</p></td>
+<td><p>Change the sampling mode</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">-mode</span> <span class="pre">nearest</span></code> or <code class="docutils literal notranslate"><span class="pre">linear</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Cursor submenu, Remove</p></td>
+<td><p>Delete the cursor and dependent pairs</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">remove</span> <span class="pre">$p</span> <span class="pre">$a</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>Dragging a guide or label temporarily clears the mouse crosshairs and current or closest annotation. The next ordinary
+pointer motion resumes the configured mode after release or Escape. This leaves plot settings and recordings unchanged.</p>
+<p>Start a drag anywhere inside a visible cursor label on any track. The guide keeps its horizontal offset from the
+pointer, even when grabbed near the end of a long name. Hiding the label removes its hit area. You can still drag
+within five pixels of the vertical guide by default. When guides overlap, the newest visible guide wins. Use the
+Cursors submenu to hide one temporarily. Locked guides are solid and carry an L in brackets. Unlocked guides are
+dashed. Shift+drag still pans and Ctrl+drag retains waveform handling. Axes, legends and track separators keep their own
+gestures. Recording stores data coordinates and waveform IDs. Intermediate preview positions leave the committed
+cursor, its sweep branch and pair results unchanged.</p>
+</section>
+<section id="visibility-and-summon">
+<span id="r-guide-measurements-visibility-and-summon"></span><span id="r-3a3aguide3a3ameasurementsqzvisibility20and20summon"></span><h3>Visibility and summon<a class="headerlink" href="#visibility-and-summon" title="Link to this heading"></a></h3>
+<p><strong>Cursors → Summon all cursors</strong> on the plot and <strong>Summon all cursors</strong> in the table’s context menu run
+<code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">summon$p</span> <span class="pre">-all</span></code>. The action distributes unlocked cursors in creation order across the visible width, including hidden
+cursors. Log axes use equal logarithmic spacing. Chart cursors seek the nearest visible point on each anchor to their
+assigned target. Snapping or overlapping traces can put multiple cursors at the same point. Locked cursors and those
+without a visible reading keep their previous state. The command returns a list of successful IDs under <code class="docutils literal notranslate"><span class="pre">summoned</span></code> and a
+dictionary of reasons under <code class="docutils literal notranslate"><span class="pre">skipped</span></code>. The whole action records one command.</p>
+<p>Right-click the plot and open Cursors. Each cursor has a submenu even if hidden or outside the view. Hide and Show
+preserve position, attachment, locks and pairs. Show leaves an off-screen cursor at its original X. Summon reveals an
+unlocked cursor at the centre of its own visible X range without zooming or panning. Logarithmic axes use the geometric
+mean. Nearest mode still applies. If snapping would move the guide outside the viewport, the command fails without
+changing visibility or position.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">cursor</span><span class="w"> </span>hide<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span>
+<span class="nv">cursor</span><span class="w"> </span>value<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span>y
+<span class="nv">cursor</span><span class="w"> </span>show<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span>
+<span class="nv">cursor</span><span class="w"> </span>summon<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span>
+<span class="k">set</span><span class="w"> </span>visible<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span><span class="o">-</span>visible<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>hidden<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mi">4</span>e-9<span class="w"> </span><span class="o">-</span>visible<span class="w"> </span>false<span class="k">]</span>
+<span class="nv">cursor</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$hidden</span><span class="w"> </span><span class="o">-</span>visible<span class="w"> </span>true
+</pre></div>
+</div>
+<p>The plot reserves RBC marker names beginning with <code class="docutils literal notranslate"><span class="pre">stsMeasure_</span></code>. It refreshes the overlays at idle after edits and
+releases them before deleting tracks or unused axes. Scripts inspecting native markers immediately after an edit can
+run <code class="docutils literal notranslate"><span class="pre">update</span> <span class="pre">idletasks</span></code> first. The measurement commands return current values synchronously.</p>
+</section>
+<section id="attachments-and-measurements">
+<span id="r-guide-measurements-attachments-and-measurements"></span><span id="r-3a3aguide3a3ameasurementsqzattachments20and20measurements"></span><h3>Attachments and measurements<a class="headerlink" href="#attachments-and-measurements" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span> <span class="pre">$p</span> <span class="pre">-x</span> <span class="pre">1</span></code> creates a free cursor on the primary X axis. Supply <code class="docutils literal notranslate"><span class="pre">-axis</span></code> with a shared X axis name or ID to use a different axis. A free cursor supplies X only.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">attach</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">$w</span></code> follows that waveform’s X axis, track and Y axis, including subsequent remapping. A conflicting explicit X axis is rejected. <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">detach</span> <span class="pre">$p</span> <span class="pre">$a</span></code> retains the measured X. Removing a waveform does the same before its ID can be reused.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span> <span class="pre">$p</span> <span class="pre">-x</span> <span class="pre">1</span> <span class="pre">-all</span></code> or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">attach</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">-all</span></code> samples every waveform mapped to the cursor’s X axis across all tracks, including hidden waveforms. Set <code class="docutils literal notranslate"><span class="pre">-axis</span></code> to change the group. Each waveform uses its own sample grid. No single Y is implied.</p></li>
+</ul>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>c<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mi">3</span>e-9<span class="w"> </span><span class="o">-</span>all<span class="k">]</span>
+<span class="nb">dict</span><span class="w"> </span>for<span class="w"> </span><span class="o">{</span><span class="nv">wave</span><span class="w"> </span>reading<span class="o">}</span><span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>value<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$c</span><span class="w"> </span>readings<span class="k">]</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nb">puts</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$wave</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$reading</span><span class="w"> </span>status<span class="k">]</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$reading</span><span class="w"> </span>x<span class="k">]</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$reading</span><span class="w"> </span>y<span class="k">]]</span>
+<span class="o">}</span>
+<span class="k">set</span><span class="w"> </span>snapshot<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>values<span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>startX<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$snapshot</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span>x<span class="k">]</span>
+<span class="nv">cursor</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span><span class="o">-</span>mode<span class="w"> </span>nearest
+<span class="nv">cursor</span><span class="w"> </span>step<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span><span class="mi">1</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">list</span></code> returns IDs in creation order. Use IDs for all commands. <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">rename</span></code> changes a unique display
+label. <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">info</span></code> returns the definition, including the requested <code class="docutils literal notranslate"><span class="pre">position</span></code> and stable X axis ID. <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">values</span>
+<span class="pre">plot</span> <span class="pre">id</span></code> adds measurements. Without an ID, <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">values</span> <span class="pre">plot</span></code> returns a dictionary keyed by cursor ID. Use <code class="docutils literal notranslate"><span class="pre">cursor</span>
+<span class="pre">configure</span></code> with <code class="docutils literal notranslate"><span class="pre">-locked</span> <span class="pre">true</span></code> to prevent moving or stepping the cursor.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Field</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code></p></td>
+<td><p>Measured coordinates in original data units. An absent Y is empty.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">axis</span></code>, <code class="docutils literal notranslate"><span class="pre">yaxis</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span></code></p></td>
+<td><p>Native X axis ID and, for an attached reading, Y axis and track.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">index</span></code>, <code class="docutils literal notranslate"><span class="pre">fraction</span></code></p></td>
+<td><p>Zero-based storage index and fraction towards the following sample.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">status</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">free</span></code>, <code class="docutils literal notranslate"><span class="pre">all</span></code>, <code class="docutils literal notranslate"><span class="pre">valid</span></code>, <code class="docutils literal notranslate"><span class="pre">outside</span></code> or <code class="docutils literal notranslate"><span class="pre">unavailable</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">readings</span></code></p></td>
+<td><p>Per-waveform dictionaries for all-waveform cursors.</p></td>
+</tr>
+</tbody>
+</table>
+<p>Linear interpolation uses the original vectors, independent of zoom, log display and decimation. In <code class="docutils literal notranslate"><span class="pre">nearest</span></code> mode,
+equal distances select the earlier sample in acquisition order. The requested position stays available separately from
+the snapped X. Stepping follows acquisition order, including descending sweeps and repeated X values. A step beyond the
+data raises an error. Out-of-range positions are never extrapolated. Nonfinite X values split runs. Invalid Y readings
+are skipped. If no valid reading remains at that X, the status is unavailable.</p>
+</section>
+<section id="multiple-cartesian-crossings">
+<span id="r-guide-measurements-multiple-cartesian-crossings"></span><span id="r-3a3aguide3a3ameasurementsqzmultiple20cartesian20crossings"></span><h3>Multiple Cartesian crossings<a class="headerlink" href="#multiple-cartesian-crossings" title="Link to this heading"></a></h3>
+<p>Set <strong>Crossing</strong> in cursor properties, or pass <code class="docutils literal notranslate"><span class="pre">-crossing</span></code> to <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span></code> or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span></code>. This choice is
+independent of <code class="docutils literal notranslate"><span class="pre">-mode</span> <span class="pre">linear|nearest</span></code>, which controls interpolation or snapping inside each sweep.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Crossing</p></th>
+<th class="head"><p>Selection</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>continuous</p></td>
+<td><p>Start at the first valid intersection and follow the previous sample index. This is the default.</p></td>
+</tr>
+<tr class="row-odd"><td><p>first</p></td>
+<td><p>Always take the earliest valid crossing in acquisition order.</p></td>
+</tr>
+<tr class="row-even"><td><p>last</p></td>
+<td><p>Always take the latest valid crossing.</p></td>
+</tr>
+<tr class="row-odd"><td><p>nearest</p></td>
+<td><p>During a drag, choose the point closest to the mouse vertically on each mapped Y axis. Otherwise follow the previous branch.</p></td>
+</tr>
+<tr class="row-even"><td><p>all</p></td>
+<td><p>Show a point at every valid intersection and return aligned lists.</p></td>
+</tr>
+</tbody>
+</table>
+<p>A shared turning sample counts once. Repeated X samples at different indices count separately, including both ends of a
+vertical step. No extra samples are invented along that step. Invalid readings are skipped. Snapping can merge hits that
+resolve to the same source sample. In all-crossings mode the guide and scalar <code class="docutils literal notranslate"><span class="pre">x</span></code> stay at the requested X. Read each
+hit’s <code class="docutils literal notranslate"><span class="pre">x</span></code> for its actual snapped coordinate.</p>
+<p>On a single attached waveform, <strong>Previous crossing</strong> and <strong>Next crossing</strong> in the plot or table menu wrap at the ends
+and switch to continuous tracking. From <code class="docutils literal notranslate"><span class="pre">all</span></code>, Next selects the first and Previous the last. These actions preserve
+requested X, respect locking and trigger movement callbacks. Select one crossing before stepping by sample. A sample
+step resumes continuous tracking. Nearest drags record <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">move</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">$x</span> <span class="pre">-branches</span> <span class="pre">$indices</span></code>, where <code class="docutils literal notranslate"><span class="pre">indices</span></code> maps
+each waveform to its preferred sample index.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>a<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>waveform<span class="w"> </span><span class="nv">$wave</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-</span>crossing<span class="w"> </span>all<span class="k">]</span>
+<span class="k">foreach</span><span class="w"> </span>hit<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>crossings<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="k">]</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nb">puts</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$hit</span><span class="w"> </span>index<span class="k">]</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$hit</span><span class="w"> </span>y<span class="k">]]</span>
+<span class="o">}</span>
+<span class="nv">cursor</span><span class="w"> </span>row<span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">{</span><span class="nv">Hysteresis</span><span class="w"> </span>width<span class="o">}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>ys<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$item</span><span class="w"> </span>y<span class="k">]</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">{</span><span class="k">[</span><span class="nb">llength</span><span class="w"> </span><span class="nv">$ys</span><span class="k">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nv">2</span><span class="o">}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="o">{}</span>
+<span class="w">    </span><span class="o">}</span>
+<span class="w">    </span><span class="k">expr</span><span class="w"> </span><span class="o">{</span><span class="nv">abs</span><span class="k">([</span><span class="nb">lindex</span><span class="w"> </span><span class="nv">$ys</span><span class="w"> </span><span class="mi">1</span><span class="k">]</span><span class="w"> </span><span class="nv">-</span><span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="nv">$ys</span><span class="w"> </span><span class="mi">0</span><span class="k">])</span><span class="o">}</span>
+<span class="o">}</span><span class="w"> </span><span class="o">-</span>target<span class="w"> </span><span class="nv">$a</span>
+<span class="nv">cursor</span><span class="w"> </span>crossing<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span>next
+<span class="nv">cursor</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span><span class="o">-</span>crossing<span class="w"> </span>all
+</pre></div>
+</div>
+<p>The read-only <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">crossings</span></code> query works in every crossing mode. It returns a list of dictionaries containing <code class="docutils literal notranslate"><span class="pre">x</span></code>,
+<code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">index</span></code> and <code class="docutils literal notranslate"><span class="pre">fraction</span></code>. With all waveforms attached it returns a dictionary keyed by waveform. Free cursors and
+polar or Smith trajectories have no Cartesian crossings.</p>
+<p>The <strong>Crossings</strong> row and <code class="docutils literal notranslate"><span class="pre">crossings</span></code> field give the valid count per waveform. With <code class="docutils literal notranslate"><span class="pre">-crossing</span> <span class="pre">all</span></code>, the <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">index</span></code>
+and <code class="docutils literal notranslate"><span class="pre">fraction</span></code> fields are lists in acquisition order, including a one-element list for a single hit and empty lists for
+no hits. The <code class="docutils literal notranslate"><span class="pre">hits</span></code> field holds the detailed dictionaries. Script rows and callbacks receive the same full-precision
+values in <code class="docutils literal notranslate"><span class="pre">item</span></code>, <code class="docutils literal notranslate"><span class="pre">cursors</span></code> and, for callbacks, <code class="docutils literal notranslate"><span class="pre">previous</span></code>. With <code class="docutils literal notranslate"><span class="pre">-all</span></code>, use <code class="docutils literal notranslate"><span class="pre">dict</span> <span class="pre">get</span> <span class="pre">$item</span> <span class="pre">readings</span> <span class="pre">$wave</span> <span class="pre">y</span></code> for each
+waveform. The table formats each Y and fraction individually. X differences still use the cursor X coordinates. Y
+differences, slope, ratio and gain stay empty unless each side supplies one valid, compatible Y value.</p>
+</section>
+<section id="directed-cursor-pairs">
+<span id="r-guide-measurements-directed-cursor-pairs"></span><span id="r-3a3aguide3a3ameasurementsqzdirected20cursor20pairs"></span><h3>Directed cursor pairs<a class="headerlink" href="#directed-cursor-pairs" title="Link to this heading"></a></h3>
+<p>By default, adding a second cursor creates a pair in creation order. Additional cursors leave existing pairs
+alone. Adding an existing ordered pair returns its ID. The opposite direction can coexist. Reversing into an existing
+pair is rejected. Removing a cursor deletes only pairs using it. Removing a pair preserves both cursors.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>ac<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span><span class="nv">$c</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>ca<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$c</span><span class="w"> </span><span class="nv">$a</span><span class="k">]</span>
+<span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>rename<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$ac</span><span class="w"> </span>Delay
+<span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>value<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$ac</span><span class="w"> </span>dx
+<span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$ca</span>
+<span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>remove<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$ca</span>
+<span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>reverse<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$ac</span>
+</pre></div>
+</div>
+<p>On Cartesian plots, deltas are destination minus origin. <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">pair</span> <span class="pre">values</span></code> exposes <code class="docutils literal notranslate"><span class="pre">dx</span></code>, <code class="docutils literal notranslate"><span class="pre">dy</span></code>, <code class="docutils literal notranslate"><span class="pre">absdx</span></code>, <code class="docutils literal notranslate"><span class="pre">absdy</span></code>,
+<code class="docutils literal notranslate"><span class="pre">reciprocal</span></code> (one over absolute delta X), <code class="docutils literal notranslate"><span class="pre">slope</span></code> (delta Y over delta X), <code class="docutils literal notranslate"><span class="pre">xratio</span></code>, <code class="docutils literal notranslate"><span class="pre">yratio</span></code> (destination divided by
+origin) and <code class="docutils literal notranslate"><span class="pre">gain</span></code> (20 times the base-10 logarithm of the absolute Y ratio). Undefined results such as division by zero
+are empty. Axes compare when their IDs match or both share a known automatic quantity and component. X and Y
+compatibility are independent. For all-waveform comparisons, use the <code class="docutils literal notranslate"><span class="pre">readings</span></code> dictionary for results matched by common
+waveform ID, including individual snapped X values.</p>
+</section>
+<section id="polar-and-smith-measurement-cursors">
+<span id="r-guide-measurements-polar-and-smith-measurement-cursors"></span><span id="r-3a3aguide3a3ameasurementsqzpolar20and20smith20measurement20cursors"></span><h3>Polar and Smith measurement cursors<a class="headerlink" href="#polar-and-smith-measurement-cursors" title="Link to this heading"></a></h3>
+<p>On a polar or Smith chart the cross follows an anchor waveform. Its vertical and horizontal guides carry the same label
+at two edges, initially top and right. The intersection is the plotted complex value, which is the reflection
+coefficient Gamma on a Smith chart. The independent mouse crosshairs pause during a drag. This feature requires RBC with
+<code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">evaluate</span></code>.</p>
+<p>Ctrl+Shift+click a trace or right-click it and choose <strong>Cursors → Add on</strong>. Empty space has no sweep position. Drag
+either guide or label to follow the anchor. Escape cancels the preview. Releasing commits one source index and
+fraction, so replay is independent of window size and zoom. The Inspector exposes <strong>Sample + fraction</strong> and <strong>Sweep
+parameter</strong>. Entering 2.25 in the first field selects a quarter of the interval from sample 2 to sample 3. Editing the
+second prefers the current branch of a repeated sweep. Locking disables both edits.</p>
+<p>For example, given a loaded CSV named <code class="docutils literal notranslate"><span class="pre">sweep.csv</span></code> with frequency in the first column and a complex reflection
+coefficient named <code class="docutils literal notranslate"><span class="pre">s11</span></code>, measure two points on a logarithmic sweep.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>smith<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>w<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">{</span><span class="nv">sweep.csv</span><span class="w"> </span>s11<span class="o">}</span><span class="k">]</span>
+<span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$w</span><span class="w"> </span><span class="o">-</span>cdataformat<span class="w"> </span>gamma<span class="w"> </span><span class="o">-</span>paraminterpolation<span class="w"> </span>log
+<span class="k">set</span><span class="w"> </span>a<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>waveform<span class="w"> </span><span class="nv">$w</span><span class="w"> </span><span class="o">-</span>param<span class="w"> </span><span class="mi">1</span>e6<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>b<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>waveform<span class="w"> </span><span class="nv">$w</span><span class="w"> </span><span class="o">-</span>index<span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">-</span>fraction<span class="w"> </span><span class="mf">0.5</span><span class="k">]</span>
+<span class="nv">cursor</span><span class="w"> </span>value<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span>complex
+<span class="nb">lassign</span><span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>value<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span>complex<span class="w"> </span><span class="o">-</span>complexformat<span class="w"> </span>list<span class="k">]</span><span class="w"> </span>real<span class="w"> </span>imag
+<span class="nv">cursor</span><span class="w"> </span>table<span class="w"> </span>cell<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span>complex<span class="w"> </span><span class="o">-</span>complexformat<span class="w"> </span>list
+<span class="nv">cursor</span><span class="w"> </span>move<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$b</span><span class="w"> </span><span class="o">-</span>param<span class="w"> </span><span class="mi">1</span>e7<span class="w"> </span><span class="o">-</span>hint<span class="w"> </span><span class="mi">3</span>
+<span class="nv">cursor</span><span class="w"> </span>step<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span><span class="mi">1</span>
+<span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>value<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>pair1<span class="w"> </span>dparam
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">-index</span></code> is zero based. The optional <code class="docutils literal notranslate"><span class="pre">-fraction</span></code> goes from 0 to 1. At the last sample only zero is valid. Use this form to revisit a particular branch or a point without a parameter.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-param</span></code> uses the waveform’s sweep (the first input vector for real pairs). The waveform’s <strong>Parameter interpolation</strong> property accepts <code class="docutils literal notranslate"><span class="pre">linear</span></code> (default), <code class="docutils literal notranslate"><span class="pre">log</span></code> for positive sweeps or <code class="docutils literal notranslate"><span class="pre">index</span></code> for exact matches. Use <code class="docutils literal notranslate"><span class="pre">-hint</span></code> to prefer a nearby source index. Without a hint the first match wins. Out-of-range moves fail without changing the cursor. Reloading data can leave a stored location unavailable until a valid location or data source is restored.</p></li>
+<li><p>Cursor <code class="docutils literal notranslate"><span class="pre">-mode</span> <span class="pre">nearest</span></code> snaps to an original sample. The default <code class="docutils literal notranslate"><span class="pre">linear</span></code> follows RBC’s interpolated path. Smith input is converted to Gamma before interpolation. At 50 Ω, halfway between the plotted points for 0 Ω and 150 Ω, the equivalent impedance is 30 Ω.</p></li>
+<li><p><strong>All waveforms</strong> or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">attach</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">-all</span></code> keeps the anchor and samples other elements at its measured parameter. Supply <code class="docutils literal notranslate"><span class="pre">-waveform</span> <span class="pre">$w</span> <span class="pre">-all</span></code> on creation to choose the anchor explicitly. With only <code class="docutils literal notranslate"><span class="pre">-all</span></code>, the first element supplies it. Read <code class="docutils literal notranslate"><span class="pre">readings</span></code> by waveform ID. Missing matches have status <code class="docutils literal notranslate"><span class="pre">unavailable</span></code>. Select <strong>Anchor only</strong> or attach to a particular waveform to leave this mode. Reattachment preserves the measured parameter when available.</p></li>
+<li><p><strong>Summon</strong> selects the closest visible point to the viewport centre without changing the zoom. Hide, show, styling, script rows, callbacks and pair operations work as on Cartesian plots. Chart cursors require an anchor. Removing that waveform also removes its cursors, dependent pairs and targeted scripts. Hiding a waveform retains its measurements.</p></li>
+</ul>
+<p><strong>Reading fields.</strong> The <code class="docutils literal notranslate"><span class="pre">location</span></code> dictionary stores the requested parameter or sample address. The measured <code class="docutils literal notranslate"><span class="pre">index</span></code>,
+<code class="docutils literal notranslate"><span class="pre">fraction</span></code>, <code class="docutils literal notranslate"><span class="pre">param</span></code> and <code class="docutils literal notranslate"><span class="pre">paramsource</span></code> follow RBC. The last two are optional. Use <code class="docutils literal notranslate"><span class="pre">x</span></code> and <code class="docutils literal notranslate"><span class="pre">y</span></code> for real and imaginary
+components, <code class="docutils literal notranslate"><span class="pre">radius</span></code> for magnitude and <code class="docutils literal notranslate"><span class="pre">angle</span></code> with <code class="docutils literal notranslate"><span class="pre">angleUnits</span></code> for phase. The <code class="docutils literal notranslate"><span class="pre">complex</span></code> row displays signed text such
+as <code class="docutils literal notranslate"><span class="pre">0.25-i0.5</span></code>. Request <code class="docutils literal notranslate"><span class="pre">-complexformat</span> <span class="pre">list</span></code> on <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">value</span></code>, <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">values</span></code>, <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">table</span> <span class="pre">cell</span></code> or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">table</span>
+<span class="pre">values</span></code> for a pair of Tcl numbers. Script snapshots also expose <code class="docutils literal notranslate"><span class="pre">complexList</span></code> directly.</p>
+<p>Smith readings include <code class="docutils literal notranslate"><span class="pre">gamma</span></code>, <code class="docutils literal notranslate"><span class="pre">z0</span></code>, <code class="docutils literal notranslate"><span class="pre">impedance</span></code>, <code class="docutils literal notranslate"><span class="pre">admittance</span></code>, their normalized equivalents, resistance, reactance,
+conductance and susceptance where defined. <code class="docutils literal notranslate"><span class="pre">vswr</span></code> is (1 + magnitude) divided by (1 − magnitude) below unit
+magnitude. <code class="docutils literal notranslate"><span class="pre">returnLoss</span></code> is −20 log10(magnitude) in dB for nonzero magnitude. Singular quantities are omitted and display
+as a dash.</p>
+<p>Chart pairs report destination minus origin for <code class="docutils literal notranslate"><span class="pre">dparam</span></code>, <code class="docutils literal notranslate"><span class="pre">dx</span></code>, <code class="docutils literal notranslate"><span class="pre">dy</span></code>, <code class="docutils literal notranslate"><span class="pre">dcomplex</span></code> and <code class="docutils literal notranslate"><span class="pre">dradius</span></code>. Phase difference
+<code class="docutils literal notranslate"><span class="pre">dangle</span></code> is in degrees from −180 inclusive to +180 exclusive, even across different angle units. Gain is 20 log10 of the
+magnitude ratio. Smith pairs additionally report <code class="docutils literal notranslate"><span class="pre">dimpedance</span></code>, <code class="docutils literal notranslate"><span class="pre">dadmittance</span></code>, their component differences, <code class="docutils literal notranslate"><span class="pre">dvswr</span></code> and
+<code class="docutils literal notranslate"><span class="pre">dreturnLoss</span></code> when defined. Complex differences are numeric pairs in scripts.</p>
+</section>
+<section id="cursor-measurement-table">
+<span id="r-guide-measurements-cursor-measurement-table"></span><span id="r-3a3aguide3a3ameasurementsqzcursor20measurement20table"></span><h3>Cursor measurement table<a class="headerlink" href="#cursor-measurement-table" title="Link to this heading"></a></h3>
+<p>Choose <strong>View → Cursor measurements</strong> to show the pane below the Inspector. Initially they share the left column
+equally. Drag the divider to resize them. To jump directly to a plot’s sheet, right-click the graph and choose <strong>Cursors
+→ Show measurements</strong>. The pane starts hidden. Use its header to move, float, dock or hide it. Closing the pane
+preserves the measurements. The same layout actions are available from the console.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">panel</span><span class="w"> </span>show<span class="w"> </span><span class="o">{</span><span class="nv">Cursor</span><span class="w"> </span>measurements<span class="o">}</span>
+<span class="nv">cursor</span><span class="w"> </span>table<span class="w"> </span>select<span class="w"> </span><span class="nv">$p</span>
+<span class="nv">panel</span><span class="w"> </span>undock<span class="w"> </span><span class="o">{</span><span class="nv">Cursor</span><span class="w"> </span>measurements<span class="o">}</span>
+<span class="nv">panel</span><span class="w"> </span>dock<span class="w"> </span><span class="o">{</span><span class="nv">Cursor</span><span class="w"> </span>measurements<span class="o">}</span>
+<span class="nv">panel</span><span class="w"> </span>hide<span class="w"> </span><span class="o">{</span><span class="nv">Cursor</span><span class="w"> </span>measurements<span class="o">}</span>
+</pre></div>
+</div>
+<p>Each plot has its own tab, including hidden and floating plots. Tabs follow plot renames. Removing a plot removes its
+sheet. Drag tabs to reorder them independently of the plots. Switching sheets leaves the plot layout unchanged. Each
+page retains its own column widths and scroll position.</p>
+<p>Each cursor has one column. Directed pairs follow the cursors, with both endpoint names in the heading. Delta X and
+Delta Y are destination minus origin. The remaining pair rows show absolute differences, reciprocal time or frequency,
+slope, ratios and gain. The waveform, axis, track, sample and status rows describe the cursor attachment. A dash marks
+an undefined or inapplicable value. Hidden cursors remain in the table. All-waveform cursors add rows per waveform,
+including individual snapped positions. For a pair involving an all-waveform cursor, per-waveform results use matching
+element IDs.</p>
+<p>By default, dragging a cursor selects its live sheet while the pane is visible. The sheet previews the cursor and
+dependent pairs together. Escape restores the original measurements. Commands and clipboard copies always use committed
+data. Built-in readings default to nine significant digits. Queries and tab-separated clipboard text retain full
+precision.</p>
+<p>Right-click a cursor column to show, hide, summon, lock, unlock or remove that cursor. Choose <strong>Pair with</strong> to create a
+directed pair starting at the clicked cursor. Right-click a pair column to reverse or remove the pair. These actions use
+the same cursor commands and recording rules as graph edits. Use <strong>Copy table</strong> or the Copy shortcut to copy the whole
+sheet, including headings. Copying, selecting, scrolling and rearranging sheets do not add cursor edits to the
+recording.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Command</p></th>
+<th class="head"><p>Result</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">table</span> <span class="pre">tabs</span></code></p></td>
+<td><p>Plot titles in sheet order</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">table</span> <span class="pre">current</span></code></p></td>
+<td><p>Selected title or empty when no plots exist</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">table</span> <span class="pre">select</span> <span class="pre">$p</span></code></p></td>
+<td><p>Select the plot’s sheet without showing the pane</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">table</span> <span class="pre">move</span> <span class="pre">$p</span> <span class="pre">before</span> <span class="pre">$other</span></code></p></td>
+<td><p>Reorder sheets using before or after</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">table</span> <span class="pre">tabscroll</span> <span class="pre">right</span></code></p></td>
+<td><p>Scroll the tab strip left or right</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">table</span> <span class="pre">view</span> <span class="pre">$p</span> <span class="pre">y</span> <span class="pre">scroll</span> <span class="pre">1</span> <span class="pre">pages</span></code></p></td>
+<td><p>Move the X or Y viewport. Omit the scroll arguments to read fractions</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">table</span> <span class="pre">values</span> <span class="pre">$p</span></code></p></td>
+<td><p>Ordered column headings, row labels and sparse cells</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">table</span> <span class="pre">cell</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">y</span></code></p></td>
+<td><p>One value by cursor or pair ID and row key</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">table</span> <span class="pre">copy</span> <span class="pre">$p</span></code></p></td>
+<td><p>Copy and return tab-separated text</p></td>
+</tr>
+</tbody>
+</table>
+<p>Read a sheet even when its plot or the pane is hidden. Column IDs stay stable across renames. Ordinary row keys match
+cursor and pair fields. A waveform-specific key is a two-element list of waveform ID and field. A valid empty cell
+returns an empty string. Unknown plots, columns and row keys raise errors.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>sheet<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>table<span class="w"> </span>values<span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>headings<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$sheet</span><span class="w"> </span>columns<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>labels<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$sheet</span><span class="w"> </span>rows<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>dx<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$sheet</span><span class="w"> </span>cells<span class="w"> </span><span class="nv">$pair</span><span class="w"> </span>dx<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>y<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>table<span class="w"> </span>cell<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$c</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$w</span><span class="w"> </span>y<span class="k">]]</span>
+</pre></div>
+</div>
+</section>
+<section id="scripted-measurements-and-movement-callbacks">
+<span id="r-guide-measurements-scripted-measurements-and-movement-callbacks"></span><span id="r-3a3aguide3a3ameasurementsqzscripted20measurements20and20movement20callbacks"></span><h3>Scripted measurements and movement callbacks<a class="headerlink" href="#scripted-measurements-and-movement-callbacks" title="Link to this heading"></a></h3>
+<p>Right-click the measurement table, including the empty area. Choose <strong>Measurement rows</strong> or <strong>Movement callbacks</strong>, then
+<strong>Add…</strong>. Enter a name, choose the target and execution context, enter a Tcl body or command prefix and press
+<strong>Apply</strong>. The default mode is <code class="docutils literal notranslate"><span class="pre">script</span></code>, including for existing commands and recordings. Return inserts a new line.
+Existing entries have <strong>Edit…</strong>, <strong>Disable</strong> or <strong>Enable</strong>, and <strong>Remove</strong> actions. <strong>Recalculate</strong> refreshes rows
+after external inputs change. Closing the pane keeps definitions active. Removing the plot releases them.</p>
+<p>A row returns one cell per matching column. A movement callback runs once for each matching committed movement. Its
+return value is ignored. Both receive all cursor and pair readings from their own plot, including hidden cursors and
+waveforms. Use the stable IDs returned by the commands, since the displayed names can change.</p>
+<p>The following console example creates a fresh plot and reports the distance of each cursor from the leftmost cursor. The
+callback logs the new span after a move.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>a<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mi">1</span>e-6<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>b<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mi">4</span>e-6<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>c<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mi">8</span>e-6<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>row<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>row<span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">{</span><span class="nv">From</span><span class="w"> </span>first<span class="w"> </span><span class="k">(</span><span class="nv">us</span><span class="k">)</span><span class="o">}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>positions<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>map<span class="w"> </span><span class="o">{</span><span class="nv">key</span><span class="w"> </span>reading<span class="o">}</span><span class="w"> </span><span class="nv">$cursors</span><span class="w"> </span><span class="o">{</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$reading</span><span class="w"> </span>x<span class="o">}</span><span class="k">]</span>
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>left<span class="w"> </span><span class="k">[</span><span class="nv">tcl</span><span class="o">::</span>mathfunc::min<span class="w"> </span><span class="o">{*}</span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>values<span class="w"> </span><span class="nv">$positions</span><span class="k">]]</span>
+<span class="w">    </span><span class="nb">format</span><span class="w"> </span><span class="o">%</span>.3f<span class="w"> </span><span class="k">[expr</span><span class="w"> </span><span class="o">{</span><span class="nv">1e6</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">([</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$item</span><span class="w"> </span>x<span class="k">]</span><span class="w"> </span><span class="nv">-</span><span class="w"> </span><span class="nv">$left</span><span class="k">)</span><span class="o">}</span><span class="k">]</span>
+<span class="o">}</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>watch<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>callback<span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>Span<span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>xs<span class="w"> </span><span class="k">[</span><span class="nv">lmap</span><span class="w"> </span>reading<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>values<span class="w"> </span><span class="nv">$cursors</span><span class="k">]</span><span class="w"> </span><span class="o">{</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$reading</span><span class="w"> </span>x<span class="o">}</span><span class="k">]</span>
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>span<span class="w"> </span><span class="k">[expr</span><span class="w"> </span><span class="o">{</span><span class="k">[</span><span class="nv">tcl</span><span class="o">::</span>mathfunc::max<span class="w"> </span><span class="o">{*}</span><span class="nv">$xs</span><span class="k">]</span><span class="w"> </span><span class="nv">-</span><span class="w"> </span><span class="k">[</span><span class="nv">tcl</span><span class="o">::</span>mathfunc::min<span class="w"> </span><span class="o">{*}</span><span class="nv">$xs</span><span class="k">]</span><span class="o">}</span><span class="k">]</span>
+<span class="w">    </span><span class="nv">log</span><span class="w"> </span>info<span class="w"> </span><span class="s2">"</span><span class="o">$</span><span class="s2">plot, moved </span><span class="o">$</span><span class="s2">id, span </span><span class="o">$</span><span class="s2">span"</span>
+<span class="o">}</span><span class="w"> </span><span class="o">-</span>target<span class="w"> </span><span class="nv">$a</span><span class="k">]</span>
+<span class="nv">cursor</span><span class="w"> </span>move<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span><span class="mi">2</span>e-6
+<span class="nv">cursor</span><span class="w"> </span>table<span class="w"> </span>cell<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$c</span><span class="w"> </span><span class="nv">$row</span>
+<span class="nv">panel</span><span class="w"> </span>show<span class="w"> </span><span class="o">{</span><span class="nv">Cursor</span><span class="w"> </span>measurements<span class="o">}</span>
+<span class="nv">cursor</span><span class="w"> </span>table<span class="w"> </span>select<span class="w"> </span><span class="nv">$p</span>
+</pre></div>
+</div>
+<p>The last cursor’s row now reads <code class="docutils literal notranslate"><span class="pre">6.000</span></code>. A row can also calculate pair results. For example, express the signed
+difference in nanoseconds for a time-domain plot.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>delay<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>row<span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">{</span><span class="nv">Delay</span><span class="w"> </span><span class="k">(</span><span class="nv">ns</span><span class="k">)</span><span class="o">}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>dx<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$item</span><span class="w"> </span>dx<span class="k">]</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">{</span><span class="nv">$dx</span><span class="w"> </span><span class="nv">eq</span><span class="w"> </span><span class="o">{}}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="o">{}</span>
+<span class="w">    </span><span class="o">}</span>
+<span class="w">    </span><span class="k">expr</span><span class="w"> </span><span class="o">{</span><span class="nv">1e9</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nv">$dx</span><span class="o">}</span>
+<span class="o">}</span><span class="w"> </span><span class="o">-</span>target<span class="w"> </span>pairs<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>pair<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span><span class="nv">$c</span><span class="k">]</span>
+<span class="nv">cursor</span><span class="w"> </span>table<span class="w"> </span>cell<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$pair</span><span class="w"> </span><span class="nv">$delay</span>
+</pre></div>
+</div>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Local variable</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">$plot</span></code></p></td>
+<td><p>Current plot title</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">$id</span></code></p></td>
+<td><p>Column ID for a row or moved cursor ID for a callback</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">$item</span></code></p></td>
+<td><p>Reading dictionary for this ID, including any per-waveform readings</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">$cursors</span></code></p></td>
+<td><p>Every cursor reading keyed by cursor ID</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">$pairs</span></code></p></td>
+<td><p>All directed pair readings keyed by pair ID, including from and to</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">$previous</span></code></p></td>
+<td><p>Previous reading of the moved cursor, empty for a row</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">$preview</span></code></p></td>
+<td><p>True during a provisional drag calculation, false for committed readings</p></td>
+</tr>
+</tbody>
+</table>
+<p>Row targets are <code class="docutils literal notranslate"><span class="pre">cursors</span></code> (default), <code class="docutils literal notranslate"><span class="pre">pairs</span></code>, <code class="docutils literal notranslate"><span class="pre">all</span></code>, or an individual cursor or pair ID. For a mixed row use <code class="docutils literal notranslate"><span class="pre">dict</span>
+<span class="pre">exists</span> <span class="pre">$pairs</span> <span class="pre">$id</span></code> to identify a pair. Callback targets are <code class="docutils literal notranslate"><span class="pre">all</span></code> (default) or one cursor ID. Removing a cursor or pair
+also removes definitions explicitly targeting that ID. Group targets apply to future columns too.</p>
+<p>For an all-waveforms cursor, iterate over <code class="docutils literal notranslate"><span class="pre">dict</span> <span class="pre">get</span> <span class="pre">$item</span> <span class="pre">readings</span></code> and check each reading’s status before using its Y
+value. A single-waveform cursor provides Y when its status is <code class="docutils literal notranslate"><span class="pre">valid</span></code>. Return an empty string for an unavailable
+result. The sheet preserves the string returned by Tcl, including deliberate decimal formatting.</p>
+<p><strong>Calling a procedure.</strong> Both rows and movement callbacks accept <code class="docutils literal notranslate"><span class="pre">-mode</span> <span class="pre">prefix</span></code>. Supply a Tcl list containing the
+command name followed by any fixed arguments. The application appends the selected snapshot values, one Tcl word per
+field. Use <code class="docutils literal notranslate"><span class="pre">-arguments</span></code> to match an existing procedure’s signature. Omit dollar signs in the field list. The default
+order is <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">id</span> <span class="pre">item</span> <span class="pre">cursors</span> <span class="pre">pairs</span> <span class="pre">previous</span> <span class="pre">preview</span></code>. An empty list passes only the fixed arguments. The field
+meanings are the same as the local variables above.</p>
+<p>Define these procedures in the application console. The example uses the plot and cursor IDs from the preceding example.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">proc</span><span class="w"> </span>calculateOffset<span class="w"> </span><span class="o">{</span><span class="nv">item</span><span class="w"> </span>cursors<span class="o">}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="k">expr</span><span class="w"> </span><span class="o">{</span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$item</span><span class="w"> </span>x<span class="k">]</span><span class="w"> </span><span class="nv">-</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$cursors</span><span class="w"> </span>cursor1<span class="w"> </span>x<span class="k">]</span><span class="o">}</span>
+<span class="o">}</span>
+<span class="k">proc</span><span class="w"> </span>onCursorMove<span class="w"> </span><span class="o">{</span><span class="nv">plot</span><span class="w"> </span>id<span class="w"> </span>item<span class="w"> </span>cursors<span class="w"> </span>pairs<span class="o">}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>x<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$item</span><span class="w"> </span>x<span class="k">]</span>
+<span class="w">    </span><span class="nv">log</span><span class="w"> </span>info<span class="w"> </span><span class="s2">"</span><span class="o">$</span><span class="s2">plot moved </span><span class="o">$</span><span class="s2">id to </span><span class="o">$</span><span class="s2">x with [dict size </span><span class="o">$</span><span class="s2">pairs] pairs"</span>
+<span class="o">}</span>
+
+<span class="k">set</span><span class="w"> </span>offset<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>row<span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>Relative<span class="w"> </span>calculateOffset<span class="w"> </span><span class="o">-</span>mode<span class="w"> </span>prefix<span class="w"> </span><span class="o">-</span>arguments<span class="w"> </span><span class="o">{</span><span class="nv">item</span><span class="w"> </span>cursors<span class="o">}</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>observer<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>callback<span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>Monitor<span class="w"> </span>onCursorMove<span class="w"> </span><span class="o">-</span>mode<span class="w"> </span>prefix<span class="o">\</span>
+<span class="w">                     </span><span class="nv">-target</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span><span class="o">-</span>arguments<span class="w"> </span><span class="o">{</span><span class="nv">plot</span><span class="w"> </span>id<span class="w"> </span>item<span class="w"> </span>cursors<span class="w"> </span>pairs<span class="o">}</span><span class="k">]</span>
+<span class="nv">cursor</span><span class="w"> </span>move<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span><span class="mi">3</span>e-6
+<span class="nv">cursor</span><span class="w"> </span>table<span class="w"> </span>cell<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$c</span><span class="w"> </span><span class="nv">$offset</span>
+</pre></div>
+</div>
+<p>Build prefixes with <code class="docutils literal notranslate"><span class="pre">list</span></code> to preserve spaces and special characters in fixed arguments. For instance, the first word
+after the procedure name below is a fixed scale factor. The pair reading is appended as its second argument.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">proc</span><span class="w"> </span>scaledDelta<span class="w"> </span><span class="o">{</span><span class="nv">factor</span><span class="w"> </span>item<span class="o">}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>dx<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$item</span><span class="w"> </span>dx<span class="k">]</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">{</span><span class="nv">$dx</span><span class="w"> </span><span class="nv">ne</span><span class="w"> </span><span class="o">{}}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">[expr</span><span class="w"> </span><span class="o">{</span><span class="nv">$factor</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nv">$dx</span><span class="o">}</span><span class="k">]</span>
+<span class="w">    </span><span class="o">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="o">{}</span>
+<span class="o">}</span>
+<span class="k">set</span><span class="w"> </span>scaled<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>row<span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>Nanoseconds<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span>scaledDelta<span class="w"> </span><span class="mi">1</span>e9<span class="k">]</span><span class="o">\</span>
+<span class="w">                   </span><span class="nv">-mode</span><span class="w"> </span>prefix<span class="w"> </span><span class="o">-</span>target<span class="w"> </span>pairs<span class="w"> </span><span class="o">-</span>arguments<span class="w"> </span>item<span class="k">]</span>
+<span class="nv">cursor</span><span class="w"> </span>row<span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$scaled</span><span class="w"> </span><span class="o">-</span>script<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span>scaledDelta<span class="w"> </span><span class="mi">1</span>e6<span class="k">]</span><span class="w"> </span><span class="o">-</span>name<span class="w"> </span>Microseconds
+<span class="nv">cursor</span><span class="w"> </span>row<span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$scaled</span>
+<span class="nv">cursor</span><span class="w"> </span>callback<span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$observer</span><span class="w"> </span><span class="o">-</span>mode<span class="w"> </span>script<span class="w"> </span><span class="o">-</span>script<span class="w"> </span><span class="o">{</span><span class="nv">log</span><span class="w"> </span>info<span class="w"> </span><span class="s2">"Moved </span><span class="o">$</span><span class="s2">id"</span><span class="o">}</span>
+</pre></div>
+</div>
+<p>The editor’s <strong>Mode</strong> selector and <strong>Arguments</strong> field correspond to <code class="docutils literal notranslate"><span class="pre">-mode</span></code> and <code class="docutils literal notranslate"><span class="pre">-arguments</span></code>. In prefix mode, enter the
+command list itself in the multiline box, for example <code class="docutils literal notranslate"><span class="pre">scaledDelta</span> <span class="pre">1e9</span></code>. Enter <code class="docutils literal notranslate"><span class="pre">item</span></code> in Arguments. In script mode, the
+box contains a Tcl body and the argument order is retained but ignored. The <code class="docutils literal notranslate"><span class="pre">script</span></code> field in <code class="docutils literal notranslate"><span class="pre">info</span></code> and <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span></code>
+holds the body or prefix in either mode.</p>
+<p>Prefix lookup happens at invocation in the selected application or evaluator namespace. After redefining a procedure,
+use <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">row</span> <span class="pre">refresh</span> <span class="pre">$p</span></code> to refresh cached cells. Recordings store the prefix and argument selection. Define the
+procedure in the appropriate namespace before replay. A missing command or wrong argument count follows the same error
+handling as a failing script body.</p>
+<p><strong>Timing and execution context.</strong> Scripts and prefixes run synchronously. Each script body has a fresh local scope. The
+default <code class="docutils literal notranslate"><span class="pre">-context</span> <span class="pre">app</span></code> resolves application commands directly. Use <code class="docutils literal notranslate"><span class="pre">-context</span> <span class="pre">evaluator</span></code> for procedures and trace access
+in the session evaluator. In that context use <code class="docutils literal notranslate"><span class="pre">::app::cursor</span></code> for direct cursor queries. Use the supplied dictionaries
+for preview values. Ordinary cursor queries see committed positions. Namespace variables and procedures are shared with
+the chosen context. Declare persistent variables explicitly with <code class="docutils literal notranslate"><span class="pre">variable</span></code> or a fully qualified name.</p>
+<p>Movement includes a drag release, <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">move</span></code>, <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">step</span></code> and <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">summon</span></code> when the resulting reading
+changes. Callbacks run in registration order, then rows recalculate against the same snapshot, even with the table
+hidden. Creating, hiding, renaming and deleting cursors do not dispatch movement callbacks. Neither hovering, dragging
+before release nor cancelling with Escape dispatches a callback. A visible table can evaluate rows many times while
+dragging. Keep rows fast and free of side effects. Use a callback for side effects such as logging.</p>
+<p>Committed row results are reused for an unchanged snapshot. Table queries, clipboard copies and redraws use that
+cache. After changing an external variable or helper, use <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">row</span> <span class="pre">refresh</span> <span class="pre">$p</span></code>. Preview results are temporary. A
+failed cell displays <code class="docutils literal notranslate"><span class="pre">#ERROR</span></code>. Committed failures are available under <code class="docutils literal notranslate"><span class="pre">errors</span></code> in the definition and in the evaluation
+activity log. Repeated identical failures in one column are logged once until recovery. A failure leaves other
+calculations and the cursor move intact.</p>
+<p>These are trusted Tcl scripts in the application interpreter. Run only definitions and recordings you trust. The session
+blocks nested edits and measurement table calls during evaluation to prevent recursion. Cursor queries and log messages
+are supported. Avoid running the event loop from a script.</p>
+<p><strong>Command and recording examples.</strong> Both groups support <code class="docutils literal notranslate"><span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">info</span></code>, <code class="docutils literal notranslate"><span class="pre">add</span></code>, <code class="docutils literal notranslate"><span class="pre">configure</span></code>, <code class="docutils literal notranslate"><span class="pre">edit</span></code> and <code class="docutils literal notranslate"><span class="pre">remove</span></code>. Names
+must be unique within each group and plot. The <code class="docutils literal notranslate"><span class="pre">edit</span></code> action opens the same form as the popup. Omit the ID to create a
+new definition. Use <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">info</span></code>, <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span></code>, <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">accept</span></code> and <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">cancel</span></code> to drive it. Applying records a
+single add or configure command, including the literal Tcl body or command prefix. Recording includes definition changes
+and committed moves. Replay invokes callbacks from those moves. Dialog drafts, queries, previews and manual
+recalculation are excluded.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">cursor</span><span class="w"> </span>row<span class="w"> </span>list<span class="w"> </span><span class="nv">$p</span>
+<span class="nv">cursor</span><span class="w"> </span>row<span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$row</span>
+<span class="nv">cursor</span><span class="w"> </span>row<span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$row</span><span class="w"> </span><span class="o">-</span>name<span class="w"> </span>Offset<span class="w"> </span><span class="o">-</span>enabled<span class="w"> </span>true
+<span class="nv">cursor</span><span class="w"> </span>callback<span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$watch</span><span class="w"> </span><span class="o">-</span>target<span class="w"> </span>all<span class="w"> </span><span class="o">-</span>enabled<span class="w"> </span>false
+<span class="nv">cursor</span><span class="w"> </span>callback<span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$watch</span>
+<span class="nv">cursor</span><span class="w"> </span>row<span class="w"> </span>refresh<span class="w"> </span><span class="nv">$p</span>
+<span class="nv">cursor</span><span class="w"> </span>callback<span class="w"> </span>remove<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$watch</span>
+<span class="nv">cursor</span><span class="w"> </span>row<span class="w"> </span>remove<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$delay</span>
+</pre></div>
+</div>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="cmd-cursor.html"><span class="doc">Cursor commands</span></a>, <a class="reference internal" href="cmd-waveform.html"><span class="doc">Waveform commands</span></a>, <a class="reference internal" href="cmd-plot.html"><span class="doc">Plot commands</span></a></p>
+</div>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="navigation.html" class="btn btn-neutral float-left" title="Navigation and crosshairs" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="calculations.html" class="btn btn-neutral float-right" title="Calculations" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

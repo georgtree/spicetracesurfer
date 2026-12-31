@@ -1,0 +1,180 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Testing and debugging &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Distribution and release builds" href="distribution.html" />
+    <link rel="prev" title="Console and editor integration" href="scripting.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Architecture</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Application architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Data model and ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Command dispatch</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Implementation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Development conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="widgets.html">Megawidgets and dialogs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Preferences and properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plotting.html">Rendering and waveform ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cursors.html">Cursor engine</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scripting.html">Console and editor integration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Maintenance</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Testing and debugging</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#run-the-smallest-useful-suite">Run the smallest useful suite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#choosing-a-regression-test">Choosing a regression test</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#diagnosing-ci-failures">Diagnosing CI failures</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="distribution.html">Distribution and release builds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="documentation.html">Maintaining the manuals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Internal reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api-model.html">Data model API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-gui.html">GUI procedures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-application.html">Application and settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-plots.html">Plot widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-measurements.html">Measurement engine and table</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-inspector.html">Inspector and preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-editor.html">Script documents</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-activity.html">Activity services</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-controls.html">Main window controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-widgets.html">Shared controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-utilities.html">Styles and naming</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-class.html">Class object methods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-dispatch.html">Command helpers</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Testing and debugging</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="testing-and-debugging">
+<span id="r-guide-testing"></span><span id="r-3a3aguide3a3atesting"></span><h1>Testing and debugging<a class="headerlink" href="#testing-and-debugging" title="Link to this heading"></a></h1>
+<section id="run-the-smallest-useful-suite">
+<span id="r-guide-testing-run-the-smallest-useful-suite"></span><span id="r-3a3aguide3a3atestingqzrun20the20smallest20useful20suite"></span><h2>Run the smallest useful suite<a class="headerlink" href="#run-the-smallest-useful-suite" title="Link to this heading"></a></h2>
+<p>Configure with the Tcl and Tk installation under test. Ensure that dependencies are discoverable by the configured
+interpreter. Run from the build directory.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span><span class="nb">test</span><span class="w"> </span><span class="nv">TESTFLAGS</span><span class="o">=</span><span class="s2">"-file dataModel.test"</span>
+make<span class="w"> </span><span class="nb">test</span><span class="w"> </span><span class="nv">TESTFLAGS</span><span class="o">=</span><span class="s2">"-file cursorManager.test"</span>
+make<span class="w"> </span><span class="nb">test</span><span class="w"> </span><span class="nv">TESTFLAGS</span><span class="o">=</span><span class="s2">"-file sessionIntegration.test -match cursorCrossing-*"</span>
+make<span class="w"> </span><span class="nb">test</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">xvfb-run</span> <span class="pre">-a</span> <span class="pre">make</span> <span class="pre">test</span></code> on a Linux machine without a display. Check the totals for skipped display constraints. A
+zero shell status by itself does not guarantee that tcltest ran the integration tests. The push workflow also checks the
+integration coverage probe and failure count.</p>
+</section>
+<section id="choosing-a-regression-test">
+<span id="r-guide-testing-choosing-a-regression-test"></span><span id="r-3a3aguide3a3atestingqzchoosing20a20regression20test"></span><h2>Choosing a regression test<a class="headerlink" href="#choosing-a-regression-test" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p>Exercise acquisition, ownership, calculations and sampling without Tk.</p></li>
+<li><p>Exercise a widget separately when its host is optional. Verify resource cleanup after destroying it with pending idle work.</p></li>
+<li><p>Use the session integration fixture for the public API, Inspector, menus, cross-panel actions, logging and replay. Start from a fresh session and keep configuration and test outputs in temporary locations.</p></li>
+<li><p>Use pointer and keyboard events to check bindings. Also issue the public command and compare the resulting model, selection and recorded operation. Test the cancelled path and invalid inputs. Process idle redraws before inspecting markers. Derive pixels from the graph’s current transforms.</p></li>
+<li><p>For a release change, exercise the staged library and isolated executable. Test the normal installed package with the shared Tk runtime. The standalone self-test only covers startup and the bundled dependencies.</p></li>
+</ul>
+</section>
+<section id="diagnosing-ci-failures">
+<span id="r-guide-testing-diagnosing-ci-failures"></span><span id="r-3a3aguide3a3atestingqzdiagnosing20ci20failures"></span><h2>Diagnosing CI failures<a class="headerlink" href="#diagnosing-ci-failures" title="Link to this heading"></a></h2>
+<p>Compare the failing toolchain, resolved dependency revisions and test output. The push workflow installs rolling
+packages. A test depending on a newly added RBC or splitlayout operation needs that dependency to be published. The
+manual release workflow builds from pinned sources. Check the release manifest and build logs before treating the two
+workflows as equivalent.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p></section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="scripting.html" class="btn btn-neutral float-left" title="Console and editor integration" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="distribution.html" class="btn btn-neutral float-right" title="Distribution and release builds" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,925 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-cmd-cursor" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-cmd-cursor \- Cursor commands
+.SH SYNOPSIS
+\fBcursor\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBcursor -help\fP
+.br
+\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
+.br
+\fBcursor add\fP \fIplot -waveform id -param value ?-hint index? ?-all? ?options \&.\&.\&.?\fP
+.br
+\fBcursor add\fP \fIplot -waveform id -index index ?-fraction value? ?-all? ?options \&.\&.\&.?\fP
+.br
+\fBcursor attach\fP \fIplot id waveform\fP
+.br
+\fBcursor callback\fP \fIadd plot name script ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? configure plot id ?-name name? ?-script script? ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? list plot info|remove plot id edit plot ?id?\fP
+.br
+\fBcursor configure\fP \fIplot id ?option?\fP
+.br
+\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-crossing policy? ?-name name? ?-visible boolean? ?-locked boolean? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
+.br
+\fBcursor crossing\fP \fIplot id direction\fP
+.br
+\fBcursor crossings\fP \fIplot id\fP
+.br
+\fBcursor detach\fP \fIplot id\fP
+.br
+\fBcursor hide\fP \fIplot id\fP
+.br
+\fBcursor info\fP \fIplot id\fP
+.br
+\fBcursor list\fP \fIplot\fP
+.br
+\fBcursor move\fP \fIplot id x ?-branches dictionary?\fP
+.br
+\fBcursor move\fP \fIplot id -param value ?-hint index?\fP
+.br
+\fBcursor move\fP \fIplot id -index index ?-fraction value?\fP
+.br
+\fBcursor pair\fP \fIadd plot from to list plot info|values|reverse|remove plot pair value plot pair field rename plot pair name\fP
+.br
+\fBcursor remove\fP \fIplot id\fP
+.br
+\fBcursor rename\fP \fIplot id name\fP
+.br
+\fBcursor reset\fP \fIplot id\fP
+.br
+\fBcursor row\fP \fIadd plot name script ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? configure plot id ?-name name? ?-script script? ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? list|refresh plot info|remove plot id edit plot ?id?\fP
+.br
+\fBcursor show\fP \fIplot id\fP
+.br
+\fBcursor step\fP \fIplot id count\fP
+.br
+\fBcursor summon\fP \fIplot id\fP
+.br
+\fBcursor table\fP \fItabs|current select|copy plot values plot ?-complexformat string|list? cell plot column row ?-complexformat string|list? move plot before|after other tabscroll left|right view plot x|y ?moveto fraction|scroll count units|pages?\fP
+.br
+\fBcursor value\fP \fIplot id field ?-complexformat format?\fP
+.br
+\fBcursor values\fP \fIplot ?id? ?-complexformat format?\fP
+.br
+.PP
+Run cursor -help for operations or cursor operation -help for arguments\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBcursor\fR
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBcursor\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIadd\fP
+Create a measurement cursor using explicit settings or the global creation defaults\&.
+.TP
+\fIattach\fP
+Attach to one waveform or read all at the shared X or chart parameter\&.
+.TP
+\fIcallback\fP
+Bind a named Tcl body or command prefix to committed cursor movement\&.
+.TP
+\fIconfigure\fP
+Read all settings, query one switch or change settings together\&.
+.TP
+\fIcrossing\fP
+Cycle at fixed X and resume continuous tracking\&.
+.TP
+\fIcrossings\fP
+List valid Cartesian intersections in acquisition order without changing the selection\&.
+.TP
+\fIdetach\fP
+Release a Cartesian attachment while retaining the measured X\&.
+.TP
+\fIhide\fP
+Hide markers without changing measurements\&.
+.TP
+\fIinfo\fP
+Read the definition, including position, resolved axis, effective appearance and explicit overrides\&.
+.TP
+\fIlist\fP
+List cursor IDs in creation order\&.
+.TP
+\fImove\fP
+Set a data coordinate and return the resulting reading\&.
+.TP
+\fIpair\fP
+Manage directed pairs and query their measurements\&. Deltas are destination minus origin\&.
+.TP
+\fIremove\fP
+Remove one cursor and its incident pairs\&.
+.TP
+\fIrename\fP
+Change a display name without changing the cursor ID\&.
+.TP
+\fIreset\fP
+Restore inheritance for every visual option without moving or detaching the cursor\&.
+.TP
+\fIrow\fP
+Define a calculated measurement for cursor or pair columns\&.
+.TP
+\fIshow\fP
+Reveal markers at the stored position\&.
+.TP
+\fIstep\fP
+Step along the attached vector in acquisition order\&.
+.TP
+\fIsummon\fP
+Reveal an unlocked cursor near the viewport centre or spread movable cursors across the view\&.
+.TP
+\fItable\fP
+Inspect or control the measurement sheets\&. Use panel show {Cursor measurements} to reveal them\&.
+.TP
+\fIvalue\fP
+Return one field from a cursor reading\&.
+.TP
+\fIvalues\fP
+Return live readings for one cursor or an ID-keyed dictionary for the plot\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBcursor -help\fR
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBcursor -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBcursor add\fR
+.RE
+.PP
+Create a measurement cursor using explicit settings or the global creation defaults\&.
+.RS 4n
+\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
+.br
+\fBcursor add\fP \fIplot -waveform id -param value ?-hint index? ?-all? ?options \&.\&.\&.?\fP
+.br
+\fBcursor add\fP \fIplot -waveform id -index index ?-fraction value? ?-all? ?options \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+-all
+Sample all waveforms on this X axis or at the chart anchor parameter\&.
+.TP
+-autopair boolean
+Automatically pair the first two cursors when adding the second\&.
+.TP
+-axis axis
+Shared X axis, default x for unattached cursors\&.
+.TP
+-color colour
+Fixed guide and label colour or auto for the graph foreground\&.
+.TP
+-colormode mode
+Use fixed or sequence for this cursor\&.
+.TP
+-crossing policy
+Cartesian only\&. continuous, first, last, nearest or all\&.
+.TP
+-dashes pattern
+Auto, solid, dashed, dotted or dashdot\&.
+.TP
+-fraction value
+Fraction toward the next sample\&.
+.TP
+-hint index
+Preferred source index when a sweep repeats\&.
+.TP
+-index index
+Zero-based trajectory sample\&.
+.TP
+-labelposition ends
+Cartesian top or bottom, or chart topleft, topright, bottomleft or bottomright\&.
+.TP
+-linewidth pixels
+Guide width from 1 to 10 pixels\&.
+.TP
+-locked boolean
+Prevent movement\&.
+.TP
+-mode mode
+Linear or nearest\&.
+.TP
+-name name
+Display name\&.
+.TP
+-param value
+Sweep value on a polar or Smith waveform\&.
+.TP
+-pointsize points
+Font size of the dots from 1 to 48 points\&.
+.TP
+-showlabel boolean
+Draw the name at the selected guide ends\&.
+.TP
+-showpoints boolean
+Draw dots at waveform readings\&.
+.TP
+-visible boolean
+Initially draw markers, default true\&.
+.TP
+-waveform id
+Attach to one waveform, also used as the chart anchor\&.
+.TP
+-x value
+Finite Cartesian X coordinate\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Each visual option accepts inherit to follow the global preference\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+Stable plot-local cursor ID\&.
+.PP
+.RS -4n
+\fBcursor attach\fR
+.RE
+.PP
+Attach to one waveform or read all at the shared X or chart parameter\&.
+.RS 4n
+\fBcursor attach\fP \fIplot id waveform\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.TP
+waveform
+Waveform ID or -all\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: mutation\&.
+.PP
+.RS -4n
+\fBcursor callback\fR
+.RE
+.PP
+Bind a named Tcl body or command prefix to committed cursor movement\&.
+.RS 4n
+\fBcursor callback\fP \fIadd plot name script ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? configure plot id ?-name name? ?-script script? ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? list plot info|remove plot id edit plot ?id?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+action
+Add, configure, list, info, remove or edit\&.
+.TP
+plot
+Plot title\&.
+.TP
+name
+Callback name\&.
+.TP
+script
+Tcl body or command prefix\&.
+.TP
+-arguments fields
+Ordered prefix arguments, default plot id item cursors pairs previous preview\&.
+.TP
+-context namespace
+App (default) or evaluator\&.
+.TP
+-enabled boolean
+Dispatch this callback on movement\&.
+.TP
+-mode mode
+Script (default) or prefix\&.
+.TP
+-target selector
+All (default) or one cursor ID\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: configuration\&.
+.PP
+.RS -4n
+\fBcursor configure\fR
+.RE
+.PP
+Read all settings, query one switch or change settings together\&.
+.RS 4n
+\fBcursor configure\fP \fIplot id ?option?\fP
+.br
+\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-crossing policy? ?-name name? ?-visible boolean? ?-locked boolean? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.TP
+-axis axis
+Shared X axis for a free or all-waveform cursor\&.
+.TP
+-color colour
+Fixed guide and label colour or auto for the graph foreground\&.
+.TP
+-colormode mode
+Use fixed or sequence for this cursor\&.
+.TP
+-crossing policy
+Cartesian only\&. continuous, first, last, nearest or all\&.
+.TP
+-dashes pattern
+Auto, solid, dashed, dotted or dashdot\&.
+.TP
+-labelposition ends
+Cartesian top or bottom, or chart topleft, topright, bottomleft or bottomright\&.
+.TP
+-linewidth pixels
+Guide width from 1 to 10 pixels\&.
+.TP
+-locked boolean
+Prevent movement\&.
+.TP
+-mode mode
+Sampling policy, linear or nearest\&.
+.TP
+-name name
+Unique display name\&.
+.TP
+-pointsize points
+Font size of the dots from 1 to 48 points\&.
+.TP
+-showlabel boolean
+Draw the name at the selected guide ends\&.
+.TP
+-showpoints boolean
+Draw dots at waveform readings\&.
+.TP
+-visible boolean
+Show the cursor\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Each visual option accepts inherit to follow the global preference\&.
+.PP
+Command kind: configuration\&.
+.PP
+\fBReturn value\fR
+.PP
+Effective settings or the requested option value\&.
+.PP
+.RS -4n
+\fBcursor crossing\fR
+.RE
+.PP
+Cycle at fixed X and resume continuous tracking\&.
+.RS 4n
+\fBcursor crossing\fP \fIplot id direction\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor attached to one Cartesian waveform\&.
+.TP
+direction
+Previous or next\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: mutation\&.
+.PP
+.RS -4n
+\fBcursor crossings\fR
+.RE
+.PP
+List valid Cartesian intersections in acquisition order without changing the selection\&.
+.RS 4n
+\fBcursor crossings\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Attached cursor\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of x, y, index and fraction dictionaries, keyed by waveform for -all\&.
+.PP
+.RS -4n
+\fBcursor detach\fR
+.RE
+.PP
+Release a Cartesian attachment while retaining the measured X\&.
+.RS 4n
+\fBcursor detach\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: mutation\&.
+.PP
+.RS -4n
+\fBcursor hide\fR
+.RE
+.PP
+Hide markers without changing measurements\&.
+.RS 4n
+\fBcursor hide\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: mutation\&.
+.PP
+.RS -4n
+\fBcursor info\fR
+.RE
+.PP
+Read the definition, including position, resolved axis, effective appearance and explicit overrides\&.
+.RS 4n
+\fBcursor info\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+.RS -4n
+\fBcursor list\fR
+.RE
+.PP
+List cursor IDs in creation order\&.
+.RS 4n
+\fBcursor list\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+.RS -4n
+\fBcursor move\fR
+.RE
+.PP
+Set a data coordinate and return the resulting reading\&.
+.RS 4n
+\fBcursor move\fP \fIplot id x ?-branches dictionary?\fP
+.br
+\fBcursor move\fP \fIplot id -param value ?-hint index?\fP
+.br
+\fBcursor move\fP \fIplot id -index index ?-fraction value?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.TP
+x
+Requested Cartesian X coordinate\&.
+.TP
+-branches dictionary
+Preferred sample index per waveform for nearest crossing selection\&.
+.TP
+-fraction value
+Position in the source interval, from 0 to 1\&.
+.TP
+-hint index
+Preferred branch of a repeated sweep\&.
+.TP
+-index index
+Zero-based source sample\&.
+.TP
+-param value
+Sweep parameter\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: mutation\&.
+.PP
+.RS -4n
+\fBcursor pair\fR
+.RE
+.PP
+Manage directed pairs and query their measurements\&. Deltas are destination minus origin\&.
+.RS 4n
+\fBcursor pair\fP \fIadd plot from to list plot info|values|reverse|remove plot pair value plot pair field rename plot pair name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Add, list, info, values, value, rename, reverse or remove\&.
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: configuration\&.
+.PP
+.RS -4n
+\fBcursor remove\fR
+.RE
+.PP
+Remove one cursor and its incident pairs\&.
+.RS 4n
+\fBcursor remove\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: mutation\&.
+.PP
+.RS -4n
+\fBcursor rename\fR
+.RE
+.PP
+Change a display name without changing the cursor ID\&.
+.RS 4n
+\fBcursor rename\fP \fIplot id name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.TP
+name
+New name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: mutation\&.
+.PP
+.RS -4n
+\fBcursor reset\fR
+.RE
+.PP
+Restore inheritance for every visual option without moving or detaching the cursor\&.
+.RS 4n
+\fBcursor reset\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: mutation\&.
+.PP
+.RS -4n
+\fBcursor row\fR
+.RE
+.PP
+Define a calculated measurement for cursor or pair columns\&.
+.RS 4n
+\fBcursor row\fP \fIadd plot name script ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? configure plot id ?-name name? ?-script script? ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? list|refresh plot info|remove plot id edit plot ?id?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+action
+Add, configure, list, info, remove, edit or refresh\&.
+.TP
+plot
+Plot title\&.
+.TP
+name
+Row caption\&.
+.TP
+script
+Tcl body or command prefix returning the cell value\&.
+.TP
+-arguments fields
+Ordered prefix arguments, default plot id item cursors pairs previous preview\&.
+.TP
+-context namespace
+App (default) or evaluator\&.
+.TP
+-enabled boolean
+Show and calculate this row\&.
+.TP
+-mode mode
+Script (default) or prefix\&.
+.TP
+-target selector
+Cursors (default), pairs, all or one column ID\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: configuration\&.
+.PP
+.RS -4n
+\fBcursor show\fR
+.RE
+.PP
+Reveal markers at the stored position\&.
+.RS 4n
+\fBcursor show\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: mutation\&.
+.PP
+.RS -4n
+\fBcursor step\fR
+.RE
+.PP
+Step along the attached vector in acquisition order\&.
+.RS 4n
+\fBcursor step\fP \fIplot id count\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.TP
+count
+Signed sample count\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: mutation\&.
+.PP
+.RS -4n
+\fBcursor summon\fR
+.RE
+.PP
+Reveal an unlocked cursor near the viewport centre or spread movable cursors across the view\&.
+.RS 4n
+\fBcursor summon\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID or -all for every unlocked cursor, including hidden cursors\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+One reading, or a dictionary with summoned IDs and skipped reasons\&.
+.PP
+.RS -4n
+\fBcursor table\fR
+.RE
+.PP
+Inspect or control the measurement sheets\&. Use panel show {Cursor measurements} to reveal them\&.
+.RS 4n
+\fBcursor table\fP \fItabs|current select|copy plot values plot ?-complexformat string|list? cell plot column row ?-complexformat string|list? move plot before|after other tabscroll left|right view plot x|y ?moveto fraction|scroll count units|pages?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Page, measurement or viewport operation\&.
+.TP
+plot
+Plot title for operations addressing a page\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBcursor value\fR
+.RE
+.PP
+Return one field from a cursor reading\&.
+.RS 4n
+\fBcursor value\fP \fIplot id field ?-complexformat format?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.TP
+field
+Reading key such as x, y, status or readings\&.
+.TP
+-complexformat format
+Return complex as signed text (string) or a numeric pair (list)\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+.RS -4n
+\fBcursor values\fR
+.RE
+.PP
+Return live readings for one cursor or an ID-keyed dictionary for the plot\&.
+.RS 4n
+\fBcursor values\fP \fIplot ?id? ?-complexformat format?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Optional cursor ID\&.
+.TP
+-complexformat format
+Return complex as string or list, including all-waveform readings\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-measurements(n)

@@ -1,0 +1,17 @@
+## Action recording and replay
+
+Start with a fresh window to record a complete workflow. Choose Start in the Record menu or run `record start` in
+TkCon. Use Stop before saving. Replay the script in an equivalent starting session.
+
+```tcl
+record start
+set source [data open test/tran.raw]
+set scope [plot add -type graph]
+waveform add $scope [list $source plot0 v(vdd)]
+record stop
+record save session.tcl
+```
+
+In a fresh session, run `source -encoding utf-8 session.tcl`. Paths to input files are absolute.  The script uses
+`::app` commands and can also be sourced outside the console after GUI startup.  Only run replay scripts from trusted
+sources. They are executable Tcl programs.

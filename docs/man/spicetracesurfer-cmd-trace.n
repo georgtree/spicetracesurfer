@@ -1,0 +1,361 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-cmd-trace" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-cmd-trace \- Trace commands
+.SH SYNOPSIS
+\fBtrace\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBtrace -help\fP
+.br
+\fBtrace axis\fP \fIpath axis ?-representation operation?\fP
+.br
+\fBtrace editaxis\fP \fIpath\fP
+.br
+\fBtrace editname\fP \fIpath\fP
+.br
+\fBtrace info\fP \fIpath\fP
+.br
+\fBtrace list\fP \fIsource ?-rawplot name?\fP
+.br
+\fBtrace remove\fP \fIpath ?-force?\fP
+.br
+\fBtrace rename\fP \fIpath name\fP
+.br
+\fBtrace vector\fP \fIpath\fP
+.br
+.PP
+Run trace -help for operations or trace operation -help for arguments\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBtrace\fR
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBtrace\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIaxis\fP
+Change a trace's display axis and update its existing waveforms\&.
+.TP
+\fIeditaxis\fP
+Open the trace axis chooser\&. Acceptance submits trace axis\&.
+.TP
+\fIeditname\fP
+Open the calculated trace name editor\&. Acceptance uses the normal trace rename recording path\&.
+.TP
+\fIinfo\fP
+Read trace metadata without loading samples\&.
+.TP
+\fIlist\fP
+List trace names in a source or RAW plot\&.
+.TP
+\fIremove\fP
+Delete a calculation trace, its vector and its plotted waveforms\&.
+.TP
+\fIrename\fP
+Rename a calculation trace in place and refresh plotted labels and axis paths\&.
+.TP
+\fIvector\fP
+Resolve a public trace path through the session evaluator, loading samples if needed\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBtrace -help\fR
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBtrace -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBtrace axis\fR
+.RE
+.PP
+Change a trace's display axis and update its existing waveforms\&.
+.RS 4n
+\fBtrace axis\fP \fIpath axis ?-representation operation?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Tcl list of source, optional RAW plot and trace name\&.
+.TP
+axis
+Trace path for the X coordinates or the literal word default\&.
+.TP
+-representation
+Project a complex axis using real, imag, mag or ph (current phaseUnits)\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Complex RAW frequency defaults to real\&. Other complex axes require a projection\&.
+Choose a current trace with the same number of samples\&. Use default to restore
+the file's first vector or column, or the association set when publishing a result\&.
+.PP
+.RS 4n
+.nf
+trace axis {input\&.csv voltage} {reference\&.csv time}
+trace axis {input\&.csv voltage} default
+.fi
+.RE
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+Effective axis path or an empty list if unassigned\&.
+.PP
+.RS -4n
+\fBtrace editaxis\fR
+.RE
+.PP
+Open the trace axis chooser\&. Acceptance submits trace axis\&.
+.RS 4n
+\fBtrace editaxis\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+List of source, optional RAW plot and trace name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string without waiting for the choice\&.
+.PP
+.RS -4n
+\fBtrace editname\fR
+.RE
+.PP
+Open the calculated trace name editor\&. Acceptance uses the normal trace rename recording path\&.
+.RS 4n
+\fBtrace editname\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Calculated trace path\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string without waiting for the edit\&.
+.PP
+.RS -4n
+\fBtrace info\fR
+.RE
+.PP
+Read trace metadata without loading samples\&.
+.RS 4n
+\fBtrace info\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Tcl list of source and trace names, with the RAW plot name between them for RAW files\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with name, type, numtype, representation, length and axis\&.
+The axis is a trace path or an empty list if no axis is associated\&.
+The stale flag reports changes to expression inputs\&. The independent
+axisstatus field is valid, missing, stale, complex, representation, lengthMismatch or unknown\&.
+axisrepresentation gives the effective X projection or an empty value\&. The axisoverride
+field contains the assigned path or an empty list when using the default\&.
+Automatic phase results report phaseunits\&. Phase axes report axisphaseunits\&.
+.PP
+.RS -4n
+\fBtrace list\fR
+.RE
+.PP
+List trace names in a source or RAW plot\&.
+.RS 4n
+\fBtrace list\fP \fIsource ?-rawplot name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Source name\&.
+.TP
+-rawplot name
+RAW plot name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Use trace list $source -rawplot plot0 for a RAW plot and trace list $source for CSV columns\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of trace names directly owned by the selected source or RAW plot\&.
+.PP
+.RS -4n
+\fBtrace remove\fR
+.RE
+.PP
+Delete a calculation trace, its vector and its plotted waveforms\&.
+.RS 4n
+\fBtrace remove\fP \fIpath ?-force?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Tcl list containing the calculation source and local result name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Both current and stale results can be removed\&. Other snapshots keep their samples\&.
+Use waveform remove to remove a waveform from a graph while retaining the trace\&.
+.PP
+.RS 4n
+.nf
+trace remove {calculation scaled}
+.fi
+.RE
+.RS 4n
+.TP
+-force
+Skip the confirmation for this operation\&.
+.RE
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string on success or 0 on cancellation\&.
+.PP
+.RS -4n
+\fBtrace rename\fR
+.RE
+.PP
+Rename a calculation trace in place and refresh plotted labels and axis paths\&.
+.RS 4n
+\fBtrace rename\fP \fIpath name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Tcl list containing the calculation source and current result name\&.
+.TP
+name
+New nonblank name unique within the calculation source\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+.RS 4n
+.nf
+trace rename {calculation scaled} {scaled output}
+.fi
+.RE
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+The accepted local name\&.
+.PP
+.RS -4n
+\fBtrace vector\fR
+.RE
+.PP
+Resolve a public trace path through the session evaluator, loading samples if needed\&.
+.RS 4n
+\fBtrace vector\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Tcl list of source, optional RAW plot and local trace name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+The live RBC vector command\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-calculations(n)
+.br
+spicetracesurfer-cmd-data(n)
+.br
+spicetracesurfer-cmd-rawplot(n)
+.br
+spicetracesurfer-data(n)

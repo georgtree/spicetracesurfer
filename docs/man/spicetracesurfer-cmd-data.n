@@ -1,0 +1,1043 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-cmd-data" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-cmd-data \- Data commands
+.SH SYNOPSIS
+\fBdata\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBdata -help\fP
+.br
+\fBdata activate\fP \fI?path?\fP
+.br
+\fBdata autofit\fP \fI?columns?\fP
+.br
+\fBdata browse\fP \fI?-type type? ?-dialect name?\fP
+.br
+\fBdata clear\fP
+.br
+\fBdata collapse\fP \fI?-path path? ?-recursive boolean?\fP
+.br
+\fBdata column\fP \fIcolumn ?-option?\fP
+.br
+\fBdata column\fP \fIcolumn ?-option value \&.\&.\&.?\fP
+.br
+\fBdata columns\fP \fI?order?\fP
+.br
+\fBdata copy\fP
+.br
+\fBdata dragcancel\fP
+.br
+\fBdata draginfo\fP
+.br
+\fBdata editname\fP \fIsource\fP
+.br
+\fBdata expand\fP \fI?-path path? ?-recursive boolean?\fP
+.br
+\fBdata expanded\fP \fIpath\fP
+.br
+\fBdata filter\fP \fI?-option?\fP
+.br
+\fBdata filter\fP \fI?-option value \&.\&.\&.?\fP
+.br
+\fBdata focus\fP \fI?path?\fP
+.br
+\fBdata hasfocus\fP
+.br
+\fBdata info\fP \fIsource\fP
+.br
+\fBdata inserttrace\fP \fItarget index path ?-multiple boolean?\fP
+.br
+\fBdata invert\fP
+.br
+\fBdata list\fP
+.br
+\fBdata matches\fP
+.br
+\fBdata open\fP \fIpath ?-type type? ?-dialect name?\fP
+.br
+\fBdata reload\fP \fIsource\fP
+.br
+\fBdata remove\fP \fIsource ?-force?\fP
+.br
+\fBdata rename\fP \fIsource name\fP
+.br
+\fBdata see\fP \fIpath\fP
+.br
+\fBdata select\fP \fIpaths ?-mode mode?\fP
+.br
+\fBdata selectall\fP
+.br
+\fBdata selected\fP
+.br
+\fBdata sort\fP \fI?-option?\fP
+.br
+\fBdata sort\fP \fI?-option value \&.\&.\&.?\fP
+.br
+\fBdata xview\fP \fI?moveto fraction|scroll count units|pages?\fP
+.br
+\fBdata yview\fP \fI?moveto fraction|scroll count units|pages?\fP
+.br
+.PP
+Run data -help for operations or data operation -help for arguments\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBdata\fR
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBdata\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIactivate\fP
+Reveal Data and give the tree keyboard focus, preserving its selection\&.
+.TP
+\fIautofit\fP
+Size visible columns once using Tk's heading and row measurements\&.
+.TP
+\fIbrowse\fP
+Choose a file and submit the selected path to data open\&.
+.TP
+\fIclear\fP
+Clear tree selection while preserving item focus\&.
+.TP
+\fIcollapse\fP
+Collapse all branches or one source, RAW plot or type group\&.
+.TP
+\fIcolumn\fP
+Query or edit a data tree column, including a hidden one\&.
+.TP
+\fIcolumns\fP
+Read or replace the visible tree columns in display order\&.
+.TP
+\fIcopy\fP
+Copy selected rows in visible column order using Tk clipboard formatting\&.
+.TP
+\fIdragcancel\fP
+Cancel a pending press or drag and restore the tree cursor\&.
+.TP
+\fIdraginfo\fP
+Return drag state, pressed path, ordered trace paths, destination plot and track, or empty when idle\&.
+.TP
+\fIeditname\fP
+Open the source name editor\&. Acceptance uses the normal data rename recording path\&.
+.TP
+\fIexpand\fP
+Expand all branches or one source, RAW plot or type group\&.
+.TP
+\fIexpanded\fP
+Read the tree item's open flag without revealing it\&.
+.TP
+\fIfilter\fP
+Filter traces by local name in the Data tree, independently of the type grouping preference\&.
+.TP
+\fIfocus\fP
+Query or set the tree focus item without taking keyboard focus\&.
+.TP
+\fIhasfocus\fP
+Check whether the tree itself has keyboard focus, excluding the inline name editor\&.
+.TP
+\fIinfo\fP
+Read source properties\&.
+.TP
+\fIinserttrace\fP
+Insert vector lookups at a text index without executing them\&.
+.TP
+\fIinvert\fP
+Invert selection among visible rows\&.
+.TP
+\fIlist\fP
+List registered sources in opening order\&.
+.TP
+\fImatches\fP
+List matching trace paths in tree order, including matches under folded branches\&.
+.TP
+\fIopen\fP
+Open a file or select its existing source and return the source name\&.
+.TP
+\fIreload\fP
+Reread an open RAW or CSV file and refresh the tree and dependent waveforms\&.
+.TP
+\fIremove\fP
+Remove a file source and its plotted waveforms from this session\&.
+.TP
+\fIrename\fP
+Rename a source and refresh plotted labels\&.
+.TP
+\fIsee\fP
+Reveal Data, open ancestors and scroll to a row without selecting it\&.
+.TP
+\fIselect\fP
+Change tree selection without moving item focus or opening branches\&.
+.TP
+\fIselectall\fP
+Select all visible rows in the data tree\&.
+.TP
+\fIselected\fP
+Inspect the data tree selection\&.
+.TP
+\fIsort\fP
+Order sibling traces in the Data tree, including filtered and collapsed rows\&.
+.TP
+\fIxview\fP
+Read or scroll the data tree on the x axis\&.
+.TP
+\fIyview\fP
+Read or scroll the data tree on the y axis\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBdata -help\fR
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBdata -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBdata activate\fR
+.RE
+.PP
+Reveal Data and give the tree keyboard focus, preserving its selection\&.
+.RS 4n
+\fBdata activate\fP \fI?path?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Optional source, RAW plot, type group or trace path to reveal and focus\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Omit the path to preserve the current navigation row\&. Use data focus to set
+the row without transferring keyboard focus\&.
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBdata autofit\fR
+.RE
+.PP
+Size visible columns once using Tk's heading and row measurements\&.
+.RS 4n
+\fBdata autofit\fP \fI?columns?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+columns
+Optional list of visible column names\&. Omit for all visible columns\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+Final pixel widths keyed by logical name\&.
+.PP
+.RS -4n
+\fBdata browse\fR
+.RE
+.PP
+Choose a file and submit the selected path to data open\&.
+.RS 4n
+\fBdata browse\fP \fI?-type type? ?-dialect name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-dialect name
+Specify generic or ltspice to bypass the RAW prompt\&.
+.TP
+-type type
+Reader and chooser filter, raw (default) or csv\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+The source name, or empty on cancellation or while a dialect choice is pending\&.
+Use dialog select, dialog remember and dialog accept to finish a pending choice\&.
+.PP
+.RS -4n
+\fBdata clear\fR
+.RE
+.PP
+Clear tree selection while preserving item focus\&.
+.RS 4n
+\fBdata clear\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBdata collapse\fR
+.RE
+.PP
+Collapse all branches or one source, RAW plot or type group\&.
+.RS 4n
+\fBdata collapse\fP \fI?-path path? ?-recursive boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-path path
+Owner path, optionally followed by @type and a physical type\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Omit -path to affect all branches\&. To address one RAW plot, use data collapse -path [list $source
+plot0]\&.
+.RS 4n
+.TP
+-recursive boolean
+Include descendants of the requested branch\&.
+.RE
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBdata column\fR
+.RE
+.PP
+Query or edit a data tree column, including a hidden one\&.
+.RS 4n
+\fBdata column\fP \fIcolumn ?-option?\fP
+.br
+\fBdata column\fP \fIcolumn ?-option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+column
+Logical name from name, type, numtype, length or axis\&.
+.TP
+-anchor anchor
+Tk alignment of cell contents\&.
+.TP
+-autowidth boolean
+Refit Axis to existing rows and allow growth, or freeze its width\&.
+.TP
+-minwidth pixels
+Lower bound for separator drags\&.
+.TP
+-width pixels
+Set a fixed width, disabling automatic Axis growth\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: configuration\&.
+.PP
+\fBReturn value\fR
+.PP
+A settings dictionary, one value or an empty string after a change\&.
+.PP
+.RS -4n
+\fBdata columns\fR
+.RE
+.PP
+Read or replace the visible tree columns in display order\&.
+.RS 4n
+\fBdata columns\fP \fI?order?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+order
+Optional list starting with name followed by any subset of type, numtype, length and axis\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: configuration\&.
+.PP
+\fBReturn value\fR
+.PP
+The visible column names in order\&.
+.PP
+.RS -4n
+\fBdata copy\fR
+.RE
+.PP
+Copy selected rows in visible column order using Tk clipboard formatting\&.
+.RS 4n
+\fBdata copy\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBdata dragcancel\fR
+.RE
+.PP
+Cancel a pending press or drag and restore the tree cursor\&.
+.RS 4n
+\fBdata dragcancel\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBdata draginfo\fR
+.RE
+.PP
+Return drag state, pressed path, ordered trace paths, destination plot and track, or empty when idle\&.
+.RS 4n
+\fBdata draginfo\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Text destinations report target and index\&. The path key identifies the pressed row\&. The paths key lists every trace in the drag\&.
+.PP
+Command kind: query\&.
+.PP
+.RS -4n
+\fBdata editname\fR
+.RE
+.PP
+Open the source name editor\&. Acceptance uses the normal data rename recording path\&.
+.RS 4n
+\fBdata editname\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Source name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string without waiting for the edit\&.
+.PP
+.RS -4n
+\fBdata expand\fR
+.RE
+.PP
+Expand all branches or one source, RAW plot or type group\&.
+.RS 4n
+\fBdata expand\fP \fI?-path path? ?-recursive boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-path path
+Owner path, optionally followed by @type and a physical type\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Omit -path to affect all branches\&. To address one RAW plot, use data expand -path [list $source
+plot0]\&.
+.RS 4n
+.TP
+-recursive boolean
+Include descendants of the requested branch\&.
+.RE
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBdata expanded\fR
+.RE
+.PP
+Read the tree item's open flag without revealing it\&.
+.RS 4n
+\fBdata expanded\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Source, RAW plot, type group or trace path\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A boolean indicating whether the item is open\&.
+.PP
+.RS -4n
+\fBdata filter\fR
+.RE
+.PP
+Filter traces by local name in the Data tree, independently of the type grouping preference\&.
+.RS 4n
+\fBdata filter\fP \fI?-option?\fP
+.br
+\fBdata filter\fP \fI?-option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-enabled boolean
+Enable or bypass the filter without clearing its pattern\&.
+.TP
+-mode mode
+Use glob for whole names or regexp for regular expression searches\&.
+.TP
+-pattern pattern
+Case-insensitive Tcl pattern\&. An empty pattern shows all traces\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: configuration\&.
+.PP
+\fBReturn value\fR
+.PP
+Settings dictionary, one setting, or an empty string after an edit\&.
+.PP
+.RS -4n
+\fBdata focus\fR
+.RE
+.PP
+Query or set the tree focus item without taking keyboard focus\&.
+.RS 4n
+\fBdata focus\fP \fI?path?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Optional source, RAW plot, type group or trace path\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+The focused path or an empty list if no item has focus\&.
+.PP
+.RS -4n
+\fBdata hasfocus\fR
+.RE
+.PP
+Check whether the tree itself has keyboard focus, excluding the inline name editor\&.
+.RS 4n
+\fBdata hasfocus\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+1 if the tree has focus, otherwise 0\&.
+.PP
+.RS -4n
+\fBdata info\fR
+.RE
+.PP
+Read source properties\&.
+.RS 4n
+\fBdata info\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Source name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with name, type and renameEnabled\&. File sources also report filepath, filetype and
+the RAW dialect or CSV reader settings\&.
+.PP
+.RS -4n
+\fBdata inserttrace\fR
+.RE
+.PP
+Insert vector lookups at a text index without executing them\&.
+.RS 4n
+\fBdata inserttrace\fP \fItarget index path ?-multiple boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+target
+Editor or console\&.
+.TP
+index
+Tk text index in the active document or editable console input\&.
+.TP
+path
+One trace path or an ordered list of paths with -multiple true\&.
+.TP
+-multiple boolean
+Treat path as a list of paths\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+The inserted text\&.
+.PP
+.RS -4n
+\fBdata invert\fR
+.RE
+.PP
+Invert selection among visible rows\&.
+.RS 4n
+\fBdata invert\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBdata list\fR
+.RE
+.PP
+List registered sources in opening order\&.
+.RS 4n
+\fBdata list\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Pass a name directly to data info or rawplot list\&. Names may contain spaces and punctuation\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of source names in tree order\&.
+.PP
+.RS -4n
+\fBdata matches\fR
+.RE
+.PP
+List matching trace paths in tree order, including matches under folded branches\&.
+.RS 4n
+\fBdata matches\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of public trace paths\&. With filtering off this includes all traces\&.
+.PP
+.RS -4n
+\fBdata open\fR
+.RE
+.PP
+Open a file or select its existing source and return the source name\&.
+.RS 4n
+\fBdata open\fP \fIpath ?-type type? ?-dialect name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+File to read\&.
+.TP
+-dialect name
+RAW only, generic or ltspice\&. Defaults to the rawDialect preference\&. The ask preference resolves to generic here\&. This command never opens a chooser\&.
+.TP
+-type type
+Reader, either raw or csv\&. Defaults to raw for \&.raw files and csv otherwise\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Opening a registered file selects its existing row without reloading the samples\&. If two files have the
+same name, the new source name includes enough of its path to distinguish it\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+The display name assigned to the source\&.
+.PP
+.RS -4n
+\fBdata reload\fR
+.RE
+.PP
+Reread an open RAW or CSV file and refresh the tree and dependent waveforms\&.
+.RS 4n
+\fBdata reload\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Current display name of the file source\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Keeps the source name and reader settings\&. Matching real waveforms retain their styling
+and selection\&. Waveforms that lose a required trace or change numeric type are removed\&.
+A recording reads the file available at replay time\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBdata remove\fR
+.RE
+.PP
+Remove a file source and its plotted waveforms from this session\&.
+.RS 4n
+\fBdata remove\fP \fIsource ?-force?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Current display name of a RAW or CSV source opened by this session\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Removes waveforms using the source for either axis, including hidden and floating plots\&.
+The input file stays on disk and can be opened again\&. Calculation sources and files in
+use by an asynchronous evaluation or reload cannot be removed\&.
+.RS 4n
+.TP
+-force
+Skip the confirmation for this operation\&.
+.RE
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string on success or 0 on cancellation\&.
+.PP
+.RS -4n
+\fBdata rename\fR
+.RE
+.PP
+Rename a source and refresh plotted labels\&.
+.RS 4n
+\fBdata rename\fP \fIsource name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Current source name\&.
+.TP
+name
+New unique name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Updates the tree and labels of plotted waveforms\&. A blank, reserved or duplicate name raises an error\&.
+Check renameEnabled with data info before offering a rename\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+The accepted source name\&.
+.PP
+.RS -4n
+\fBdata see\fR
+.RE
+.PP
+Reveal Data, open ancestors and scroll to a row without selecting it\&.
+.RS 4n
+\fBdata see\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Source, RAW plot, type group or trace path\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBdata select\fR
+.RE
+.PP
+Change tree selection without moving item focus or opening branches\&.
+.RS 4n
+\fBdata select\fP \fIpaths ?-mode mode?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+paths
+List of tree paths\&. Wrap even a single path in a list\&.
+.TP
+-mode mode
+Replace the selection (default), add rows or toggle each distinct row once\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+Selected paths in tree order\&.
+.PP
+.RS -4n
+\fBdata selectall\fR
+.RE
+.PP
+Select all visible rows in the data tree\&.
+.RS 4n
+\fBdata selectall\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBdata selected\fR
+.RE
+.PP
+Inspect the data tree selection\&.
+.RS 4n
+\fBdata selected\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+Selected paths in tree order\&.
+.PP
+.RS -4n
+\fBdata sort\fR
+.RE
+.PP
+Order sibling traces in the Data tree, including filtered and collapsed rows\&.
+.RS 4n
+\fBdata sort\fP \fI?-option?\fP
+.br
+\fBdata sort\fP \fI?-option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-column name
+Logical column or none to restore model order\&.
+.TP
+-direction order
+Ascending or descending\&. New columns default to ascending\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: configuration\&.
+.PP
+\fBReturn value\fR
+.PP
+Settings dictionary, one setting, or an empty string after an edit\&.
+.PP
+.RS -4n
+\fBdata xview\fR
+.RE
+.PP
+Read or scroll the data tree on the x axis\&.
+.RS 4n
+\fBdata xview\fP \fI?moveto fraction|scroll count units|pages?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Viewport operation\&.
+.TP
+amount
+Fraction or signed scroll count\&.
+.TP
+units
+Scroll distance unit\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBdata yview\fR
+.RE
+.PP
+Read or scroll the data tree on the y axis\&.
+.RS 4n
+\fBdata yview\fP \fI?moveto fraction|scroll count units|pages?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Viewport operation\&.
+.TP
+amount
+Fraction or signed scroll count\&.
+.TP
+units
+Scroll distance unit\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-cmd-rawplot(n)
+.br
+spicetracesurfer-cmd-trace(n)
+.br
+spicetracesurfer-data(n)

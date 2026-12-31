@@ -1,0 +1,514 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dialog commands &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Dropdown commands" href="cmd-dropdown.html" />
+    <link rel="prev" title="Log commands" href="cmd-log.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Dialog commands</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#commands">Commands</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#dialog"><code class="docutils literal notranslate"><span class="pre">dialog</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-help"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">-help</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-accept"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">accept</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-activate"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">activate</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-active"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">active</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-answer"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">answer</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-cancel"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">cancel</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-choices"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">choices</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-clear"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">clear</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-draft"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-filter"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">filter</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-info"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">info</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-remember"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">remember</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-representation"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representation</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-representationchoices"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representationchoices</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-representationfilter"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representationfilter</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-see"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">see</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-select"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">select</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-selectall"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">selectall</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-toggle"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">toggle</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-view"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">view</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-visible"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">visible</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Dialog commands</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="dialog-commands">
+<span id="r-cmd-dialog"></span><span id="r-3a3acmd3a3adialog"></span><h1>Dialog commands<a class="headerlink" href="#dialog-commands" title="Link to this heading"></a></h1>
+<p>Run <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">-help</span></code> for operations or <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">operation</span> <span class="pre">-help</span></code> for arguments.</p>
+<section id="commands">
+<span id="r-cmd-dialog-commands"></span><span id="r-3a3acmd3a3adialogqzcommands"></span><h2>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h2>
+<section id="dialog">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span></code><a class="headerlink" href="#dialog" title="Link to this heading"></a></h3>
+<p>A
+command
+ensemble.</p>
+<pre class="literal-block"><strong>dialog</strong> <em>subcommand ...</em></pre>
+<p class="rubric">Description</p>
+<p>The ensemble supports the following subcommands:</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20accept"><span class="std std-ref">accept</span></a></dt><dd><p>Submit the current draft through the OK callback.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20activate"><span class="std std-ref">activate</span></a></dt><dd><p>Reveal and activate a visible choice without selecting it.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20active"><span class="std std-ref">active</span></a></dt><dd><p>Return the active selection-list key independently of the selection.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20answer"><span class="std std-ref">answer</span></a></dt><dd><p>Answer the active confirmation. The no response discards unsaved changes on a Save prompt.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20cancel"><span class="std std-ref">cancel</span></a></dt><dd><p>Close the active application form without invoking the callback.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20choices"><span class="std std-ref">choices</span></a></dt><dd><p>List available choices on the current selection form.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20clear"><span class="std std-ref">clear</span></a></dt><dd><p>Clear visible choices in multiple mode or clear a single selection.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20draft"><span class="std std-ref">draft</span></a></dt><dd><p>Read or replace the entire draft without submitting it.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20filter"><span class="std std-ref">filter</span></a></dt><dd><p>Change the selection filter without discarding hidden selections.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20info"><span class="std std-ref">info</span></a></dt><dd><p>Inspect the active application form without changing its grab or focus.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20remember"><span class="std std-ref">remember</span></a></dt><dd><p>Read or change Remember this choice or Don’t ask again on the active form.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20representation"><span class="std std-ref">representation</span></a></dt><dd><p>Read or set the secondary choice on a single-selection form.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20representationchoices"><span class="std std-ref">representationchoices</span></a></dt><dd><p>List matches in the enabled representation dropdown without opening it.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20representationfilter"><span class="std std-ref">representationfilter</span></a></dt><dd><p>Read or change the enabled representation filter without staging a choice.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20see"><span class="std std-ref">see</span></a></dt><dd><p>Scroll to a visible choice without activating it.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20select"><span class="std std-ref">select</span></a></dt><dd><p>Replace the selection with one choice.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20selectall"><span class="std std-ref">selectall</span></a></dt><dd><p>Select all visible choices on a multiple-selection form.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20toggle"><span class="std std-ref">toggle</span></a></dt><dd><p>Toggle a choice. Adding a key in single-selection mode replaces the previous one.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20view"><span class="std std-ref">view</span></a></dt><dd><p>Inspect or scroll the selection list.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20visible"><span class="std std-ref">visible</span></a></dt><dd><p>Read the filtered subset of dialog choices.</p>
+</dd>
+</dl>
+<p>Refer to the documentation of each subcommand for details.</p>
+</section>
+<section id="dialog-help">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog202dhelp"></span><span id="index-1"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">-help</span></code><a class="headerlink" href="#dialog-help" title="Link to this heading"></a></h3>
+<p>List the operations available in this command group.</p>
+<pre class="literal-block"><strong>dialog -help</strong></pre>
+<p class="rubric">Description</p>
+<p>Prints the available operations for this group. Append <code class="docutils literal notranslate"><span class="pre">-help</span></code> to an operation to see its arguments and
+defaults.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="dialog-accept">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20accept"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">accept</span></code><a class="headerlink" href="#dialog-accept" title="Link to this heading"></a></h3>
+<p>Submit the current draft through the OK callback.</p>
+<pre class="literal-block"><strong>dialog accept</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string on success. Validation errors leave the form open.</p>
+</section>
+<section id="dialog-activate">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20activate"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">activate</span></code><a class="headerlink" href="#dialog-activate" title="Link to this heading"></a></h3>
+<p>Reveal and activate a visible choice without selecting it.</p>
+<pre class="literal-block"><strong>dialog activate</strong> <em>key</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Public choice key.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
+<section id="dialog-active">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20active"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">active</span></code><a class="headerlink" href="#dialog-active" title="Link to this heading"></a></h3>
+<p>Return the active selection-list key independently of the selection.</p>
+<pre class="literal-block"><strong>dialog active</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+</section>
+<section id="dialog-answer">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20answer"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">answer</span></code><a class="headerlink" href="#dialog-answer" title="Link to this heading"></a></h3>
+<p>Answer the active confirmation. The no response discards unsaved changes on a Save prompt.</p>
+<pre class="literal-block"><strong>dialog answer</strong> <em>yes|no|cancel</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">response</span></code></dt><dd><p>Yes, no or cancel.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
+<section id="dialog-cancel">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20cancel"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">cancel</span></code><a class="headerlink" href="#dialog-cancel" title="Link to this heading"></a></h3>
+<p>Close the active application form without invoking the callback.</p>
+<pre class="literal-block"><strong>dialog cancel</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string, including when idle.</p>
+</section>
+<section id="dialog-choices">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20choices"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">choices</span></code><a class="headerlink" href="#dialog-choices" title="Link to this heading"></a></h3>
+<p>List available choices on the current selection form.</p>
+<pre class="literal-block"><strong>dialog choices</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary mapping literal keys to labels in display order.</p>
+</section>
+<section id="dialog-clear">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20clear"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">clear</span></code><a class="headerlink" href="#dialog-clear" title="Link to this heading"></a></h3>
+<p>Clear visible choices in multiple mode or clear a single selection.</p>
+<pre class="literal-block"><strong>dialog clear</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Remaining selection. Use an empty draft to clear every key.</p>
+</section>
+<section id="dialog-draft">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20draft"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span></code><a class="headerlink" href="#dialog-draft" title="Link to this heading"></a></h3>
+<p>Read or replace the entire draft without submitting it.</p>
+<pre class="literal-block"><strong>dialog draft</strong> <em>?value?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>Entry text, a script dictionary, one combobox value or a list of choice keys. Omit to query.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Entry text, a combobox value or selected keys in display order.</p>
+</section>
+<section id="dialog-filter">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20filter"></span><span id="index-10"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">filter</span></code><a class="headerlink" href="#dialog-filter" title="Link to this heading"></a></h3>
+<p>Change the selection filter without discarding hidden selections.</p>
+<pre class="literal-block"><strong>dialog filter</strong> <em>?pattern?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pattern</span></code></dt><dd><p>Optional substring or wildcard expression. Empty restores all choices.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The current filter.</p>
+</section>
+<section id="dialog-info">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20info"></span><span id="index-11"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">info</span></code><a class="headerlink" href="#dialog-info" title="Link to this heading"></a></h3>
+<p>Inspect the active application form without changing its grab or focus.</p>
+<pre class="literal-block"><strong>dialog info</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty dictionary when idle. Otherwise type, title, label, draft, message, oktext and
+canceltext. Colour forms use type color and a literal draft.
+Script forms include targets. Choice forms expose choices and an optional remember flag. List forms include multiple and
+choices.</p>
+</section>
+<section id="dialog-remember">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20remember"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">remember</span></code><a class="headerlink" href="#dialog-remember" title="Link to this heading"></a></h3>
+<p>Read or change Remember this choice or Don’t ask again on the active form.</p>
+<pre class="literal-block"><strong>dialog remember</strong> <em>?value?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>Optional boolean. Changes take effect only after successful acceptance.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Current boolean setting.</p>
+</section>
+<section id="dialog-representation">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20representation"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representation</span></code><a class="headerlink" href="#dialog-representation" title="Link to this heading"></a></h3>
+<p>Read or set the secondary choice on a single-selection form.</p>
+<pre class="literal-block"><strong>dialog representation</strong> <em>?value?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>Optional representation, e.g. real, imag, mag or ph for complex X.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Current value or empty if disabled.</p>
+</section>
+<section id="dialog-representationchoices">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20representationchoices"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representationchoices</span></code><a class="headerlink" href="#dialog-representationchoices" title="Link to this heading"></a></h3>
+<p>List matches in the enabled representation dropdown without opening it.</p>
+<pre class="literal-block"><strong>dialog representationchoices</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Representation values in display order, or an empty list if none match.</p>
+</section>
+<section id="dialog-representationfilter">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20representationfilter"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representationfilter</span></code><a class="headerlink" href="#dialog-representationfilter" title="Link to this heading"></a></h3>
+<p>Read or change the enabled representation filter without staging a choice.</p>
+<pre class="literal-block"><strong>dialog representationfilter</strong> <em>?pattern?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pattern</span></code></dt><dd><p>Optional case-insensitive substring or wildcard pattern. Empty restores all values.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The current pattern, independent of the main selection filter.</p>
+</section>
+<section id="dialog-see">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20see"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">see</span></code><a class="headerlink" href="#dialog-see" title="Link to this heading"></a></h3>
+<p>Scroll to a visible choice without activating it.</p>
+<pre class="literal-block"><strong>dialog see</strong> <em>key</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Public choice key.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
+<section id="dialog-select">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20select"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">select</span></code><a class="headerlink" href="#dialog-select" title="Link to this heading"></a></h3>
+<p>Replace the selection with one choice.</p>
+<pre class="literal-block"><strong>dialog select</strong> <em>key</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Literal key from <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">choices</span></code>, such as a trace path or default.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A combobox value or a one-item list containing the selected key.</p>
+</section>
+<section id="dialog-selectall">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20selectall"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">selectall</span></code><a class="headerlink" href="#dialog-selectall" title="Link to this heading"></a></h3>
+<p>Select all visible choices on a multiple-selection form.</p>
+<pre class="literal-block"><strong>dialog selectall</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Selected keys in display order, including hidden selections.</p>
+</section>
+<section id="dialog-toggle">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20toggle"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">toggle</span></code><a class="headerlink" href="#dialog-toggle" title="Link to this heading"></a></h3>
+<p>Toggle a choice. Adding a key in single-selection mode replaces the previous one.</p>
+<pre class="literal-block"><strong>dialog toggle</strong> <em>key</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Literal key from <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">choices</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Selected keys in display order.</p>
+</section>
+<section id="dialog-view">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20view"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">view</span></code><a class="headerlink" href="#dialog-view" title="Link to this heading"></a></h3>
+<p>Inspect or scroll the selection list.</p>
+<pre class="literal-block"><strong>dialog view</strong> <em>axis ?moveto fraction|scroll count units|pages?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>X or y.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Optional moveto or scroll.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">amount</span></code></dt><dd><p>Fraction or signed count.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">units</span></code></dt><dd><p>Units or pages for scroll.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
+<section id="dialog-visible">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20visible"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">visible</span></code><a class="headerlink" href="#dialog-visible" title="Link to this heading"></a></h3>
+<p>Read the filtered subset of dialog choices.</p>
+<pre class="literal-block"><strong>dialog visible</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Ordered dictionary of matching keys and labels.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="automation.html"><span class="doc">Interface automation</span></a></p>
+</div>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="cmd-log.html" class="btn btn-neutral float-left" title="Log commands" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="cmd-dropdown.html" class="btn btn-neutral float-right" title="Dropdown commands" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

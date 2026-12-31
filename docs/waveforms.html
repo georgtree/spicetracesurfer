@@ -1,0 +1,426 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Waveforms and projections &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Axes and scales" href="axes.html" />
+    <link rel="prev" title="Plots and tracks" href="plots.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Waveforms and projections</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#add-or-remove-a-plotted-trace">Add or remove a plotted trace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#waveform-visibility">Waveform visibility</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#moving-waveforms-between-tracks">Moving waveforms between tracks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#waveform-properties">Waveform properties</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#trace-labels">Trace labels</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#plotting-complex-traces">Plotting complex traces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#independent-x-vectors">Independent X vectors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#units-of-automatic-phase-projections">Units of automatic phase projections</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Waveforms and projections</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="waveforms-and-projections">
+<span id="r-guide-waveforms"></span><span id="r-3a3aguide3a3awaveforms"></span><h1>Waveforms and projections<a class="headerlink" href="#waveforms-and-projections" title="Link to this heading"></a></h1>
+<section id="add-or-remove-a-plotted-trace">
+<span id="r-guide-waveforms-add-or-remove-a-plotted-trace"></span><span id="r-3a3aguide3a3awaveformsqzadd20or20remove20a20plotted20trace"></span><h2>Add or remove a plotted trace<a class="headerlink" href="#add-or-remove-a-plotted-trace" title="Link to this heading"></a></h2>
+<p>Drag a trace from Data onto the destination track or use the data context menu. To plot it twice, repeat the
+gesture. Each instance can have its own colour, visibility and axis settings. Use Ctrl+click to select a
+waveform. Removing a waveform preserves the trace in Data.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="k">set</span><span class="w"> </span>w<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span>tran.raw<span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)]]</span>
+<span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$w</span><span class="w"> </span><span class="o">-</span>label<span class="w"> </span>Supply
+<span class="nv">waveform</span><span class="w"> </span>remove<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>waveforms<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$w</span><span class="k">]</span>
+</pre></div>
+</div>
+</section>
+<section id="waveform-visibility">
+<span id="r-guide-waveforms-waveform-visibility"></span><span id="r-3a3aguide3a3awaveformsqzwaveform20visibility"></span><h2>Waveform visibility<a class="headerlink" href="#waveform-visibility" title="Link to this heading"></a></h2>
+<p>Cartesian graphs, polar plots and Smith charts share the same visibility commands. <strong>Selected waveforms · Hide</strong> hides
+all active curves. Their legend entries remain available. Open <strong>Selected waveforms · Show hidden</strong> to restore one curve
+or choose <strong>Show all</strong>. The submenu works with an empty selection. Each entry includes the waveform name so identical
+labels on different tracks remain distinguishable.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Command</p></th>
+<th class="head"><p>Default targets</p></th>
+<th class="head"><p>Result</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">hide</span></code></p></td>
+<td><p>Selected waveforms</p></td>
+<td><p>Names of newly hidden waveforms</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">show</span></code></p></td>
+<td><p>All hidden waveforms</p></td>
+<td><p>Names restored to normal</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">hidden</span></code></p></td>
+<td><p>Entire plot</p></td>
+<td><p>Hidden names in graph enumeration order</p></td>
+</tr>
+</tbody>
+</table>
+<p>Supply <code class="docutils literal notranslate"><span class="pre">-waveforms</span></code> to target a list of local names, including names from multiple tracks. An explicit empty list
+changes nothing. The entire list is checked before the first edit. A visible waveform keeps its selection when included
+in a show request. Selecting a hidden waveform explicitly makes it visible and active. The graph retains the vectors,
+pen, axes and track while the curve is hidden.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>list<span class="k">]</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>source<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>e<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$source</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)]]</span>
+<span class="nv">waveform</span><span class="w"> </span>select<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$e</span><span class="k">]</span>
+<span class="nv">waveform</span><span class="w"> </span>hide<span class="w"> </span><span class="nv">$p</span>
+<span class="k">set</span><span class="w"> </span>hidden<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>hidden<span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
+<span class="nv">waveform</span><span class="w"> </span>show<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>waveforms<span class="w"> </span><span class="nv">$hidden</span>
+</pre></div>
+</div>
+<p>The Inspector’s <strong>Hide waveform</strong> field uses <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">configure</span></code> with <code class="docutils literal notranslate"><span class="pre">-hideplot</span></code>. That option is also available on
+polar plots and Smith charts. Use <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">hidden</span></code> to find hidden waveforms even when the plot legend itself is
+switched off.</p>
+</section>
+<section id="moving-waveforms-between-tracks">
+<span id="r-guide-waveforms-moving-waveforms-between-tracks"></span><span id="r-3a3aguide3a3awaveformsqzmoving20waveforms20between20tracks"></span><h2>Moving waveforms between tracks<a class="headerlink" href="#moving-waveforms-between-tracks" title="Link to this heading"></a></h2>
+<p>In a Cartesian plot with multiple tracks, use <strong>Selected waveforms · Move to track</strong>. The submenu lists tracks in
+display order. Select any number of waveforms across tracks. A destination is disabled if every selected waveform is
+already there.</p>
+<p>Hold Ctrl or enable single-click selection, then press the left button on a curve. Release within five pixels to toggle
+selection. Once the pointer moves five pixels along either dimension, the drag takes over. A selected curve carries the
+selection. An unselected curve moves alone and leaves the selection intact. The outline identifies the destination and
+the hint counts only the waveforms that will move. Release over a track to commit. Escape, a gap or a release outside
+the tracks cancels the move. With selection mode off, plain drag zooms.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="k">set</span><span class="w"> </span>target<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
+<span class="nv">waveform</span><span class="w"> </span>move<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span><span class="nv">$target</span><span class="w"> </span><span class="o">-</span>waveforms<span class="w"> </span><span class="o">{</span><span class="nv">line1</span><span class="w"> </span>line2<span class="o">}</span>
+<span class="nv">waveform</span><span class="w"> </span>move<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span>track1
+</pre></div>
+</div>
+<p>Omit <code class="docutils literal notranslate"><span class="pre">-waveforms</span></code> to use the selection. The return value lists the waveforms that moved. Each keeps its name, pen,
+label, visibility, selection, X vector and shared X mapping. The destination supplies an automatic Y scale for each
+moved waveform. Waveforms already there keep their manual mappings. The recorder stores only changed names and the
+target.</p>
+<p>Use the interface commands to preview a move without synthesising pointer events. <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">draginfo</span></code> returns an empty
+dictionary when idle. During a gesture it reports <code class="docutils literal notranslate"><span class="pre">state</span></code> (pending or dragging), <code class="docutils literal notranslate"><span class="pre">waveform</span></code>, <code class="docutils literal notranslate"><span class="pre">waveforms</span></code> and the
+candidate <code class="docutils literal notranslate"><span class="pre">track</span></code>. <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">dragstart</span></code> enters the dragging state directly. Use <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">dragcancel</span></code> to discard the
+preview or <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">drop</span></code> to submit the same move as the menu.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">waveform</span><span class="w"> </span>dragstart<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>line1
+<span class="nv">waveform</span><span class="w"> </span>dragto<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$target</span>
+<span class="nv">waveform</span><span class="w"> </span>draginfo<span class="w"> </span><span class="nv">$p</span>
+<span class="nv">waveform</span><span class="w"> </span>drop<span class="w"> </span><span class="nv">$p</span>
+</pre></div>
+</div>
+</section>
+<section id="waveform-properties">
+<span id="r-guide-waveforms-waveform-properties"></span><span id="r-3a3aguide3a3awaveformsqzwaveform20properties"></span><h2>Waveform properties<a class="headerlink" href="#waveform-properties" title="Link to this heading"></a></h2>
+<p>On any plot, select one waveform with Ctrl+click and open <strong>Selected waveforms · Properties…</strong>. Cartesian graphs also
+offer shared X and local Y axis lists. Changing either one affects only the inspected waveform, even if the selection
+later changes. Hide waveform keeps its legend entry. Clear selection to see the normal pen without the active highlight.</p>
+<p>Editing Label fixes the text across source renames and format changes. Turn on Follow trace label to regenerate it
+immediately. Turn it off to freeze the current text. Enter <code class="docutils literal notranslate"><span class="pre">auto</span></code> in a pen field or choose it in Symbol to resume
+automatic styling for that field. Line colour, symbol outline and symbol fill are independent. The inspector omits the
+internal pen name and override list. Use <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">info</span></code> to query <code class="docutils literal notranslate"><span class="pre">pen</span></code> and <code class="docutils literal notranslate"><span class="pre">overrides</span></code>. The inspector edits one
+existing automatic pen. A shared pen or an externally named pen cannot be restyled through this command.</p>
+<p>For example, in a fresh session at the repository root:</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw
+<span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="k">set</span><span class="w"> </span>e<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">{</span><span class="nv">tran.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)</span><span class="o">}</span><span class="k">]</span>
+<span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$e</span><span class="w"> </span><span class="o">-</span>label<span class="w"> </span>Supply<span class="w"> </span><span class="o">-</span>color<span class="w"> </span><span class="o">#</span><span class="mi">2979</span>ff<span class="w"> </span><span class="o">-</span>linewidth<span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">-</span>dashes<span class="w"> </span><span class="o">{</span><span class="nv">6</span><span class="w"> </span><span class="mi">3</span><span class="o">}</span>
+<span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$e</span><span class="w"> </span><span class="o">-</span>symbol<span class="w"> </span>circle<span class="w"> </span><span class="o">-</span>pixels<span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="o">-</span>outline<span class="w"> </span><span class="o">#</span><span class="mi">2979</span>ff<span class="w"> </span><span class="o">-</span>fill<span class="w"> </span><span class="o">{}</span>
+<span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$e</span><span class="w"> </span><span class="o">-</span>followlabel<span class="w"> </span>true<span class="w"> </span><span class="o">-</span>color<span class="w"> </span>auto
+<span class="nv">waveform</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$e</span>
+</pre></div>
+</div>
+<p>The inspector calls <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">configure</span></code> through the session. The command resolves the plot and calls
+ConfigureWaveform. Only the successful command enters the recording. Automatic restyling and label refreshes add no
+commands and leave plot inheritance unchanged.</p>
+</section>
+<section id="trace-labels">
+<span id="r-guide-waveforms-trace-labels"></span><span id="r-3a3aguide3a3awaveformsqztrace20labels"></span><h2>Trace labels<a class="headerlink" href="#trace-labels" title="Link to this heading"></a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">traceLabelFormat</span></code> preference controls legend text. For a RAW trace, <code class="docutils literal notranslate"><span class="pre">short</span></code> shows the trace name, <code class="docutils literal notranslate"><span class="pre">plot</span></code> adds the
+plot name and <code class="docutils literal notranslate"><span class="pre">full</span></code> (the default) also includes the source name. A trace directly owned by a source omits the plot
+component. The middle dot in <code class="docutils literal notranslate"><span class="pre">run.raw</span> <span class="pre">·</span> <span class="pre">plot0</span> <span class="pre">·</span> <span class="pre">v(out)</span></code> separates display components only. Commands still accept Tcl
+lists.</p>
+<p>A format change updates automatic labels in following graphs. A local choice also applies to future additions to that
+graph. Right-click a source row and choose <strong>Rename source…</strong> to change its display name. Names must contain
+non-whitespace text and be unique within the session. Comparison is literal and case-sensitive. The session replaces the
+file alias in its evaluator. The file path, trace objects and aliases in independent evaluators stay unchanged.
+Calculation sources have renaming disabled by default. Other sources allow it. Use <code class="docutils literal notranslate"><span class="pre">$session</span> <span class="pre">sourceRenameEnabled</span> <span class="pre">$source</span>
+<span class="pre">false</span></code> to disable the action for one source or pass <code class="docutils literal notranslate"><span class="pre">true</span></code> to enable it. The disabled action stays visible. This setting
+is local to the session and does not restrict direct changes to the data model.</p>
+<p>Source and calculation names share an inline editor in the first tree column. Press Enter to submit or Escape to
+cancel. Rejection prints the reason in the console and keeps the draft open. Leaving the editor commits a valid change
+and discards an invalid one. Only accepted changes are recorded as <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">rename</span></code> or <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">rename</span></code>.</p>
+<p>A source rename refreshes automatic full labels. A trace rename refreshes each automatic label format for the affected Y
+vector. This includes hidden, floating and locally configured graphs. A direct change to <code class="docutils literal notranslate"><span class="pre">-name</span></code> emits no
+notification. Call <code class="docutils literal notranslate"><span class="pre">$plotsPanel</span> <span class="pre">refreshTraceLabels</span> <span class="pre">$source</span></code> to refresh one source or omit the argument for all
+labels. Each refresh uses a temporary Y vector index. It preserves fixed labels and unknown vectors. Direct RBC edits
+do not pin a label. Independent X vectors, waveform names and pen assignments do not participate in the lookup.</p>
+</section>
+<section id="plotting-complex-traces">
+<span id="r-guide-waveforms-plotting-complex-traces"></span><span id="r-3a3aguide3a3awaveformsqzplotting20complex20traces"></span><h2>Plotting complex traces<a class="headerlink" href="#plotting-complex-traces" title="Link to this heading"></a></h2>
+<p>Dropping a complex trace, choosing <strong>Add to graph</strong> or running <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">add</span></code> on a Cartesian graph plots linear
+magnitude and principal phase on the requested track. The returned list contains the two waveform names in that
+order. Real input still returns one name. Polar and Smith plots take the original complex trace as one waveform.
+Recording keeps the original single command.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>source<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>ac_multiplot.raw<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>path<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$source</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">1</span><span class="k">)]</span>
+<span class="nb">lassign</span><span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span><span class="nv">$path</span><span class="k">]</span><span class="w"> </span>magnitude<span class="w"> </span>phase
+<span class="k">set</span><span class="w"> </span>item<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>info<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span><span class="nv">$magnitude</span><span class="k">]</span>
+<span class="k">trace</span><span class="w"> </span>info<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$item</span><span class="w"> </span>xdata<span class="k">]</span>
+<span class="k">trace</span><span class="w"> </span>info<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$item</span><span class="w"> </span>ydata<span class="k">]</span>
+<span class="nv">evaluate</span><span class="w"> </span><span class="o">{</span><span class="nv">derive</span><span class="w"> </span>kHz<span class="w"> </span><span class="o">{</span><span class="k">[trace</span><span class="w"> </span>results<span class="w"> </span><span class="o">{</span><span class="nv">real</span><span class="k">(</span><span class="nv">ac_multiplot.raw</span><span class="w"> </span>plot0<span class="w"> </span>frequency<span class="k">)</span><span class="o">}</span><span class="k">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nv">1000</span><span class="o">}}</span>
+<span class="nv">evaluate</span><span class="w"> </span><span class="o">{</span><span class="nv">derive</span><span class="w"> </span>doubled<span class="w"> </span><span class="o">{</span><span class="nv">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">[trace</span><span class="w"> </span>results<span class="w"> </span><span class="o">{</span><span class="nv">mag</span><span class="k">(</span><span class="nv">ac_multiplot.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">1</span><span class="k">))</span><span class="o">}</span><span class="k">]</span><span class="o">}}</span>
+</pre></div>
+</div>
+<p>When the RAW frequency vector is complex, the first plot creates a shared calculation named <code class="docutils literal notranslate"><span class="pre">real(ac_multiplot.raw</span> <span class="pre">plot0</span>
+<span class="pre">frequency)</span></code>. It holds the real coordinates and has no axis of its own. Magnitude and phase use that trace as their
+axis. Another waveform from the same RAW plot reuses it. A different plot has its own frequency trace.</p>
+<p>Real Y data with a complex RAW frequency axis uses the same calculation for X and adds just one waveform. The input
+retains its original axis. Inspect <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">info</span></code> to see the actual plotted coordinates. Evaluator reads of the
+original frequency retain both components. Real axes require no conversion. For another complex axis, choose its real
+part, imaginary part, linear magnitude or phase in <strong>Change axis…</strong> or the Properties editor.</p>
+<p>A complex polar waveform uses the real and imaginary parts of each sample as its Cartesian coordinates. Its sweep is the
+associated real axis or the chosen projection of a complex axis. RBC receives the original vector through <code class="docutils literal notranslate"><span class="pre">-cdata</span></code> and
+the sweep through <code class="docutils literal notranslate"><span class="pre">-param</span></code>. The <code class="docutils literal notranslate"><span class="pre">param</span></code> value from <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">closest</span></code> identifies the sweep position. In <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">info</span></code>,
+<code class="docutils literal notranslate"><span class="pre">xdata</span></code> identifies the sweep trace and <code class="docutils literal notranslate"><span class="pre">ydata</span></code> identifies the complex trace. A polar plot alone does not generate a
+magnitude and phase pair.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>polar<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>polar<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>line<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$polar</span><span class="w"> </span><span class="nv">$path</span><span class="k">]</span>
+<span class="k">trace</span><span class="w"> </span>axis<span class="w"> </span><span class="nv">$path</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$source</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">2</span><span class="k">)]</span><span class="w"> </span><span class="o">-</span>representation<span class="w"> </span>mag
+<span class="nv">waveform</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$polar</span><span class="w"> </span><span class="nv">$line</span>
+<span class="k">trace</span><span class="w"> </span>axis<span class="w"> </span><span class="nv">$path</span><span class="w"> </span>default
+</pre></div>
+</div>
+</section>
+<section id="independent-x-vectors">
+<span id="r-guide-waveforms-independent-x-vectors"></span><span id="r-3a3aguide3a3awaveformsqzindependent20x20vectors"></span><h2>Independent X vectors<a class="headerlink" href="#independent-x-vectors" title="Link to this heading"></a></h2>
+<p>Choose <strong>Add to graph with X vector…</strong> in the Data tab, then choose the destination plot and track. Filter the
+compatible vectors by path. For a complex vector select <code class="docutils literal notranslate"><span class="pre">real</span></code>, <code class="docutils literal notranslate"><span class="pre">imag</span></code>, <code class="docutils literal notranslate"><span class="pre">mag</span></code> or <code class="docutils literal notranslate"><span class="pre">ph</span></code>. The command defaults to <code class="docutils literal notranslate"><span class="pre">real</span></code>
+for complex input. Specifying a representation for real input is an error. Both vectors must be current and have the
+same sample count. Samples are paired by index without interpolation.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="k">set</span><span class="w"> </span>y<span class="w"> </span><span class="o">{</span><span class="nv">ac.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">1</span><span class="k">)</span><span class="o">}</span>
+<span class="k">set</span><span class="w"> </span>x<span class="w"> </span><span class="o">{</span><span class="nv">ac.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">2</span><span class="k">)</span><span class="o">}</span>
+<span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$y</span><span class="w"> </span><span class="o">-</span>xvector<span class="w"> </span><span class="nv">$x</span><span class="w"> </span><span class="o">-</span>representation<span class="w"> </span>mag
+</pre></div>
+</div>
+<p>For complex Y data, both Cartesian projections use the chosen X vector. A complex polar or Smith waveform uses it as its
+sweep parameter. The original trace and the default axes of its calculated projections keep their associations. Read
+<code class="docutils literal notranslate"><span class="pre">xdata</span></code> in <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">info</span></code> to find the effective coordinate. <code class="docutils literal notranslate"><span class="pre">followaxis</span></code> is false for a pinned copy, even when X
+equalled the configured axis at insertion. A compatible reload reconnects the binding. Losing the chosen input or
+reloading unequal sample counts removes the affected waveform.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">waveform</span><span class="w"> </span>adddialog<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$y</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span>track1
+<span class="nv">dialog</span><span class="w"> </span>filter<span class="w"> </span><span class="o">*</span>v<span class="k">(</span><span class="nv">2</span><span class="k">)</span><span class="o">*</span>
+<span class="nv">dialog</span><span class="w"> </span>select<span class="w"> </span><span class="nv">$x</span>
+<span class="nv">dialog</span><span class="w"> </span>representation<span class="w"> </span>mag
+<span class="nv">dialog</span><span class="w"> </span>accept
+</pre></div>
+</div>
+<p>The chooser resolves live paths on acceptance. Only the resulting <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">add</span></code> enters the recording. Use <code class="docutils literal notranslate"><span class="pre">dialog</span>
+<span class="pre">cancel</span></code> to abandon the insertion.</p>
+</section>
+<section id="units-of-automatic-phase-projections">
+<span id="r-guide-waveforms-units-of-automatic-phase-projections"></span><span id="r-3a3aguide3a3awaveformsqzunits20of20automatic20phase20projections"></span><h2>Units of automatic phase projections<a class="headerlink" href="#units-of-automatic-phase-projections" title="Link to this heading"></a></h2>
+<p><strong>New phase projections</strong> in Preferences · Plots · General controls the units of automatic phase results. The default
+<code class="docutils literal notranslate"><span class="pre">degrees</span></code> produces <code class="docutils literal notranslate"><span class="pre">ph(...)</span></code>. Choosing <code class="docutils literal notranslate"><span class="pre">radians</span></code> produces <code class="docutils literal notranslate"><span class="pre">phRad(...)</span></code>. Both use representation <code class="docutils literal notranslate"><span class="pre">ph</span></code>. The names are
+generated calculation names, not evaluator functions. The projection cache includes the units, so returning to an
+earlier preference reuses the corresponding current result, even after a rename.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>phaseUnits<span class="w"> </span>radians
+<span class="nb">lassign</span><span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span><span class="nv">$path</span><span class="k">]</span><span class="w"> </span>magnitude<span class="w"> </span>phase
+<span class="k">set</span><span class="w"> </span>result<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>info<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span><span class="nv">$phase</span><span class="k">]</span><span class="w"> </span>ydata<span class="k">]</span>
+<span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="k">[trace</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$result</span><span class="k">]</span><span class="w"> </span>phaseunits
+<span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>phaseUnits<span class="w"> </span>degrees
+</pre></div>
+</div>
+<p>Changing the preference leaves existing vectors, plots and dependent calculations intact. A complex X axis chosen with
+<code class="docutils literal notranslate"><span class="pre">-representation</span> <span class="pre">ph</span></code> captures the units at selection time, even before plotting. Read <code class="docutils literal notranslate"><span class="pre">axisphaseunits</span></code> in <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">info</span></code>
+and reselect the axis to adopt another unit. The preference never converts real angle input to RBC, changes a complex
+polar binding or modifies expressions passed to <code class="docutils literal notranslate"><span class="pre">derive</span></code> or <code class="docutils literal notranslate"><span class="pre">publish</span></code>.</p>
+<p>Automatic results retain the physical type of their input. For example, the phase of a voltage has type <code class="docutils literal notranslate"><span class="pre">voltage</span></code>,
+number type <code class="docutils literal notranslate"><span class="pre">real</span></code> and representation <code class="docutils literal notranslate"><span class="pre">ph</span></code>. Magnitude uses <code class="docutils literal notranslate"><span class="pre">mag</span></code> and the frequency coordinate uses <code class="docutils literal notranslate"><span class="pre">real</span></code>. Imported
+traces use <code class="docutils literal notranslate"><span class="pre">default</span></code>.</p>
+<p>All generated calculations support ordinary renaming, deletion and subsequent expressions. The data tree shows the
+stored name used in evaluator scripts. Stored names wrap the full Tcl list path in <code class="docutils literal notranslate"><span class="pre">real(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">imag(...)</span></code>,
+<code class="docutils literal notranslate"><span class="pre">mag(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">ph(...)</span></code> or <code class="docutils literal notranslate"><span class="pre">phRad(...)</span></code>. The full legend shows <code class="docutils literal notranslate"><span class="pre">calculation</span> <span class="pre">·</span> <span class="pre">mag(ac_multiplot.raw</span> <span class="pre">·</span> <span class="pre">plot0</span> <span class="pre">·</span> <span class="pre">v(1))</span></code>. Plot
+and short labels show <code class="docutils literal notranslate"><span class="pre">mag(plot0</span> <span class="pre">·</span> <span class="pre">v(1))</span></code> and <code class="docutils literal notranslate"><span class="pre">mag(v(1))</span></code>. Occupied names get a suffix starting at <code class="docutils literal notranslate"><span class="pre">#2</span></code>. Use the
+waveform’s <code class="docutils literal notranslate"><span class="pre">xdata</span></code> and <code class="docutils literal notranslate"><span class="pre">ydata</span></code> paths for scripts when names collide.</p>
+<p>Repeated additions reuse current results by input identity, operation and phase units. Renaming an input updates
+automatic names. A manual rename keeps its chosen name and ordinary label formatting. Removing one result allows the
+next addition to recreate just that component. Reload invalidates results like other calculations. A subsequent addition
+creates fresh results alongside stale ones.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="cmd-waveform.html"><span class="doc">Waveform commands</span></a></p>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="plots.html" class="btn btn-neutral float-left" title="Plots and tracks" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="axes.html" class="btn btn-neutral float-right" title="Axes and scales" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

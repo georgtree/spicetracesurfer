@@ -1,0 +1,686 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-measurements" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-measurements \- Measurement cursors
+.SH "MEASUREMENT CURSORS"
+.PP
+A cursor stores a Cartesian X coordinate or a position on a polar or Smith trajectory\&. Its ID survives renaming the
+cursor, renaming the plot, docking and changing tabs\&. Each plot has its own ID sequence, with no fixed cursor
+limit\&. Destroying the plot releases its cursors\&. New cursors are visible by default\&. The mouse crosshairs and view
+crosshairs remain independent\&.
+.PP
+In the application console, open the example transient data and measure two positions inside the first waveform's
+sweep\&. In an evaluator script use ::app::cursor\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+set src [data open test/tran\&.raw]
+set w [waveform add $p [list $src plot0 v(vdd)]]
+set a [cursor add $p -waveform $w -x 1e-9 -name Start]
+set b [cursor add $p -waveform $w -x 2e-9 -name End -autopair true]
+set pair [lindex [cursor pair list $p] 0]
+cursor pair values $p $pair
+cursor move $p $a 1\&.5e-9
+cursor value $p $a y
+.fi
+.RE
+.SS "CURSOR PREFERENCES"
+.PP
+Open \fBPreferences → Cursors\fP or use prefs set\&. These settings belong to the user profile\&. The plot still owns the
+individual cursors, pairs and scripts\&.
+.PP
+.RS 4n
+.nf
+┌──────────────────────────┬──────────┬────────────────────────────────────────────────────────────────────────────────┐
+│ Preference               │ Default  │ Effect                                                                         │
+├──────────────────────────┼──────────┼────────────────────────────────────────────────────────────────────────────────┤
+│ cursorMode               │ linear   │ Interpolate or use nearest to snap new cursors to samples\&.                     │
+│ cursorAutoPair           │ true     │ Create a directed pair when the cursor count reaches two\&.                      │
+│ cursorShowLabels         │ true     │ Show cursor names at the selected guide ends\&.                                  │
+│ cursorShowPoints         │ true     │ Mark waveform readings with dots\&.                                              │
+│ cursorLabelPosition      │ top      │ Cartesian labels at the top or bottom of each track\&.                           │
+│ cursorChartLabelPosition │ topright │ Polar and Smith guide ends, one of topleft, topright, bottomleft, bottomright\&. │
+│ cursorColorMode          │ fixed    │ Use the fixed colour or assign a sequence by creation order\&.                   │
+│ cursorColor              │ auto     │ Fixed guide and tag colour\&. Automatic colour follows the graph foreground\&.     │
+│ cursorDashes             │ auto     │ Automatic pattern is solid when locked and dashed otherwise\&.                   │
+│ cursorPointSize          │ 10       │ Font size of waveform dots in points, from 1 to 48\&.                            │
+│ cursorLineWidth          │ 1        │ Guide width in pixels, from 1 to 10\&.                                           │
+│ cursorGrabRadius         │ 5        │ Grab radius for each guide, from 0 to 30 pixels\&.                               │
+│ cursorFormat             │ %\&.*g     │ Numeric display format for built-in table measurements\&.                        │
+│ cursorDigits             │ 9        │ Precision from 1 to 17 for \&.* formats and engineering\&.                         │
+│ cursorFollowDrag         │ true     │ Select the dragged cursor's plot in the visible table\&.                         │
+└──────────────────────────┴──────────┴────────────────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+The first two settings apply when adding a cursor with the mouse or a command\&. They leave existing cursors and pairs
+unchanged\&. Use -mode and -autopair on cursor add to override them for one addition\&. Recordings include both
+effective options so replay uses the original sampling and pairing decisions\&. The other settings apply immediately
+across all plots, respecting local overrides\&. Table formatting leaves script results, command queries, sample indices
+and clipboard data unchanged\&.
+.PP
+In \fBPreferences → Cursors\fP, select a number format or type a single Tcl floating-point conversion\&. The supported
+conversions are f, e, E, g and G\&. Width and precision can each contain up to two digits\&. A precision of \&.*
+uses cursorDigits\&. Fixed precision in the format takes precedence\&. Complex measurements use the same format for both
+components\&.
+.PP
+.RS 4n
+.nf
+┌──────────┬─────────────────────────┐
+│ Format   │ Display of 0\&.0000123456 │
+├──────────┼─────────────────────────┤
+│ %\&.7f     │ 0\&.0000123               │
+│ %\&.3e     │ 1\&.235e-05               │
+│ eng:%\&.3f │ 12\&.346e-06              │
+└──────────┴─────────────────────────┘
+.fi
+.RE
+.PP
+Engineering notation uses a multiple of three for the exponent\&. The application accepts engineering as shorthand for
+eng:%\&.*f\&. Use eng: with a fixed-point conversion to specify decimal places independently\&. Rounding a mantissa to
+1000 advances the exponent by three\&.
+.PP
+\fBChoose…\fP opens the themed colour picker beside the fixed colour sample\&. The equivalent command is prefs pickcolor
+-cursorColor while Preferences is open\&. Use dialog draft, dialog accept or dialog cancel as in the
+Inspector\&. Accepting the picker changes only the draft\&. Apply or OK commits the preferences\&. The fixed colour is
+retained while the sequence is selected\&. Each plot has its own sequence, with separate light and dark palettes\&.
+Renaming or deleting a cursor leaves other colours stable\&. The palette repeats after 256 IDs\&.
+.PP
+.RS 4n
+.nf
+prefs set -cursorMode nearest -cursorAutoPair false
+prefs set -cursorLineWidth 2 -cursorDigits 6
+set digits [prefs get -key cursorDigits]
+.fi
+.RE
+.SS "INDIVIDUAL CURSOR PROPERTIES"
+.PP
+Right-click a graph and choose \fBCursors → cursor name → Properties\&.\&.\&.\fP or right-click a cursor column in the
+measurement table and choose \fBProperties\&.\&.\&.\fP\&. Both open the Inspector for that plot and cursor ID\&. Renaming the
+cursor or plot keeps the sheet pinned\&. Removing the cursor clears the sheet\&.
+.PP
+Edit \fBRequested X\fP to move an unlocked cursor\&. This is the requested coordinate even when sampling snaps to a
+different X\&. \fBAttachment\fP accepts a waveform ID, free or -all\&. A single waveform supplies the X axis\&. Detach or
+select all waveforms to choose a shared X axis yourself\&. The remaining measurement controls change the name, visibility,
+lock and sampling mode\&.
+.PP
+.RS 4n
+.nf
+┌────────────────┬──────────────────────────────────────────────┬──────────────────────────────────────────────────────┐
+│ Local option   │ Global preference                            │ Accepted values                                      │
+├────────────────┼──────────────────────────────────────────────┼──────────────────────────────────────────────────────┤
+│ -labelposition │ cursorLabelPosition or                       │ The positions for this plot type                     │
+│                │ cursorChartLabelPosition                     │                                                      │
+│ -colormode     │ cursorColorMode                              │ fixed or sequence                                    │
+│ -color         │ cursorColor                                  │ Tk colour or auto for the graph foreground in fixed  │
+│                │                                              │ mode                                                 │
+│ -linewidth     │ cursorLineWidth                              │ 1 to 10 pixels                                       │
+│ -dashes        │ cursorDashes                                 │ auto, solid, dashed, dotted, dashdot                 │
+│ -showlabel     │ cursorShowLabels                             │ Boolean                                              │
+│ -showpoints    │ cursorShowPoints                             │ Boolean                                              │
+│ -pointsize     │ cursorPointSize                              │ 1 to 48 points for the dot font                      │
+└────────────────┴──────────────────────────────────────────────┴──────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Omitted appearance options follow the current global preferences\&. The sheet marks these rows \fB(inherited)\fP\&. An
+explicit value pins that field even if it matches the current default\&. Select or type inherit to return one field to
+its global setting\&. An explicit auto selects the graph foreground or the lock-dependent pattern even if the global
+preference specifies a different colour or pattern\&. The guide and name tag share a colour\&. Dots retain their waveform
+colours\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+set id [cursor add $p -x 1\&.5e-9 -name Reference -color #e59037]
+session properties cursor $p $id
+cursor configure $p $id -linewidth 3 -dashes dotted -showpoints false
+cursor configure $p $id -labelposition bottom -colormode fixed -color #e59037
+cursor configure $p $id -colormode inherit -labelposition inherit
+set width [cursor configure $p $id -linewidth]
+set pinned [dict get [cursor info $p $id] overrides]
+cursor configure $p $id -linewidth inherit
+cursor reset $p $id
+.fi
+.RE
+.PP
+cursor configure reports effective values\&. The overrides dictionary in cursor info contains only explicit
+appearance settings\&. \fBReset to defaults\fP and cursor reset restore inheritance for all appearance fields\&. They
+preserve the measurement definition, pairs, rows and callbacks\&. Recordings replay the edits and resets, so inherited
+fields follow the receiving session's preferences\&.
+.SS "CARTESIAN CURSOR OVERLAYS AND GESTURES"
+.PP
+Visible cursors draw a guide and name on each Cartesian track\&. A coloured dot marks each valid reading on its own
+waveform\&. Hiding a waveform suppresses its dot while keeping its readings available to scripts\&. In all-waveforms mode
+the guide stays at the requested X, so snapped dots can lie on either side of it\&.
+.PP
+.RS 4n
+.nf
+┌─────────────────────────────────────────────────────────────┬──────────────────────────┬─────────────────────────────┐
+│ Gesture                                                     │ Effect                   │ Command                     │
+├─────────────────────────────────────────────────────────────┼──────────────────────────┼─────────────────────────────┤
+│ Ctrl+Shift+click a waveform                                 │ Add a cursor attached to │ cursor add $p -x $x         │
+│                                                             │ that waveform            │ -waveform $w                │
+│ Ctrl+Shift+click empty plot space                           │ Add a free cursor on the │ cursor add $p -x $x         │
+│                                                             │ primary X axis           │                             │
+│ Drag a guide or its label with button 1                     │ Preview the reading and  │ cursor move $p $a $x        │
+│                                                             │ commit at release        │                             │
+│ Escape during a drag                                        │ Restore the original     │ No command recorded         │
+│                                                             │ reading                  │                             │
+│ Right-click a different waveform, choose Cursors, the       │ Follow the new waveform  │ cursor attach $p $a $w      │
+│ cursor name and Attach to                                   │ and its X axis           │                             │
+│ Cursors, Add on all waveforms                               │ Read the primary X group │ cursor add $p -x $x -all    │
+│                                                             │ at the pointer           │                             │
+│ Cursor submenu, All waveforms or Detach                     │ Change the attachment on │ cursor attach $p $a -all or │
+│                                                             │ the current axis         │ cursor detach $p $a         │
+│ Cursor submenu, X axis                                      │ Change a free or         │ cursor configure $p $a      │
+│                                                             │ all-waveforms cursor's   │ -axis $axis                 │
+│                                                             │ axis                     │                             │
+│ Cursor submenu, Previous or Next sample                     │ Step along a single      │ cursor step $p $a -1 or     │
+│                                                             │ waveform                 │ cursor step $p $a 1         │
+│ Cursor submenu, Lock or Unlock                              │ Toggle movement          │ cursor configure $p $a      │
+│                                                             │ protection               │ -locked true or false       │
+│ Cursor submenu, Snap to samples or Interpolate              │ Change the sampling mode │ cursor configure $p $a      │
+│                                                             │                          │ -mode nearest or linear     │
+│ Cursor submenu, Remove                                      │ Delete the cursor and    │ cursor remove $p $a         │
+│                                                             │ dependent pairs          │                             │
+└─────────────────────────────────────────────────────────────┴──────────────────────────┴─────────────────────────────┘
+.fi
+.RE
+.PP
+Dragging a guide or label temporarily clears the mouse crosshairs and current or closest annotation\&. The next ordinary
+pointer motion resumes the configured mode after release or Escape\&. This leaves plot settings and recordings unchanged\&.
+.PP
+Start a drag anywhere inside a visible cursor label on any track\&. The guide keeps its horizontal offset from the
+pointer, even when grabbed near the end of a long name\&. Hiding the label removes its hit area\&. You can still drag
+within five pixels of the vertical guide by default\&. When guides overlap, the newest visible guide wins\&. Use the
+Cursors submenu to hide one temporarily\&. Locked guides are solid and carry an L in brackets\&. Unlocked guides are
+dashed\&. Shift+drag still pans and Ctrl+drag retains waveform handling\&. Axes, legends and track separators keep their own
+gestures\&. Recording stores data coordinates and waveform IDs\&. Intermediate preview positions leave the committed
+cursor, its sweep branch and pair results unchanged\&.
+.SS "VISIBILITY AND SUMMON"
+.PP
+\fBCursors → Summon all cursors\fP on the plot and \fBSummon all cursors\fP in the table's context menu run
+cursor summon$p -all\&. The action distributes unlocked cursors in creation order across the visible width, including hidden
+cursors\&. Log axes use equal logarithmic spacing\&. Chart cursors seek the nearest visible point on each anchor to their
+assigned target\&. Snapping or overlapping traces can put multiple cursors at the same point\&. Locked cursors and those
+without a visible reading keep their previous state\&. The command returns a list of successful IDs under summoned and a
+dictionary of reasons under skipped\&. The whole action records one command\&.
+.PP
+Right-click the plot and open Cursors\&. Each cursor has a submenu even if hidden or outside the view\&. Hide and Show
+preserve position, attachment, locks and pairs\&. Show leaves an off-screen cursor at its original X\&. Summon reveals an
+unlocked cursor at the centre of its own visible X range without zooming or panning\&. Logarithmic axes use the geometric
+mean\&. Nearest mode still applies\&. If snapping would move the guide outside the viewport, the command fails without
+changing visibility or position\&.
+.PP
+.RS 4n
+.nf
+cursor hide $p $a
+cursor value $p $a y
+cursor show $p $a
+cursor summon $p $a
+set visible [cursor configure $p $a -visible]
+set hidden [cursor add $p -x 4e-9 -visible false]
+cursor configure $p $hidden -visible true
+.fi
+.RE
+.PP
+The plot reserves RBC marker names beginning with stsMeasure_\&. It refreshes the overlays at idle after edits and
+releases them before deleting tracks or unused axes\&. Scripts inspecting native markers immediately after an edit can
+run update idletasks first\&. The measurement commands return current values synchronously\&.
+.SS "ATTACHMENTS AND MEASUREMENTS"
+.TP
+\(bu
+cursor add $p -x 1 creates a free cursor on the primary X axis\&. Supply -axis with a shared X axis name or ID to use a different axis\&. A free cursor supplies X only\&.
+.TP
+\(bu
+cursor attach $p $a $w follows that waveform's X axis, track and Y axis, including subsequent remapping\&. A conflicting explicit X axis is rejected\&. cursor detach $p $a retains the measured X\&. Removing a waveform does the same before its ID can be reused\&.
+.TP
+\(bu
+cursor add $p -x 1 -all or cursor attach $p $a -all samples every waveform mapped to the cursor's X axis across all tracks, including hidden waveforms\&. Set -axis to change the group\&. Each waveform uses its own sample grid\&. No single Y is implied\&.
+.PP
+.RS 4n
+.nf
+set c [cursor add $p -x 3e-9 -all]
+dict for {wave reading} [cursor value $p $c readings] {
+    puts [list $wave [dict get $reading status] [dict get $reading x] [dict get $reading y]]
+}
+set snapshot [cursor values $p]
+set startX [dict get $snapshot $a x]
+cursor configure $p $a -mode nearest
+cursor step $p $a 1
+.fi
+.RE
+.PP
+cursor list returns IDs in creation order\&. Use IDs for all commands\&. cursor rename changes a unique display
+label\&. cursor info returns the definition, including the requested position and stable X axis ID\&. cursor values
+plot id adds measurements\&. Without an ID, cursor values plot returns a dictionary keyed by cursor ID\&. Use cursor
+configure with -locked true to prevent moving or stepping the cursor\&.
+.PP
+.RS 4n
+.nf
+┌────────────────────┬─────────────────────────────────────────────────────────────────────┐
+│ Field              │ Meaning                                                             │
+├────────────────────┼─────────────────────────────────────────────────────────────────────┤
+│ x, y               │ Measured coordinates in original data units\&. An absent Y is empty\&.  │
+│ axis, yaxis, track │ Native X axis ID and, for an attached reading, Y axis and track\&.    │
+│ index, fraction    │ Zero-based storage index and fraction towards the following sample\&. │
+│ status             │ free, all, valid, outside or unavailable\&.                           │
+│ readings           │ Per-waveform dictionaries for all-waveform cursors\&.                 │
+└────────────────────┴─────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Linear interpolation uses the original vectors, independent of zoom, log display and decimation\&. In nearest mode,
+equal distances select the earlier sample in acquisition order\&. The requested position stays available separately from
+the snapped X\&. Stepping follows acquisition order, including descending sweeps and repeated X values\&. A step beyond the
+data raises an error\&. Out-of-range positions are never extrapolated\&. Nonfinite X values split runs\&. Invalid Y readings
+are skipped\&. If no valid reading remains at that X, the status is unavailable\&.
+.SS "MULTIPLE CARTESIAN CROSSINGS"
+.PP
+Set \fBCrossing\fP in cursor properties, or pass -crossing to cursor add or cursor configure\&. This choice is
+independent of -mode linear|nearest, which controls interpolation or snapping inside each sweep\&.
+.PP
+.RS 4n
+.nf
+┌────────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Crossing   │ Selection                                                                                               │
+├────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ continuous │ Start at the first valid intersection and follow the previous sample index\&. This is the default\&.        │
+│ first      │ Always take the earliest valid crossing in acquisition order\&.                                           │
+│ last       │ Always take the latest valid crossing\&.                                                                  │
+│ nearest    │ During a drag, choose the point closest to the mouse vertically on each mapped Y axis\&. Otherwise follow │
+│            │ the previous branch\&.                                                                                    │
+│ all        │ Show a point at every valid intersection and return aligned lists\&.                                      │
+└────────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+A shared turning sample counts once\&. Repeated X samples at different indices count separately, including both ends of a
+vertical step\&. No extra samples are invented along that step\&. Invalid readings are skipped\&. Snapping can merge hits that
+resolve to the same source sample\&. In all-crossings mode the guide and scalar x stay at the requested X\&. Read each
+hit's x for its actual snapped coordinate\&.
+.PP
+On a single attached waveform, \fBPrevious crossing\fP and \fBNext crossing\fP in the plot or table menu wrap at the ends
+and switch to continuous tracking\&. From all, Next selects the first and Previous the last\&. These actions preserve
+requested X, respect locking and trigger movement callbacks\&. Select one crossing before stepping by sample\&. A sample
+step resumes continuous tracking\&. Nearest drags record cursor move $p $a $x -branches $indices, where indices maps
+each waveform to its preferred sample index\&.
+.PP
+.RS 4n
+.nf
+set a [cursor add $p -waveform $wave -x 1 -crossing all]
+foreach hit [cursor crossings $p $a] {
+    puts [list [dict get $hit index] [dict get $hit y]]
+}
+cursor row add $p {Hysteresis width} {
+    set ys [dict get $item y]
+    if {[llength $ys] != 2} {
+        return {}
+    }
+    expr {abs([lindex $ys 1] - [lindex $ys 0])}
+} -target $a
+cursor crossing $p $a next
+cursor configure $p $a -crossing all
+.fi
+.RE
+.PP
+The read-only cursor crossings query works in every crossing mode\&. It returns a list of dictionaries containing x,
+y, index and fraction\&. With all waveforms attached it returns a dictionary keyed by waveform\&. Free cursors and
+polar or Smith trajectories have no Cartesian crossings\&.
+.PP
+The \fBCrossings\fP row and crossings field give the valid count per waveform\&. With -crossing all, the y, index
+and fraction fields are lists in acquisition order, including a one-element list for a single hit and empty lists for
+no hits\&. The hits field holds the detailed dictionaries\&. Script rows and callbacks receive the same full-precision
+values in item, cursors and, for callbacks, previous\&. With -all, use dict get $item readings $wave y for each
+waveform\&. The table formats each Y and fraction individually\&. X differences still use the cursor X coordinates\&. Y
+differences, slope, ratio and gain stay empty unless each side supplies one valid, compatible Y value\&.
+.SS "DIRECTED CURSOR PAIRS"
+.PP
+By default, adding a second cursor creates a pair in creation order\&. Additional cursors leave existing pairs
+alone\&. Adding an existing ordered pair returns its ID\&. The opposite direction can coexist\&. Reversing into an existing
+pair is rejected\&. Removing a cursor deletes only pairs using it\&. Removing a pair preserves both cursors\&.
+.PP
+.RS 4n
+.nf
+set ac [cursor pair add $p $a $c]
+set ca [cursor pair add $p $c $a]
+cursor pair rename $p $ac Delay
+cursor pair value $p $ac dx
+cursor pair info $p $ca
+cursor pair remove $p $ca
+cursor pair reverse $p $ac
+.fi
+.RE
+.PP
+On Cartesian plots, deltas are destination minus origin\&. cursor pair values exposes dx, dy, absdx, absdy,
+reciprocal (one over absolute delta X), slope (delta Y over delta X), xratio, yratio (destination divided by
+origin) and gain (20 times the base-10 logarithm of the absolute Y ratio)\&. Undefined results such as division by zero
+are empty\&. Axes compare when their IDs match or both share a known automatic quantity and component\&. X and Y
+compatibility are independent\&. For all-waveform comparisons, use the readings dictionary for results matched by common
+waveform ID, including individual snapped X values\&.
+.SS "POLAR AND SMITH MEASUREMENT CURSORS"
+.PP
+On a polar or Smith chart the cross follows an anchor waveform\&. Its vertical and horizontal guides carry the same label
+at two edges, initially top and right\&. The intersection is the plotted complex value, which is the reflection
+coefficient Gamma on a Smith chart\&. The independent mouse crosshairs pause during a drag\&. This feature requires RBC with
+element evaluate\&.
+.PP
+Ctrl+Shift+click a trace or right-click it and choose \fBCursors → Add on\fP\&. Empty space has no sweep position\&. Drag
+either guide or label to follow the anchor\&. Escape cancels the preview\&. Releasing commits one source index and
+fraction, so replay is independent of window size and zoom\&. The Inspector exposes \fBSample + fraction\fP and \fBSweep
+parameter\fP\&. Entering 2\&.25 in the first field selects a quarter of the interval from sample 2 to sample 3\&. Editing the
+second prefers the current branch of a repeated sweep\&. Locking disables both edits\&.
+.PP
+For example, given a loaded CSV named sweep\&.csv with frequency in the first column and a complex reflection
+coefficient named s11, measure two points on a logarithmic sweep\&.
+.PP
+.RS 4n
+.nf
+set p [plot add -type smith]
+set w [waveform add $p {sweep\&.csv s11}]
+waveform configure $p $w -cdataformat gamma -paraminterpolation log
+set a [cursor add $p -waveform $w -param 1e6]
+set b [cursor add $p -waveform $w -index 2 -fraction 0\&.5]
+cursor value $p $a complex
+lassign [cursor value $p $a complex -complexformat list] real imag
+cursor table cell $p $a complex -complexformat list
+cursor move $p $b -param 1e7 -hint 3
+cursor step $p $a 1
+cursor pair value $p pair1 dparam
+.fi
+.RE
+.TP
+\(bu
+-index is zero based\&. The optional -fraction goes from 0 to 1\&. At the last sample only zero is valid\&. Use this form to revisit a particular branch or a point without a parameter\&.
+.TP
+\(bu
+-param uses the waveform's sweep (the first input vector for real pairs)\&. The waveform's \fBParameter interpolation\fP property accepts linear (default), log for positive sweeps or index for exact matches\&. Use -hint to prefer a nearby source index\&. Without a hint the first match wins\&. Out-of-range moves fail without changing the cursor\&. Reloading data can leave a stored location unavailable until a valid location or data source is restored\&.
+.TP
+\(bu
+Cursor -mode nearest snaps to an original sample\&. The default linear follows RBC's interpolated path\&. Smith input is converted to Gamma before interpolation\&. At 50 Ω, halfway between the plotted points for 0 Ω and 150 Ω, the equivalent impedance is 30 Ω\&.
+.TP
+\(bu
+\fBAll waveforms\fP or cursor attach $p $a -all keeps the anchor and samples other elements at its measured parameter\&. Supply -waveform $w -all on creation to choose the anchor explicitly\&. With only -all, the first element supplies it\&. Read readings by waveform ID\&. Missing matches have status unavailable\&. Select \fBAnchor only\fP or attach to a particular waveform to leave this mode\&. Reattachment preserves the measured parameter when available\&.
+.TP
+\(bu
+\fBSummon\fP selects the closest visible point to the viewport centre without changing the zoom\&. Hide, show, styling, script rows, callbacks and pair operations work as on Cartesian plots\&. Chart cursors require an anchor\&. Removing that waveform also removes its cursors, dependent pairs and targeted scripts\&. Hiding a waveform retains its measurements\&.
+.PP
+\fBReading fields\&.\fP The location dictionary stores the requested parameter or sample address\&. The measured index,
+fraction, param and paramsource follow RBC\&. The last two are optional\&. Use x and y for real and imaginary
+components, radius for magnitude and angle with angleUnits for phase\&. The complex row displays signed text such
+as 0\&.25-i0\&.5\&. Request -complexformat list on cursor value, cursor values, cursor table cell or cursor table
+values for a pair of Tcl numbers\&. Script snapshots also expose complexList directly\&.
+.PP
+Smith readings include gamma, z0, impedance, admittance, their normalized equivalents, resistance, reactance,
+conductance and susceptance where defined\&. vswr is (1 + magnitude) divided by (1 − magnitude) below unit
+magnitude\&. returnLoss is −20 log10(magnitude) in dB for nonzero magnitude\&. Singular quantities are omitted and display
+as a dash\&.
+.PP
+Chart pairs report destination minus origin for dparam, dx, dy, dcomplex and dradius\&. Phase difference
+dangle is in degrees from −180 inclusive to +180 exclusive, even across different angle units\&. Gain is 20 log10 of the
+magnitude ratio\&. Smith pairs additionally report dimpedance, dadmittance, their component differences, dvswr and
+dreturnLoss when defined\&. Complex differences are numeric pairs in scripts\&.
+.SS "CURSOR MEASUREMENT TABLE"
+.PP
+Choose \fBView → Cursor measurements\fP to show the pane below the Inspector\&. Initially they share the left column
+equally\&. Drag the divider to resize them\&. To jump directly to a plot's sheet, right-click the graph and choose \fBCursors
+→ Show measurements\fP\&. The pane starts hidden\&. Use its header to move, float, dock or hide it\&. Closing the pane
+preserves the measurements\&. The same layout actions are available from the console\&.
+.PP
+.RS 4n
+.nf
+panel show {Cursor measurements}
+cursor table select $p
+panel undock {Cursor measurements}
+panel dock {Cursor measurements}
+panel hide {Cursor measurements}
+.fi
+.RE
+.PP
+Each plot has its own tab, including hidden and floating plots\&. Tabs follow plot renames\&. Removing a plot removes its
+sheet\&. Drag tabs to reorder them independently of the plots\&. Switching sheets leaves the plot layout unchanged\&. Each
+page retains its own column widths and scroll position\&.
+.PP
+Each cursor has one column\&. Directed pairs follow the cursors, with both endpoint names in the heading\&. Delta X and
+Delta Y are destination minus origin\&. The remaining pair rows show absolute differences, reciprocal time or frequency,
+slope, ratios and gain\&. The waveform, axis, track, sample and status rows describe the cursor attachment\&. A dash marks
+an undefined or inapplicable value\&. Hidden cursors remain in the table\&. All-waveform cursors add rows per waveform,
+including individual snapped positions\&. For a pair involving an all-waveform cursor, per-waveform results use matching
+element IDs\&.
+.PP
+By default, dragging a cursor selects its live sheet while the pane is visible\&. The sheet previews the cursor and
+dependent pairs together\&. Escape restores the original measurements\&. Commands and clipboard copies always use committed
+data\&. Built-in readings default to nine significant digits\&. Queries and tab-separated clipboard text retain full
+precision\&.
+.PP
+Right-click a cursor column to show, hide, summon, lock, unlock or remove that cursor\&. Choose \fBPair with\fP to create a
+directed pair starting at the clicked cursor\&. Right-click a pair column to reverse or remove the pair\&. These actions use
+the same cursor commands and recording rules as graph edits\&. Use \fBCopy table\fP or the Copy shortcut to copy the whole
+sheet, including headings\&. Copying, selecting, scrolling and rearranging sheets do not add cursor edits to the
+recording\&.
+.PP
+.RS 4n
+.nf
+┌───────────────────────────────────────┬───────────────────────────────────────────────────────────────────────┐
+│ Command                               │ Result                                                                │
+├───────────────────────────────────────┼───────────────────────────────────────────────────────────────────────┤
+│ cursor table tabs                     │ Plot titles in sheet order                                            │
+│ cursor table current                  │ Selected title or empty when no plots exist                           │
+│ cursor table select $p                │ Select the plot's sheet without showing the pane                      │
+│ cursor table move $p before $other    │ Reorder sheets using before or after                                  │
+│ cursor table tabscroll right          │ Scroll the tab strip left or right                                    │
+│ cursor table view $p y scroll 1 pages │ Move the X or Y viewport\&. Omit the scroll arguments to read fractions │
+│ cursor table values $p                │ Ordered column headings, row labels and sparse cells                  │
+│ cursor table cell $p $a y             │ One value by cursor or pair ID and row key                            │
+│ cursor table copy $p                  │ Copy and return tab-separated text                                    │
+└───────────────────────────────────────┴───────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Read a sheet even when its plot or the pane is hidden\&. Column IDs stay stable across renames\&. Ordinary row keys match
+cursor and pair fields\&. A waveform-specific key is a two-element list of waveform ID and field\&. A valid empty cell
+returns an empty string\&. Unknown plots, columns and row keys raise errors\&.
+.PP
+.RS 4n
+.nf
+set sheet [cursor table values $p]
+set headings [dict get $sheet columns]
+set labels [dict get $sheet rows]
+set dx [dict get $sheet cells $pair dx]
+set y [cursor table cell $p $c [list $w y]]
+.fi
+.RE
+.SS "SCRIPTED MEASUREMENTS AND MOVEMENT CALLBACKS"
+.PP
+Right-click the measurement table, including the empty area\&. Choose \fBMeasurement rows\fP or \fBMovement callbacks\fP, then
+\fBAdd\&.\&.\&.\fP\&. Enter a name, choose the target and execution context, enter a Tcl body or command prefix and press
+\fBApply\fP\&. The default mode is script, including for existing commands and recordings\&. Return inserts a new line\&.
+Existing entries have \fBEdit\&.\&.\&.\fP, \fBDisable\fP or \fBEnable\fP, and \fBRemove\fP actions\&. \fBRecalculate\fP refreshes rows
+after external inputs change\&. Closing the pane keeps definitions active\&. Removing the plot releases them\&.
+.PP
+A row returns one cell per matching column\&. A movement callback runs once for each matching committed movement\&. Its
+return value is ignored\&. Both receive all cursor and pair readings from their own plot, including hidden cursors and
+waveforms\&. Use the stable IDs returned by the commands, since the displayed names can change\&.
+.PP
+The following console example creates a fresh plot and reports the distance of each cursor from the leftmost cursor\&. The
+callback logs the new span after a move\&.
+.PP
+.RS 4n
+.nf
+set p [plot add]
+set a [cursor add $p -x 1e-6]
+set b [cursor add $p -x 4e-6]
+set c [cursor add $p -x 8e-6]
+set row [cursor row add $p {From first (us)} {
+    set positions [dict map {key reading} $cursors {dict get $reading x}]
+    set left [tcl::mathfunc::min {*}[dict values $positions]]
+    format %\&.3f [expr {1e6 * ([dict get $item x] - $left)}]
+}]
+set watch [cursor callback add $p Span {
+    set xs [lmap reading [dict values $cursors] {dict get $reading x}]
+    set span [expr {[tcl::mathfunc::max {*}$xs] - [tcl::mathfunc::min {*}$xs]}]
+    log info "$plot, moved $id, span $span"
+} -target $a]
+cursor move $p $a 2e-6
+cursor table cell $p $c $row
+panel show {Cursor measurements}
+cursor table select $p
+.fi
+.RE
+.PP
+The last cursor's row now reads 6\&.000\&. A row can also calculate pair results\&. For example, express the signed
+difference in nanoseconds for a time-domain plot\&.
+.PP
+.RS 4n
+.nf
+set delay [cursor row add $p {Delay (ns)} {
+    set dx [dict get $item dx]
+    if {$dx eq {}} {
+        return {}
+    }
+    expr {1e9 * $dx}
+} -target pairs]
+set pair [cursor pair add $p $a $c]
+cursor table cell $p $pair $delay
+.fi
+.RE
+.PP
+.RS 4n
+.nf
+┌────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ Local variable │ Meaning                                                                  │
+├────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ $plot          │ Current plot title                                                       │
+│ $id            │ Column ID for a row or moved cursor ID for a callback                    │
+│ $item          │ Reading dictionary for this ID, including any per-waveform readings      │
+│ $cursors       │ Every cursor reading keyed by cursor ID                                  │
+│ $pairs         │ All directed pair readings keyed by pair ID, including from and to       │
+│ $previous      │ Previous reading of the moved cursor, empty for a row                    │
+│ $preview       │ True during a provisional drag calculation, false for committed readings │
+└────────────────┴──────────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Row targets are cursors (default), pairs, all, or an individual cursor or pair ID\&. For a mixed row use dict
+exists $pairs $id to identify a pair\&. Callback targets are all (default) or one cursor ID\&. Removing a cursor or pair
+also removes definitions explicitly targeting that ID\&. Group targets apply to future columns too\&.
+.PP
+For an all-waveforms cursor, iterate over dict get $item readings and check each reading's status before using its Y
+value\&. A single-waveform cursor provides Y when its status is valid\&. Return an empty string for an unavailable
+result\&. The sheet preserves the string returned by Tcl, including deliberate decimal formatting\&.
+.PP
+\fBCalling a procedure\&.\fP Both rows and movement callbacks accept -mode prefix\&. Supply a Tcl list containing the
+command name followed by any fixed arguments\&. The application appends the selected snapshot values, one Tcl word per
+field\&. Use -arguments to match an existing procedure's signature\&. Omit dollar signs in the field list\&. The default
+order is plot id item cursors pairs previous preview\&. An empty list passes only the fixed arguments\&. The field
+meanings are the same as the local variables above\&.
+.PP
+Define these procedures in the application console\&. The example uses the plot and cursor IDs from the preceding example\&.
+.PP
+.RS 4n
+.nf
+proc calculateOffset {item cursors} {
+    expr {[dict get $item x] - [dict get $cursors cursor1 x]}
+}
+proc onCursorMove {plot id item cursors pairs} {
+    set x [dict get $item x]
+    log info "$plot moved $id to $x with [dict size $pairs] pairs"
+}
+
+set offset [cursor row add $p Relative calculateOffset -mode prefix -arguments {item cursors}]
+set observer [cursor callback add $p Monitor onCursorMove -mode prefix\\
+                     -target $a -arguments {plot id item cursors pairs}]
+cursor move $p $a 3e-6
+cursor table cell $p $c $offset
+.fi
+.RE
+.PP
+Build prefixes with list to preserve spaces and special characters in fixed arguments\&. For instance, the first word
+after the procedure name below is a fixed scale factor\&. The pair reading is appended as its second argument\&.
+.PP
+.RS 4n
+.nf
+proc scaledDelta {factor item} {
+    set dx [dict get $item dx]
+    if {$dx ne {}} {
+        return [expr {$factor * $dx}]
+    }
+    return {}
+}
+set scaled [cursor row add $p Nanoseconds [list scaledDelta 1e9]\\
+                   -mode prefix -target pairs -arguments item]
+cursor row configure $p $scaled -script [list scaledDelta 1e6] -name Microseconds
+cursor row info $p $scaled
+cursor callback configure $p $observer -mode script -script {log info "Moved $id"}
+.fi
+.RE
+.PP
+The editor's \fBMode\fP selector and \fBArguments\fP field correspond to -mode and -arguments\&. In prefix mode, enter the
+command list itself in the multiline box, for example scaledDelta 1e9\&. Enter item in Arguments\&. In script mode, the
+box contains a Tcl body and the argument order is retained but ignored\&. The script field in info and dialog draft
+holds the body or prefix in either mode\&.
+.PP
+Prefix lookup happens at invocation in the selected application or evaluator namespace\&. After redefining a procedure,
+use cursor row refresh $p to refresh cached cells\&. Recordings store the prefix and argument selection\&. Define the
+procedure in the appropriate namespace before replay\&. A missing command or wrong argument count follows the same error
+handling as a failing script body\&.
+.PP
+\fBTiming and execution context\&.\fP Scripts and prefixes run synchronously\&. Each script body has a fresh local scope\&. The
+default -context app resolves application commands directly\&. Use -context evaluator for procedures and trace access
+in the session evaluator\&. In that context use ::app::cursor for direct cursor queries\&. Use the supplied dictionaries
+for preview values\&. Ordinary cursor queries see committed positions\&. Namespace variables and procedures are shared with
+the chosen context\&. Declare persistent variables explicitly with variable or a fully qualified name\&.
+.PP
+Movement includes a drag release, cursor move, cursor step and cursor summon when the resulting reading
+changes\&. Callbacks run in registration order, then rows recalculate against the same snapshot, even with the table
+hidden\&. Creating, hiding, renaming and deleting cursors do not dispatch movement callbacks\&. Neither hovering, dragging
+before release nor cancelling with Escape dispatches a callback\&. A visible table can evaluate rows many times while
+dragging\&. Keep rows fast and free of side effects\&. Use a callback for side effects such as logging\&.
+.PP
+Committed row results are reused for an unchanged snapshot\&. Table queries, clipboard copies and redraws use that
+cache\&. After changing an external variable or helper, use cursor row refresh $p\&. Preview results are temporary\&. A
+failed cell displays #ERROR\&. Committed failures are available under errors in the definition and in the evaluation
+activity log\&. Repeated identical failures in one column are logged once until recovery\&. A failure leaves other
+calculations and the cursor move intact\&.
+.PP
+These are trusted Tcl scripts in the application interpreter\&. Run only definitions and recordings you trust\&. The session
+blocks nested edits and measurement table calls during evaluation to prevent recursion\&. Cursor queries and log messages
+are supported\&. Avoid running the event loop from a script\&.
+.PP
+\fBCommand and recording examples\&.\fP Both groups support list, info, add, configure, edit and remove\&. Names
+must be unique within each group and plot\&. The edit action opens the same form as the popup\&. Omit the ID to create a
+new definition\&. Use dialog info, dialog draft, dialog accept and dialog cancel to drive it\&. Applying records a
+single add or configure command, including the literal Tcl body or command prefix\&. Recording includes definition changes
+and committed moves\&. Replay invokes callbacks from those moves\&. Dialog drafts, queries, previews and manual
+recalculation are excluded\&.
+.PP
+.RS 4n
+.nf
+cursor row list $p
+cursor row info $p $row
+cursor row configure $p $row -name Offset -enabled true
+cursor callback configure $p $watch -target all -enabled false
+cursor callback info $p $watch
+cursor row refresh $p
+cursor callback remove $p $watch
+cursor row remove $p $delay
+.fi
+.RE
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-calculations(n)
+.br
+spicetracesurfer-cmd-cursor(n)
+.br
+spicetracesurfer-cmd-plot(n)
+.br
+spicetracesurfer-cmd-waveform(n)
+.br
+spicetracesurfer-navigation(n)

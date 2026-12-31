@@ -1,0 +1,373 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer \- SpiceTraceSurfer user manual
+.PP
+SpiceTraceSurfer is a Tcl/Tk waveform viewer for SPICE simulation results and CSV data\&. Explore a signal interactively,
+measure it with cursors, then record the operations as a Tcl script for the next simulation\&. The console and the
+graphical interface operate on the same sources, plots and measurements\&.
+.TP
+\(bu
+.na
+\fIDownloads\fP [URL: https:/\:/\:github\&.com/\:georgtree/\:SpiceTraceSurfer/\:releases/\:tag/\:latest] ·
+.TP
+\(bu
+.na
+\fIUser manual\fP [URL: https:/\:/\:georgtree\&.github\&.io/\:SpiceTraceSurfer/\:] ·
+.TP
+\(bu
+.na
+\fIDeveloper manual\fP [URL: https:/\:/\:georgtree\&.github\&.io/\:SpiceTraceSurfer/\:developer/\:html/\:] ·
+.TP
+\(bu
+.na
+\fISource\fP [URL: https:/\:/\:github\&.com/\:georgtree/\:SpiceTraceSurfer] ·
+.TP
+\(bu
+.na
+\fIIssues\fP [URL: https:/\:/\:github\&.com/\:georgtree/\:SpiceTraceSurfer/\:issues]
+.SH FEATURES
+.TP
+\(bu
+Browse, group, sort and filter real and complex traces from multiple RAW or CSV files\&.
+.TP
+\(bu
+Arrange Cartesian tracks, polar plots and Smith charts in docked or floating panes\&.
+.TP
+\(bu
+Zoom, pan, autoscale individual axes and inspect the closest point with crosshairs\&.
+.TP
+\(bu
+Place multiple cursors, compare directed pairs and inspect every crossing of a sweep\&.
+.TP
+\(bu
+Calculate derived traces and add scripted measurements and movement callbacks\&.
+.TP
+\(bu
+Edit several Tcl scripts, evaluate them in either context and record actions for replay\&.
+.TP
+\(bu
+Save global preferences, override individual plot settings and inspect the activity log\&.
+.TP
+\(bu
+Export snapshots and vector graphics in PNG, SVG, PDF and PostScript formats\&.
+.SH "CHOOSE A DISTRIBUTION"
+.PP
+The rolling release provides Linux and Windows UCRT64 archives and SHA256SUMS\&.txt\&. Download the archive for your
+operating system\&. Verify it from the download directory with sha256sum -c SHA256SUMS\&.txt --ignore-missing where
+sha256sum is available\&.
+.PP
+.RS 4n
+.nf
+┌──────────────────────────────┬─────────────────────────────────────────────┬─────────────────────────────────────────┐
+│ Feature                      │ Standalone executable                       │ Tcl package                             │
+├──────────────────────────────┼─────────────────────────────────────────────┼─────────────────────────────────────────┤
+│ Best for                     │ Running the viewer directly                 │ Tcl scripting, embedding and            │
+│                              │                                             │ development                             │
+│ Archive name                 │ Contains -standalone-                       │ Ordinary installation archive           │
+│ Tcl/Tk and extensions        │ Bundled                                     │ Install separately                      │
+│ Start                        │ Run SpiceTraceSurfer or                     │ Load the package and call launchGui     │
+│                              │ SpiceTraceSurfer\&.exe                        │                                         │
+│ Console, editor and          │ Included                                    │ Included when the GUI starts            │
+│ recording                    │                                             │                                         │
+│ Preferences                  │ External user file                          │ Same external user file                 │
+└──────────────────────────────┴─────────────────────────────────────────────┴─────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Extract the standalone archive and run the executable\&. On Linux, preserve its execute permission and run
+\&./SpiceTraceSurfer from a graphical session\&. The executable contains Tcl/Tk and an attached ZIP of scripts, themes and
+native extensions\&. The OS loader still needs the platform libraries used by those extensions\&.
+.PP
+Use --portable to store settings beside the executable, --config-dir directory to specify a location or
+--no-config to ignore saved settings\&. Choose at most one\&. Run prefs path in the console to see the current
+location\&. In File → Preferences, choose File → Save as defaults to keep changes for the next session\&.
+.SH "FIRST WAVEFORM"
+.IP [1]
+Open a RAW file from File and select the simulator dialect when prompted\&.
+.IP [2]
+Expand its source, plot and type in the Inspector\&. Drag a trace into Plot 1\&.
+.IP [3]
+Right-click the waveform and use the Cursors menu to attach a cursor\&.
+.IP [4]
+Show Cursor measurements from View\&. Move the cursor by dragging its line or label\&.
+.IP [5]
+Try cursor list {Plot 1} in the console\&. Use session commands to discover other groups\&.
+.PP
+With a checkout, run this equivalent example from the repository root in a fresh application console\&. Replace the X
+value with a time inside your own sweep\&.
+.PP
+.RS 4n
+.nf
+set source [data open test/tran\&.raw]
+set p {Plot 1}
+set wave [waveform add $p [list $source plot0 v(vdd)]]
+set c [cursor add $p -waveform $wave -x 1e-9]
+panel show {Cursor measurements}
+puts [cursor values $p $c]
+.fi
+.RE
+.PP
+Use Record → Start before interacting with a plot\&. Stop and save the recording, then source it in a fresh session with
+the same input files\&. Inspect recordings before running them, as they contain executable Tcl commands\&.
+.SH "USING THE TCL PACKAGE"
+.PP
+Use Tcl/Tk 9\&.1 as in the release builds\&. Install the ordinary archive under a Tcl installation prefix or add its
+extracted lib directory to Tcl's auto_path\&. Alternatively set TCLLIBPATH to a Tcl list of package directories before
+startup\&.
+.PP
+.RS 4n
+.nf
+lappend auto_path [file normalize \&./lib]
+package require spicetracesurfer
+::spicetracesurfer::launchGui
+.fi
+.RE
+.PP
+Run this from an interactive Tcl shell\&. In a plain tclsh script, enter the event loop after launch\&. The package can also
+be loaded without starting Tk to work with data sources and calculations\&. The GUI accepts -configdir directory or
+-noconfig at launch\&.
+.PP
+The model requires argparse, RBC vectors, TclSimRawReader, TclCSV and TclMeasure\&. The GUI also uses Tk, RBC
+Graphtoolbar, splitlayout, TkTable, ttkmenu, tooltip from Tklib and Tcllib logger\&. Include Tcllib textutil for command
+.na
+help\&. The \fIdependency manifest\fP [URL: https:/\:/\:github\&.com/\:georgtree/\:SpiceTraceSurfer/\:blob/\:main/\:distribution/\:dependencies\&.txt]
+lists the repositories and revisions used by the standalone builder\&.
+.SH "BUILD AND INSTALL THE PACKAGE"
+.PP
+From a checkout, run the following in a Unix shell or Windows MSYS2 UCRT64\&. Adjust the installation prefix and the
+directories containing tclConfig\&.sh and tkConfig\&.sh for your Tcl/Tk installation\&.
+.PP
+.RS 4n
+.nf
+\&./configure --prefix="$HOME/\&.local" --exec-prefix="$HOME/\&.local" \\
+    --with-tcl=/path/to/tcl/lib --with-tk=/path/to/tk/lib
+make
+make test
+make install
+.fi
+.RE
+.PP
+GUI tests need a display\&. On headless Linux use xvfb-run -a make test\&. Use make dist to create the installation
+tarball in dist/ or make dist-zip for the same payload in ZIP format\&. Both include the prebuilt manuals\&. Set both
+prefixes to the same directory for these targets\&. Otherwise the Tcl build configuration can place executable files
+outside the archive prefix\&.
+.SH "BUILD THE STANDALONE EXECUTABLE"
+.PP
+Build on the target operating system\&. Use Bash 5, GNU Make, Git, tar, zip, binutils, pkg-config, a C compiler and
+platform development libraries\&. Provide the static Cairo and Pixman libraries and their dependencies first\&. Linux
+needs position-independent archives\&. Windows builds use UCRT64\&. Use a short checkout path without spaces\&.
+.PP
+After configuring the package, run the following\&.
+.PP
+.RS 4n
+.nf
+make standalone STAGE_FLAGS="--jobs 6"
+make standalone-image-check
+.fi
+.RE
+.PP
+The builder creates a private prefix under _build/standalone and places the executable in dist/\&. The developer manual
+covers source pinning and offline builds\&.
+.PP
+.RS 4n
+.nf
+┌────────────────────────┬────────────────────────────────────────────────────────────┐
+│ Make target            │ Purpose                                                    │
+├────────────────────────┼────────────────────────────────────────────────────────────┤
+│ standalone-fetch       │ Resolve and cache dependency revisions                     │
+│ standalone-stage       │ Build dependencies and the application in a private prefix │
+│ standalone-check       │ Test the staged application and ZIP loading                │
+│ standalone-image       │ Assemble an executable from an existing stage              │
+│ standalone-audit       │ Inspect shared-library imports in the image                │
+│ standalone-image-check │ Run the isolated GUI self-test                             │
+│ build-clean            │ Remove the build tree, including the source cache          │
+└────────────────────────┴────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.SH "GITHUB ACTIONS"
+.PP
+.na
+\fITests\fP [URL: https:/\:/\:github\&.com/\:georgtree/\:SpiceTraceSurfer/\:actions/\:workflows/\:tests\&.yml] runs on every push using rolling
+dependency packages on Ubuntu and Windows UCRT64\&. Linux GUI tests run under Xvfb\&. A separate job builds both manuals,
+checks API coverage and verifies the installed documentation\&. Failed library jobs retain diagnostic logs\&.
+.PP
+.na
+To publish, open \fIBuild packages\fP [URL: https:/\:/\:github\&.com/\:georgtree/\:SpiceTraceSurfer/\:actions/\:workflows/\:build\&.yml] and choose
+Run workflow on the revision to release\&. Both platforms build from the same locked source revisions\&. After the tests and
+audits pass, the release job updates the rolling latest release with four archives and SHA256SUMS\&.txt\&. The rolling tag
+can move\&. Keep the archive and checksum for reproducible use\&.
+.SH DOCUMENTATION
+.PP
+Prebuilt HTML and section n manual pages ship with the ordinary package\&. Open docs/index\&.html for the user manual and
+docs/developer/html/index\&.html for the developer manual in a checkout\&. Both sets of man pages are in docs/man/\&. Use
+man n spicetracesurfer or man n spicetracesurfer-dev after installation\&.
+.PP
+.na
+To regenerate, install the \fISphinx-capable Ruff fork\fP [URL: https:/\:/\:github\&.com/\:georgtree/\:ruff] and Tcllib (textutil,
+htmlparse, uri::urn) for the configured Tcl interpreter\&. Install the Python dependencies in the same environment as
+DOC_PYTHON\&.
+.PP
+.RS 4n
+.nf
+python -m pip install sphinx sphinx-rtd-theme
+make doc
+make doc-check
+.fi
+.RE
+.PP
+Use make doc-user or make doc-dev for one audience\&. Use make doc-html or make doc-nroff for one output
+format\&. The nroff build only needs Tcl dependencies\&. An SVG-capable ditaa is optional for the architecture diagram\&.
+.SH "CREDITS AND LICENCE"
+.PP
+SpiceTraceSurfer is distributed under the \fIGNU GPL version
+.na
+3\fP [URL: https:/\:/\:github\&.com/\:georgtree/\:SpiceTraceSurfer/\:blob/\:main/\:LICENSE\&.txt]\&. The interface uses
+.na
+\fIRBC\fP [URL: https:/\:/\:github\&.com/\:georgtree/\:rbc-tk9], \fIsplitlayout\fP [URL: https:/\:/\:github\&.com/\:georgtree/\:splitlayout] and
+.na
+\fITkCon\fP [URL: https:/\:/\:github\&.com/\:georgtree/\:TkCon]\&. The editor incorporates the \fIhl_tcl\fP [URL: https:/\:/\:github\&.com/\:aplsimple/\:hl_tcl]
+.na
+lexer and draws on editing and search behaviour from \fIapave\fP [URL: https:/\:/\:github\&.com/\:aplsimple/\:pave]\&. See the bundled
+notices for third-party licences and theme credits\&.
+
+
+.SH "GETTING STARTED"
+.TP
+spicetracesurfer-introduction(n)
+Objects and commands
+.TP
+spicetracesurfer-workspace(n)
+The workspace
+
+.SH "WORKING WITH DATA"
+.TP
+spicetracesurfer-data(n)
+Sources and traces
+.TP
+spicetracesurfer-plots(n)
+Plots and tracks
+.TP
+spicetracesurfer-waveforms(n)
+Waveforms and projections
+.TP
+spicetracesurfer-axes(n)
+Axes and scales
+
+.SH "INTERACTION AND MEASUREMENT"
+.TP
+spicetracesurfer-navigation(n)
+Navigation and crosshairs
+.TP
+spicetracesurfer-measurements(n)
+Measurement cursors
+.TP
+spicetracesurfer-calculations(n)
+Calculations
+
+.SH "SCRIPTING AND AUTOMATION"
+.TP
+spicetracesurfer-console(n)
+Tcl console
+.TP
+spicetracesurfer-editor(n)
+Script editor
+.TP
+spicetracesurfer-recording(n)
+Recording and replay
+.TP
+spicetracesurfer-automation(n)
+Interface automation
+
+.SH "SETTINGS AND OUTPUT"
+.TP
+spicetracesurfer-properties(n)
+Inspecting and editing properties
+.TP
+spicetracesurfer-preferences(n)
+Global preferences
+.TP
+spicetracesurfer-activity(n)
+Activity log
+.TP
+spicetracesurfer-export(n)
+Exporting a plot
+
+.SH "APPLICATION COMMANDS"
+.TP
+spicetracesurfer-cmd-session(n)
+Session commands
+.TP
+spicetracesurfer-cmd-panel(n)
+Panel commands
+.TP
+spicetracesurfer-cmd-tab(n)
+Tab commands
+
+.SH "DATA COMMANDS"
+.TP
+spicetracesurfer-cmd-data(n)
+Data commands
+.TP
+spicetracesurfer-cmd-rawplot(n)
+Rawplot commands
+.TP
+spicetracesurfer-cmd-trace(n)
+Trace commands
+
+.SH "PLOTTING COMMANDS"
+.TP
+spicetracesurfer-cmd-plot(n)
+Plot commands
+.TP
+spicetracesurfer-cmd-track(n)
+Track commands
+.TP
+spicetracesurfer-cmd-waveform(n)
+Waveform commands
+.TP
+spicetracesurfer-cmd-axis(n)
+Axis commands
+.TP
+spicetracesurfer-cmd-view(n)
+View commands
+
+.SH "MEASUREMENTS COMMANDS"
+.TP
+spicetracesurfer-cmd-cursor(n)
+Cursor commands
+
+.SH "SCRIPTING COMMANDS"
+.TP
+spicetracesurfer-cmd-console(n)
+Console commands
+.TP
+spicetracesurfer-cmd-editor(n)
+Editor commands
+.TP
+spicetracesurfer-cmd-record(n)
+Record commands
+
+.SH "CONFIGURATION COMMANDS"
+.TP
+spicetracesurfer-cmd-prefs(n)
+Prefs commands
+.TP
+spicetracesurfer-cmd-log(n)
+Log commands
+
+.SH "INTERFACE COMMANDS"
+.TP
+spicetracesurfer-cmd-dialog(n)
+Dialog commands
+.TP
+spicetracesurfer-cmd-dropdown(n)
+Dropdown commands
+.TP
+spicetracesurfer-cmd-menu(n)
+Menu commands
+
+.SH SEE ALSO
+spicetracesurfer-dev(n)

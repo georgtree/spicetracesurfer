@@ -1,0 +1,486 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-cmd-log" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-cmd-log \- Log commands
+.SH SYNOPSIS
+\fBlog\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBlog -help\fP
+.br
+\fBlog acknowledge\fP
+.br
+\fBlog clear\fP
+.br
+\fBlog copy\fP
+.br
+\fBlog critical\fP \fImessage ?-details dictionary?\fP
+.br
+\fBlog debug\fP \fImessage ?-details dictionary?\fP
+.br
+\fBlog entries\fP \fI?-level level? ?-category category? ?-limit count?\fP
+.br
+\fBlog error\fP \fImessage ?-details dictionary?\fP
+.br
+\fBlog filter\fP \fI?-level level? ?-category category?\fP
+.br
+\fBlog info\fP \fImessage ?-details dictionary?\fP
+.br
+\fBlog notice\fP \fImessage ?-details dictionary?\fP
+.br
+\fBlog sashpos\fP \fI?position?\fP
+.br
+\fBlog save\fP \fI?file? ?-force?\fP
+.br
+\fBlog selection\fP \fI?ids?\fP
+.br
+\fBlog show\fP
+.br
+\fBlog status\fP
+.br
+\fBlog warn\fP \fImessage ?-details dictionary?\fP
+.br
+.PP
+Run log -help for operations or log operation -help for arguments\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBlog\fR
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBlog\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIacknowledge\fP
+Dismiss activity notifications\&.
+.TP
+\fIclear\fP
+Clear the history and notifications\&.
+.TP
+\fIcopy\fP
+Copy selected entries or the filtered view\&.
+.TP
+\fIcritical\fP
+Emit a user message without raising a Tcl error\&.
+.TP
+\fIdebug\fP
+Emit a user message without raising a Tcl error\&.
+.TP
+\fIentries\fP
+Return chronological history independently of the graphical filter\&.
+.TP
+\fIerror\fP
+Emit a user message without raising a Tcl error\&.
+.TP
+\fIfilter\fP
+Read or update the activity view\&.
+.TP
+\fIinfo\fP
+Emit a user message without raising a Tcl error\&.
+.TP
+\fInotice\fP
+Emit a user message without raising a Tcl error\&.
+.TP
+\fIsashpos\fP
+Read or move the divider above the details in the visible activity log\&.
+.TP
+\fIsave\fP
+Save the filtered view as UTF-8 text\&.
+.TP
+\fIselection\fP
+Read selected entry IDs or select matching rows and reveal the last one\&.
+.TP
+\fIshow\fP
+Reveal and focus the activity log\&.
+.TP
+\fIstatus\fP
+Return the status bar message and unacknowledged counts\&.
+.TP
+\fIwarn\fP
+Emit a user message without raising a Tcl error\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBlog -help\fR
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBlog -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBlog acknowledge\fR
+.RE
+.PP
+Dismiss activity notifications\&.
+.RS 4n
+\fBlog acknowledge\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+.PP
+.RS -4n
+\fBlog clear\fR
+.RE
+.PP
+Clear the history and notifications\&.
+.RS 4n
+\fBlog clear\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+.PP
+.RS -4n
+\fBlog copy\fR
+.RE
+.PP
+Copy selected entries or the filtered view\&.
+.RS 4n
+\fBlog copy\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBlog critical\fR
+.RE
+.PP
+Emit a user message without raising a Tcl error\&.
+.RS 4n
+\fBlog critical\fP \fImessage ?-details dictionary?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+message
+Text to log\&.
+.TP
+-details dictionary
+Optional named fields\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+.PP
+.RS -4n
+\fBlog debug\fR
+.RE
+.PP
+Emit a user message without raising a Tcl error\&.
+.RS 4n
+\fBlog debug\fP \fImessage ?-details dictionary?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+message
+Text to log\&.
+.TP
+-details dictionary
+Optional named fields\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+.PP
+.RS -4n
+\fBlog entries\fR
+.RE
+.PP
+Return chronological history independently of the graphical filter\&.
+.RS 4n
+\fBlog entries\fP \fI?-level level? ?-category category? ?-limit count?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-category category
+Category or all\&.
+.TP
+-level level
+Minimum severity\&.
+.TP
+-limit count
+Last count matches\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+.RS -4n
+\fBlog error\fR
+.RE
+.PP
+Emit a user message without raising a Tcl error\&.
+.RS 4n
+\fBlog error\fP \fImessage ?-details dictionary?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+message
+Text to log\&.
+.TP
+-details dictionary
+Optional named fields\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+.PP
+.RS -4n
+\fBlog filter\fR
+.RE
+.PP
+Read or update the activity view\&.
+.RS 4n
+\fBlog filter\fP \fI?-level level? ?-category category?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-category category
+Category or all\&.
+.TP
+-level level
+Minimum severity\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBlog info\fR
+.RE
+.PP
+Emit a user message without raising a Tcl error\&.
+.RS 4n
+\fBlog info\fP \fImessage ?-details dictionary?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+message
+Text to log\&.
+.TP
+-details dictionary
+Optional named fields\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+.PP
+.RS -4n
+\fBlog notice\fR
+.RE
+.PP
+Emit a user message without raising a Tcl error\&.
+.RS 4n
+\fBlog notice\fP \fImessage ?-details dictionary?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+message
+Text to log\&.
+.TP
+-details dictionary
+Optional named fields\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+.PP
+.RS -4n
+\fBlog sashpos\fR
+.RE
+.PP
+Read or move the divider above the details in the visible activity log\&.
+.RS 4n
+\fBlog sashpos\fP \fI?position?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+position
+Not documented\&.
+.RE
+.PP
+\fBDescription\fR
+.RS 4n
+.TP
+position
+Pixel offset from the top of the list\&.
+.RE
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+Actual divider position after clamping\&.
+.PP
+.RS -4n
+\fBlog save\fR
+.RE
+.PP
+Save the filtered view as UTF-8 text\&.
+.RS 4n
+\fBlog save\fP \fI?file? ?-force?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+file
+Optional destination\&. Omit to open the chooser\&.
+.TP
+-force
+Allow overwriting an explicitly named file\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+.PP
+.RS -4n
+\fBlog selection\fR
+.RE
+.PP
+Read selected entry IDs or select matching rows and reveal the last one\&.
+.RS 4n
+\fBlog selection\fP \fI?ids?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+ids
+Optional list of entry identifiers\&. Pass an empty list to clear the selection\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBlog show\fR
+.RE
+.PP
+Reveal and focus the activity log\&.
+.RS 4n
+\fBlog show\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBlog status\fR
+.RE
+.PP
+Return the status bar message and unacknowledged counts\&.
+.RS 4n
+\fBlog status\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+.RS -4n
+\fBlog warn\fR
+.RE
+.PP
+Emit a user message without raising a Tcl error\&.
+.RS 4n
+\fBlog warn\fP \fImessage ?-details dictionary?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+message
+Text to log\&.
+.TP
+-details dictionary
+Optional named fields\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-activity(n)
+.br
+spicetracesurfer-cmd-prefs(n)

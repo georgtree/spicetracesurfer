@@ -1,0 +1,37 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-recording" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-recording \- Recording and replay
+.SH "ACTION RECORDING AND REPLAY"
+.PP
+Start with a fresh window to record a complete workflow\&. Choose Start in the Record menu or run record start in
+TkCon\&. Use Stop before saving\&. Replay the script in an equivalent starting session\&.
+.PP
+.RS 4n
+.nf
+record start
+set source [data open test/tran\&.raw]
+set scope [plot add -type graph]
+waveform add $scope [list $source plot0 v(vdd)]
+record stop
+record save session\&.tcl
+.fi
+.RE
+.PP
+In a fresh session, run source -encoding utf-8 session\&.tcl\&. Paths to input files are absolute\&.  The script uses
+::app commands and can also be sourced outside the console after GUI startup\&.  Only run replay scripts from trusted
+sources\&. They are executable Tcl programs\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-automation(n)
+.br
+spicetracesurfer-cmd-record(n)
+.br
+spicetracesurfer-console(n)
+.br
+spicetracesurfer-editor(n)

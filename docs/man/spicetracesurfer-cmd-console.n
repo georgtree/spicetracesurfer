@@ -1,0 +1,790 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-cmd-console" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-cmd-console \- Console commands
+.SH SYNOPSIS
+\fBconsole\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBconsole -help\fP
+.br
+\fBconsole about\fP
+.br
+\fBconsole cancel\fP
+.br
+\fBconsole clear\fP
+.br
+\fBconsole complete\fP \fI?kind?\fP
+.br
+\fBconsole configure\fP \fI?-option?\fP
+.br
+\fBconsole configure\fP \fI?-option value \&.\&.\&.?\fP
+.br
+\fBconsole copy\fP
+.br
+\fBconsole cursor\fP \fI?index?\fP
+.br
+\fBconsole cut\fP
+.br
+\fBconsole draft\fP \fI?text?\fP
+.br
+\fBconsole error\fP
+.br
+\fBconsole find\fP \fI?text? ?-case boolean? ?-regexp boolean?\fP
+.br
+\fBconsole history\fP
+.br
+\fBconsole inspect\fP \fIkind name\fP
+.br
+\fBconsole load\fP \fI?file?\fP
+.br
+\fBconsole namespace\fP \fI?name?\fP
+.br
+\fBconsole next\fP
+.br
+\fBconsole packages\fP
+.br
+\fBconsole paste\fP
+.br
+\fBconsole previous\fP
+.br
+\fBconsole recall\fP \fIid ?-execute boolean?\fP
+.br
+\fBconsole save\fP \fIfile ?-type part? ?-force boolean?\fP
+.br
+\fBconsole saveas\fP \fI?-type part?\fP
+.br
+\fBconsole searchhistory\fP \fItext ?-direction previous|next?\fP
+.br
+\fBconsole see\fP \fIindex\fP
+.br
+\fBconsole select\fP \fI?all|none|first last?\fP
+.br
+\fBconsole submit\fP
+.br
+\fBconsole text\fP
+.br
+\fBconsole yview\fP \fI?moveto fraction|scroll count units|pages?\fP
+.br
+\fBconsole zoom\fP \fI?size?\fP
+.br
+.PP
+Run console -help for operations or console operation -help for arguments\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBconsole\fR
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBconsole\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIabout\fP
+Show TkCon version information\&.
+.TP
+\fIcancel\fP
+Discard pending input\&.
+.TP
+\fIclear\fP
+Clear the transcript and retain pending input\&.
+.TP
+\fIcomplete\fP
+Apply TkCon completion at the insertion point and return the draft\&.
+.TP
+\fIconfigure\fP
+Query or edit the embedded console's Prefs menu settings\&.
+.TP
+\fIcopy\fP
+Copy selected text\&.
+.TP
+\fIcursor\fP
+Read or move the insertion point within the editable draft\&.
+.TP
+\fIcut\fP
+Cut selected input or copy protected output\&.
+.TP
+\fIdraft\fP
+Read or replace pending input without executing it\&.
+.TP
+\fIerror\fP
+Show the last TkCon error details\&.
+.TP
+\fIfind\fP
+Highlight matches or open the Find dialog\&.
+.TP
+\fIhistory\fP
+Return retained command IDs and scripts in chronological order\&.
+.TP
+\fIinspect\fP
+Open the TkCon viewer for a procedure, variable or file\&.
+.TP
+\fIload\fP
+Source a trusted Tcl script in the current console context\&.
+.TP
+\fInamespace\fP
+Read or switch to an existing absolute Tcl namespace\&.
+.TP
+\fInext\fP
+Recall the next command or restore saved input\&.
+.TP
+\fIpackages\fP
+Open the embedded package manager\&.
+.TP
+\fIpaste\fP
+Paste clipboard text using TkCon including multiline execution\&.
+.TP
+\fIprevious\fP
+Recall the previous command\&.
+.TP
+\fIrecall\fP
+Recall a retained history entry into the input\&.
+.TP
+\fIsave\fP
+Save a console transcript to a file\&.
+.TP
+\fIsaveas\fP
+Choose a console transcript destination\&.
+.TP
+\fIsearchhistory\fP
+Search history by literal substring and return matching input\&.
+.TP
+\fIsee\fP
+Reveal a Tk text index without moving the insertion cursor\&.
+.TP
+\fIselect\fP
+Query or change the console text selection\&.
+.TP
+\fIsubmit\fP
+Submit pending input through TkCon in the active context\&.
+.TP
+\fItext\fP
+Return the complete transcript including pending input\&.
+.TP
+\fIyview\fP
+Inspect or scroll the console viewport\&.
+.TP
+\fIzoom\fP
+Read or adjust the local TkCon font size\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBconsole -help\fR
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBconsole -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBconsole about\fR
+.RE
+.PP
+Show TkCon version information\&.
+.RS 4n
+\fBconsole about\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole cancel\fR
+.RE
+.PP
+Discard pending input\&.
+.RS 4n
+\fBconsole cancel\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole clear\fR
+.RE
+.PP
+Clear the transcript and retain pending input\&.
+.RS 4n
+\fBconsole clear\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole complete\fR
+.RE
+.PP
+Apply TkCon completion at the insertion point and return the draft\&.
+.RS 4n
+\fBconsole complete\fP \fI?kind?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Auto, command, variable or file\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole configure\fR
+.RE
+.PP
+Query or edit the embedded console's Prefs menu settings\&.
+.RS 4n
+\fBconsole configure\fP \fI?-option?\fP
+.br
+\fBconsole configure\fP \fI?-option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-bracehighlighting boolean
+Highlight matching delimiters while typing\&.
+.TP
+-commandhighlighting boolean
+Highlight recognised commands in console input\&.
+.TP
+-historysubstitution boolean
+Enable history substitution on submission\&.
+.TP
+-hoterrors boolean
+Make new errors with details clickable\&.
+.TP
+-scrollbar side
+Place the vertical scrollbar on the left or right\&.
+.TP
+-showmenubar boolean
+Show the local console menubar\&.
+.TP
+-showmultiplematches boolean
+List multiple completion matches\&.
+.TP
+-showstatusbar boolean
+Show the console status bar\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: configuration\&.
+.PP
+\fBReturn value\fR
+.PP
+A settings dictionary, one value or an empty string after a change\&.
+.PP
+.RS -4n
+\fBconsole copy\fR
+.RE
+.PP
+Copy selected text\&.
+.RS 4n
+\fBconsole copy\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole cursor\fR
+.RE
+.PP
+Read or move the insertion point within the editable draft\&.
+.RS 4n
+\fBconsole cursor\fP \fI?index?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+index
+Optional Tk text index\&. The draft begins at limit\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole cut\fR
+.RE
+.PP
+Cut selected input or copy protected output\&.
+.RS 4n
+\fBconsole cut\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole draft\fR
+.RE
+.PP
+Read or replace pending input without executing it\&.
+.RS 4n
+\fBconsole draft\fP \fI?text?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+text
+Literal input including newlines\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole error\fR
+.RE
+.PP
+Show the last TkCon error details\&.
+.RS 4n
+\fBconsole error\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole find\fR
+.RE
+.PP
+Highlight matches or open the Find dialog\&.
+.RS 4n
+\fBconsole find\fP \fI?text? ?-case boolean? ?-regexp boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+text
+Search text, empty clears matches\&.
+.TP
+-case value
+Case sensitive\&.
+.TP
+-regexp value
+Use a regular expression\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole history\fR
+.RE
+.PP
+Return retained command IDs and scripts in chronological order\&.
+.RS 4n
+\fBconsole history\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+.RS -4n
+\fBconsole inspect\fR
+.RE
+.PP
+Open the TkCon viewer for a procedure, variable or file\&.
+.RS 4n
+\fBconsole inspect\fP \fIkind name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Object kind\&.
+.TP
+name
+Object name or file path\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole load\fR
+.RE
+.PP
+Source a trusted Tcl script in the current console context\&.
+.RS 4n
+\fBconsole load\fP \fI?file?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+file
+Script path or omit to open the file picker\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+.PP
+.RS -4n
+\fBconsole namespace\fR
+.RE
+.PP
+Read or switch to an existing absolute Tcl namespace\&.
+.RS 4n
+\fBconsole namespace\fP \fI?name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Absolute namespace name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole next\fR
+.RE
+.PP
+Recall the next command or restore saved input\&.
+.RS 4n
+\fBconsole next\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole packages\fR
+.RE
+.PP
+Open the embedded package manager\&.
+.RS 4n
+\fBconsole packages\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole paste\fR
+.RE
+.PP
+Paste clipboard text using TkCon including multiline execution\&.
+.RS 4n
+\fBconsole paste\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole previous\fR
+.RE
+.PP
+Recall the previous command\&.
+.RS 4n
+\fBconsole previous\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole recall\fR
+.RE
+.PP
+Recall a retained history entry into the input\&.
+.RS 4n
+\fBconsole recall\fP \fIid ?-execute boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Positive history ID\&.
+.TP
+-execute value
+Immediately submit as in the History menu\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole save\fR
+.RE
+.PP
+Save a console transcript to a file\&.
+.RS 4n
+\fBconsole save\fP \fIfile ?-type part? ?-force boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+file
+Destination file\&.
+.TP
+-force value
+Replace an existing file\&.
+.TP
+-type value
+Part of the transcript to save\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+.PP
+.RS -4n
+\fBconsole saveas\fR
+.RE
+.PP
+Choose a console transcript destination\&.
+.RS 4n
+\fBconsole saveas\fP \fI?-type part?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-type value
+Part of the transcript to save\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole searchhistory\fR
+.RE
+.PP
+Search history by literal substring and return matching input\&.
+.RS 4n
+\fBconsole searchhistory\fP \fItext ?-direction previous|next?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+text
+Nonempty substring\&.
+.TP
+-direction value
+Search direction\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole see\fR
+.RE
+.PP
+Reveal a Tk text index without moving the insertion cursor\&.
+.RS 4n
+\fBconsole see\fP \fIindex\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+index
+Text index, including insert or end\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole select\fR
+.RE
+.PP
+Query or change the console text selection\&.
+.RS 4n
+\fBconsole select\fP \fI?all|none|first last?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+first
+Tk text index, all or none\&.
+.TP
+last
+Exclusive end index\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole submit\fR
+.RE
+.PP
+Submit pending input through TkCon in the active context\&.
+.RS 4n
+\fBconsole submit\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+.PP
+.RS -4n
+\fBconsole text\fR
+.RE
+.PP
+Return the complete transcript including pending input\&.
+.RS 4n
+\fBconsole text\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+.RS -4n
+\fBconsole yview\fR
+.RE
+.PP
+Inspect or scroll the console viewport\&.
+.RS 4n
+\fBconsole yview\fP \fI?moveto fraction|scroll count units|pages?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Optional moveto or scroll\&.
+.TP
+amount
+Fraction or signed count\&.
+.TP
+units
+Units or pages for scroll\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole zoom\fR
+.RE
+.PP
+Read or adjust the local TkCon font size\&.
+.RS 4n
+\fBconsole zoom\fP \fI?size?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+size
+Point size from 6 to 64 or in, out or reset\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: configuration\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-cmd-editor(n)
+.br
+spicetracesurfer-cmd-record(n)
+.br
+spicetracesurfer-console(n)

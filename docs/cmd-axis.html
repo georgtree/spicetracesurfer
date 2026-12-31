@@ -1,0 +1,440 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Axis commands &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="View commands" href="cmd-view.html" />
+    <link rel="prev" title="Waveform commands" href="cmd-waveform.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Axis commands</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#commands">Commands</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#axis"><code class="docutils literal notranslate"><span class="pre">axis</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#axis-help"><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">-help</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#axis-add"><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">add</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#axis-configure"><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">configure</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#axis-editname"><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">editname</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#axis-info"><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">info</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#axis-list"><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">list</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#axis-remove"><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">remove</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#axis-rename"><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#axis-reset"><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">reset</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Axis commands</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="axis-commands">
+<span id="r-cmd-axis"></span><span id="r-3a3acmd3a3aaxis"></span><h1>Axis commands<a class="headerlink" href="#axis-commands" title="Link to this heading"></a></h1>
+<p>Run <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">-help</span></code> for operations or <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">operation</span> <span class="pre">-help</span></code> for arguments.</p>
+<section id="commands">
+<span id="r-cmd-axis-commands"></span><span id="r-3a3acmd3a3aaxisqzcommands"></span><h2>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h2>
+<section id="axis">
+<span id="r-symbolqz3a3acmd3a3aaxis3a3aaxis"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span></code><a class="headerlink" href="#axis" title="Link to this heading"></a></h3>
+<p>A
+command
+ensemble.</p>
+<pre class="literal-block"><strong>axis</strong> <em>subcommand ...</em></pre>
+<p class="rubric">Description</p>
+<p>The ensemble supports the following subcommands:</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aaxis3a3aaxis202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aaxis3a3aaxis20add"><span class="std std-ref">add</span></a></dt><dd><p>Create a persistent manual axis on a shared X margin or a local Y margin. X axes span all tracks.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aaxis3a3aaxis20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read or edit the appearance and scale of one managed X or Y axis.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aaxis3a3aaxis20editname"><span class="std std-ref">editname</span></a></dt><dd><p>Open the axis name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code> recording path.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aaxis3a3aaxis20info"><span class="std std-ref">info</span></a></dt><dd><p>Read axis properties.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aaxis3a3aaxis20list"><span class="std std-ref">list</span></a></dt><dd><p>List axis names or inspect one Axis properties submenu.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aaxis3a3aaxis20remove"><span class="std std-ref">remove</span></a></dt><dd><p>Remove an unused manual or extra axis.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aaxis3a3aaxis20rename"><span class="std std-ref">rename</span></a></dt><dd><p>Rename a managed axis without changing its RBC ID or quantity mapping.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aaxis3a3aaxis20reset"><span class="std std-ref">reset</span></a></dt><dd><p>Restore the appearance and automatic linear range of one axis.</p>
+</dd>
+</dl>
+<p>Refer to the documentation of each subcommand for details.</p>
+</section>
+<section id="axis-help">
+<span id="r-symbolqz3a3acmd3a3aaxis3a3aaxis202dhelp"></span><span id="index-1"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">-help</span></code><a class="headerlink" href="#axis-help" title="Link to this heading"></a></h3>
+<p>List the operations available in this command group.</p>
+<pre class="literal-block"><strong>axis -help</strong></pre>
+<p class="rubric">Description</p>
+<p>Prints the available operations for this group. Append <code class="docutils literal notranslate"><span class="pre">-help</span></code> to an operation to see its arguments and
+defaults.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="axis-add">
+<span id="r-symbolqz3a3acmd3a3aaxis3a3aaxis20add"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">add</span></code><a class="headerlink" href="#axis-add" title="Link to this heading"></a></h3>
+<p>Create a persistent manual axis on a shared X margin or a local Y margin. X axes span all tracks.</p>
+<pre class="literal-block"><strong>axis add</strong> <em>plot ?-name name? ?-side side? ?-track track? ?-title text?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-name</span> <span class="pre">name</span></code></dt><dd><p>Unique local name. Defaults to the first free numbered Axis name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-side</span> <span class="pre">side</span></code></dt><dd><p>X uses <code class="docutils literal notranslate"><span class="pre">bottom</span></code> or <code class="docutils literal notranslate"><span class="pre">top</span></code>. Y uses <code class="docutils literal notranslate"><span class="pre">left</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">right</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-title</span> <span class="pre">text</span></code></dt><dd><p>Independent display title, including an explicit empty string. Omit to follow the name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Y only. Defaults to the first track on a Cartesian graph.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Use the returned name with <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">axis</span></code>. Automatic allocation skips manual axes.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The new local axis name.</p>
+</section>
+<section id="axis-configure">
+<span id="r-symbolqz3a3acmd3a3aaxis3a3aaxis20configure"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">configure</span></code><a class="headerlink" href="#axis-configure" title="Link to this heading"></a></h3>
+<p>Read or edit the appearance and scale of one managed X or Y axis.</p>
+<pre class="literal-block"><strong>axis configure</strong> <em>plot axis ?-track track? ?option?</em>
+<strong>axis configure</strong> <em>plot axis ?-track track? option value ?option value ...?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Cartesian graph title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Public name or RBC ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-descending</span> <span class="pre">boolean</span></code></dt><dd><p>Reverse the axis direction.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-followname</span> <span class="pre">boolean</span></code></dt><dd><p>Follow the axis name or freeze the current title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-hide</span> <span class="pre">boolean</span></code></dt><dd><p>Hide the axis without removing its waveforms.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-linewidth</span> <span class="pre">pixels</span></code></dt><dd><p>Width of the axis line.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-logscale</span> <span class="pre">boolean</span></code></dt><dd><p>Enable logarithmic scaling. Fixed bounds must be positive.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-loose</span> <span class="pre">mode</span></code></dt><dd><p>Round limits to ticks, using false, true or always.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-max</span> <span class="pre">value</span></code></dt><dd><p>Upper bound. Empty restores automatic scaling.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-min</span> <span class="pre">value</span></code></dt><dd><p>Lower bound. Empty restores automatic scaling.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-rotate</span> <span class="pre">degrees</span></code></dt><dd><p>Rotation of tick labels in degrees.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-showticks</span> <span class="pre">boolean</span></code></dt><dd><p>Display ticks and labels.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-stepsize</span> <span class="pre">number</span></code></dt><dd><p>Major tick spacing. Zero selects automatic spacing.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-subdivisions</span> <span class="pre">count</span></code></dt><dd><p>Number of subdivisions between major ticks.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-ticklength</span> <span class="pre">pixels</span></code></dt><dd><p>Signed tick length in pixels.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-title</span> <span class="pre">text</span></code></dt><dd><p>Independent display title. An empty string clears the title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-titlealternate</span> <span class="pre">boolean</span></code></dt><dd><p>Use the alternate title placement.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Scope for a repeated Y name.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code> to change the public name. Supply either a title or a follow mode.
+Range changes share one navigation history entry. The track selects the axis for reads and
+edits. Automatic bounds return empty values. Use <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">info</span></code> for the displayed limits.</p>
+<p>Omit settings to read all available options. Give one switch to read its value.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary with dash-prefixed keys, one value, or an empty string after editing.</p>
+</section>
+<section id="axis-editname">
+<span id="r-symbolqz3a3acmd3a3aaxis3a3aaxis20editname"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">editname</span></code><a class="headerlink" href="#axis-editname" title="Link to this heading"></a></h3>
+<p>Open the axis name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code> recording path.</p>
+<pre class="literal-block"><strong>axis editname</strong> <em>plot axis ?-track track?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Managed axis name or ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Track scope for repeated names.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string without waiting for the edit.</p>
+</section>
+<section id="axis-info">
+<span id="r-symbolqz3a3acmd3a3aaxis3a3aaxis20info"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">info</span></code><a class="headerlink" href="#axis-info" title="Link to this heading"></a></h3>
+<p>Read axis properties.</p>
+<pre class="literal-block"><strong>axis info</strong> <em>plot axis ?-track track?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Local name or RBC ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Disambiguate names shared by several tracks.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>The limits field reports the displayed range. Empty configured min or max values indicate automatic
+limits.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary with name, id, limits, title, min, max, logscale, hide and key.
+Also includes kind (default, extra, manual or unmanaged), side and track. The key is the automatic
+quantity mapping or an empty list for unassigned, manual and unmanaged axes. Includes the settings
+accepted by <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">configure</span></code>. Only managed axes have a followname setting.</p>
+</section>
+<section id="axis-list">
+<span id="r-symbolqz3a3acmd3a3aaxis3a3aaxis20list"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">list</span></code><a class="headerlink" href="#axis-list" title="Link to this heading"></a></h3>
+<p>List axis names or inspect one Axis properties submenu.</p>
+<pre class="literal-block"><strong>axis list</strong> <em>plot ?-track track? ?-dimension x|y?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-dimension</span> <span class="pre">dimension</span></code></dt><dd><p>Select x or y on a Cartesian graph.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Restrict to the track and shared X axes.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>The filtered lists include hidden axes in margin order. Without a track, y spans all
+tracks in display order. Omit the dimension to list all axes in scope.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Names in scope. Repeated names across tracks use their unique IDs.</p>
+</section>
+<section id="axis-remove">
+<span id="r-symbolqz3a3acmd3a3aaxis3a3aaxis20remove"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">remove</span></code><a class="headerlink" href="#axis-remove" title="Link to this heading"></a></h3>
+<p>Remove an unused manual or extra axis.</p>
+<pre class="literal-block"><strong>axis remove</strong> <em>plot axis ?-track track?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Local name or RBC ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Disambiguate names shared by several tracks.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Default axes and axes referenced by waveforms, markers or grids are protected.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="axis-rename">
+<span id="r-symbolqz3a3acmd3a3aaxis3a3aaxis20rename"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code><a class="headerlink" href="#axis-rename" title="Link to this heading"></a></h3>
+<p>Rename a managed axis without changing its RBC ID or quantity mapping.</p>
+<pre class="literal-block"><strong>axis rename</strong> <em>plot axis name ?-track track?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Current name or RBC ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>New name, unique within the graph or track.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Disambiguate repeated names.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The new name.</p>
+</section>
+<section id="axis-reset">
+<span id="r-symbolqz3a3acmd3a3aaxis3a3aaxis20reset"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">reset</span></code><a class="headerlink" href="#axis-reset" title="Link to this heading"></a></h3>
+<p>Restore the appearance and automatic linear range of one axis.</p>
+<pre class="literal-block"><strong>axis reset</strong> <em>plot axis ?-track name?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Local axis name or RBC ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">name</span></code></dt><dd><p>Scope of a track axis.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Preserve the name, placement, quantity and waveform mappings. Managed titles follow
+their names again. Manual axes remain manual.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="axes.html"><span class="doc">Axes and scales</span></a></p>
+</div>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="cmd-waveform.html" class="btn btn-neutral float-left" title="Waveform commands" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="cmd-view.html" class="btn btn-neutral float-right" title="View commands" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

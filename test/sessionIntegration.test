@@ -2362,6 +2362,31 @@ test waveformNames-1.1 {the same trace can supply two independently addressed wa
 } -cleanup ::app::cleanup -result [list 1 {waveform {Plot 1} line1} line2 {sample.csv signal} \
         {{waveform configure {Plot 1} line1 -label Local} {waveform remove {Plot 1} -waveforms line1}}]
 
+test documentation-1.1 {README first waveform runs in the application context} -constraints displayAvailable -setup {
+    ::app::setup
+    set savedDir [pwd]
+    cd [file dirname [file dirname $::app::fixture]]
+} -body {
+    set file [open README.md]
+    try {
+        set readme [read $file]
+    } finally {
+        close $file
+    }
+    set start [string first {## First waveform} $readme]
+    set block [string first "```tcl\n" $readme $start]
+    set end [string first {```} $readme [expr {$block + 7}]]
+    if {($start < 0) || ($block < 0) || ($end < 0)} {
+        error {Missing Tcl example in the README}
+    }
+    apply [list {} [string range $readme [expr {$block + 7}] $end-1] ::app]
+    set p {Plot 1}
+    list [::app::waveform list $p] [::app::cursor value $p cursor1 status]
+} -cleanup {
+    cd $savedDir
+    ::app::cleanup
+} -result {line1 valid}
+
 test commands-1.1 {every group and operation prints help without executing it} \
         -constraints displayAvailable -setup {
     ::app::setup

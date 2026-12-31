@@ -1,0 +1,1533 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inspector and preferences &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Script documents" href="api-editor.html" />
+    <link rel="prev" title="Measurement engine and table" href="api-measurements.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Architecture</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Application architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Data model and ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Command dispatch</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Implementation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Development conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="widgets.html">Megawidgets and dialogs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Preferences and properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plotting.html">Rendering and waveform ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cursors.html">Cursor engine</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scripting.html">Console and editor integration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Maintenance</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and debugging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="distribution.html">Distribution and release builds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="documentation.html">Maintaining the manuals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Internal reference</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="api-model.html">Data model API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-gui.html">GUI procedures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-application.html">Application and settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-plots.html">Plot widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-measurements.html">Measurement engine and table</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Inspector and preferences</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#datapanel"><code class="docutils literal notranslate"><span class="pre">DataPanel</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#constructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#destructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#adddatasource"><code class="docutils literal notranslate"><span class="pre">addDataSource</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#addtrace"><code class="docutils literal notranslate"><span class="pre">addTrace</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#alignscrollbar"><code class="docutils literal notranslate"><span class="pre">AlignScrollbar</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#begincolumngesture"><code class="docutils literal notranslate"><span class="pre">BeginColumnGesture</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#closeeditor"><code class="docutils literal notranslate"><span class="pre">CloseEditor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#collapseall"><code class="docutils literal notranslate"><span class="pre">collapseAll</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#columnsettings"><code class="docutils literal notranslate"><span class="pre">ColumnSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#contextmenu"><code class="docutils literal notranslate"><span class="pre">ContextMenu</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#createfilter"><code class="docutils literal notranslate"><span class="pre">CreateFilter</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#displaycolumns"><code class="docutils literal notranslate"><span class="pre">DisplayColumns</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#editname"><code class="docutils literal notranslate"><span class="pre">editName</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#endcolumngesture"><code class="docutils literal notranslate"><span class="pre">EndColumnGesture</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#expandall"><code class="docutils literal notranslate"><span class="pre">expandAll</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#filterrows"><code class="docutils literal notranslate"><span class="pre">FilterRows</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#filtersettings"><code class="docutils literal notranslate"><span class="pre">FilterSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#fitaxiscolumn"><code class="docutils literal notranslate"><span class="pre">FitAxisColumn</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#getitemtags"><code class="docutils literal notranslate"><span class="pre">GetItemTags</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#gettrace"><code class="docutils literal notranslate"><span class="pre">getTrace</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#groupid"><code class="docutils literal notranslate"><span class="pre">GroupId</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#namedraft"><code class="docutils literal notranslate"><span class="pre">NameDraft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#nextfoldaction"><code class="docutils literal notranslate"><span class="pre">NextFoldAction</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#ordertraces"><code class="docutils literal notranslate"><span class="pre">OrderTraces</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#outsideclick"><code class="docutils literal notranslate"><span class="pre">OutsideClick</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#positioneditor"><code class="docutils literal notranslate"><span class="pre">PositionEditor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#postfiltermenu"><code class="docutils literal notranslate"><span class="pre">PostFilterMenu</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#queuefilter"><code class="docutils literal notranslate"><span class="pre">QueueFilter</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#reconcilerows"><code class="docutils literal notranslate"><span class="pre">ReconcileRows</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#refreshaxis"><code class="docutils literal notranslate"><span class="pre">refreshAxis</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#refreshaxisoverrides"><code class="docutils literal notranslate"><span class="pre">refreshAxisOverrides</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#refreshcollapseicon"><code class="docutils literal notranslate"><span class="pre">RefreshCollapseIcon</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#refreshdatasource"><code class="docutils literal notranslate"><span class="pre">refreshDataSource</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#refreshgroupstyle"><code class="docutils literal notranslate"><span class="pre">refreshGroupStyle</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#refreshsorticon"><code class="docutils literal notranslate"><span class="pre">RefreshSortIcon</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#removedatasource"><code class="docutils literal notranslate"><span class="pre">removeDataSource</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#setaxisvalue"><code class="docutils literal notranslate"><span class="pre">SetAxisValue</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#setbranches"><code class="docutils literal notranslate"><span class="pre">SetBranches</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#setnamedraft"><code class="docutils literal notranslate"><span class="pre">SetNameDraft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#settracevalues"><code class="docutils literal notranslate"><span class="pre">SetTraceValues</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#sortheading"><code class="docutils literal notranslate"><span class="pre">SortHeading</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#sortsettings"><code class="docutils literal notranslate"><span class="pre">SortSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#submitfilter"><code class="docutils literal notranslate"><span class="pre">SubmitFilter</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#submitname"><code class="docutils literal notranslate"><span class="pre">SubmitName</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#subwidget"><code class="docutils literal notranslate"><span class="pre">subwidget</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#syncfilter"><code class="docutils literal notranslate"><span class="pre">SyncFilter</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#syncfoldbutton"><code class="docutils literal notranslate"><span class="pre">SyncFoldButton</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#togglebranches"><code class="docutils literal notranslate"><span class="pre">ToggleBranches</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#traceparent"><code class="docutils literal notranslate"><span class="pre">TraceParent</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#treehorizontalscroll"><code class="docutils literal notranslate"><span class="pre">TreeHorizontalScroll</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#treescroll"><code class="docutils literal notranslate"><span class="pre">TreeScroll</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#treeview"><code class="docutils literal notranslate"><span class="pre">treeview</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#propertyeditor"><code class="docutils literal notranslate"><span class="pre">PropertyEditor</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aconstructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adestructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#activefield"><code class="docutils literal notranslate"><span class="pre">ActiveField</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#beginresize"><code class="docutils literal notranslate"><span class="pre">BeginResize</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cancel"><code class="docutils literal notranslate"><span class="pre">cancel</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#canreset"><code class="docutils literal notranslate"><span class="pre">CanReset</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#checkwritable"><code class="docutils literal notranslate"><span class="pre">CheckWritable</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#choices"><code class="docutils literal notranslate"><span class="pre">Choices</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#coloroptions"><code class="docutils literal notranslate"><span class="pre">colorOptions</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commit"><code class="docutils literal notranslate"><span class="pre">commit</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#display"><code class="docutils literal notranslate"><span class="pre">display</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#draft"><code class="docutils literal notranslate"><span class="pre">Draft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#edit"><code class="docutils literal notranslate"><span class="pre">edit</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#editrow"><code class="docutils literal notranslate"><span class="pre">EditRow</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#field"><code class="docutils literal notranslate"><span class="pre">Field</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#fieldinfo"><code class="docutils literal notranslate"><span class="pre">FieldInfo</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#fields"><code class="docutils literal notranslate"><span class="pre">Fields</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#filterchoices"><code class="docutils literal notranslate"><span class="pre">FilterChoices</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#fitcolumn"><code class="docutils literal notranslate"><span class="pre">FitColumn</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#fitcolumns"><code class="docutils literal notranslate"><span class="pre">FitColumns</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#fittable"><code class="docutils literal notranslate"><span class="pre">FitTable</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#headingcursor"><code class="docutils literal notranslate"><span class="pre">HeadingCursor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#inputvalue"><code class="docutils literal notranslate"><span class="pre">InputValue</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#measuretable"><code class="docutils literal notranslate"><span class="pre">MeasureTable</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#navigaterow"><code class="docutils literal notranslate"><span class="pre">NavigateRow</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#refreshstyle"><code class="docutils literal notranslate"><span class="pre">refreshStyle</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#resetsheet"><code class="docutils literal notranslate"><span class="pre">ResetSheet</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#resizecolumn"><code class="docutils literal notranslate"><span class="pre">ResizeColumn</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#sheetcolumn"><code class="docutils literal notranslate"><span class="pre">SheetColumn</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#sheetview"><code class="docutils literal notranslate"><span class="pre">SheetView</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#styleswatch"><code class="docutils literal notranslate"><span class="pre">StyleSwatch</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#submit"><code class="docutils literal notranslate"><span class="pre">Submit</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#submitdraft"><code class="docutils literal notranslate"><span class="pre">SubmitDraft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#swatch"><code class="docutils literal notranslate"><span class="pre">Swatch</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#value"><code class="docutils literal notranslate"><span class="pre">value</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#preferenceswindow"><code class="docutils literal notranslate"><span class="pre">PreferencesWindow</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aconstructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adestructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#apply"><code class="docutils literal notranslate"><span class="pre">Apply</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#commitdraft"><code class="docutils literal notranslate"><span class="pre">CommitDraft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#createbuttons"><code class="docutils literal notranslate"><span class="pre">CreateButtons</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#createcontrol"><code class="docutils literal notranslate"><span class="pre">CreateControl</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#createfields"><code class="docutils literal notranslate"><span class="pre">CreateFields</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#createnotebook"><code class="docutils literal notranslate"><span class="pre">CreateNotebook</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adraft"><code class="docutils literal notranslate"><span class="pre">Draft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3afilterchoices"><code class="docutils literal notranslate"><span class="pre">FilterChoices</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#hide"><code class="docutils literal notranslate"><span class="pre">hide</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#loaddraft"><code class="docutils literal notranslate"><span class="pre">LoadDraft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#page"><code class="docutils literal notranslate"><span class="pre">Page</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#pickcolor"><code class="docutils literal notranslate"><span class="pre">pickColor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#postfilemenu"><code class="docutils literal notranslate"><span class="pre">PostFileMenu</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#refreshchoices"><code class="docutils literal notranslate"><span class="pre">RefreshChoices</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#section"><code class="docutils literal notranslate"><span class="pre">Section</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#show"><code class="docutils literal notranslate"><span class="pre">show</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aswatch"><code class="docutils literal notranslate"><span class="pre">Swatch</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#windowdestroyed"><code class="docutils literal notranslate"><span class="pre">WindowDestroyed</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="api-editor.html">Script documents</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-activity.html">Activity services</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-controls.html">Main window controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-widgets.html">Shared controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-utilities.html">Styles and naming</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-class.html">Class object methods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-dispatch.html">Command helpers</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Inspector and preferences</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="inspector-and-preferences">
+<h1>Inspector and preferences<a class="headerlink" href="#inspector-and-preferences" title="Link to this heading"></a></h1>
+<section id="datapanel">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel"></span><span id="index-1"></span><span id="index-0"></span><h2><code class="docutils literal notranslate"><span class="pre">DataPanel</span></code><a class="headerlink" href="#datapanel" title="Link to this heading"></a></h2>
+<p>Displays sources, RAW plots and traces in a tree. Model rows retain their object command IDs.
+Synthetic <code class="docutils literal notranslate"><span class="pre">typeGroup</span></code> rows have no model object. The panel reports
+context requests through <code class="docutils literal notranslate"><span class="pre">&lt;&lt;DataPanelContext&gt;&gt;</span></code> and leaves destination selection to the session.  The
+Axis column shows local names for file defaults. For calculated traces and overridden file traces it
+shows the full path of the axis, independent of the legend format.  For example, <code class="docutils literal notranslate"><span class="pre">input.raw</span> <span class="pre">plot0</span> <span class="pre">time</span></code>
+and <code class="docutils literal notranslate"><span class="pre">input.csv</span> <span class="pre">time</span></code> identify different axes.  A projected axis appears as <code class="docutils literal notranslate"><span class="pre">calculation</span> <span class="pre">{real(ac.raw</span>
+<span class="pre">plot0</span> <span class="pre">FREQUENCY)}</span></code>.  The column grows to fit calculated paths until manually resized. Missing axes
+leave it blank.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">columns</span></code> to show, hide or reorder metadata and <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">column</span></code> to configure individual
+columns. The hierarchy is always first. Setting <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">column</span> <span class="pre">axis</span> <span class="pre">-autowidth</span> <span class="pre">true</span></code> restores automatic
+sizing after a manual resize. Click a heading to toggle the direction of <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">sort</span></code>.
+Shift-click a heading to restore model order. Sorting preserves item IDs and fold states.</p>
+<p>The filter row uses the same settings as <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">filter</span></code>. Its <code class="docutils literal notranslate"><span class="pre">filterEnabled</span></code>, <code class="docutils literal notranslate"><span class="pre">filterEntry</span></code>
+and <code class="docutils literal notranslate"><span class="pre">filterMode</span></code> subwidgets control matching. Hidden rows keep their original IDs.</p>
+<p>The toolbar button shows the next action. A plus expands all sources, plots and groups. A minus collapses
+them when any source is open. Plots hidden under closed sources do not affect the action. The tooltip
+follows the icon. Both <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aexpandall"><span class="std std-ref">expandAll</span></a> and <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3acollapseall"><span class="std std-ref">collapseAll</span></a> preserve selection.</p>
+<p class="rubric">Method summary</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3adestructor"><span class="std std-ref">destructor</span></a></dt><dd><p>Destructor for the class.</p>
+</dd>
+<dt><a class="reference external" href="https://www.tcl-lang.org/man/tcl9.0/TclCmd/index.html">configure</a></dt><dd><p>Configure properties. See <a class="reference external" href="https://www.tcl-lang.org/man/tcl9.0/TclCmd/index.html">::oo::configuresupport::configurable</a>.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aadddatasource"><span class="std std-ref">addDataSource</span></a></dt><dd><p>Insert the source and its traces, using intermediate raw plot rows when present.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aaddtrace"><span class="std std-ref">addTrace</span></a></dt><dd><p>Insert a trace beneath its owner and display its metadata and optional axis name.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aalignscrollbar"><span class="std std-ref">AlignScrollbar</span></a></dt><dd><p>Start the scrollbar below the fixed heading and the tree field’s top border.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3abegincolumngesture"><span class="std std-ref">BeginColumnGesture</span></a></dt><dd><p>Remember the pre-drag value before the Treeview class binding runs.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3acloseeditor"><span class="std std-ref">CloseEditor</span></a></dt><dd><p>Drop the draft and remove only this panel’s temporary outside-click binding.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3acollapseall"><span class="std std-ref">collapseAll</span></a></dt><dd><p>Close all branches, including plots below already closed sources.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3acolumnsettings"><span class="std std-ref">ColumnSettings</span></a></dt><dd><p>Read live Tk values or apply validated settings in one column update.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3acontextmenu"><span class="std std-ref">ContextMenu</span></a></dt><dd><p>Identify the row under the pointer and report its item ID, tags and screen coordinates.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3acreatefilter"><span class="std std-ref">CreateFilter</span></a></dt><dd><p>Keep the editor draft separate from the last valid filter applied to the tree.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3adisplaycolumns"><span class="std std-ref">DisplayColumns</span></a></dt><dd><p>Read or replace the visible columns. The hierarchy always comes first.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aeditname"><span class="std std-ref">editName</span></a></dt><dd><p>Edit a source or trace name in the first column of the tree.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aendcolumngesture"><span class="std std-ref">EndColumnGesture</span></a></dt><dd><p>Send only final changes through the same command path as a console edit.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aexpandall"><span class="std std-ref">expandAll</span></a></dt><dd><p>Open all sources, RAW plots and type groups without changing selection or loading vectors.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3afilterrows"><span class="std std-ref">FilterRows</span></a></dt><dd><p>Apply the filter below one source, RAW plot or group without touching model ownership.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3afiltersettings"><span class="std std-ref">FilterSettings</span></a></dt><dd><p>Read or update the shared filter, validating before changing either the controls or the rows.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3afitaxiscolumn"><span class="std std-ref">FitAxisColumn</span></a></dt><dd><p>Grow the Axis column for a full path until the user chooses a width.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3agetitemtags"><span class="std std-ref">GetItemTags</span></a></dt><dd><p>Collect the recognised model tags for a tree item.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3agettrace"><span class="std std-ref">getTrace</span></a></dt><dd><p>Resolve an item tagged as a trace.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3agroupid"><span class="std std-ref">GroupId</span></a></dt><dd><p>Use list quoting so arbitrary type labels cannot collide with other owners or object IDs.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3anamedraft"><span class="std std-ref">NameDraft</span></a></dt><dd><p>Return the live tree item and its entry text, or empty after dismissal or removal.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3anextfoldaction"><span class="std std-ref">NextFoldAction</span></a></dt><dd><p>Return the current toolbar action for a standalone panel or its host session.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aordertraces"><span class="std std-ref">OrderTraces</span></a></dt><dd><p>Rebuild sibling lists in model order so equal keys never depend on a previous sort.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aoutsideclick"><span class="std std-ref">OutsideClick</span></a></dt><dd><p>Finish the edit when a click lands outside the entry.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3apositioneditor"><span class="std std-ref">PositionEditor</span></a></dt><dd><p>Follow the row during scrolling and dismiss the editor if the row disappears.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3apostfiltermenu"><span class="std std-ref">PostFilterMenu</span></a></dt><dd><p>Post the same themed menu for the button and menu post filter.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aqueuefilter"><span class="std std-ref">QueueFilter</span></a></dt><dd><p>Coalesce typing and clipboard edits. Programmatic field updates already match Filter.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3areconcilerows"><span class="std std-ref">ReconcileRows</span></a></dt><dd><p>Remove obsolete children and apply the requested sibling order after surviving rows have moved.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3arefreshaxis"><span class="std std-ref">refreshAxis</span></a></dt><dd><p>Refresh one axis and maintain the current order after an override.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3arefreshaxisoverrides"><span class="std std-ref">refreshAxisOverrides</span></a></dt><dd><p>Refresh cross-source paths and defaults after a rename, reload or removal.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3arefreshcollapseicon"><span class="std std-ref">RefreshCollapseIcon</span></a></dt><dd><p>Render the next action in the current theme’s foreground colour.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3arefreshdatasource"><span class="std std-ref">refreshDataSource</span></a></dt><dd><p>Reconcile one source branch without recreating surviving rows or changing their open state.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3arefreshgroupstyle"><span class="std std-ref">refreshGroupStyle</span></a></dt><dd><p>Keep group headings legible after theme or application font changes.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3arefreshsorticon"><span class="std std-ref">RefreshSortIcon</span></a></dt><dd><p>Leave heading text unchanged for clipboard export and column measurement.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aremovedatasource"><span class="std std-ref">removeDataSource</span></a></dt><dd><p>Remove the source row, its descendants and its tooltip. The session owns the data.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asetaxisvalue"><span class="std std-ref">SetAxisValue</span></a></dt><dd><p>Update the Axis column and index rows with an active override.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asetbranches"><span class="std std-ref">SetBranches</span></a></dt><dd><p>Apply the requested state to branch rows only.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asetnamedraft"><span class="std std-ref">SetNameDraft</span></a></dt><dd><p>Replace the active tree entry without submitting it or moving focus.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asettracevalues"><span class="std std-ref">SetTraceValues</span></a></dt><dd><p>Refresh a trace row after insertion or reload.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asortheading"><span class="std std-ref">SortHeading</span></a></dt><dd><p>Toggle a logical column, or restore model order for a Shift-click.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asortsettings"><span class="std std-ref">SortSettings</span></a></dt><dd><p>Read or apply the session’s ordering without changing trace ownership or visibility.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asubmitfilter"><span class="std std-ref">SubmitFilter</span></a></dt><dd><p>Keep incomplete regular expressions editable without changing the applied filter or recorder.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asubmitname"><span class="std std-ref">SubmitName</span></a></dt><dd><p>Apply a changed draft through the host callback and report validation errors to TkCon.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asubwidget"><span class="std std-ref">subwidget</span></a></dt><dd><p>Look up a named child of the panel.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asyncfilter"><span class="std std-ref">SyncFilter</span></a></dt><dd><p>Reflect a command or discard an incomplete edit without submitting another change.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asyncfoldbutton"><span class="std std-ref">SyncFoldButton</span></a></dt><dd><p>Offer collapse when any source is open. Only inspect top-level rows, never individual traces.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3atogglebranches"><span class="std std-ref">ToggleBranches</span></a></dt><dd><p>Read live expansion state even when a script has just modified the tree before redraw.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3atraceparent"><span class="std std-ref">TraceParent</span></a></dt><dd><p>Create a presentation row on first use, scoped to the owner and literal physical type.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3atreehorizontalscroll"><span class="std std-ref">TreeHorizontalScroll</span></a></dt><dd><p>Follow horizontal movement of the name column.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3atreescroll"><span class="std std-ref">TreeScroll</span></a></dt><dd><p>Synchronise the toolbar when the visible row range changes, including programmatic opens.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3atreeview"><span class="std std-ref">treeview</span></a></dt><dd><p>Forward a subcommand to the underlying treeview.</p>
+</dd>
+</dl>
+<p class="rubric">Properties</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">-groupbytype</span></code></dt><dd><p>Readable, writable. Group traces under grey italic physical type headings, enabled by default. Changing this option moves existing rows without replacing their trace objects.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-showheadings</span></code></dt><dd><p>Readable, writable. Show the column headings while retaining the tree column.</p>
+</dd>
+</dl>
+<section id="constructor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aconstructor"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#constructor" title="Link to this heading"></a></h3>
+<p>Build the source tree, its scrollbars and the data panel controls.</p>
+<pre class="literal-block"><strong>DataPanel create OBJNAME</strong> <em>frameName ?args?</em>
+<strong>DataPanel new</strong> <em>frameName ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">frameName</span></code></dt><dd><p>New panel widget pathname.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Panel properties and an optional -actioncommand prefix receiving data tree operations.</p>
+</dd>
+</dl>
+</section>
+<section id="destructor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3adestructor"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#destructor" title="Link to this heading"></a></h3>
+<p>Release the editor, toolbar image and any frame created during construction.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ destroy</strong></pre>
+</section>
+<section id="adddatasource">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aadddatasource"></span><span id="index-5"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">addDataSource</span></code><a class="headerlink" href="#adddatasource" title="Link to this heading"></a></h3>
+<p>Insert the source and its traces, using intermediate raw plot rows when present.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ addDataSource</strong> <em>source</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">source</span></code></dt><dd><p>Data source object command.</p>
+</dd>
+</dl>
+</section>
+<section id="addtrace">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aaddtrace"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">addTrace</span></code><a class="headerlink" href="#addtrace" title="Link to this heading"></a></h3>
+<p>Insert a trace beneath its owner and display its metadata and optional axis name.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ addTrace</strong> <em>trace</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">trace</span></code></dt><dd><p>Trace object command.</p>
+</dd>
+</dl>
+</section>
+<section id="alignscrollbar">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aalignscrollbar"></span><span id="index-8"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">AlignScrollbar</span></code><a class="headerlink" href="#alignscrollbar" title="Link to this heading"></a></h3>
+<p>Start the scrollbar below the fixed heading and the tree field’s top border.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ AlignScrollbar</strong></pre>
+</section>
+<section id="begincolumngesture">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3abegincolumngesture"></span><span id="index-10"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">BeginColumnGesture</span></code><a class="headerlink" href="#begincolumngesture" title="Link to this heading"></a></h3>
+<p>Remember the pre-drag value before the Treeview class binding runs.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ BeginColumnGesture</strong> <em>x y</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Horizontal coordinate inside the tree.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">y</span></code></dt><dd><p>Vertical coordinate inside the tree.</p>
+</dd>
+</dl>
+</section>
+<section id="closeeditor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3acloseeditor"></span><span id="index-12"></span><span id="index-11"></span><h3><code class="docutils literal notranslate"><span class="pre">CloseEditor</span></code><a class="headerlink" href="#closeeditor" title="Link to this heading"></a></h3>
+<p>Drop the draft and remove only this panel’s temporary outside-click binding.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ CloseEditor</strong></pre>
+</section>
+<section id="collapseall">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3acollapseall"></span><span id="index-14"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">collapseAll</span></code><a class="headerlink" href="#collapseall" title="Link to this heading"></a></h3>
+<p>Close all branches, including plots below already closed sources.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ collapseAll</strong></pre>
+</section>
+<section id="columnsettings">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3acolumnsettings"></span><span id="index-16"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">ColumnSettings</span></code><a class="headerlink" href="#columnsettings" title="Link to this heading"></a></h3>
+<p>Read live Tk values or apply validated settings in one column update.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ ColumnSettings</strong> <em>column ?options?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">column</span></code></dt><dd><p>Logical column name independent of display position.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">options</span></code></dt><dd><p>Parsed settings dictionary without leading dashes. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Current settings on a read.</p>
+</section>
+<section id="contextmenu">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3acontextmenu"></span><span id="index-18"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">ContextMenu</span></code><a class="headerlink" href="#contextmenu" title="Link to this heading"></a></h3>
+<p>Identify the row under the pointer and report its item ID, tags and screen coordinates.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ ContextMenu</strong> <em>x y X Y</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Horizontal coordinate relative to the event widget.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">y</span></code></dt><dd><p>Vertical coordinate relative to the event widget.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">X</span></code></dt><dd><p>Horizontal screen coordinate.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">Y</span></code></dt><dd><p>Vertical screen coordinate.</p>
+</dd>
+</dl>
+</section>
+<section id="createfilter">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3acreatefilter"></span><span id="index-20"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateFilter</span></code><a class="headerlink" href="#createfilter" title="Link to this heading"></a></h3>
+<p>Keep the editor draft separate from the last valid filter applied to the tree.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ CreateFilter</strong></pre>
+</section>
+<section id="displaycolumns">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3adisplaycolumns"></span><span id="index-22"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">DisplayColumns</span></code><a class="headerlink" href="#displaycolumns" title="Link to this heading"></a></h3>
+<p>Read or replace the visible columns. The hierarchy always comes first.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ DisplayColumns</strong> <em>?options?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">options</span></code></dt><dd><p>Optional dictionary with the requested order of logical names. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The current order including the name column.</p>
+</section>
+<section id="editname">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aeditname"></span><span id="index-24"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">editName</span></code><a class="headerlink" href="#editname" title="Link to this heading"></a></h3>
+<p>Edit a source or trace name in the first column of the tree.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ editName</strong> <em>item command</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">item</span></code></dt><dd><p>Live object used as the row ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">command</span></code></dt><dd><p>Command prefix accepting the new name. Raise an error to reject it.</p>
+</dd>
+</dl>
+</section>
+<section id="endcolumngesture">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aendcolumngesture"></span><span id="index-26"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">EndColumnGesture</span></code><a class="headerlink" href="#endcolumngesture" title="Link to this heading"></a></h3>
+<p>Send only final changes through the same command path as a console edit.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ EndColumnGesture</strong></pre>
+</section>
+<section id="expandall">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aexpandall"></span><span id="index-28"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">expandAll</span></code><a class="headerlink" href="#expandall" title="Link to this heading"></a></h3>
+<p>Open all sources, RAW plots and type groups without changing selection or loading vectors.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ expandAll</strong></pre>
+</section>
+<section id="filterrows">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3afilterrows"></span><span id="index-30"></span><span id="index-29"></span><h3><code class="docutils literal notranslate"><span class="pre">FilterRows</span></code><a class="headerlink" href="#filterrows" title="Link to this heading"></a></h3>
+<p>Apply the filter below one source, RAW plot or group without touching model ownership.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ FilterRows</strong> <em>parent</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">parent</span></code></dt><dd><p>Existing branch item.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>True if the branch has a match or filtering is inactive.</p>
+</section>
+<section id="filtersettings">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3afiltersettings"></span><span id="index-32"></span><span id="index-31"></span><h3><code class="docutils literal notranslate"><span class="pre">FilterSettings</span></code><a class="headerlink" href="#filtersettings" title="Link to this heading"></a></h3>
+<p>Read or update the shared filter, validating before changing either the controls or the rows.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ FilterSettings</strong> <em>?options?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">options</span></code></dt><dd><p>Parsed enabled, mode and pattern fields. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="fitaxiscolumn">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3afitaxiscolumn"></span><span id="index-34"></span><span id="index-33"></span><h3><code class="docutils literal notranslate"><span class="pre">FitAxisColumn</span></code><a class="headerlink" href="#fitaxiscolumn" title="Link to this heading"></a></h3>
+<p>Grow the Axis column for a full path until the user chooses a width.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ FitAxisColumn</strong> <em>label</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">label</span></code></dt><dd><p>Full display path of the associated axis.</p>
+</dd>
+</dl>
+</section>
+<section id="getitemtags">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3agetitemtags"></span><span id="index-36"></span><span id="index-35"></span><h3><code class="docutils literal notranslate"><span class="pre">GetItemTags</span></code><a class="headerlink" href="#getitemtags" title="Link to this heading"></a></h3>
+<p>Collect the recognised model tags for a tree item.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ GetItemTags</strong> <em>item</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">item</span></code></dt><dd><p>Treeview item ID.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Model tags or <code class="docutils literal notranslate"><span class="pre">typeGroup</span></code> for a synthetic heading.</p>
+</section>
+<section id="gettrace">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3agettrace"></span><span id="index-37"></span><h3><code class="docutils literal notranslate"><span class="pre">getTrace</span></code><a class="headerlink" href="#gettrace" title="Link to this heading"></a></h3>
+<p>Resolve an item tagged as a trace.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ getTrace</strong> <em>item</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">item</span></code></dt><dd><p>Treeview item ID.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The trace object command or an empty string for another row type.</p>
+</section>
+<section id="groupid">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3agroupid"></span><span id="index-39"></span><span id="index-38"></span><h3><code class="docutils literal notranslate"><span class="pre">GroupId</span></code><a class="headerlink" href="#groupid" title="Link to this heading"></a></h3>
+<p>Use list quoting so arbitrary type labels cannot collide with other owners or object IDs.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ GroupId</strong> <em>owner type</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">owner</span></code></dt><dd><p>Source or RAW plot object.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">type</span></code></dt><dd><p>Displayed physical type.</p>
+</dd>
+</dl>
+</section>
+<section id="namedraft">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3anamedraft"></span><span id="index-40"></span><h3><code class="docutils literal notranslate"><span class="pre">NameDraft</span></code><a class="headerlink" href="#namedraft" title="Link to this heading"></a></h3>
+<p>Return the live tree item and its entry text, or empty after dismissal or removal.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ NameDraft</strong></pre>
+</section>
+<section id="nextfoldaction">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3anextfoldaction"></span><span id="index-42"></span><span id="index-41"></span><h3><code class="docutils literal notranslate"><span class="pre">NextFoldAction</span></code><a class="headerlink" href="#nextfoldaction" title="Link to this heading"></a></h3>
+<p>Return the current toolbar action for a standalone panel or its host session.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ NextFoldAction</strong></pre>
+</section>
+<section id="ordertraces">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aordertraces"></span><span id="index-44"></span><span id="index-43"></span><h3><code class="docutils literal notranslate"><span class="pre">OrderTraces</span></code><a class="headerlink" href="#ordertraces" title="Link to this heading"></a></h3>
+<p>Rebuild sibling lists in model order so equal keys never depend on a previous sort.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ OrderTraces</strong> <em>owner ?refresh?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">owner</span></code></dt><dd><p>Data source or RAW plot owning the trace rows.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">refresh</span></code></dt><dd><p>Also reconcile changed metadata and group membership. Optional, default <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="outsideclick">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aoutsideclick"></span><span id="index-46"></span><span id="index-45"></span><h3><code class="docutils literal notranslate"><span class="pre">OutsideClick</span></code><a class="headerlink" href="#outsideclick" title="Link to this heading"></a></h3>
+<p>Finish the edit when a click lands outside the entry.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ OutsideClick</strong> <em>widget</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">widget</span></code></dt><dd><p>Recipient of the mouse press.</p>
+</dd>
+</dl>
+</section>
+<section id="positioneditor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3apositioneditor"></span><span id="index-48"></span><span id="index-47"></span><h3><code class="docutils literal notranslate"><span class="pre">PositionEditor</span></code><a class="headerlink" href="#positioneditor" title="Link to this heading"></a></h3>
+<p>Follow the row during scrolling and dismiss the editor if the row disappears.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ PositionEditor</strong></pre>
+</section>
+<section id="postfiltermenu">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3apostfiltermenu"></span><span id="index-50"></span><span id="index-49"></span><h3><code class="docutils literal notranslate"><span class="pre">PostFilterMenu</span></code><a class="headerlink" href="#postfiltermenu" title="Link to this heading"></a></h3>
+<p>Post the same themed menu for the button and menu post filter.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ PostFilterMenu</strong></pre>
+</section>
+<section id="queuefilter">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aqueuefilter"></span><span id="index-52"></span><span id="index-51"></span><h3><code class="docutils literal notranslate"><span class="pre">QueueFilter</span></code><a class="headerlink" href="#queuefilter" title="Link to this heading"></a></h3>
+<p>Coalesce typing and clipboard edits. Programmatic field updates already match Filter.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ QueueFilter</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Variable trace arguments.</p>
+</dd>
+</dl>
+</section>
+<section id="reconcilerows">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3areconcilerows"></span><span id="index-54"></span><span id="index-53"></span><h3><code class="docutils literal notranslate"><span class="pre">ReconcileRows</span></code><a class="headerlink" href="#reconcilerows" title="Link to this heading"></a></h3>
+<p>Remove obsolete children and apply the requested sibling order after surviving rows have moved.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ ReconcileRows</strong> <em>parent rows</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">parent</span></code></dt><dd><p>Source, RAW plot or type group.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">rows</span></code></dt><dd><p>Ordered list of direct child IDs.</p>
+</dd>
+</dl>
+</section>
+<section id="refreshaxis">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3arefreshaxis"></span><span id="index-56"></span><span id="index-55"></span><h3><code class="docutils literal notranslate"><span class="pre">refreshAxis</span></code><a class="headerlink" href="#refreshaxis" title="Link to this heading"></a></h3>
+<p>Refresh one axis and maintain the current order after an override.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ refreshAxis</strong> <em>trace</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">trace</span></code></dt><dd><p>Edited trace.</p>
+</dd>
+</dl>
+</section>
+<section id="refreshaxisoverrides">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3arefreshaxisoverrides"></span><span id="index-58"></span><span id="index-57"></span><h3><code class="docutils literal notranslate"><span class="pre">refreshAxisOverrides</span></code><a class="headerlink" href="#refreshaxisoverrides" title="Link to this heading"></a></h3>
+<p>Refresh cross-source paths and defaults after a rename, reload or removal.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ refreshAxisOverrides</strong></pre>
+</section>
+<section id="refreshcollapseicon">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3arefreshcollapseicon"></span><span id="index-60"></span><span id="index-59"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshCollapseIcon</span></code><a class="headerlink" href="#refreshcollapseicon" title="Link to this heading"></a></h3>
+<p>Render the next action in the current theme’s foreground colour.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ RefreshCollapseIcon</strong></pre>
+</section>
+<section id="refreshdatasource">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3arefreshdatasource"></span><span id="index-62"></span><span id="index-61"></span><h3><code class="docutils literal notranslate"><span class="pre">refreshDataSource</span></code><a class="headerlink" href="#refreshdatasource" title="Link to this heading"></a></h3>
+<p>Reconcile one source branch without recreating surviving rows or changing their open state.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ refreshDataSource</strong> <em>source</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">source</span></code></dt><dd><p>Registered file or calculation source.</p>
+</dd>
+</dl>
+</section>
+<section id="refreshgroupstyle">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3arefreshgroupstyle"></span><span id="index-64"></span><span id="index-63"></span><h3><code class="docutils literal notranslate"><span class="pre">refreshGroupStyle</span></code><a class="headerlink" href="#refreshgroupstyle" title="Link to this heading"></a></h3>
+<p>Keep group headings legible after theme or application font changes.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ refreshGroupStyle</strong></pre>
+</section>
+<section id="refreshsorticon">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3arefreshsorticon"></span><span id="index-66"></span><span id="index-65"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshSortIcon</span></code><a class="headerlink" href="#refreshsorticon" title="Link to this heading"></a></h3>
+<p>Leave heading text unchanged for clipboard export and column measurement.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ RefreshSortIcon</strong></pre>
+</section>
+<section id="removedatasource">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3aremovedatasource"></span><span id="index-68"></span><span id="index-67"></span><h3><code class="docutils literal notranslate"><span class="pre">removeDataSource</span></code><a class="headerlink" href="#removedatasource" title="Link to this heading"></a></h3>
+<p>Remove the source row, its descendants and its tooltip. The session owns the data.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ removeDataSource</strong> <em>source</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">source</span></code></dt><dd><p>DataSource object used as the root row ID.</p>
+</dd>
+</dl>
+</section>
+<section id="setaxisvalue">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asetaxisvalue"></span><span id="index-70"></span><span id="index-69"></span><h3><code class="docutils literal notranslate"><span class="pre">SetAxisValue</span></code><a class="headerlink" href="#setaxisvalue" title="Link to this heading"></a></h3>
+<p>Update the Axis column and index rows with an active override.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ SetAxisValue</strong> <em>trace</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">trace</span></code></dt><dd><p>Trace object used as the tree row ID.</p>
+</dd>
+</dl>
+</section>
+<section id="setbranches">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asetbranches"></span><span id="index-72"></span><span id="index-71"></span><h3><code class="docutils literal notranslate"><span class="pre">SetBranches</span></code><a class="headerlink" href="#setbranches" title="Link to this heading"></a></h3>
+<p>Apply the requested state to branch rows only.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ SetBranches</strong> <em>open</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">open</span></code></dt><dd><p>Boolean expansion state.</p>
+</dd>
+</dl>
+</section>
+<section id="setnamedraft">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asetnamedraft"></span><span id="index-74"></span><span id="index-73"></span><h3><code class="docutils literal notranslate"><span class="pre">SetNameDraft</span></code><a class="headerlink" href="#setnamedraft" title="Link to this heading"></a></h3>
+<p>Replace the active tree entry without submitting it or moving focus.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ SetNameDraft</strong> <em>name</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>Literal replacement text, including empty.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Current entry text.</p>
+</section>
+<section id="settracevalues">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asettracevalues"></span><span id="index-76"></span><span id="index-75"></span><h3><code class="docutils literal notranslate"><span class="pre">SetTraceValues</span></code><a class="headerlink" href="#settracevalues" title="Link to this heading"></a></h3>
+<p>Refresh a trace row after insertion or reload.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ SetTraceValues</strong> <em>trace</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">trace</span></code></dt><dd><p>Trace object used as the row ID.</p>
+</dd>
+</dl>
+</section>
+<section id="sortheading">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asortheading"></span><span id="index-78"></span><span id="index-77"></span><h3><code class="docutils literal notranslate"><span class="pre">SortHeading</span></code><a class="headerlink" href="#sortheading" title="Link to this heading"></a></h3>
+<p>Toggle a logical column, or restore model order for a Shift-click.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ SortHeading</strong> <em>column</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">column</span></code></dt><dd><p>Logical column name or none.</p>
+</dd>
+</dl>
+</section>
+<section id="sortsettings">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asortsettings"></span><span id="index-80"></span><span id="index-79"></span><h3><code class="docutils literal notranslate"><span class="pre">SortSettings</span></code><a class="headerlink" href="#sortsettings" title="Link to this heading"></a></h3>
+<p>Read or apply the session’s ordering without changing trace ownership or visibility.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ SortSettings</strong> <em>?options?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">options</span></code></dt><dd><p>Validated column and/or direction. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="submitfilter">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asubmitfilter"></span><span id="index-82"></span><span id="index-81"></span><h3><code class="docutils literal notranslate"><span class="pre">SubmitFilter</span></code><a class="headerlink" href="#submitfilter" title="Link to this heading"></a></h3>
+<p>Keep incomplete regular expressions editable without changing the applied filter or recorder.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ SubmitFilter</strong></pre>
+</section>
+<section id="submitname">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asubmitname"></span><span id="index-84"></span><span id="index-83"></span><h3><code class="docutils literal notranslate"><span class="pre">SubmitName</span></code><a class="headerlink" href="#submitname" title="Link to this heading"></a></h3>
+<p>Apply a changed draft through the host callback and report validation errors to TkCon.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ SubmitName</strong> <em>keep ?report?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">keep</span></code></dt><dd><p>True for Enter, false when leaving the editor.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">report</span></code></dt><dd><p>Print GUI errors or propagate command errors to the caller. Optional, default <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="subwidget">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asubwidget"></span><span id="index-85"></span><h3><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#subwidget" title="Link to this heading"></a></h3>
+<p>Look up a named child of the panel.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ subwidget</strong> <em>name</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>Subwidget key such as <code class="docutils literal notranslate"><span class="pre">treeview</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The Tk pathname. An unknown name raises an error.</p>
+</section>
+<section id="syncfilter">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asyncfilter"></span><span id="index-87"></span><span id="index-86"></span><h3><code class="docutils literal notranslate"><span class="pre">SyncFilter</span></code><a class="headerlink" href="#syncfilter" title="Link to this heading"></a></h3>
+<p>Reflect a command or discard an incomplete edit without submitting another change.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ SyncFilter</strong></pre>
+</section>
+<section id="syncfoldbutton">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3asyncfoldbutton"></span><span id="index-89"></span><span id="index-88"></span><h3><code class="docutils literal notranslate"><span class="pre">SyncFoldButton</span></code><a class="headerlink" href="#syncfoldbutton" title="Link to this heading"></a></h3>
+<p>Offer collapse when any source is open. Only inspect top-level rows, never individual traces.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ SyncFoldButton</strong></pre>
+</section>
+<section id="togglebranches">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3atogglebranches"></span><span id="index-91"></span><span id="index-90"></span><h3><code class="docutils literal notranslate"><span class="pre">ToggleBranches</span></code><a class="headerlink" href="#togglebranches" title="Link to this heading"></a></h3>
+<p>Read live expansion state even when a script has just modified the tree before redraw.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ ToggleBranches</strong></pre>
+</section>
+<section id="traceparent">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3atraceparent"></span><span id="index-93"></span><span id="index-92"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceParent</span></code><a class="headerlink" href="#traceparent" title="Link to this heading"></a></h3>
+<p>Create a presentation row on first use, scoped to the owner and literal physical type.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ TraceParent</strong> <em>owner trace</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">owner</span></code></dt><dd><p>RAW plot, CSV source or calculation source.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">trace</span></code></dt><dd><p>Trace object whose metadata supplies the group name.</p>
+</dd>
+</dl>
+</section>
+<section id="treehorizontalscroll">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3atreehorizontalscroll"></span><span id="index-95"></span><span id="index-94"></span><h3><code class="docutils literal notranslate"><span class="pre">TreeHorizontalScroll</span></code><a class="headerlink" href="#treehorizontalscroll" title="Link to this heading"></a></h3>
+<p>Follow horizontal movement of the name column.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ TreeHorizontalScroll</strong> <em>first last</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">first</span></code></dt><dd><p>First visible fraction.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">last</span></code></dt><dd><p>Last visible fraction.</p>
+</dd>
+</dl>
+</section>
+<section id="treescroll">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3atreescroll"></span><span id="index-97"></span><span id="index-96"></span><h3><code class="docutils literal notranslate"><span class="pre">TreeScroll</span></code><a class="headerlink" href="#treescroll" title="Link to this heading"></a></h3>
+<p>Synchronise the toolbar when the visible row range changes, including programmatic opens.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ TreeScroll</strong> <em>first last</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">first</span></code></dt><dd><p>First visible fraction reported by the tree.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">last</span></code></dt><dd><p>Last visible fraction reported by the tree.</p>
+</dd>
+</dl>
+</section>
+<section id="treeview">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel3a3atreeview"></span><span id="index-99"></span><span id="index-98"></span><h3><code class="docutils literal notranslate"><span class="pre">treeview</span></code><a class="headerlink" href="#treeview" title="Link to this heading"></a></h3>
+<p>Forward a subcommand to the underlying treeview.</p>
+<pre class="literal-block"><strong>DATAPANELOBJ treeview</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Treeview subcommand and its arguments.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The result of the treeview command.</p>
+</section>
+</section>
+<section id="propertyeditor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor"></span><span id="index-101"></span><span id="index-100"></span><h2><code class="docutils literal notranslate"><span class="pre">PropertyEditor</span></code><a class="headerlink" href="#propertyeditor" title="Link to this heading"></a></h2>
+<p>Display a two-column property sheet in the Inspector. The caller supplies the rows and
+callbacks that apply or reset a value. The widget owns the current draft, selection and
+column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adisplay"><span class="std std-ref">display</span></a> to change the inspected object and <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acancel"><span class="std std-ref">cancel</span></a> to discard a draft.</p>
+<p class="rubric">Method summary</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adestructor"><span class="std std-ref">destructor</span></a></dt><dd><p>Destructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aactivefield"><span class="std std-ref">ActiveField</span></a></dt><dd><p>Resolve the current table row to a key without exposing numeric indices.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3abeginresize"><span class="std std-ref">BeginResize</span></a></dt><dd><p>Capture the displayed width, including any spare space occupied by Value.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acancel"><span class="std std-ref">cancel</span></a></dt><dd><p>Removing the embedded window also destroys the temporary ttk editor.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acanreset"><span class="std std-ref">CanReset</span></a></dt><dd><p>Report whether the current sheet offers a reset button.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acheckwritable"><span class="std std-ref">CheckWritable</span></a></dt><dd><p>Reject read-only fields without discarding an existing draft.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3achoices"><span class="std std-ref">Choices</span></a></dt><dd><p>Resolve the choices for a single field only when requested.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acoloroptions"><span class="std std-ref">colorOptions</span></a></dt><dd><p>Return supported special values for an editable colour field.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acommit"><span class="std std-ref">commit</span></a></dt><dd><p>Submit changed values only. Keep the field open when validation fails.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adisplay"><span class="std std-ref">display</span></a></dt><dd><p>Replace the sheet. Each key identifies one row independently of its caption.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adraft"><span class="std std-ref">Draft</span></a></dt><dd><p>Read or replace the active editor without submitting a change.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aedit"><span class="std std-ref">edit</span></a></dt><dd><p>Embed the appropriate ttk editor in a writable value cell.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aeditrow"><span class="std std-ref">EditRow</span></a></dt><dd><p>Translate a mouse or keyboard request into a property key.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afield"><span class="std std-ref">Field</span></a></dt><dd><p>Resolve a row without changing the active editor.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afieldinfo"><span class="std std-ref">FieldInfo</span></a></dt><dd><p>Describe one row without exposing callbacks, widget names or model objects.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afields"><span class="std std-ref">Fields</span></a></dt><dd><p>Return public row keys in display order.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afilterchoices"><span class="std std-ref">FilterChoices</span></a></dt><dd><p>Query or set the filter for the active dropdown.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afitcolumn"><span class="std std-ref">FitColumn</span></a></dt><dd><p>Restore automatic sizing only when the double-click hits a separator.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afitcolumns"><span class="std std-ref">FitColumns</span></a></dt><dd><p>Restore both automatic widths in one measurement and cancel a pending separator drag.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afittable"><span class="std std-ref">FitTable</span></a></dt><dd><p>Fill the viewport when the two columns fit and scroll the excess otherwise.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aheadingcursor"><span class="std std-ref">HeadingCursor</span></a></dt><dd><p>Resolve either side of the shared separator and the outer edge of Value.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3ainputvalue"><span class="std std-ref">InputValue</span></a></dt><dd><p>Keep transient filter text out of inspection, validation and recording.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3ameasuretable"><span class="std std-ref">MeasureTable</span></a></dt><dd><p>Size each column for its widest literal value, including padding and the heading.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3anavigaterow"><span class="std std-ref">NavigateRow</span></a></dt><dd><p>Make a row visible. Explicit activation discards an existing draft like a click.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3arefreshstyle"><span class="std std-ref">refreshStyle</span></a></dt><dd><p>Match the classic table and its selection tags to the current ttk palette and fonts.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aresetsheet"><span class="std std-ref">ResetSheet</span></a></dt><dd><p>Discard any draft before restoring the inspected object.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aresizecolumn"><span class="std std-ref">ResizeColumn</span></a></dt><dd><p>Use screen coordinates so scrolling the canvas cannot change the drag distance.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asheetcolumn"><span class="std std-ref">SheetColumn</span></a></dt><dd><p>Read or set a TkTable pixel width and keep the canvas scroll region in sync.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asheetview"><span class="std std-ref">SheetView</span></a></dt><dd><p>Return viewport fractions after an optional movement.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3astyleswatch"><span class="std std-ref">StyleSwatch</span></a></dt><dd><p>Refresh the displayed chip and literal value after a theme or font change.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asubmit"><span class="std std-ref">Submit</span></a></dt><dd><p>Compare against the stored or displayed value and close only after acceptance.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asubmitdraft"><span class="std std-ref">SubmitDraft</span></a></dt><dd><p>Apply optional console input through the same path as a deferred commit.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aswatch"><span class="std std-ref">Swatch</span></a></dt><dd><p>Let TkTable scroll the clickable sample and its text as one value cell.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3avalue"><span class="std std-ref">value</span></a></dt><dd><p>Read a committed value.</p>
+</dd>
+</dl>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aconstructor">
+<span id="index-102"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aconstructor" title="Link to this heading"></a></h3>
+<p>Build a two-column property sheet independent of the inspected objects.</p>
+<pre class="literal-block"><strong>PropertyEditor create OBJNAME</strong> <em>w ?pickCommand?</em>
+<strong>PropertyEditor new</strong> <em>w ?pickCommand?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Frame pathname.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">pickCommand</span></code></dt><dd><p>Optional prefix receiving a colour property key when its swatch is clicked. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adestructor">
+<span id="index-103"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adestructor" title="Link to this heading"></a></h3>
+<p>Remove the destruction binding before releasing the property sheet frame.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ destroy</strong></pre>
+</section>
+<section id="activefield">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aactivefield"></span><span id="index-105"></span><span id="index-104"></span><h3><code class="docutils literal notranslate"><span class="pre">ActiveField</span></code><a class="headerlink" href="#activefield" title="Link to this heading"></a></h3>
+<p>Resolve the current table row to a key without exposing numeric indices.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ ActiveField</strong></pre>
+</section>
+<section id="beginresize">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3abeginresize"></span><span id="index-107"></span><span id="index-106"></span><h3><code class="docutils literal notranslate"><span class="pre">BeginResize</span></code><a class="headerlink" href="#beginresize" title="Link to this heading"></a></h3>
+<p>Capture the displayed width, including any spare space occupied by Value.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ BeginResize</strong> <em>heading x rootX</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">heading</span></code></dt><dd><p>Embedded heading label.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Local pointer coordinate.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">rootX</span></code></dt><dd><p>Screen coordinate at the start of the drag.</p>
+</dd>
+</dl>
+</section>
+<section id="cancel">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acancel"></span><span id="index-108"></span><h3><code class="docutils literal notranslate"><span class="pre">cancel</span></code><a class="headerlink" href="#cancel" title="Link to this heading"></a></h3>
+<p>Removing the embedded window also destroys the temporary ttk editor.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ cancel</strong></pre>
+</section>
+<section id="canreset">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acanreset"></span><span id="index-110"></span><span id="index-109"></span><h3><code class="docutils literal notranslate"><span class="pre">CanReset</span></code><a class="headerlink" href="#canreset" title="Link to this heading"></a></h3>
+<p>Report whether the current sheet offers a reset button.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ CanReset</strong></pre>
+</section>
+<section id="checkwritable">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acheckwritable"></span><span id="index-112"></span><span id="index-111"></span><h3><code class="docutils literal notranslate"><span class="pre">CheckWritable</span></code><a class="headerlink" href="#checkwritable" title="Link to this heading"></a></h3>
+<p>Reject read-only fields without discarding an existing draft.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ CheckWritable</strong> <em>key</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Property key.</p>
+</dd>
+</dl>
+</section>
+<section id="choices">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3achoices"></span><span id="index-113"></span><h3><code class="docutils literal notranslate"><span class="pre">Choices</span></code><a class="headerlink" href="#choices" title="Link to this heading"></a></h3>
+<p>Resolve the choices for a single field only when requested.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ Choices</strong> <em>editor</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">editor</span></code></dt><dd><p>Field editor specification.</p>
+</dd>
+</dl>
+</section>
+<section id="coloroptions">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acoloroptions"></span><span id="index-115"></span><span id="index-114"></span><h3><code class="docutils literal notranslate"><span class="pre">colorOptions</span></code><a class="headerlink" href="#coloroptions" title="Link to this heading"></a></h3>
+<p>Return supported special values for an editable colour field.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ colorOptions</strong> <em>key</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Property identifier.</p>
+</dd>
+</dl>
+</section>
+<section id="commit">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acommit"></span><span id="index-117"></span><span id="index-116"></span><h3><code class="docutils literal notranslate"><span class="pre">commit</span></code><a class="headerlink" href="#commit" title="Link to this heading"></a></h3>
+<p>Submit changed values only. Keep the field open when validation fails.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ commit</strong> <em>?selected?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">selected</span></code></dt><dd><p>True for a deliberate list selection. Compare it with the stored setting. Return preserves any explicit draft choice, otherwise it compares with the opening value. Optional, default <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="display">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adisplay"></span><span id="index-119"></span><span id="index-118"></span><h3><code class="docutils literal notranslate"><span class="pre">display</span></code><a class="headerlink" href="#display" title="Link to this heading"></a></h3>
+<p>Replace the sheet. Each key identifies one row independently of its caption.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ display</strong> <em>title rows command ?force? ?reset?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">title</span></code></dt><dd><p>Description of the current target.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">rows</span></code></dt><dd><p>Ordered dictionary of keys to lists containing caption, value and optional editor. A fourth item on a text row supplies a colour policy dictionary and enables the swatch. Omit the editor for read-only rows. Use text or a list starting with choice followed by values. For dynamic choices supply dynamic, a command prefix returning a list and optionally the stored setting when it differs from the displayed value. For mapped choices supply mapped, a prefix returning a value-to-label dictionary, the effective value and the stored value. The callback receives the underlying value even for duplicate labels.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">command</span></code></dt><dd><p>Command prefix receiving the key and proposed value. Return false to reject.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">force</span></code></dt><dd><p>Set false for a refresh to preserve an unchanged sheet and any pending edit. Optional, default <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">reset</span></code></dt><dd><p>Optional command prefix for restoring this target’s defaults. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="draft">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adraft"></span><span id="index-120"></span><h3><code class="docutils literal notranslate"><span class="pre">Draft</span></code><a class="headerlink" href="#draft" title="Link to this heading"></a></h3>
+<p>Read or replace the active editor without submitting a change.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ Draft</strong> <em>opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Parsed arguments with an optional value.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Entry text or the current public choice key.</p>
+</section>
+<section id="edit">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aedit"></span><span id="index-122"></span><span id="index-121"></span><h3><code class="docutils literal notranslate"><span class="pre">edit</span></code><a class="headerlink" href="#edit" title="Link to this heading"></a></h3>
+<p>Embed the appropriate ttk editor in a writable value cell.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ edit</strong> <em>key</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Property key.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Input pathname or empty for read-only properties.</p>
+</section>
+<section id="editrow">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aeditrow"></span><span id="index-124"></span><span id="index-123"></span><h3><code class="docutils literal notranslate"><span class="pre">EditRow</span></code><a class="headerlink" href="#editrow" title="Link to this heading"></a></h3>
+<p>Translate a mouse or keyboard request into a property key.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ EditRow</strong> <em>row</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">row</span></code></dt><dd><p>Numeric table row below the title.</p>
+</dd>
+</dl>
+</section>
+<section id="field">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afield"></span><span id="index-126"></span><span id="index-125"></span><h3><code class="docutils literal notranslate"><span class="pre">Field</span></code><a class="headerlink" href="#field" title="Link to this heading"></a></h3>
+<p>Resolve a row without changing the active editor.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ Field</strong> <em>key</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Property key.</p>
+</dd>
+</dl>
+</section>
+<section id="fieldinfo">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afieldinfo"></span><span id="index-128"></span><span id="index-127"></span><h3><code class="docutils literal notranslate"><span class="pre">FieldInfo</span></code><a class="headerlink" href="#fieldinfo" title="Link to this heading"></a></h3>
+<p>Describe one row without exposing callbacks, widget names or model objects.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ FieldInfo</strong> <em>key</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Property key.</p>
+</dd>
+</dl>
+</section>
+<section id="fields">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afields"></span><span id="index-130"></span><span id="index-129"></span><h3><code class="docutils literal notranslate"><span class="pre">Fields</span></code><a class="headerlink" href="#fields" title="Link to this heading"></a></h3>
+<p>Return public row keys in display order.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ Fields</strong></pre>
+</section>
+<section id="filterchoices">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afilterchoices"></span><span id="index-131"></span><h3><code class="docutils literal notranslate"><span class="pre">FilterChoices</span></code><a class="headerlink" href="#filterchoices" title="Link to this heading"></a></h3>
+<p>Query or set the filter for the active dropdown.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ FilterChoices</strong> <em>opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Optional pattern or a visible flag requesting the matching public keys.</p>
+</dd>
+</dl>
+</section>
+<section id="fitcolumn">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afitcolumn"></span><span id="index-133"></span><span id="index-132"></span><h3><code class="docutils literal notranslate"><span class="pre">FitColumn</span></code><a class="headerlink" href="#fitcolumn" title="Link to this heading"></a></h3>
+<p>Restore automatic sizing only when the double-click hits a separator.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ FitColumn</strong> <em>heading x</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">heading</span></code></dt><dd><p>Embedded heading label.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Local pointer coordinate.</p>
+</dd>
+</dl>
+</section>
+<section id="fitcolumns">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afitcolumns"></span><span id="index-135"></span><span id="index-134"></span><h3><code class="docutils literal notranslate"><span class="pre">FitColumns</span></code><a class="headerlink" href="#fitcolumns" title="Link to this heading"></a></h3>
+<p>Restore both automatic widths in one measurement and cancel a pending separator drag.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ FitColumns</strong></pre>
+<p class="rubric">Return value</p>
+<p>Requested pixel widths before Value stretches into spare space.</p>
+</section>
+<section id="fittable">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afittable"></span><span id="index-137"></span><span id="index-136"></span><h3><code class="docutils literal notranslate"><span class="pre">FitTable</span></code><a class="headerlink" href="#fittable" title="Link to this heading"></a></h3>
+<p>Fill the viewport when the two columns fit and scroll the excess otherwise.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ FitTable</strong></pre>
+</section>
+<section id="headingcursor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aheadingcursor"></span><span id="index-139"></span><span id="index-138"></span><h3><code class="docutils literal notranslate"><span class="pre">HeadingCursor</span></code><a class="headerlink" href="#headingcursor" title="Link to this heading"></a></h3>
+<p>Resolve either side of the shared separator and the outer edge of Value.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ HeadingCursor</strong> <em>heading x</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">heading</span></code></dt><dd><p>Embedded heading label.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Local pointer coordinate.</p>
+</dd>
+</dl>
+</section>
+<section id="inputvalue">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3ainputvalue"></span><span id="index-141"></span><span id="index-140"></span><h3><code class="docutils literal notranslate"><span class="pre">InputValue</span></code><a class="headerlink" href="#inputvalue" title="Link to this heading"></a></h3>
+<p>Keep transient filter text out of inspection, validation and recording.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ InputValue</strong></pre>
+</section>
+<section id="measuretable">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3ameasuretable"></span><span id="index-143"></span><span id="index-142"></span><h3><code class="docutils literal notranslate"><span class="pre">MeasureTable</span></code><a class="headerlink" href="#measuretable" title="Link to this heading"></a></h3>
+<p>Size each column for its widest literal value, including padding and the heading.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ MeasureTable</strong></pre>
+</section>
+<section id="navigaterow">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3anavigaterow"></span><span id="index-145"></span><span id="index-144"></span><h3><code class="docutils literal notranslate"><span class="pre">NavigateRow</span></code><a class="headerlink" href="#navigaterow" title="Link to this heading"></a></h3>
+<p>Make a row visible. Explicit activation discards an existing draft like a click.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ NavigateRow</strong> <em>field action</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">field</span></code></dt><dd><p>Validated property key.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">action</span></code></dt><dd><p>Activate or see.</p>
+</dd>
+</dl>
+</section>
+<section id="refreshstyle">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3arefreshstyle"></span><span id="index-147"></span><span id="index-146"></span><h3><code class="docutils literal notranslate"><span class="pre">refreshStyle</span></code><a class="headerlink" href="#refreshstyle" title="Link to this heading"></a></h3>
+<p>Match the classic table and its selection tags to the current ttk palette and fonts.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ refreshStyle</strong></pre>
+</section>
+<section id="resetsheet">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aresetsheet"></span><span id="index-149"></span><span id="index-148"></span><h3><code class="docutils literal notranslate"><span class="pre">ResetSheet</span></code><a class="headerlink" href="#resetsheet" title="Link to this heading"></a></h3>
+<p>Discard any draft before restoring the inspected object.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ ResetSheet</strong></pre>
+</section>
+<section id="resizecolumn">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aresizecolumn"></span><span id="index-151"></span><span id="index-150"></span><h3><code class="docutils literal notranslate"><span class="pre">ResizeColumn</span></code><a class="headerlink" href="#resizecolumn" title="Link to this heading"></a></h3>
+<p>Use screen coordinates so scrolling the canvas cannot change the drag distance.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ ResizeColumn</strong> <em>rootX</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">rootX</span></code></dt><dd><p>Current pointer position on screen.</p>
+</dd>
+</dl>
+</section>
+<section id="sheetcolumn">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asheetcolumn"></span><span id="index-153"></span><span id="index-152"></span><h3><code class="docutils literal notranslate"><span class="pre">SheetColumn</span></code><a class="headerlink" href="#sheetcolumn" title="Link to this heading"></a></h3>
+<p>Read or set a TkTable pixel width and keep the canvas scroll region in sync.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ SheetColumn</strong> <em>opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Column name and optional pixel width or auto to resume content sizing.</p>
+</dd>
+</dl>
+</section>
+<section id="sheetview">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asheetview"></span><span id="index-155"></span><span id="index-154"></span><h3><code class="docutils literal notranslate"><span class="pre">SheetView</span></code><a class="headerlink" href="#sheetview" title="Link to this heading"></a></h3>
+<p>Return viewport fractions after an optional movement.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ SheetView</strong> <em>axis request</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>X for the canvas or y for TkTable.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">request</span></code></dt><dd><p>Validated Tk scrolling arguments.</p>
+</dd>
+</dl>
+</section>
+<section id="styleswatch">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3astyleswatch"></span><span id="index-157"></span><span id="index-156"></span><h3><code class="docutils literal notranslate"><span class="pre">StyleSwatch</span></code><a class="headerlink" href="#styleswatch" title="Link to this heading"></a></h3>
+<p>Refresh the displayed chip and literal value after a theme or font change.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ StyleSwatch</strong> <em>key</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Colour field on the current sheet.</p>
+</dd>
+</dl>
+</section>
+<section id="submit">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asubmit"></span><span id="index-158"></span><h3><code class="docutils literal notranslate"><span class="pre">Submit</span></code><a class="headerlink" href="#submit" title="Link to this heading"></a></h3>
+<p>Compare against the stored or displayed value and close only after acceptance.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ Submit</strong> <em>selected callback</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">selected</span></code></dt><dd><p>True for an explicit dropdown choice.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">callback</span></code></dt><dd><p>Widget or console submission prefix.</p>
+</dd>
+</dl>
+</section>
+<section id="submitdraft">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asubmitdraft"></span><span id="index-160"></span><span id="index-159"></span><h3><code class="docutils literal notranslate"><span class="pre">SubmitDraft</span></code><a class="headerlink" href="#submitdraft" title="Link to this heading"></a></h3>
+<p>Apply optional console input through the same path as a deferred commit.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ SubmitDraft</strong> <em>opts callback</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Parsed arguments with an optional value.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">callback</span></code></dt><dd><p>Session submission prefix that propagates validation errors.</p>
+</dd>
+</dl>
+</section>
+<section id="swatch">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aswatch"></span><span id="index-161"></span><h3><code class="docutils literal notranslate"><span class="pre">Swatch</span></code><a class="headerlink" href="#swatch" title="Link to this heading"></a></h3>
+<p>Let TkTable scroll the clickable sample and its text as one value cell.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ Swatch</strong> <em>key</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Property identifier.</p>
+</dd>
+</dl>
+</section>
+<section id="value">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3avalue"></span><span id="index-162"></span><h3><code class="docutils literal notranslate"><span class="pre">value</span></code><a class="headerlink" href="#value" title="Link to this heading"></a></h3>
+<p>Read a committed value.</p>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ value</strong> <em>key</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Property key.</p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="preferenceswindow">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow"></span><span id="index-164"></span><span id="index-163"></span><h2><code class="docutils literal notranslate"><span class="pre">PreferencesWindow</span></code><a class="headerlink" href="#preferenceswindow" title="Link to this heading"></a></h2>
+<p>A reusable modal editor generated from the session preference specification. The apply callback
+receives option/value pairs and must return the committed dictionary.  Pages may contain a top notebook
+of sections. Navigation never reloads the draft.  Choice controls bind <a class="reference internal" href="api-widgets.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox"><span class="std std-ref">FilterCombobox</span></a> to the draft
+array. On reopening, refresh each distinct values provider once before loading the draft.</p>
+<p class="rubric">Method summary</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adestructor"><span class="std std-ref">destructor</span></a></dt><dd><p>Destructor for the class.</p>
+</dd>
+<dt><a class="reference external" href="https://www.tcl-lang.org/man/tcl9.0/TclCmd/index.html">configure</a></dt><dd><p>Configure properties. See <a class="reference external" href="https://www.tcl-lang.org/man/tcl9.0/TclCmd/index.html">::oo::configuresupport::configurable</a>.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aapply"><span class="std std-ref">Apply</span></a></dt><dd><p>Report button errors in the console while keeping rejected input editable.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acommitdraft"><span class="std std-ref">CommitDraft</span></a></dt><dd><p>Submit the full draft and refresh it with the values accepted by the session.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatebuttons"><span class="std std-ref">CreateButtons</span></a></dt><dd><p>Build the dialog actions for accepting, cancelling and applying changes.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatecontrol"><span class="std std-ref">CreateControl</span></a></dt><dd><p>Place a field editor and bind it to the corresponding draft entry.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatefields"><span class="std std-ref">CreateFields</span></a></dt><dd><p>Populate a page or section with controls sharing one draft.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatenotebook"><span class="std std-ref">CreateNotebook</span></a></dt><dd><p>Create a notebook tab for each nonempty page in specification order.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adraft"><span class="std std-ref">Draft</span></a></dt><dd><p>Update only validated fields and read the same variables as the controls.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3afilterchoices"><span class="std std-ref">FilterChoices</span></a></dt><dd><p>Access the live search for an enum or provider-backed preference on any page.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ahide"><span class="std std-ref">hide</span></a></dt><dd><p>Release the dialog grab, withdraw the window and restore focus if possible.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aloaddraft"><span class="std std-ref">LoadDraft</span></a></dt><dd><p>Populate draft values, using field defaults for missing keys.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apage"><span class="std std-ref">Page</span></a></dt><dd><p>Select a validated page or read the live notebook selection.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apickcolor"><span class="std std-ref">pickColor</span></a></dt><dd><p>Edit the draft with the same themed picker as the Inspector.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apostfilemenu"><span class="std std-ref">PostFileMenu</span></a></dt><dd><p>Use the shared themed presenter and let it restore the Preferences grab on dismissal.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3arefreshchoices"><span class="std std-ref">RefreshChoices</span></a></dt><dd><p>Call each distinct provider once and share its choices among the associated controls.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3asection"><span class="std std-ref">Section</span></a></dt><dd><p>Query or select a top tab on the current page.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ashow"><span class="std std-ref">show</span></a></dt><dd><p>Raise the window and take a local grab when opening it.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aswatch"><span class="std std-ref">Swatch</span></a></dt><dd><p>Refresh a colour sample on edits, loads, defaults and picker acceptance.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3awindowdestroyed"><span class="std std-ref">WindowDestroyed</span></a></dt><dd><p>Destroy the object when the toplevel itself receives a destruction event.</p>
+</dd>
+</dl>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aconstructor">
+<span id="index-165"></span><span id="id5"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aconstructor" title="Link to this heading"></a></h3>
+<p>Build a withdrawn preferences window and bind its controls to the draft.</p>
+<pre class="literal-block"><strong>PreferencesWindow create OBJNAME</strong> <em>?args?</em>
+<strong>PreferencesWindow new</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Window pathname followed by required <code class="docutils literal notranslate"><span class="pre">-spec</span></code> and <code class="docutils literal notranslate"><span class="pre">-applycommand</span></code> options. Optional <code class="docutils literal notranslate"><span class="pre">-storagecommand</span></code> receives save, load, import or export. Set <code class="docutils literal notranslate"><span class="pre">-globalenabled</span></code> to false to offer only import and export.</p>
+</dd>
+</dl>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adestructor">
+<span id="index-166"></span><span id="id6"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adestructor" title="Link to this heading"></a></h3>
+<p>Remove the destruction binding and dispose of the toplevel if it still exists.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ destroy</strong></pre>
+</section>
+<section id="apply">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aapply"></span><span id="index-168"></span><span id="index-167"></span><h3><code class="docutils literal notranslate"><span class="pre">Apply</span></code><a class="headerlink" href="#apply" title="Link to this heading"></a></h3>
+<p>Report button errors in the console while keeping rejected input editable.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Apply</strong> <em>close</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">close</span></code></dt><dd><p>True for OK, false for Apply.</p>
+</dd>
+</dl>
+</section>
+<section id="commitdraft">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acommitdraft"></span><span id="index-170"></span><span id="index-169"></span><h3><code class="docutils literal notranslate"><span class="pre">CommitDraft</span></code><a class="headerlink" href="#commitdraft" title="Link to this heading"></a></h3>
+<p>Submit the full draft and refresh it with the values accepted by the session.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ CommitDraft</strong> <em>close</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">close</span></code></dt><dd><p>Withdraw the dialog after a successful submission.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Committed preferences. Errors propagate before the window or draft changes.</p>
+</section>
+<section id="createbuttons">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatebuttons"></span><span id="index-172"></span><span id="index-171"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateButtons</span></code><a class="headerlink" href="#createbuttons" title="Link to this heading"></a></h3>
+<p>Build the dialog actions for accepting, cancelling and applying changes.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ CreateButtons</strong> <em>storage enabled</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">storage</span></code></dt><dd><p>Optional callback prefix for preference file operations.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">enabled</span></code></dt><dd><p>Whether the session has a global file.</p>
+</dd>
+</dl>
+</section>
+<section id="createcontrol">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatecontrol"></span><span id="index-174"></span><span id="index-173"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateControl</span></code><a class="headerlink" href="#createcontrol" title="Link to this heading"></a></h3>
+<p>Place a field editor and bind it to the corresponding draft entry.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ CreateControl</strong> <em>frame row key field</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">frame</span></code></dt><dd><p>Parent frame for the preference page.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">row</span></code></dt><dd><p>Zero-based grid row.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Preference name without the leading dash.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">field</span></code></dt><dd><p>Field specification dictionary.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Booleans use checkbuttons, integers use spinboxes and enums use filterable comboboxes. Strings with a
+provider use a combobox. Other strings and doubles use entries so partial input can survive until
+validation.</p>
+</section>
+<section id="createfields">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatefields"></span><span id="index-176"></span><span id="index-175"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateFields</span></code><a class="headerlink" href="#createfields" title="Link to this heading"></a></h3>
+<p>Populate a page or section with controls sharing one draft.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ CreateFields</strong> <em>frame options</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">frame</span></code></dt><dd><p>Parent of the generated controls.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">options</span></code></dt><dd><p>Ordered field specifications.</p>
+</dd>
+</dl>
+</section>
+<section id="createnotebook">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatenotebook"></span><span id="index-178"></span><span id="index-177"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateNotebook</span></code><a class="headerlink" href="#createnotebook" title="Link to this heading"></a></h3>
+<p>Create a notebook tab for each nonempty page in specification order.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ CreateNotebook</strong> <em>pages</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">pages</span></code></dt><dd><p>Ordered page triples from the session specification.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Section identifiers belong to each page. Field names belong to the entire draft.</p>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adraft">
+<span id="index-179"></span><span id="id7"></span><h3><code class="docutils literal notranslate"><span class="pre">Draft</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adraft" title="Link to this heading"></a></h3>
+<p>Update only validated fields and read the same variables as the controls.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Draft</strong> <em>?changes?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">changes</span></code></dt><dd><p>Optional dictionary of parsed preference values. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The draft in specification order, including unfinished text.</p>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3afilterchoices">
+<span id="index-180"></span><span id="id8"></span><h3><code class="docutils literal notranslate"><span class="pre">FilterChoices</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3afilterchoices" title="Link to this heading"></a></h3>
+<p>Access the live search for an enum or provider-backed preference on any page.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ FilterChoices</strong> <em>opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Field switch in option, optional pattern to set or visible to list matches.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The filter text or matching values in the original order.</p>
+</section>
+<section id="hide">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ahide"></span><span id="index-182"></span><span id="index-181"></span><h3><code class="docutils literal notranslate"><span class="pre">hide</span></code><a class="headerlink" href="#hide" title="Link to this heading"></a></h3>
+<p>Release the dialog grab, withdraw the window and restore focus if possible.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ hide</strong></pre>
+</section>
+<section id="loaddraft">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aloaddraft"></span><span id="index-184"></span><span id="index-183"></span><h3><code class="docutils literal notranslate"><span class="pre">LoadDraft</span></code><a class="headerlink" href="#loaddraft" title="Link to this heading"></a></h3>
+<p>Populate draft values, using field defaults for missing keys.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ LoadDraft</strong> <em>preferences</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">preferences</span></code></dt><dd><p>Dictionary of preference keys and values.</p>
+</dd>
+</dl>
+</section>
+<section id="page">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apage"></span><span id="index-185"></span><h3><code class="docutils literal notranslate"><span class="pre">Page</span></code><a class="headerlink" href="#page" title="Link to this heading"></a></h3>
+<p>Select a validated page or read the live notebook selection.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Page</strong> <em>name</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>Page name or empty for a query.</p>
+</dd>
+</dl>
+</section>
+<section id="pickcolor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apickcolor"></span><span id="index-187"></span><span id="index-186"></span><h3><code class="docutils literal notranslate"><span class="pre">pickColor</span></code><a class="headerlink" href="#pickcolor" title="Link to this heading"></a></h3>
+<p>Edit the draft with the same themed picker as the Inspector.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ pickColor</strong> <em>key</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Colour preference name without a leading dash.</p>
+</dd>
+</dl>
+</section>
+<section id="postfilemenu">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apostfilemenu"></span><span id="index-189"></span><span id="index-188"></span><h3><code class="docutils literal notranslate"><span class="pre">PostFileMenu</span></code><a class="headerlink" href="#postfilemenu" title="Link to this heading"></a></h3>
+<p>Use the shared themed presenter and let it restore the Preferences grab on dismissal.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ PostFileMenu</strong></pre>
+</section>
+<section id="refreshchoices">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3arefreshchoices"></span><span id="index-191"></span><span id="index-190"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshChoices</span></code><a class="headerlink" href="#refreshchoices" title="Link to this heading"></a></h3>
+<p>Call each distinct provider once and share its choices among the associated controls.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ RefreshChoices</strong></pre>
+</section>
+<section id="section">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3asection"></span><span id="index-193"></span><span id="index-192"></span><h3><code class="docutils literal notranslate"><span class="pre">Section</span></code><a class="headerlink" href="#section" title="Link to this heading"></a></h3>
+<p>Query or select a top tab on the current page.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Section</strong> <em>name</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>Section identifier or empty for a query.</p>
+</dd>
+</dl>
+</section>
+<section id="show">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ashow"></span><span id="index-194"></span><h3><code class="docutils literal notranslate"><span class="pre">show</span></code><a class="headerlink" href="#show" title="Link to this heading"></a></h3>
+<p>Raise the window and take a local grab when opening it.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ show</strong> <em>preferences</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">preferences</span></code></dt><dd><p>Dictionary of preference keys and values.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Opening a withdrawn window refreshes dynamic choices and reloads the draft. Raising an already visible
+window preserves pending edits.</p>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aswatch">
+<span id="index-195"></span><span id="id9"></span><h3><code class="docutils literal notranslate"><span class="pre">Swatch</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aswatch" title="Link to this heading"></a></h3>
+<p>Refresh a colour sample on edits, loads, defaults and picker acceptance.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Swatch</strong> <em>key ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Draft colour preference.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Variable trace arguments.</p>
+</dd>
+</dl>
+</section>
+<section id="windowdestroyed">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3awindowdestroyed"></span><span id="index-196"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowDestroyed</span></code><a class="headerlink" href="#windowdestroyed" title="Link to this heading"></a></h3>
+<p>Destroy the object when the toplevel itself receives a destruction event.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ WindowDestroyed</strong> <em>w</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Widget pathname received by the callback.</p>
+</dd>
+</dl>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="api-measurements.html" class="btn btn-neutral float-left" title="Measurement engine and table" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="api-editor.html" class="btn btn-neutral float-right" title="Script documents" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,41 @@
+## Sampling the source vectors
+
+[CursorSampler][::spicetracesurfer::gui::CursorSampler] indexes monotone runs on first use and searches each eligible
+run by binary search. Read-only vectors share an index within their plot. Reload invalidates the index. Writable vectors
+are rescanned. At multiple crossings, the first eligible run wins initially. Further readings prefer the run nearest the
+previous sample index. Use `cursor step` to select another occurrence of a repeated X.
+
+## Measurement snapshots
+
+[CursorTable][::spicetracesurfer::gui::CursorTable] uses independent splitlayout pages and a scrollable treeview with a
+fixed measurement column. `CursorManager` computes each snapshot once per cursor, then derives the pair cells from those
+same readings. The view coalesces changes at idle and redraws only the visible sheet. Scripts can query any sheet
+synchronously.
+
+## Position and branch identity
+
+A Cartesian measurement stores the requested X separately from the returned sample coordinate. In continuous mode the
+manager keeps a sample hint per cursor and waveform. Index the original acquisition order, including repeated X
+samples. A turn belongs to both runs, so discard a second hit on the same source index. Retain two different samples at
+the same X. Do not bridge gaps where an X is nonfinite.
+
+In all-crossings mode the scalar X remains the guide position. The ordered hit dictionaries are authoritative for each
+snapped X. Keep the Y, index and fraction lists aligned, including the empty case. For all-waveform pairs, match
+readings by waveform identity and decide Y compatibility independently. An ambiguous Y leaves its dependent cells empty
+while comparable X values still have a difference.
+
+For polar and Smith plots delegate trajectory evaluation to RBC's element evaluate operation. A parameter with a branch
+hint and an index with a fraction are distinct locations. Use the latter to retain acquisition identity when a sweep
+repeats. In nearest mode re-evaluate the selected sample so complex values and chart conversions agree with the marker.
+
+## Preview, commit and callbacks
+
+PlotWindow owns the RBC overlays. A drag computes a provisional reading and paints the active sheet without mutating the
+saved hints. When choosing a branch by pointer Y, transform each hit on its own Y scale. Record the resolved sample
+indices so replay survives a change in window geometry. A vertical movement must preserve the exact requested X at
+duplicate samples.
+
+Commit once on release. Retire markers before their axes disappear. Invalidate the run cache and hints after source
+changes. Prune pairs and script targets when their cursor is deleted. A movement callback sees the previous reading and
+the current plot snapshot. Query operations and log writes are allowed while cursor scripts run. Reject recursive
+mutations and table reads. Keep display rounding in the table so scripts retain full numeric precision.

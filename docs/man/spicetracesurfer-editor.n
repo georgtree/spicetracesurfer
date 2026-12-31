@@ -1,0 +1,123 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-editor" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-editor \- Script editor
+.SH "SCRIPT EDITOR"
+.PP
+Choose \fBView → Script editor\fP or run panel show {Script editor}\&. The editor starts hidden\&. Its initial position is
+to the right of the Console\&. Move it, undock it or hide it like any other panel\&. Hiding the pane preserves every
+script\&. Use panel focus {Script editor} to focus the selected script\&. Each tab has its own text frame, selection,
+cursor, scroll position, search bar and undo history\&.
+.PP
+\fBFile\fP provides New (Ctrl+N), Open (Ctrl+O), Save (Ctrl+S), Save As (Ctrl+Shift+S) and Close (Ctrl+W)\&. New creates a
+blank tab\&. Opening a script selects the existing tab for that path, including its unsaved edits, or adds a tab\&. As with
+RAW sources, the first run\&.tcl keeps its name\&. Another file with the same name uses the shortest unused suffix, such
+as other/run\&.tcl\&. Save As updates the label and refuses to overwrite another open document\&. Double-click a tab without
+a file to give it a unique, nonblank title\&.
+.PP
+editor tabs lists the labels in display order\&. editor current returns the selected label\&. Editing, searching,
+evaluating, editor filename and editor modified refer to the selected script\&. Direct operations work with the pane
+hidden\&. To open the inline entry or invoke a gesture, show the editor first\&. Both drag endpoints must be visible\&. Use
+editor tabscroll left or editor tabscroll right to scroll without selecting\&.
+.PP
+.RS 4n
+.nf
+┌─────────────────┬─────────────────────────────────┬───────────────────────────────────────────────────────┐
+│ Action          │ Direct command                  │ Visible control                                       │
+├─────────────────┼─────────────────────────────────┼───────────────────────────────────────────────────────┤
+│ Add with +      │ editor new                      │ editor gesture add                                    │
+│ Click a tab     │ editor selecttab A              │ editor gesture select A                               │
+│ Drag B before A │ editor movetab B A -side before │ editor gesture move B A -side before                  │
+│ Double-click A  │ editor rename A Sweep           │ editor gesture rename A then session commitname Sweep │
+│ Close with ×    │ editor close A                  │ editor gesture close A                                │
+└─────────────────┴─────────────────────────────────┴───────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Both move commands default to -side after\&. editor editname A opens the same inline entry as a double-click\&. Return
+commits and Escape cancels\&. For example, to prepare two scripts and edit a draft title from the console, start with
+unused labels\&.
+.PP
+.RS 4n
+.nf
+panel show {Script editor}
+editor rename [editor new] Setup
+editor rename [editor new] Sweep
+editor movetab Sweep Setup -side before
+editor editname Sweep
+session namedraft {AC sweep}
+session commitname
+.fi
+.RE
+.PP
+The status bar shows the tab title, an asterisk for unsaved edits, and the current line and column\&. editor close
+defaults to the selected tab and returns false on cancellation\&. Closing the last script leaves a fresh blank
+tab\&. Closing the session checks every modified script, including hidden tabs, when enabled\&. Choose Save, Discard or
+Cancel to keep editing\&. Open reads UTF-8\&. Save preserves the byte order mark, the first line-ending convention and the
+presence of a final newline\&. New files use LF\&. An explicit editor saveas path replaces the destination without a file
+chooser\&.
+.PP
+\fBEvaluate\fP runs the current buffer or the selected text synchronously\&. Only run trusted code\&. Both contexts run in
+the application interpreter and retain variables, procedures and completed changes after errors\&. Neither changes the
+current console context\&. Menu results appear in the console\&. Commands return the result or propagate the Tcl error\&. When
+Tcl reports a script line, the editor marks it relative to the start of the evaluated text\&.
+.PP
+.RS 4n
+.nf
+┌──────────────────┬────────────────────────────┬──────────────────────────────────────┐
+│ Shortcut         │ Context and input          │ Application command                  │
+├──────────────────┼────────────────────────────┼──────────────────────────────────────┤
+│ F5               │ Application, entire buffer │ editor evaluate app                  │
+│ Shift+F5         │ Evaluator, entire buffer   │ editor evaluate evaluator            │
+│ Ctrl+Enter       │ Application, selection     │ editor evaluate app -selection       │
+│ Ctrl+Shift+Enter │ Evaluator, selection       │ editor evaluate evaluator -selection │
+└──────────────────┴────────────────────────────┴──────────────────────────────────────┘
+.fi
+.RE
+.PP
+The application target runs in ::app\&. The evaluator target shares the namespace used by session evaluate, including
+trace, derive and publish\&. Editing is excluded from recordings\&. Public application mutations performed by scripts
+use the normal recorder once\&.
+.PP
+.RS 4n
+.nf
+panel show {Script editor}
+editor set {set p [plot add -type graph]
+view autoscale $p}
+editor evaluate app
+editor find {plot add}
+editor replaceall autoscale reset
+editor undo
+.fi
+.RE
+.PP
+\fBEdit\fP and the text context menu share Undo/Redo (Ctrl+Z/Y), Cut/Copy/Paste (Ctrl+X/C/V), Delete, Select All (Ctrl+A),
+Find (Ctrl+F), Find next/previous (F3/Shift+F3), Replace (Ctrl+H) and Go to line (Ctrl+G)\&. Escape dismisses the search
+bar\&. Tab inserts spaces to the next tab stop or indents selected lines\&. Shift+Tab unindents\&. Indentation and Replace All
+each occupy one undo step\&. Text positions use Tk indices such as 1\&.0 or insert and range ends are
+exclusive\&. Searches default to case-insensitive literal matching with wrap\&. Use editor find {^set\\s+} -regexp true
+-case true -wrap false for a case-sensitive regular expression\&. Replacement text is literal\&. editor find returns a
+matching index or an empty string\&. editor replaceall returns the replacement count\&.
+.PP
+Post a menu with menu post editor -section Evaluate, inspect menu entries and invoke menu invoke {{Evaluate script
+in application}}\&. The pane must be visible for menu posting\&.
+.PP
+\fBPreferences → Script editor\fP controls editorFontFamily, editorFontSize (0 follows the fixed-width font),
+editorTabWidth, editorIndent, editorHighlight, editorNumbers, editorCurrent, editorWrap and
+editorFullTrace\&. For example, prefs set -editorTabWidth 2 -editorWrap true\&. The bundled hl_tcl lexer uses the
+command registry and TkCon palette\&. Theme and font changes preserve edits\&. Global preferences contain no script text or
+document history\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-automation(n)
+.br
+spicetracesurfer-cmd-editor(n)
+.br
+spicetracesurfer-console(n)
+.br
+spicetracesurfer-recording(n)

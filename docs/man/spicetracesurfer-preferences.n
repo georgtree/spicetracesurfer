@@ -1,0 +1,368 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-preferences" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-preferences \- Global preferences
+.SH "GLOBAL PREFERENCES"
+.PP
+Choose \fBFile → Preferences\&.\&.\&.\fP and use the \fBFile\fP button in the dialog\&. Use menu post prefs to open the same
+themed menu from the console\&. \fBSave as defaults\fP applies the draft and saves it for future launches\&. \fBReload
+saved\fP replaces both current settings and the draft\&. \fBExport\&.\&.\&.\fP applies the draft and saves a separate
+file\&. \fBImport\&.\&.\&.\fP reads one without changing the location used at startup\&. Cancelling a file picker preserves the
+draft\&. A failed write leaves the applied settings in the session and reports the error in the console\&.
+.PP
+Apply, OK and prefs set affect the running session\&. To remove saved overrides, choose \fBRestore defaults\fP followed by
+\fBSave as defaults\fP, or run prefs reset then prefs save\&. Closing the application does not save pending
+settings\&. An accepted \fBDon't ask again\fP request writes only its own setting, even during shutdown\&. A later \fBSave as
+defaults\fP replaces the saved settings with the current session's committed values\&.
+.PP
+.RS 4n
+.nf
+┌───────────────────┬─────────────────────────────────────────────────────────┐
+│ Command           │ Effect                                                  │
+├───────────────────┼─────────────────────────────────────────────────────────┤
+│ prefs directory   │ Read the configuration directory without creating it\&.   │
+│ prefs path        │ Read the full path of the global preferences file\&.      │
+│ prefs save ?file? │ Save committed values\&. An explicit path exports a copy\&. │
+│ prefs load ?file? │ Load global defaults or import the specified file\&.      │
+└───────────────────┴─────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+.RS 4n
+.nf
+prefs set -theme light -fontSize 12
+prefs save
+prefs save [file join [pwd] presentation\&.dict]
+prefs load
+.fi
+.RE
+.PP
+When editing an open draft, run prefs apply before prefs save to match the dialog\&. Saving never enters a
+recording\&. Loading records only the resulting prefs set changes\&. Existing local plot overrides remain in
+effect\&. Startup geometry applies to the next window\&.
+.PP
+The package and standalone executable share the following per-user locations\&.
+.PP
+.RS 4n
+.nf
+┌────────────────┬─────────────────────────────────────────────────────────────────┐
+│ Platform       │ Default preferences file                                        │
+├────────────────┼─────────────────────────────────────────────────────────────────┤
+│ Windows        │ %APPDATA%/SpiceTraceSurfer/preferences\&.dict                     │
+│ Linux and Unix │ $XDG_CONFIG_HOME/spicetracesurfer/preferences\&.dict              │
+│ macOS          │ ~/Library/Application Support/SpiceTraceSurfer/preferences\&.dict │
+└────────────────┴─────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+An unset, empty or relative XDG directory selects ~/\&.config\&. The Windows fallback is AppData/Roaming under the home
+directory\&. Pass -configdir directory or -noconfig to ::spicetracesurfer::launchGui or the Session constructor to
+override this behaviour\&. With -noconfig, directory and path queries return empty strings\&. Explicit files still work\&.
+.PP
+Each file is a UTF-8 Tcl dictionary with version 1 and a preferences dictionary of differences from factory
+defaults\&. Settings are read as data\&. Other fields retain their factory values, including runtime renderer
+defaults\&. Startup skips invalid or unknown fields with a console diagnostic and tolerates a missing file\&. An explicit
+load requires a readable, supported file and validates all recognised fields before applying changes\&. Unknown keys are
+ignored\&. Saving replaces the file via a temporary file in the destination directory\&.
+.SH "PREFERENCES WINDOW COMMANDS"
+.PP
+The controls and prefs draft share the window's draft variables\&. The session holds committed preferences\&. Read those
+with prefs get, including while editing a draft\&.
+.PP
+.RS 4n
+.nf
+┌──────────────────────────────┬───────────────────────────────────────────────────────────────┐
+│ Command                      │ Effect                                                        │
+├──────────────────────────────┼───────────────────────────────────────────────────────────────┤
+│ prefs visible                │ Report whether the window is open without creating it\&.        │
+│ prefs pages                  │ List nonempty pages in specification order\&.                   │
+│ prefs show                   │ Open with committed values or raise and retain pending edits\&. │
+│ prefs page ?name?            │ Select a page or read the selected name\&.                      │
+│ prefs sections page          │ List top tabs without opening the window\&.                     │
+│ prefs section ?name?         │ Query or select a top tab on the active page\&.                 │
+│ prefs draft                  │ Read every field, including unfinished input\&.                 │
+│ prefs draft -fontSize        │ Read one field\&.                                               │
+│ prefs draft -fontSize 12     │ Validate and stage one or more option/value pairs\&.            │
+│ prefs filter field ?pattern? │ Read or set a dropdown filter\&. Use {} to clear it\&.            │
+│ prefs choices field          │ List matching values in display order\&.                        │
+│ prefs defaults               │ Restore draft defaults\&. Use prefs reset to commit directly\&.   │
+│ prefs apply                  │ Commit the draft and keep editing\&.                            │
+│ prefs accept                 │ Commit the draft and close on success\&.                        │
+│ prefs hide                   │ Discard pending edits and close\&. Safe when already closed\&.    │
+└──────────────────────────────┴───────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+On Plots, General holds shared settings such as visibility, grid, renderer and labels\&. Graph holds Cartesian track
+controls\&. Polar and Smith hold their own input and legend settings\&. Section selection follows the live notebook\&. A page
+without sections returns an empty name\&. Navigation is transient\&. Accept or Apply records only the changed preferences\&.
+.PP
+.RS 4n
+.nf
+prefs sections plots
+prefs show
+prefs page plots
+prefs section graph
+prefs draft -graphLegendPosition bottom -graphLegendRows 1
+prefs section smith
+prefs draft -smithLegendPosition ne
+prefs accept
+.fi
+.RE
+.PP
+Use the exact switch from prefs draft for each enum or provider-backed field\&. Filters are local to each field,
+including those on other pages\&. A search leaves the draft, page, focus and grab unchanged\&. An empty result is an empty
+list\&. Staging a value clears that field's filter\&. Only committed changes enter the recording\&.
+.PP
+Page selection, filtering, draft operations and submission require an open dialog\&. The modal grab directs input to
+Preferences, so run the sequence from a script or a single TkCon block\&.
+.PP
+.RS 4n
+.nf
+prefs show
+prefs page appearance
+prefs filter -fixedFontFamily *mono*
+set matches [prefs choices -fixedFontFamily]
+if {[llength $matches]} {
+    prefs draft -fixedFontFamily [lindex $matches 0]
+}
+prefs draft -fontSize 12 -fixedFontSize 11
+prefs apply
+prefs draft -fontSize 14
+prefs hide
+prefs get -key fontSize
+.fi
+.RE
+.PP
+This leaves the interface font size at 12\&. The draft parser shares the switches and validation rules of prefs set\&. A
+rejected batch changes no fields\&. Apply and OK validate the full draft, including text typed into controls\&. A command
+error propagates to the caller\&. A button reports the error in TkCon\&. Both leave the rejected draft open\&.
+.PP
+Only changed values from a successful submission produce a recorded prefs set\&.
+.SH "GRAPH PREFERENCE INHERITANCE"
+.PP
+Each panel keeps the defaults\&. Each plot window owns its inheritance flag and current values\&. New graphs receive all
+defaults\&. Later changes reach following graphs even on inactive tabs or in hidden or floating panes\&. Renaming a pane
+preserves its inheritance flag\&. Enabling title display later uses the latest name\&. A rename records only plot rename\&.
+.PP
+A local preference edit stops propagation for the entire graph\&. Reset copies the current defaults once and leaves the
+flag unchanged\&. Enabling inheritance copies them and resumes propagation\&. Direct RBC calls bypass this policy\&. Use the
+plot window properties for edits that should stop inheritance\&. Theme changes, automatic pen colours and named fonts
+remain independent of this flag\&.
+.SS "SCREEN RENDERER"
+.PP
+Choose \fBScreen renderer\fP under Preferences · Plots · General\&. For a single plot, edit \fBRenderer\fP in the Inspector or
+use plot configure $p -renderer native for native drawing\&. The choice applies to the whole graph, including every
+track\&. Cartesian, polar and Smith plots all support the same presets\&. The graph, its waveforms and its current view stay
+in place when the renderer changes\&.
+.PP
+.RS 4n
+.nf
+┌───────────────┬─────────────────────────────────────────────────────────────────┐
+│ Preset        │ Screen rendering behaviour                                      │
+├───────────────┼─────────────────────────────────────────────────────────────────┤
+│ default       │ Restore the renderer and antialiasing saved at plot creation\&.   │
+│ native        │ Use native drawing\&. The antialias option has no visible effect\&. │
+│ cairo-default │ Use Cairo with the backend's default antialiasing\&.              │
+│ cairo-none    │ Use Cairo with antialiasing disabled\&.                           │
+│ cairo-gray    │ Request grayscale coverage antialiasing\&.                        │
+│ cairo-fast    │ Request the Cairo fast quality hint\&.                            │
+│ cairo-good    │ Request the Cairo good quality hint\&.                            │
+│ cairo-best    │ Request the Cairo best quality hint\&.                            │
+└───────────────┴─────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Startup and Restore defaults select cairo-fast on Cairo builds\&. Native-only builds use default, which retains native
+drawing\&. Explicitly choosing default always restores the original RBC and Tk settings\&. The dashed zoom rectangle,
+crosshairs, closest-point pointer and readout share one guide colour, near-black in Arc and white in Equilux\&. Cartesian
+plots omit vertical padding\&. With RBC's -trackgap option, adjacent track boundaries are six pixels apart\&. A five-pixel
+divider fills the space between them in fit and scroll layouts\&. The theme sets its colour through
+-trackseparatorcolor\&. The three quality hints can produce identical results on some backends\&. This setting concerns
+the screen and raster snapshots\&. Vector exporters keep their own drawing paths\&.
+.PP
+.RS 4n
+.nf
+prefs set -plotRenderer native
+set p [lindex [plot list] 0]
+plot configure $p -renderer default
+set requested [plot configure $p -renderer]
+set state [plot info $p]
+set actual [list [dict get $state screenrenderer] [dict get $state antialias]]
+plot inherit $p true
+.fi
+.RE
+.PP
+A local default restores the widget's initial pair and stops inheritance\&. plot reset copies the current global
+preferences once\&. plot inherit with true copies them and resumes propagation\&. The recorder stores requested presets,
+so default adapts to the destination build\&. An explicit Cairo request on a native-only build fails validation without
+changing preferences or inheritance\&.
+.SS "GRAPH VISIBILITY AND DIAGNOSTICS"
+.PP
+The grid setting default restores the visibility recorded at graph creation\&. Each track inherits grid and local legend
+visibility independently until explicitly overridden\&. For Cartesian graphs, trackLegendMode selects a shared legend
+(global), local legends (perTrack) or both\&. Hiding legends preserves this choice\&. A new track uses the graph's
+current settings, including local edits made while inheritance is disabled\&.
+.SS "GLOBAL LEGEND PLACEMENT"
+.PP
+.RS 4n
+.nf
+┌───────────────┬─────────────────────┬─────────────────┬────────────────┐
+│ Plots section │ Position preference │ Row preference  │ Initial margin │
+├───────────────┼─────────────────────┼─────────────────┼────────────────┤
+│ Graph         │ graphLegendPosition │ graphLegendRows │ Right          │
+│ Polar         │ polarLegendPosition │ polarLegendRows │ Top            │
+│ Smith         │ smithLegendPosition │ smithLegendRows │ Top            │
+└───────────────┴─────────────────────┴─────────────────┴────────────────┘
+.fi
+.RE
+.PP
+Each plot accepts left, right, top and bottom outside the plotting area\&. Polar and Smith charts also accept
+nw, n, ne, w, center, e, sw, s and se to draw inside the plot above the waveforms\&. For example, top
+reserves a margin while n overlays the top center of the chart\&.
+.PP
+Top and bottom use automatic wrapping by default (0)\&. Request 1 for a single horizontal row or a larger count for
+multiple rows\&. RBC limits the rows to the number of entries\&. The side margins and inside anchors use automatic layout
+and preserve the requested count for the next move to the top or bottom\&. Placement affects only the global legend\&. Local
+track legends keep their positions\&.
+.PP
+Use \fBGraph preferences\fP to change the legend position\&. The Inspector and plot configure accept counts from 0
+through 10000\&. A local edit suspends inheritance until plot inherit resumes it\&. The Inspector records plot
+configure\&.
+.PP
+.RS 4n
+.nf
+prefs set -polarLegendPosition top -polarLegendRows 1
+set chart [plot add -type polar]
+plot configure $chart -legendposition se
+plot configure $chart -legendposition
+plot inherit $chart true
+.fi
+.RE
+.PP
+The plot inspector shows the configured choices in the first column below\&. Use plot info to compare those choices with
+the current rendering\&. Each query reads the rendering fields directly from RBC\&. These diagnostic fields are omitted from
+the inspector\&.
+.PP
+.RS 4n
+.nf
+┌───────────────────────────────┬────────────────────────────┬─────────────────────────────────────────┐
+│ Configured choice             │ Current rendering          │ Meaning                                 │
+├───────────────────────────────┼────────────────────────────┼─────────────────────────────────────────┤
+│ title, showplottitles         │ displaytitle, titlevisible │ Current text and whether it is nonempty │
+│ renderer                      │ screenrenderer, antialias  │ Live RBC renderer and antialias option  │
+│ plotgrid                      │ gridvisible                │ Graph grid before track overrides       │
+│ showplotlegend                │ legendvisible              │ Global legend only                      │
+│ Legend settings and overrides │ visibletracklegends        │ Tracks showing a local legend, in order │
+│ plotgrid and track overrides  │ visibletrackgrids          │ Tracks showing a grid, in order         │
+└───────────────────────────────┴────────────────────────────┴─────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Only Cartesian graphs include the two track lists\&. The Cartesian graph menu uses the master legend switch because the
+global legend can be hidden while every local legend is visible\&. A displayed label cannot recover
+tracelabelformat\&. Use the configured format for future traces\&.
+.PP
+For example, inspect the grid without losing the distinction between default and on\&.
+.PP
+.RS 4n
+.nf
+set scope [lindex [plot list] 0]
+set state [plot info $scope]
+list [dict get $state plotgrid] [dict get $state gridvisible]
+.fi
+.RE
+.SH "CONFIRMING DESTRUCTIVE ACTIONS"
+.PP
+The main menu, window close button, context menus, plot header and tab close buttons use the same confirmation settings
+as their commands\&. All six settings default to true\&. Change them in Preferences or with prefs set\&. Save the
+preferences to carry them into the next session\&.
+.PP
+.RS 4n
+.nf
+┌─────────────────────┬───────────────────────┬─────────────────────────────┐
+│ Preferences section │ Option                │ Command                     │
+├─────────────────────┼───────────────────────┼─────────────────────────────┤
+│ General             │ -confirmSessionClose  │ session close ?-force?      │
+│ Script editor       │ -editorConfirmClose   │ editor close ?tab? ?-force? │
+│ Data                │ -confirmSourceRemoval │ data remove source ?-force? │
+│ Data                │ -confirmTraceRemoval  │ trace remove path ?-force?  │
+│ Plots → General     │ -confirmTabRemoval    │ tab remove tab ?-force?     │
+│ Plots → General     │ -confirmPlotRemoval   │ plot remove plot ?-force?   │
+└─────────────────────┴───────────────────────┴─────────────────────────────┘
+.fi
+.RE
+.PP
+\fBDon't ask again\fP starts unchecked\&. Check it and approve the action to disable only the matching preference\&. This also
+saves that one setting for the next launch, preserving other saved values and leaving unrelated session edits
+unsaved\&. With -noconfig the change lasts for this session\&. To restore a prompt, enable it in Preferences and choose
+\fBSave as defaults\fP\&. Cancel, Escape, closing the question and -force leave settings alone\&.
+.PP
+On the editor prompt, both Save and Discard can turn off future questions\&. This disables future save prompts, so closing
+a modified script will discard its changes\&. A cancelled Save As or a failed save leaves the preference unchanged\&. During
+shutdown, all modified tabs still get their own question and the change applies only after all are accepted\&.
+.PP
+dialog remember reads the checkbox\&. Use dialog remember true to check it before dialog answer yes\&. The remember
+field of dialog info reports the same state\&. The recorder keeps the approved action with -force and omits the
+preference change\&.
+.PP
+Removing a file source leaves the file on disk\&. Removing a calculated trace can lose a result held only in
+memory\&. Deleting a plot tab asks once for the tab and all its plots, including detached and hidden plots\&. Hiding a pane
+keeps its contents and needs no decision\&.
+.PP
+When closing a session, the editor asks about each modified document first, including background tabs\&. If these
+questions are enabled and at least one document is modified, they replace the general session question\&. Cancel or a
+cancelled Save As keeps the session and all tabs open\&. Any files already saved remain saved\&. Disabling
+-editorConfirmClose allows unsaved edits to be discarded\&. The session question still applies independently\&.
+.PP
+Append -force to skip the questions for one command\&. In particular, session close -force discards every unsaved
+script\&. Busy checks and layout constraints still apply\&. Cancelled removals return 0 and leave the recording
+unchanged\&. Successful removals return an empty string and are recorded with -force for unattended replay\&.
+.PP
+.RS 4n
+.nf
+prefs set -confirmPlotRemoval false
+prefs set -confirmTabRemoval true
+data remove sample\&.csv -force
+.fi
+.RE
+.PP
+Confirmation dialogs wait for a decision\&. Cancel has initial focus\&. Escape and the window close button cancel\&. A
+scheduled callback can inspect dialog info and respond with dialog answer yes, dialog answer no or dialog answer
+cancel\&. Yes activates the named action\&. No means Discard on a Save prompt and cancels a two-button question\&. The
+existing dialog accept and dialog cancel commands also work\&. Use -force for unattended scripts\&.
+.SH "STANDALONE CONFIGURATION OPTIONS"
+.PP
+The executable reads the same external preferences\&.dict as the installed package\&. The embedded ZIP stays
+unchanged\&. Open \fBFile → Preferences\&.\&.\&.\fP and choose \fBFile → Save as defaults\fP in the dialog, or use prefs save in
+the console\&. Use prefs path to inspect the resolved filename\&.
+.PP
+.RS 4n
+.nf
+┌────────────────────────┬─────────────────────────────────────────────────────────────────────────────────────────┐
+│ Launch option          │ Behaviour                                                                               │
+├────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤
+│ No option              │ Use the per-user configuration directory\&.                                               │
+│ --portable             │ Use SpiceTraceSurfer-data beside the executable\&. The location must be writable to save\&. │
+│ --config-dir directory │ Use this directory instead\&. Relative paths resolve at launch\&.                           │
+│ --no-config            │ Skip the global file\&. Explicit imports and exports remain available\&.                    │
+└────────────────────────┴─────────────────────────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Choose at most one option\&. Both the stage check and --self-test ignore user settings\&. Normal startup creates no
+configuration directory until the first explicit save\&. Upgrading the executable preserves the external file\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-activity(n)
+.br
+spicetracesurfer-cmd-prefs(n)
+.br
+spicetracesurfer-export(n)
+.br
+spicetracesurfer-properties(n)

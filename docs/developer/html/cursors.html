@@ -1,0 +1,189 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cursor engine &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Console and editor integration" href="scripting.html" />
+    <link rel="prev" title="Rendering and waveform ownership" href="plotting.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Architecture</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Application architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Data model and ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Command dispatch</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Implementation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Development conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="widgets.html">Megawidgets and dialogs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Preferences and properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plotting.html">Rendering and waveform ownership</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Cursor engine</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#sampling-the-source-vectors">Sampling the source vectors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#measurement-snapshots">Measurement snapshots</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#position-and-branch-identity">Position and branch identity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#preview-commit-and-callbacks">Preview, commit and callbacks</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="scripting.html">Console and editor integration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Maintenance</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and debugging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="distribution.html">Distribution and release builds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="documentation.html">Maintaining the manuals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Internal reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api-model.html">Data model API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-gui.html">GUI procedures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-application.html">Application and settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-plots.html">Plot widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-measurements.html">Measurement engine and table</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-inspector.html">Inspector and preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-editor.html">Script documents</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-activity.html">Activity services</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-controls.html">Main window controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-widgets.html">Shared controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-utilities.html">Styles and naming</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-class.html">Class object methods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-dispatch.html">Command helpers</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Cursor engine</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="cursor-engine">
+<span id="r-guide-cursors"></span><span id="r-3a3aguide3a3acursors"></span><h1>Cursor engine<a class="headerlink" href="#cursor-engine" title="Link to this heading"></a></h1>
+<section id="sampling-the-source-vectors">
+<span id="r-guide-cursors-sampling-the-source-vectors"></span><span id="r-3a3aguide3a3acursorsqzsampling20the20source20vectors"></span><h2>Sampling the source vectors<a class="headerlink" href="#sampling-the-source-vectors" title="Link to this heading"></a></h2>
+<p><a class="reference internal" href="api-measurements.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorsampler"><span class="std std-ref">CursorSampler</span></a> indexes monotone runs on first use and searches each eligible
+run by binary search. Read-only vectors share an index within their plot. Reload invalidates the index. Writable vectors
+are rescanned. At multiple crossings, the first eligible run wins initially. Further readings prefer the run nearest the
+previous sample index. Use <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">step</span></code> to select another occurrence of a repeated X.</p>
+</section>
+<section id="measurement-snapshots">
+<span id="r-guide-cursors-measurement-snapshots"></span><span id="r-3a3aguide3a3acursorsqzmeasurement20snapshots"></span><h2>Measurement snapshots<a class="headerlink" href="#measurement-snapshots" title="Link to this heading"></a></h2>
+<p><a class="reference internal" href="api-measurements.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable"><span class="std std-ref">CursorTable</span></a> uses independent splitlayout pages and a scrollable treeview with a
+fixed measurement column. <code class="docutils literal notranslate"><span class="pre">CursorManager</span></code> computes each snapshot once per cursor, then derives the pair cells from those
+same readings. The view coalesces changes at idle and redraws only the visible sheet. Scripts can query any sheet
+synchronously.</p>
+</section>
+<section id="position-and-branch-identity">
+<span id="r-guide-cursors-position-and-branch-identity"></span><span id="r-3a3aguide3a3acursorsqzposition20and20branch20identity"></span><h2>Position and branch identity<a class="headerlink" href="#position-and-branch-identity" title="Link to this heading"></a></h2>
+<p>A Cartesian measurement stores the requested X separately from the returned sample coordinate. In continuous mode the
+manager keeps a sample hint per cursor and waveform. Index the original acquisition order, including repeated X
+samples. A turn belongs to both runs, so discard a second hit on the same source index. Retain two different samples at
+the same X. Do not bridge gaps where an X is nonfinite.</p>
+<p>In all-crossings mode the scalar X remains the guide position. The ordered hit dictionaries are authoritative for each
+snapped X. Keep the Y, index and fraction lists aligned, including the empty case. For all-waveform pairs, match
+readings by waveform identity and decide Y compatibility independently. An ambiguous Y leaves its dependent cells empty
+while comparable X values still have a difference.</p>
+<p>For polar and Smith plots delegate trajectory evaluation to RBC’s element evaluate operation. A parameter with a branch
+hint and an index with a fraction are distinct locations. Use the latter to retain acquisition identity when a sweep
+repeats. In nearest mode re-evaluate the selected sample so complex values and chart conversions agree with the marker.</p>
+</section>
+<section id="preview-commit-and-callbacks">
+<span id="r-guide-cursors-preview-commit-and-callbacks"></span><span id="r-3a3aguide3a3acursorsqzpreview2c20commit20and20callbacks"></span><h2>Preview, commit and callbacks<a class="headerlink" href="#preview-commit-and-callbacks" title="Link to this heading"></a></h2>
+<p>PlotWindow owns the RBC overlays. A drag computes a provisional reading and paints the active sheet without mutating the
+saved hints. When choosing a branch by pointer Y, transform each hit on its own Y scale. Record the resolved sample
+indices so replay survives a change in window geometry. A vertical movement must preserve the exact requested X at
+duplicate samples.</p>
+<p>Commit once on release. Retire markers before their axes disappear. Invalidate the run cache and hints after source
+changes. Prune pairs and script targets when their cursor is deleted. A movement callback sees the previous reading and
+the current plot snapshot. Query operations and log writes are allowed while cursor scripts run. Reject recursive
+mutations and table reads. Keep display rounding in the table so scripts retain full numeric precision.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p></section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="plotting.html" class="btn btn-neutral float-left" title="Rendering and waveform ownership" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="scripting.html" class="btn btn-neutral float-right" title="Console and editor integration" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

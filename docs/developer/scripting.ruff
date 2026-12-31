@@ -1,0 +1,42 @@
+## Session and evaluator
+
+The embedded TkCon prompt starts in `::app`. The application ensembles resolve their session argument before
+dispatch. Construct Tcl lists when generating a call, particularly for trace paths containing spaces, parentheses and
+brackets. Use `::trace` to access the Tcl built-in from a namespace with an application trace command.
+
+The evaluator maintains a separate script namespace. An application command and an evaluator expression can therefore
+give different meanings to `trace`. Choose the execution context explicitly in the editor. The two contexts share the
+data model through the evaluator's published results. Do not copy an application expression into evaluator code without
+checking how names resolve. Both contexts execute Tcl. Treat scripts and recordings as trusted code.
+
+## Document ownership
+
+The editor owns the document registry. A document owns its text widget, modified state, undo history and file
+association. File identity differs from the shortest unambiguous title used on a tab. Consult the close validator before
+deleting a tab, then remove the registry entry on successful deletion. A cancelled save must keep the document and the
+rest of the session usable. See the widget chapter for the splitlayout callbacks.
+
+## Trace insertion
+
+Resolve the destination at the drop location so the selected editor tab or console receives the text. The drop caret is
+a preview. Keep its drawing, edge scrolling and cleanup separate from the final insertion. Treat the console's input
+boundary as read-only on the history side. Cancel pending scroll work when leaving the widget, cancelling a drag or
+destroying its target. Test both short trace references and fully qualified references with names that require Tcl
+quoting.
+
+## Third-party code
+
+Keep local integration changes identifiable in TkCon and the bundled hl_tcl lexer. The editor uses Tk widgets and adapts
+editing ideas from apave. Preserve the upstream credits and licence notices when refreshing these files. Test colour
+consistency, command highlighting and accelerator bindings in both application themes.
+
+## Console settings
+
+**Implementation.** TkCon owns the live values. The Session class maps public names to TkCon control variables in
+`ConsoleOptions`. After embedding, `InstallConsoleActions` connects both menus by their control variables. Tk sets the
+variable before invoking the callback, so `ConsolePreference` submits the selected value through `GuiAction` and
+`Execute`. Replaying the command sets that same value even if the initial state differs.
+
+`ConfigurationQuery` treats this as a settings command with zero address words. Reads bypass the recorder. Argparse
+validates an entire edit before `ConsoleSettings` updates variables and layout. One successful command produces one
+recording entry, including when it changes several settings. The application preference dictionary stays unchanged.

@@ -1,0 +1,447 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-cmd-track" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-cmd-track \- Track commands
+.SH SYNOPSIS
+\fBtrack\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBtrack -help\fP
+.br
+\fBtrack add\fP \fIplot ?-relative track? ?-side side?\fP
+.br
+\fBtrack bbox\fP \fIplot track\fP
+.br
+\fBtrack configure\fP \fIplot track ?option?\fP
+.br
+\fBtrack configure\fP \fIplot track option value ?option value \&.\&.\&.?\fP
+.br
+\fBtrack identify\fP \fIplot x y\fP
+.br
+\fBtrack info\fP \fIplot track\fP
+.br
+\fBtrack list\fP \fIplot\fP
+.br
+\fBtrack remove\fP \fIplot track\fP
+.br
+\fBtrack sashpos\fP \fIplot track ?position?\fP
+.br
+\fBtrack separator\fP \fIplot x y\fP
+.br
+\fBtrack view\fP \fIplot ?moveto fraction|scroll count units|pages?\fP
+.br
+.PP
+Run track -help for operations or track operation -help for arguments\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBtrack\fR
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBtrack\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIadd\fP
+Add a track and return its name\&.
+.TP
+\fIbbox\fP
+Read the visible part of a track in widget coordinates\&.
+.TP
+\fIconfigure\fP
+Read or edit track size, grid and local legend without changing plot inheritance\&.
+.TP
+\fIidentify\fP
+Return the track at graph-local pixels, including data within the resize handle\&.
+.TP
+\fIinfo\fP
+Read track properties\&.
+.TP
+\fIlist\fP
+List track names\&.
+.TP
+\fIremove\fP
+Remove a track and its plotted waveforms\&.
+.TP
+\fIsashpos\fP
+Read or move the separator following a track\&. Recording captures the resulting sizes\&.
+.TP
+\fIseparator\fP
+Identify the track preceding a divider or its extended resize handle\&.
+.TP
+\fIview\fP
+Inspect or scroll the track stack without changing data ranges or navigation history\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBtrack -help\fR
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBtrack -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBtrack add\fR
+.RE
+.PP
+Add a track and return its name\&.
+.RS 4n
+\fBtrack add\fP \fIplot ?-relative track? ?-side side?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian graph title\&.
+.TP
+-relative track
+Reference track, omit to append\&.
+.TP
+-side side
+Placement relative to the reference\&. Choose from before, after\&. Defaults to after\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Creates a track with independent left and right Y axes\&. Without a reference track, the new track is appended\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+The generated track name\&.
+.PP
+.RS -4n
+\fBtrack bbox\fR
+.RE
+.PP
+Read the visible part of a track in widget coordinates\&.
+.RS 4n
+\fBtrack bbox\fP \fIplot track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian graph title\&.
+.TP
+track
+Local track name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+Left, top, right and bottom in pixels\&. Offscreen tracks have zero visible extent\&.
+.PP
+.RS -4n
+\fBtrack configure\fR
+.RE
+.PP
+Read or edit track size, grid and local legend without changing plot inheritance\&.
+.RS 4n
+\fBtrack configure\fP \fIplot track ?option?\fP
+.br
+\fBtrack configure\fP \fIplot track option value ?option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian graph title\&.
+.TP
+track
+Local track name\&.
+.TP
+-grid mode
+Use on, off or auto to follow plot grid visibility\&.
+.TP
+-gridx axis
+Shared X axis for vertical lines\&. Use auto for the primary X axis\&.
+.TP
+-gridy axis
+Local Y axis for horizontal lines\&. Use auto for the first left axis\&.
+.TP
+-height pixels
+Requested extent in scroll mode\&. Entering scroll mode captures the fitted extent\&.
+.TP
+-legend mode
+Use on or off to override local legend visibility, or auto to follow plot settings\&.
+.TP
+-legendposition anchor
+Use auto to follow the plot or pin the legend to nw, n, ne, w, center, e, sw, s or se\&. A query returns the policy\&. Read track info for the live anchor\&.
+.TP
+-minheight pixels
+Minimum extent in either layout, subject to available space in fit mode\&.
+.TP
+-weight number
+Relative share of spare space in fit mode\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: configuration\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary of settings, one setting or an empty string after an edit\&.
+.PP
+.RS -4n
+\fBtrack identify\fR
+.RE
+.PP
+Return the track at graph-local pixels, including data within the resize handle\&.
+.RS 4n
+\fBtrack identify\fP \fIplot x y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian plot title\&.
+.TP
+x
+Horizontal pixel\&.
+.TP
+y
+Vertical pixel\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+.RS -4n
+\fBtrack info\fR
+.RE
+.PP
+Read track properties\&.
+.RS 4n
+\fBtrack info\fP \fIplot track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+track
+Track name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with name, yaxes (left), y2axes (right), weight, height, minheight,
+effective grid and legend (on or off), grid axis names gridx and gridy, and legendposition\&.
+Each appearance field also has a policy suffix for the requested value, for example gridypolicy\&.
+Use track bbox for the visible rectangle, which can be shorter than the requested height\&.
+.PP
+.RS -4n
+\fBtrack list\fR
+.RE
+.PP
+List track names\&.
+.RS 4n
+\fBtrack list\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Every Cartesian graph starts with one track\&. Names are local to the plot\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+Track names in display order\&.
+.PP
+.RS -4n
+\fBtrack remove\fR
+.RE
+.PP
+Remove a track and its plotted waveforms\&.
+.RS 4n
+\fBtrack remove\fP \fIplot track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian graph title\&.
+.TP
+track
+Track name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Removes the plotted waveforms and all generated Y axes\&. Source vectors survive\&. Removing the last
+or a protected track raises an error\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBtrack sashpos\fR
+.RE
+.PP
+Read or move the separator following a track\&. Recording captures the resulting sizes\&.
+.RS 4n
+\fBtrack sashpos\fP \fIplot track ?position?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian graph title\&.
+.TP
+track
+Name of the preceding track, which must have a neighbour\&.
+.TP
+position
+Optional widget coordinate in pixels along the stacking direction\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+The actual separator position after clamping\&.
+.PP
+.RS -4n
+\fBtrack separator\fR
+.RE
+.PP
+Identify the track preceding a divider or its extended resize handle\&.
+.RS 4n
+\fBtrack separator\fP \fIplot x y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian plot title\&.
+.TP
+x
+Horizontal pixel\&.
+.TP
+y
+Vertical pixel\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+.RS -4n
+\fBtrack view\fR
+.RE
+.PP
+Inspect or scroll the track stack without changing data ranges or navigation history\&.
+.RS 4n
+\fBtrack view\fP \fIplot ?moveto fraction|scroll count units|pages?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian graph title\&.
+.TP
+operation
+Optional moveto or scroll\&.
+.TP
+amount
+Fraction or signed scroll count\&.
+.TP
+units
+Units or pages for relative movement\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+First and last visible fractions\&. A fitted stack returns 0\&.0 1\&.0\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-cmd-axis(n)
+.br
+spicetracesurfer-cmd-plot(n)
+.br
+spicetracesurfer-cmd-view(n)
+.br
+spicetracesurfer-cmd-waveform(n)
+.br
+spicetracesurfer-plots(n)

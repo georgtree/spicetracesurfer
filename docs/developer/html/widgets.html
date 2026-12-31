@@ -1,0 +1,182 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Megawidgets and dialogs &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Preferences and properties" href="preferences.html" />
+    <link rel="prev" title="Development conventions" href="conventions.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Architecture</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Application architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Data model and ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Command dispatch</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Implementation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Development conventions</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Megawidgets and dialogs</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#inspector-pages">Inspector pages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#editor-documents">Editor documents</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#modal-dialogs">Modal dialogs</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Preferences and properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plotting.html">Rendering and waveform ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cursors.html">Cursor engine</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scripting.html">Console and editor integration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Maintenance</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and debugging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="distribution.html">Distribution and release builds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="documentation.html">Maintaining the manuals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Internal reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api-model.html">Data model API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-gui.html">GUI procedures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-application.html">Application and settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-plots.html">Plot widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-measurements.html">Measurement engine and table</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-inspector.html">Inspector and preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-editor.html">Script documents</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-activity.html">Activity services</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-controls.html">Main window controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-widgets.html">Shared controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-utilities.html">Styles and naming</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-class.html">Class object methods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-dispatch.html">Command helpers</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Megawidgets and dialogs</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="megawidgets-and-dialogs">
+<span id="r-guide-widgets"></span><span id="r-3a3aguide3a3awidgets"></span><h1>Megawidgets and dialogs<a class="headerlink" href="#megawidgets-and-dialogs" title="Link to this heading"></a></h1>
+<section id="inspector-pages">
+<span id="r-guide-widgets-inspector-pages"></span><span id="r-3a3aguide3a3awidgetsqzinspector20pages"></span><h2>Inspector pages<a class="headerlink" href="#inspector-pages" title="Link to this heading"></a></h2>
+<p>The Inspector follows splitlayout’s independent page arrangement. Empty notebook pages provide the tab labels, selection
+and page geometry. A persistent frame covers that rectangle while the selected tool is placed inside it. Switching tabs
+unmaps only the previous tool. This reduces exposure of the native page background, though first display can still
+require a repaint. To add a fixed tool, create it under the viewport in CreateInspector and register its widget key and
+label alongside Data and Properties.</p>
+</section>
+<section id="editor-documents">
+<span id="r-guide-widgets-editor-documents"></span><span id="r-3a3aguide3a3awidgetsqzeditor20documents"></span><h2>Editor documents<a class="headerlink" href="#editor-documents" title="Link to this heading"></a></h2>
+<p>The editor uses independent frames for document tabs to avoid a native page repaint.</p>
+<p><a class="reference internal" href="api-editor.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor"><span class="std std-ref">ScriptEditor</span></a> and its per-tab
+<a class="reference internal" href="api-editor.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument"><span class="std std-ref">ScriptDocument</span></a> are defined together in <code class="docutils literal notranslate"><span class="pre">scriptEditor.tcl</span></code>. The editor uses
+<code class="docutils literal notranslate"><span class="pre">-tabclosevalcommand</span></code> to check for unsaved changes and <code class="docutils literal notranslate"><span class="pre">-tabeditvalcommand</span></code> to limit inline renaming to scripts without
+files. It removes a document from its registry when splitlayout reports a completed <code class="docutils literal notranslate"><span class="pre">deletetab</span></code> operation.</p>
+</section>
+<section id="modal-dialogs">
+<span id="r-guide-widgets-modal-dialogs"></span><span id="r-3a3aguide3a3awidgetsqzmodal20dialogs"></span><h2>Modal dialogs<a class="headerlink" href="#modal-dialogs" title="Link to this heading"></a></h2>
+<p><a class="reference internal" href="api-widgets.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog"><span class="std std-ref">ModalDialog</span></a> owns the input widgets, focus, grab and validation feedback. The
+caller supplies a specification and a command prefix. Put application validation and changes in that callback.
+Selection IDs are independent of visible labels, so different plots can share a title.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>spec<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>create<span class="w"> </span>type<span class="w"> </span>selection<span class="w"> </span>title<span class="w"> </span><span class="o">{</span><span class="nv">Select</span><span class="w"> </span>axes<span class="o">}</span><span class="w"> </span>choices<span class="w"> </span><span class="o">{</span><span class="nv">x</span><span class="w"> </span>Time<span class="w"> </span>y<span class="w"> </span>Voltage<span class="o">}</span><span class="w"> </span>initial<span class="w"> </span><span class="o">{</span><span class="nv">y</span><span class="o">}</span><span class="k">]</span>
+<span class="nv">ModalDialog</span><span class="w"> </span>.axes<span class="w"> </span><span class="o">-</span>spec<span class="w"> </span><span class="nv">$spec</span><span class="w"> </span><span class="o">-</span>applycommand<span class="w"> </span><span class="k">[namespace</span><span class="w"> </span>code<span class="w"> </span><span class="o">{</span><span class="nv">my</span><span class="w"> </span>UseAxes<span class="o">}</span><span class="k">]</span>
+<span class="nv">.axes</span><span class="w"> </span>show
+</pre></div>
+</div>
+<p>Selection forms use <a class="reference internal" href="api-widgets.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist"><span class="std std-ref">FilteredList</span></a>. Set <code class="docutils literal notranslate"><span class="pre">filter</span> <span class="pre">false</span></code> in the specification to
+omit the search box. Matching ignores case. Plain text matches anywhere in a label. With <code class="docutils literal notranslate"><span class="pre">*</span></code> (zero or more characters)
+or <code class="docutils literal notranslate"><span class="pre">?</span></code> (one character), the pattern matches the whole label. Brackets and backslashes are literal, so <code class="docutils literal notranslate"><span class="pre">bus[3]</span></code> finds
+that exact bus index. An empty pattern restores all choices. Filtering preserves selections outside the visible
+set. The bulk buttons affect visible rows only. Use <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span> <span class="pre">{}</span></code> to clear the entire selection. The Inspector uses
+the same matching rules.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p></section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="conventions.html" class="btn btn-neutral float-left" title="Development conventions" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="preferences.html" class="btn btn-neutral float-right" title="Preferences and properties" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

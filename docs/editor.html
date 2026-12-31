@@ -1,0 +1,317 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Script editor &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Recording and replay" href="recording.html" />
+    <link rel="prev" title="Tcl console" href="console.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Script editor</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#r-guide-editor-script-editor">Script editor</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Script editor</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="script-editor">
+<span id="r-guide-editor"></span><span id="r-3a3aguide3a3aeditor"></span><h1>Script editor<a class="headerlink" href="#script-editor" title="Link to this heading"></a></h1>
+<section id="r-guide-editor-script-editor">
+<span id="r-3a3aguide3a3aeditorqzscript20editor"></span><span id="id1"></span><h2>Script editor<a class="headerlink" href="#r-guide-editor-script-editor" title="Link to this heading"></a></h2>
+<p>Choose <strong>View → Script editor</strong> or run <code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">show</span> <span class="pre">{Script</span> <span class="pre">editor}</span></code>. The editor starts hidden. Its initial position is
+to the right of the Console. Move it, undock it or hide it like any other panel. Hiding the pane preserves every
+script. Use <code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">focus</span> <span class="pre">{Script</span> <span class="pre">editor}</span></code> to focus the selected script. Each tab has its own text frame, selection,
+cursor, scroll position, search bar and undo history.</p>
+<p><strong>File</strong> provides New (Ctrl+N), Open (Ctrl+O), Save (Ctrl+S), Save As (Ctrl+Shift+S) and Close (Ctrl+W). New creates a
+blank tab. Opening a script selects the existing tab for that path, including its unsaved edits, or adds a tab. As with
+RAW sources, the first <code class="docutils literal notranslate"><span class="pre">run.tcl</span></code> keeps its name. Another file with the same name uses the shortest unused suffix, such
+as <code class="docutils literal notranslate"><span class="pre">other/run.tcl</span></code>. Save As updates the label and refuses to overwrite another open document. Double-click a tab without
+a file to give it a unique, nonblank title.</p>
+<p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">tabs</span></code> lists the labels in display order. <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">current</span></code> returns the selected label. Editing, searching,
+evaluating, <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">filename</span></code> and <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">modified</span></code> refer to the selected script. Direct operations work with the pane
+hidden. To open the inline entry or invoke a gesture, show the editor first. Both drag endpoints must be visible. Use
+<code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">tabscroll</span> <span class="pre">left</span></code> or <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">tabscroll</span> <span class="pre">right</span></code> to scroll without selecting.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Action</p></th>
+<th class="head"><p>Direct command</p></th>
+<th class="head"><p>Visible control</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Add with +</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">new</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">gesture</span> <span class="pre">add</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Click a tab</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">selecttab</span> <span class="pre">A</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">gesture</span> <span class="pre">select</span> <span class="pre">A</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Drag B before A</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">movetab</span> <span class="pre">B</span> <span class="pre">A</span> <span class="pre">-side</span> <span class="pre">before</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">gesture</span> <span class="pre">move</span> <span class="pre">B</span> <span class="pre">A</span> <span class="pre">-side</span> <span class="pre">before</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Double-click A</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">rename</span> <span class="pre">A</span> <span class="pre">Sweep</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">gesture</span> <span class="pre">rename</span> <span class="pre">A</span></code> then <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commitname</span> <span class="pre">Sweep</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Close with ×</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">close</span> <span class="pre">A</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">gesture</span> <span class="pre">close</span> <span class="pre">A</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>Both move commands default to <code class="docutils literal notranslate"><span class="pre">-side</span> <span class="pre">after</span></code>. <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">editname</span> <span class="pre">A</span></code> opens the same inline entry as a double-click. Return
+commits and Escape cancels. For example, to prepare two scripts and edit a draft title from the console, start with
+unused labels.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">panel</span><span class="w"> </span>show<span class="w"> </span><span class="o">{</span><span class="nv">Script</span><span class="w"> </span>editor<span class="o">}</span>
+<span class="nv">editor</span><span class="w"> </span>rename<span class="w"> </span><span class="k">[</span><span class="nv">editor</span><span class="w"> </span>new<span class="k">]</span><span class="w"> </span>Setup
+<span class="nv">editor</span><span class="w"> </span>rename<span class="w"> </span><span class="k">[</span><span class="nv">editor</span><span class="w"> </span>new<span class="k">]</span><span class="w"> </span>Sweep
+<span class="nv">editor</span><span class="w"> </span>movetab<span class="w"> </span>Sweep<span class="w"> </span>Setup<span class="w"> </span><span class="o">-</span>side<span class="w"> </span>before
+<span class="nv">editor</span><span class="w"> </span>editname<span class="w"> </span>Sweep
+<span class="nv">session</span><span class="w"> </span>namedraft<span class="w"> </span><span class="o">{</span><span class="nv">AC</span><span class="w"> </span>sweep<span class="o">}</span>
+<span class="nv">session</span><span class="w"> </span>commitname
+</pre></div>
+</div>
+<p>The status bar shows the tab title, an asterisk for unsaved edits, and the current line and column. <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">close</span></code>
+defaults to the selected tab and returns false on cancellation. Closing the last script leaves a fresh blank
+tab. Closing the session checks every modified script, including hidden tabs, when enabled. Choose Save, Discard or
+Cancel to keep editing. Open reads UTF-8. Save preserves the byte order mark, the first line-ending convention and the
+presence of a final newline. New files use LF. An explicit <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">saveas</span> <span class="pre">path</span></code> replaces the destination without a file
+chooser.</p>
+<p><strong>Evaluate</strong> runs the current buffer or the selected text synchronously. Only run trusted code. Both contexts run in
+the application interpreter and retain variables, procedures and completed changes after errors. Neither changes the
+current console context. Menu results appear in the console. Commands return the result or propagate the Tcl error. When
+Tcl reports a script line, the editor marks it relative to the start of the evaluated text.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Shortcut</p></th>
+<th class="head"><p>Context and input</p></th>
+<th class="head"><p>Application command</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>F5</p></td>
+<td><p>Application, entire buffer</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">evaluate</span> <span class="pre">app</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Shift+F5</p></td>
+<td><p>Evaluator, entire buffer</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">evaluate</span> <span class="pre">evaluator</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Ctrl+Enter</p></td>
+<td><p>Application, selection</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">evaluate</span> <span class="pre">app</span> <span class="pre">-selection</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Ctrl+Shift+Enter</p></td>
+<td><p>Evaluator, selection</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">evaluate</span> <span class="pre">evaluator</span> <span class="pre">-selection</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>The application target runs in <code class="docutils literal notranslate"><span class="pre">::app</span></code>. The evaluator target shares the namespace used by <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">evaluate</span></code>, including
+<code class="docutils literal notranslate"><span class="pre">trace</span></code>, <code class="docutils literal notranslate"><span class="pre">derive</span></code> and <code class="docutils literal notranslate"><span class="pre">publish</span></code>. Editing is excluded from recordings. Public application mutations performed by scripts
+use the normal recorder once.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">panel</span><span class="w"> </span>show<span class="w"> </span><span class="o">{</span><span class="nv">Script</span><span class="w"> </span>editor<span class="o">}</span>
+<span class="nv">editor</span><span class="w"> </span>set<span class="w"> </span><span class="o">{</span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="k">]</span>
+<span class="nv">view</span><span class="w"> </span>autoscale<span class="w"> </span><span class="nv">$p</span><span class="o">}</span>
+<span class="nv">editor</span><span class="w"> </span>evaluate<span class="w"> </span>app
+<span class="nv">editor</span><span class="w"> </span>find<span class="w"> </span><span class="o">{</span><span class="nv">plot</span><span class="w"> </span>add<span class="o">}</span>
+<span class="nv">editor</span><span class="w"> </span>replaceall<span class="w"> </span>autoscale<span class="w"> </span>reset
+<span class="nv">editor</span><span class="w"> </span>undo
+</pre></div>
+</div>
+<p><strong>Edit</strong> and the text context menu share Undo/Redo (Ctrl+Z/Y), Cut/Copy/Paste (Ctrl+X/C/V), Delete, Select All (Ctrl+A),
+Find (Ctrl+F), Find next/previous (F3/Shift+F3), Replace (Ctrl+H) and Go to line (Ctrl+G). Escape dismisses the search
+bar. Tab inserts spaces to the next tab stop or indents selected lines. Shift+Tab unindents. Indentation and Replace All
+each occupy one undo step. Text positions use Tk indices such as <code class="docutils literal notranslate"><span class="pre">1.0</span></code> or <code class="docutils literal notranslate"><span class="pre">insert</span></code> and range ends are
+exclusive. Searches default to case-insensitive literal matching with wrap. Use <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">find</span> <span class="pre">{^set\s+}</span> <span class="pre">-regexp</span> <span class="pre">true</span>
+<span class="pre">-case</span> <span class="pre">true</span> <span class="pre">-wrap</span> <span class="pre">false</span></code> for a case-sensitive regular expression. Replacement text is literal. <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">find</span></code> returns a
+matching index or an empty string. <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">replaceall</span></code> returns the replacement count.</p>
+<p>Post a menu with <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">post</span> <span class="pre">editor</span> <span class="pre">-section</span> <span class="pre">Evaluate</span></code>, inspect <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">entries</span></code> and invoke <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">invoke</span> <span class="pre">{{Evaluate</span> <span class="pre">script</span>
+<span class="pre">in</span> <span class="pre">application}}</span></code>. The pane must be visible for menu posting.</p>
+<p><strong>Preferences → Script editor</strong> controls <code class="docutils literal notranslate"><span class="pre">editorFontFamily</span></code>, <code class="docutils literal notranslate"><span class="pre">editorFontSize</span></code> (0 follows the fixed-width font),
+<code class="docutils literal notranslate"><span class="pre">editorTabWidth</span></code>, <code class="docutils literal notranslate"><span class="pre">editorIndent</span></code>, <code class="docutils literal notranslate"><span class="pre">editorHighlight</span></code>, <code class="docutils literal notranslate"><span class="pre">editorNumbers</span></code>, <code class="docutils literal notranslate"><span class="pre">editorCurrent</span></code>, <code class="docutils literal notranslate"><span class="pre">editorWrap</span></code> and
+<code class="docutils literal notranslate"><span class="pre">editorFullTrace</span></code>. For example, <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-editorTabWidth</span> <span class="pre">2</span> <span class="pre">-editorWrap</span> <span class="pre">true</span></code>. The bundled hl_tcl lexer uses the
+command registry and TkCon palette. Theme and font changes preserve edits. Global preferences contain no script text or
+document history.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="cmd-editor.html"><span class="doc">Editor commands</span></a></p>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="console.html" class="btn btn-neutral float-left" title="Tcl console" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="recording.html" class="btn btn-neutral float-right" title="Recording and replay" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

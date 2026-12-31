@@ -1,0 +1,219 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GUI procedures &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Application and settings" href="api-application.html" />
+    <link rel="prev" title="Data model API" href="api-model.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Architecture</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Application architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Data model and ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Command dispatch</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Implementation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Development conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="widgets.html">Megawidgets and dialogs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Preferences and properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plotting.html">Rendering and waveform ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cursors.html">Cursor engine</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scripting.html">Console and editor integration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Maintenance</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and debugging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="distribution.html">Distribution and release builds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="documentation.html">Maintaining the manuals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Internal reference</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="api-model.html">Data model API</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">GUI procedures</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#commands">Commands</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#presentmenu"><code class="docutils literal notranslate"><span class="pre">PresentMenu</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#sortdataheading"><code class="docutils literal notranslate"><span class="pre">SortDataHeading</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tracedisplayname"><code class="docutils literal notranslate"><span class="pre">TraceDisplayName</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tracelabel"><code class="docutils literal notranslate"><span class="pre">TraceLabel</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tracepathlabel"><code class="docutils literal notranslate"><span class="pre">TracePathLabel</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="api-application.html">Application and settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-plots.html">Plot widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-measurements.html">Measurement engine and table</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-inspector.html">Inspector and preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-editor.html">Script documents</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-activity.html">Activity services</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-controls.html">Main window controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-widgets.html">Shared controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-utilities.html">Styles and naming</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-class.html">Class object methods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-dispatch.html">Command helpers</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">GUI procedures</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="gui-procedures">
+<span id="r-spicetracesurfer-gui"></span><span id="r-3a3aspicetracesurfer3a3agui"></span><h1>GUI procedures<a class="headerlink" href="#gui-procedures" title="Link to this heading"></a></h1>
+<section id="commands">
+<span id="r-spicetracesurfer-gui-commands"></span><span id="r-3a3aspicetracesurfer3a3aguiqzcommands"></span><h2>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h2>
+<section id="presentmenu">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apresentmenu"></span><span id="index-1"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">PresentMenu</span></code><a class="headerlink" href="#presentmenu" title="Link to this heading"></a></h3>
+<p>Present an application menu without blocking the calling script on Windows.</p>
+<pre class="literal-block"><strong>PresentMenu</strong> <em>menu X Y ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">menu</span></code></dt><dd><p>Tk menu model.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">X</span></code></dt><dd><p>Root X coordinate.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">Y</span></code></dt><dd><p>Root Y coordinate.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Presenter options including the owner’s dismissal callback.</p>
+</dd>
+</dl>
+</section>
+<section id="sortdataheading">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asortdataheading"></span><span id="index-3"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">SortDataHeading</span></code><a class="headerlink" href="#sortdataheading" title="Link to this heading"></a></h3>
+<p>Tk queues heading commands with after 0. The originating panel may already be gone.</p>
+<pre class="literal-block"><strong>SortDataHeading</strong> <em>ns column</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">ns</span></code></dt><dd><p>Original DataPanel object namespace, independent of a reused widget pathname.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">column</span></code></dt><dd><p>Logical column name.</p>
+</dd>
+</dl>
+</section>
+<section id="tracedisplayname">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atracedisplayname"></span><span id="index-5"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceDisplayName</span></code><a class="headerlink" href="#tracedisplayname" title="Link to this heading"></a></h3>
+<p>Format the local graph label without parsing calculation names.</p>
+<pre class="literal-block"><strong>TraceDisplayName</strong> <em>trace format</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">trace</span></code></dt><dd><p>Trace displayed in the legend.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">format</span></code></dt><dd><p>Short, plot or full for the input hierarchy.</p>
+</dd>
+</dl>
+</section>
+<section id="tracelabel">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atracelabel"></span><span id="index-7"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceLabel</span></code><a class="headerlink" href="#tracelabel" title="Link to this heading"></a></h3>
+<p>Format the current trace hierarchy without parsing names or existing labels.</p>
+<pre class="literal-block"><strong>TraceLabel</strong> <em>trace format</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">trace</span></code></dt><dd><p>Trace object command.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">format</span></code></dt><dd><p>One of <code class="docutils literal notranslate"><span class="pre">short</span></code>, <code class="docutils literal notranslate"><span class="pre">plot</span></code> or <code class="docutils literal notranslate"><span class="pre">full</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Display label with unavailable hierarchy levels omitted.</p>
+</section>
+<section id="tracepathlabel">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atracepathlabel"></span><span id="index-9"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">TracePathLabel</span></code><a class="headerlink" href="#tracepathlabel" title="Link to this heading"></a></h3>
+<p>Render a public trace path without interpreting punctuation in its components.</p>
+<pre class="literal-block"><strong>TracePathLabel</strong> <em>path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Source, optional RAW plot and local trace name as a Tcl list.</p>
+</dd>
+</dl>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="api-model.html" class="btn btn-neutral float-left" title="Data model API" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="api-application.html" class="btn btn-neutral float-right" title="Application and settings" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

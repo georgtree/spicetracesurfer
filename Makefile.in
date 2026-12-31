@@ -50,8 +50,10 @@ INSTALL_PROGRAM	= @INSTALL_PROGRAM@
 INSTALL_SCRIPT	= @INSTALL_SCRIPT@
 INSTALL_LIBRARY	= @INSTALL_LIBRARY@
 DOC_INSTALL_DIR = $(DESTDIR)$(pkgdatadir)/doc
+DOC_PYTHON ?= python
+export DOC_PYTHON
 DOCFLAGS =
-DOC_ASSET_DIRS = _static assets images _images
+DOC_ASSET_DIRS = _static assets images _images developer/html
 
 PACKAGE_NAME	= @PACKAGE_NAME@
 PACKAGE_VERSION	= @PACKAGE_VERSION@
@@ -107,8 +109,11 @@ install-libraries: libraries
 	@$(INSTALL_DATA) pkgIndex.tcl "$(DESTDIR)$(pkglibdir)/pkgIndex.tcl"
 
 install-doc:
+	@test -f "$(srcdir)/docs/man/spicetracesurfer.n" && test -f "$(srcdir)/docs/man/spicetracesurfer-dev.n" || { \
+	  echo "Missing manual pages in docs/man/. Run make doc-nroff first." >&2; exit 1; \
+	}
 	@$(INSTALL_DATA_DIR) "$(DESTDIR)$(mandir)/mann" "$(DOC_INSTALL_DIR)"
-	@set -e; for p in "$(srcdir)"/docs/*.n; do \
+	@set -e; for p in "$(srcdir)"/docs/man/*.n; do \
 	  test -f "$$p" || continue; \
 	  echo " Install" "$$p" "$(DESTDIR)$(mandir)/mann/`basename "$$p"`"; \
 	  $(INSTALL_DATA) "$$p" "$(DESTDIR)$(mandir)/mann/`basename "$$p"`"; \
@@ -135,8 +140,24 @@ install-doc:
 #========================================================================
 # Doc generating recipes
 #========================================================================
-doc:
-	$(TCLSH) "$(srcdir)/docs/doc_gen.tcl" $(DOCFLAGS)
+doc-user: DOC_AUDIENCE = user
+doc-dev: DOC_AUDIENCE = developer
+doc-html: DOC_FORMAT = html
+doc-nroff: DOC_FORMAT = nroff
+DOC_AUDIENCE = both
+DOC_FORMAT = both
+doc doc-user doc-dev doc-html doc-nroff: libraries
+	$(TCLSH) "$(srcdir)/docs/doc_gen.tcl" $(DOC_AUDIENCE) $(DOC_FORMAT) $(DOCFLAGS)
+
+doc-check: libraries doc-check-layout
+	$(TCLSH) "$(srcdir)/docs/check.tcl"
+
+DOC_HTML_ROOT = $(srcdir)/docs
+DOC_MAN_ROOT = $(srcdir)/docs/man
+doc-check-layout:
+	$(TCLSH) "$(srcdir)/test/docLayout.tcl" "$(DOC_HTML_ROOT)" "$(DOC_MAN_ROOT)"
+
+.PHONY: doc-user doc-dev doc-html doc-nroff doc-check doc-check-layout
 
 #========================================================================
 # Distribution creation
@@ -257,7 +278,7 @@ uninstall-libraries:
 	fi
 
 uninstall-doc:
-	@set -e; for p in "$(srcdir)"/docs/*.n; do \
+	@set -e; for p in "$(srcdir)"/docs/man/*.n; do \
 	  test -f "$$p" || continue; \
 	  rm -f "$(DESTDIR)$(mandir)/mann/`basename "$$p"`"; \
 	done

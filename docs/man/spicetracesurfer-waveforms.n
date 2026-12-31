@@ -1,0 +1,277 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-waveforms" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-waveforms \- Waveforms and projections
+.SH "ADD OR REMOVE A PLOTTED TRACE"
+.PP
+Drag a trace from Data onto the destination track or use the data context menu\&. To plot it twice, repeat the
+gesture\&. Each instance can have its own colour, visibility and axis settings\&. Use Ctrl+click to select a
+waveform\&. Removing a waveform preserves the trace in Data\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+set w [waveform add $p [list tran\&.raw plot0 v(vdd)]]
+waveform configure $p $w -label Supply
+waveform remove $p -waveforms [list $w]
+.fi
+.RE
+.SH "WAVEFORM VISIBILITY"
+.PP
+Cartesian graphs, polar plots and Smith charts share the same visibility commands\&. \fBSelected waveforms · Hide\fP hides
+all active curves\&. Their legend entries remain available\&. Open \fBSelected waveforms · Show hidden\fP to restore one curve
+or choose \fBShow all\fP\&. The submenu works with an empty selection\&. Each entry includes the waveform name so identical
+labels on different tracks remain distinguishable\&.
+.PP
+.RS 4n
+.nf
+┌─────────────────┬──────────────────────┬─────────────────────────────────────────┐
+│ Command         │ Default targets      │ Result                                  │
+├─────────────────┼──────────────────────┼─────────────────────────────────────────┤
+│ waveform hide   │ Selected waveforms   │ Names of newly hidden waveforms         │
+│ waveform show   │ All hidden waveforms │ Names restored to normal                │
+│ waveform hidden │ Entire plot          │ Hidden names in graph enumeration order │
+└─────────────────┴──────────────────────┴─────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Supply -waveforms to target a list of local names, including names from multiple tracks\&. An explicit empty list
+changes nothing\&. The entire list is checked before the first edit\&. A visible waveform keeps its selection when included
+in a show request\&. Selecting a hidden waveform explicitly makes it visible and active\&. The graph retains the vectors,
+pen, axes and track while the curve is hidden\&.
+.PP
+.RS 4n
+.nf
+set p [lindex [plot list] 0]
+set source [data open test/tran\&.raw]
+set e [waveform add $p [list $source plot0 v(vdd)]]
+waveform select $p [list $e]
+waveform hide $p
+set hidden [waveform hidden $p]
+waveform show $p -waveforms $hidden
+.fi
+.RE
+.PP
+The Inspector's \fBHide waveform\fP field uses waveform configure with -hideplot\&. That option is also available on
+polar plots and Smith charts\&. Use waveform hidden to find hidden waveforms even when the plot legend itself is
+switched off\&.
+.SH "MOVING WAVEFORMS BETWEEN TRACKS"
+.PP
+In a Cartesian plot with multiple tracks, use \fBSelected waveforms · Move to track\fP\&. The submenu lists tracks in
+display order\&. Select any number of waveforms across tracks\&. A destination is disabled if every selected waveform is
+already there\&.
+.PP
+Hold Ctrl or enable single-click selection, then press the left button on a curve\&. Release within five pixels to toggle
+selection\&. Once the pointer moves five pixels along either dimension, the drag takes over\&. A selected curve carries the
+selection\&. An unselected curve moves alone and leaves the selection intact\&. The outline identifies the destination and
+the hint counts only the waveforms that will move\&. Release over a track to commit\&. Escape, a gap or a release outside
+the tracks cancels the move\&. With selection mode off, plain drag zooms\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+set target [track add $p]
+waveform move $p -track $target -waveforms {line1 line2}
+waveform move $p -track track1
+.fi
+.RE
+.PP
+Omit -waveforms to use the selection\&. The return value lists the waveforms that moved\&. Each keeps its name, pen,
+label, visibility, selection, X vector and shared X mapping\&. The destination supplies an automatic Y scale for each
+moved waveform\&. Waveforms already there keep their manual mappings\&. The recorder stores only changed names and the
+target\&.
+.PP
+Use the interface commands to preview a move without synthesising pointer events\&. waveform draginfo returns an empty
+dictionary when idle\&. During a gesture it reports state (pending or dragging), waveform, waveforms and the
+candidate track\&. waveform dragstart enters the dragging state directly\&. Use waveform dragcancel to discard the
+preview or waveform drop to submit the same move as the menu\&.
+.PP
+.RS 4n
+.nf
+waveform dragstart $p line1
+waveform dragto $p $target
+waveform draginfo $p
+waveform drop $p
+.fi
+.RE
+.SH "WAVEFORM PROPERTIES"
+.PP
+On any plot, select one waveform with Ctrl+click and open \fBSelected waveforms · Properties\&.\&.\&.\fP\&. Cartesian graphs also
+offer shared X and local Y axis lists\&. Changing either one affects only the inspected waveform, even if the selection
+later changes\&. Hide waveform keeps its legend entry\&. Clear selection to see the normal pen without the active highlight\&.
+.PP
+Editing Label fixes the text across source renames and format changes\&. Turn on Follow trace label to regenerate it
+immediately\&. Turn it off to freeze the current text\&. Enter auto in a pen field or choose it in Symbol to resume
+automatic styling for that field\&. Line colour, symbol outline and symbol fill are independent\&. The inspector omits the
+internal pen name and override list\&. Use waveform info to query pen and overrides\&. The inspector edits one
+existing automatic pen\&. A shared pen or an externally named pen cannot be restyled through this command\&.
+.PP
+For example, in a fresh session at the repository root:
+.PP
+.RS 4n
+.nf
+data open test/tran\&.raw
+set p {Plot 1}
+set e [waveform add $p {tran\&.raw plot0 v(vdd)}]
+waveform configure $p $e -label Supply -color #2979ff -linewidth 3 -dashes {6 3}
+waveform configure $p $e -symbol circle -pixels 7 -outline #2979ff -fill {}
+waveform configure $p $e -followlabel true -color auto
+waveform info $p $e
+.fi
+.RE
+.PP
+The inspector calls waveform configure through the session\&. The command resolves the plot and calls
+ConfigureWaveform\&. Only the successful command enters the recording\&. Automatic restyling and label refreshes add no
+commands and leave plot inheritance unchanged\&.
+.SH "TRACE LABELS"
+.PP
+The traceLabelFormat preference controls legend text\&. For a RAW trace, short shows the trace name, plot adds the
+plot name and full (the default) also includes the source name\&. A trace directly owned by a source omits the plot
+component\&. The middle dot in run\&.raw · plot0 · v(out) separates display components only\&. Commands still accept Tcl
+lists\&.
+.PP
+A format change updates automatic labels in following graphs\&. A local choice also applies to future additions to that
+graph\&. Right-click a source row and choose \fBRename source\&.\&.\&.\fP to change its display name\&. Names must contain
+non-whitespace text and be unique within the session\&. Comparison is literal and case-sensitive\&. The session replaces the
+file alias in its evaluator\&. The file path, trace objects and aliases in independent evaluators stay unchanged\&.
+Calculation sources have renaming disabled by default\&. Other sources allow it\&. Use $session sourceRenameEnabled $source
+false to disable the action for one source or pass true to enable it\&. The disabled action stays visible\&. This setting
+is local to the session and does not restrict direct changes to the data model\&.
+.PP
+Source and calculation names share an inline editor in the first tree column\&. Press Enter to submit or Escape to
+cancel\&. Rejection prints the reason in the console and keeps the draft open\&. Leaving the editor commits a valid change
+and discards an invalid one\&. Only accepted changes are recorded as data rename or trace rename\&.
+.PP
+A source rename refreshes automatic full labels\&. A trace rename refreshes each automatic label format for the affected Y
+vector\&. This includes hidden, floating and locally configured graphs\&. A direct change to -name emits no
+notification\&. Call $plotsPanel refreshTraceLabels $source to refresh one source or omit the argument for all
+labels\&. Each refresh uses a temporary Y vector index\&. It preserves fixed labels and unknown vectors\&. Direct RBC edits
+do not pin a label\&. Independent X vectors, waveform names and pen assignments do not participate in the lookup\&.
+.SH "PLOTTING COMPLEX TRACES"
+.PP
+Dropping a complex trace, choosing \fBAdd to graph\fP or running waveform add on a Cartesian graph plots linear
+magnitude and principal phase on the requested track\&. The returned list contains the two waveform names in that
+order\&. Real input still returns one name\&. Polar and Smith plots take the original complex trace as one waveform\&.
+Recording keeps the original single command\&.
+.PP
+.RS 4n
+.nf
+set source [data open test/ac_multiplot\&.raw]
+set path [list $source plot0 v(1)]
+lassign [waveform add {Plot 1} $path] magnitude phase
+set item [waveform info {Plot 1} $magnitude]
+trace info [dict get $item xdata]
+trace info [dict get $item ydata]
+evaluate {derive kHz {[trace results {real(ac_multiplot\&.raw plot0 frequency)}] / 1000}}
+evaluate {derive doubled {2 * [trace results {mag(ac_multiplot\&.raw plot0 v(1))}]}}
+.fi
+.RE
+.PP
+When the RAW frequency vector is complex, the first plot creates a shared calculation named real(ac_multiplot\&.raw plot0
+frequency)\&. It holds the real coordinates and has no axis of its own\&. Magnitude and phase use that trace as their
+axis\&. Another waveform from the same RAW plot reuses it\&. A different plot has its own frequency trace\&.
+.PP
+Real Y data with a complex RAW frequency axis uses the same calculation for X and adds just one waveform\&. The input
+retains its original axis\&. Inspect waveform info to see the actual plotted coordinates\&. Evaluator reads of the
+original frequency retain both components\&. Real axes require no conversion\&. For another complex axis, choose its real
+part, imaginary part, linear magnitude or phase in \fBChange axis\&.\&.\&.\fP or the Properties editor\&.
+.PP
+A complex polar waveform uses the real and imaginary parts of each sample as its Cartesian coordinates\&. Its sweep is the
+associated real axis or the chosen projection of a complex axis\&. RBC receives the original vector through -cdata and
+the sweep through -param\&. The param value from view closest identifies the sweep position\&. In waveform info,
+xdata identifies the sweep trace and ydata identifies the complex trace\&. A polar plot alone does not generate a
+magnitude and phase pair\&.
+.PP
+.RS 4n
+.nf
+set polar [plot add -type polar]
+set line [waveform add $polar $path]
+trace axis $path [list $source plot0 v(2)] -representation mag
+waveform info $polar $line
+trace axis $path default
+.fi
+.RE
+.SH "INDEPENDENT X VECTORS"
+.PP
+Choose \fBAdd to graph with X vector\&.\&.\&.\fP in the Data tab, then choose the destination plot and track\&. Filter the
+compatible vectors by path\&. For a complex vector select real, imag, mag or ph\&. The command defaults to real
+for complex input\&. Specifying a representation for real input is an error\&. Both vectors must be current and have the
+same sample count\&. Samples are paired by index without interpolation\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+set y {ac\&.raw plot0 v(1)}
+set x {ac\&.raw plot0 v(2)}
+waveform add $p $y -xvector $x -representation mag
+.fi
+.RE
+.PP
+For complex Y data, both Cartesian projections use the chosen X vector\&. A complex polar or Smith waveform uses it as its
+sweep parameter\&. The original trace and the default axes of its calculated projections keep their associations\&. Read
+xdata in waveform info to find the effective coordinate\&. followaxis is false for a pinned copy, even when X
+equalled the configured axis at insertion\&. A compatible reload reconnects the binding\&. Losing the chosen input or
+reloading unequal sample counts removes the affected waveform\&.
+.PP
+.RS 4n
+.nf
+waveform adddialog $p $y -track track1
+dialog filter *v(2)*
+dialog select $x
+dialog representation mag
+dialog accept
+.fi
+.RE
+.PP
+The chooser resolves live paths on acceptance\&. Only the resulting waveform add enters the recording\&. Use dialog
+cancel to abandon the insertion\&.
+.SH "UNITS OF AUTOMATIC PHASE PROJECTIONS"
+.PP
+\fBNew phase projections\fP in Preferences · Plots · General controls the units of automatic phase results\&. The default
+degrees produces ph(\&.\&.\&.)\&. Choosing radians produces phRad(\&.\&.\&.)\&. Both use representation ph\&. The names are
+generated calculation names, not evaluator functions\&. The projection cache includes the units, so returning to an
+earlier preference reuses the corresponding current result, even after a rename\&.
+.PP
+.RS 4n
+.nf
+prefs set -phaseUnits radians
+lassign [waveform add {Plot 1} $path] magnitude phase
+set result [dict get [waveform info {Plot 1} $phase] ydata]
+dict get [trace info $result] phaseunits
+prefs set -phaseUnits degrees
+.fi
+.RE
+.PP
+Changing the preference leaves existing vectors, plots and dependent calculations intact\&. A complex X axis chosen with
+-representation ph captures the units at selection time, even before plotting\&. Read axisphaseunits in trace info
+and reselect the axis to adopt another unit\&. The preference never converts real angle input to RBC, changes a complex
+polar binding or modifies expressions passed to derive or publish\&.
+.PP
+Automatic results retain the physical type of their input\&. For example, the phase of a voltage has type voltage,
+number type real and representation ph\&. Magnitude uses mag and the frequency coordinate uses real\&. Imported
+traces use default\&.
+.PP
+All generated calculations support ordinary renaming, deletion and subsequent expressions\&. The data tree shows the
+stored name used in evaluator scripts\&. Stored names wrap the full Tcl list path in real(\&.\&.\&.), imag(\&.\&.\&.),
+mag(\&.\&.\&.), ph(\&.\&.\&.) or phRad(\&.\&.\&.)\&. The full legend shows calculation · mag(ac_multiplot\&.raw · plot0 · v(1))\&. Plot
+and short labels show mag(plot0 · v(1)) and mag(v(1))\&. Occupied names get a suffix starting at #2\&. Use the
+waveform's xdata and ydata paths for scripts when names collide\&.
+.PP
+Repeated additions reuse current results by input identity, operation and phase units\&. Renaming an input updates
+automatic names\&. A manual rename keeps its chosen name and ordinary label formatting\&. Removing one result allows the
+next addition to recreate just that component\&. Reload invalidates results like other calculations\&. A subsequent addition
+creates fresh results alongside stale ones\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-axes(n)
+.br
+spicetracesurfer-cmd-waveform(n)
+.br
+spicetracesurfer-data(n)
+.br
+spicetracesurfer-plots(n)

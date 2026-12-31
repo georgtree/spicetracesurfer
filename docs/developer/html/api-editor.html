@@ -1,0 +1,914 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Script documents &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Activity services" href="api-activity.html" />
+    <link rel="prev" title="Inspector and preferences" href="api-inspector.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Architecture</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Application architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Data model and ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Command dispatch</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Implementation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Development conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="widgets.html">Megawidgets and dialogs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Preferences and properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plotting.html">Rendering and waveform ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cursors.html">Cursor engine</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scripting.html">Console and editor integration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Maintenance</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and debugging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="distribution.html">Distribution and release builds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="documentation.html">Maintaining the manuals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Internal reference</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="api-model.html">Data model API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-gui.html">GUI procedures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-application.html">Application and settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-plots.html">Plot widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-measurements.html">Measurement engine and table</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-inspector.html">Inspector and preferences</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Script documents</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#scripteditor"><code class="docutils literal notranslate"><span class="pre">ScriptEditor</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#constructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#destructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#add"><code class="docutils literal notranslate"><span class="pre">Add</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#addbutton"><code class="docutils literal notranslate"><span class="pre">AddButton</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#beforeclose"><code class="docutils literal notranslate"><span class="pre">BeforeClose</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#canedit"><code class="docutils literal notranslate"><span class="pre">CanEdit</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#changed"><code class="docutils literal notranslate"><span class="pre">Changed</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#close"><code class="docutils literal notranslate"><span class="pre">close</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#confirm"><code class="docutils literal notranslate"><span class="pre">confirm</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#confirmpage"><code class="docutils literal notranslate"><span class="pre">ConfirmPage</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#current"><code class="docutils literal notranslate"><span class="pre">Current</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dispatch"><code class="docutils literal notranslate"><span class="pre">Dispatch</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#filepage"><code class="docutils literal notranslate"><span class="pre">FilePage</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#focus"><code class="docutils literal notranslate"><span class="pre">Focus</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#gesture"><code class="docutils literal notranslate"><span class="pre">gesture</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#get"><code class="docutils literal notranslate"><span class="pre">get</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#menus"><code class="docutils literal notranslate"><span class="pre">Menus</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#modified"><code class="docutils literal notranslate"><span class="pre">modified</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#needsconfirmation"><code class="docutils literal notranslate"><span class="pre">needsConfirmation</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#page"><code class="docutils literal notranslate"><span class="pre">Page</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#palette"><code class="docutils literal notranslate"><span class="pre">palette</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#perform"><code class="docutils literal notranslate"><span class="pre">perform</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#popup"><code class="docutils literal notranslate"><span class="pre">Popup</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#run"><code class="docutils literal notranslate"><span class="pre">run</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#save"><code class="docutils literal notranslate"><span class="pre">Save</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#scratch"><code class="docutils literal notranslate"><span class="pre">Scratch</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#states"><code class="docutils literal notranslate"><span class="pre">States</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#style"><code class="docutils literal notranslate"><span class="pre">style</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#subwidget"><code class="docutils literal notranslate"><span class="pre">subwidget</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tabpoint"><code class="docutils literal notranslate"><span class="pre">TabPoint</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#titles"><code class="docutils literal notranslate"><span class="pre">Titles</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#validate"><code class="docutils literal notranslate"><span class="pre">Validate</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#scriptdocument"><code class="docutils literal notranslate"><span class="pre">ScriptDocument</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aconstructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adestructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#brackets"><code class="docutils literal notranslate"><span class="pre">Brackets</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3achanged"><code class="docutils literal notranslate"><span class="pre">Changed</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adispatch"><code class="docutils literal notranslate"><span class="pre">Dispatch</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#find"><code class="docutils literal notranslate"><span class="pre">Find</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aget"><code class="docutils literal notranslate"><span class="pre">get</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#highlight"><code class="docutils literal notranslate"><span class="pre">Highlight</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#indent"><code class="docutils literal notranslate"><span class="pre">Indent</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#load"><code class="docutils literal notranslate"><span class="pre">Load</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#matches"><code class="docutils literal notranslate"><span class="pre">Matches</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3amodified"><code class="docutils literal notranslate"><span class="pre">modified</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3apalette"><code class="docutils literal notranslate"><span class="pre">palette</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aperform"><code class="docutils literal notranslate"><span class="pre">perform</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#queue"><code class="docutils literal notranslate"><span class="pre">Queue</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#refresh"><code class="docutils literal notranslate"><span class="pre">Refresh</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arun"><code class="docutils literal notranslate"><span class="pre">run</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asave"><code class="docutils literal notranslate"><span class="pre">Save</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#scroll"><code class="docutils literal notranslate"><span class="pre">Scroll</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#search"><code class="docutils literal notranslate"><span class="pre">Search</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#searchbar"><code class="docutils literal notranslate"><span class="pre">SearchBar</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#showsearch"><code class="docutils literal notranslate"><span class="pre">ShowSearch</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3astyle"><code class="docutils literal notranslate"><span class="pre">style</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asubwidget"><code class="docutils literal notranslate"><span class="pre">subwidget</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="api-activity.html">Activity services</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-controls.html">Main window controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-widgets.html">Shared controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-utilities.html">Styles and naming</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-class.html">Class object methods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-dispatch.html">Command helpers</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Script documents</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="script-documents">
+<h1>Script documents<a class="headerlink" href="#script-documents" title="Link to this heading"></a></h1>
+<section id="scripteditor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor"></span><span id="index-1"></span><span id="index-0"></span><h2><code class="docutils literal notranslate"><span class="pre">ScriptEditor</span></code><a class="headerlink" href="#scripteditor" title="Link to this heading"></a></h2>
+<p>A tabbed Tcl editor with File, Edit and Evaluate menus, a search bar and a line-number gutter.
+Create the widget with <code class="docutils literal notranslate"><span class="pre">ScriptEditor</span> <span class="pre">.editor</span></code> and pack its frame. Supply a host command prefix
+as the second argument to route gestures through the application’s command interface. Without
+a host, editing remains local and the Evaluate menu is disabled. The host selects the execution
+context and handles recording. Hiding the frame retains its buffer, undo history and selection.
+The bundled hl_tcl lexer colours the document using the current TkCon palette.</p>
+<p class="rubric">Method summary</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3adestructor"><span class="std std-ref">destructor</span></a></dt><dd><p>Destructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aadd"><span class="std std-ref">Add</span></a></dt><dd><p>Create a separate frame and select it only after a successful load.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aaddbutton"><span class="std std-ref">AddButton</span></a></dt><dd><p>Route the plus button through the New action.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3abeforeclose"><span class="std std-ref">BeforeClose</span></a></dt><dd><p>Keep the layout populated even when the last document is closed.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3acanedit"><span class="std std-ref">CanEdit</span></a></dt><dd><p>Allow inline editing only for a script without an associated file.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3achanged"><span class="std std-ref">Changed</span></a></dt><dd><p>Synchronize document state after a committed rename or close.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aclose"><span class="std std-ref">close</span></a></dt><dd><p>Close one document using the same validation as the tab close button.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aconfirm"><span class="std std-ref">confirm</span></a></dt><dd><p>Check every tab before shutdown. Leave all pages intact on cancellation.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aconfirmpage"><span class="std std-ref">ConfirmPage</span></a></dt><dd><p>Check an unsaved document, including a background tab.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3acurrent"><span class="std std-ref">Current</span></a></dt><dd><p>Return the selected document.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3adispatch"><span class="std std-ref">Dispatch</span></a></dt><dd><p>The application host reports errors through the console.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3afilepage"><span class="std std-ref">FilePage</span></a></dt><dd><p>Find a document using the same platform rules as the source reader.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3afocus"><span class="std std-ref">Focus</span></a></dt><dd><p>Keep keyboard actions on the selected buffer without stealing focus from another pane.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3agesture"><span class="std std-ref">gesture</span></a></dt><dd><p>Invoke a visible tab control without moving the system pointer.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aget"><span class="std std-ref">get</span></a></dt><dd><p>Read the selected document.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amenus"><span class="std std-ref">Menus</span></a></dt><dd><p>Keyboard and menu gestures share one action path.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amodified"><span class="std std-ref">modified</span></a></dt><dd><p>Check the selected document against its save point.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aneedsconfirmation"><span class="std std-ref">needsConfirmation</span></a></dt><dd><p>Return true if any open document requires a save decision.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apage"><span class="std std-ref">Page</span></a></dt><dd><p>Resolve an exact public title to a stable page.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apalette"><span class="std std-ref">palette</span></a></dt><dd><p>Keep all documents consistent with TkCon.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aperform"><span class="std std-ref">perform</span></a></dt><dd><p>Manage tabs or dispatch an editing action to the selected document.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apopup"><span class="std std-ref">Popup</span></a></dt><dd><p>Show the Edit menu at the requested screen position.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3arun"><span class="std std-ref">run</span></a></dt><dd><p>Evaluate in the selected document and retain its error marker if the script changes tabs.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asave"><span class="std std-ref">Save</span></a></dt><dd><p>Save a specific document without overwriting another open buffer.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3ascratch"><span class="std std-ref">Scratch</span></a></dt><dd><p>Check whether the tab is independent of a file.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3astates"><span class="std std-ref">States</span></a></dt><dd><p>Update sensitivity just before posting.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3astyle"><span class="std std-ref">style</span></a></dt><dd><p>Apply editor preferences to all open and future documents.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asubwidget"><span class="std std-ref">subwidget</span></a></dt><dd><p>Find a shared control or a component of the selected script.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3atabpoint"><span class="std std-ref">TabPoint</span></a></dt><dd><p>Locate a visible hit target using the themed notebook’s own geometry.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3atitles"><span class="std std-ref">Titles</span></a></dt><dd><p>Read titles in the current visual order, including changes made by dragging.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3avalidate"><span class="std std-ref">Validate</span></a></dt><dd><p>Validate a double-click edit or an explicit title change.</p>
+</dd>
+</dl>
+<section id="constructor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aconstructor"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#constructor" title="Link to this heading"></a></h3>
+<p>Create an empty document, install the editor bindings and initialise its search and menu controls.</p>
+<pre class="literal-block"><strong>ScriptEditor create OBJNAME</strong> <em>path ?host?</em>
+<strong>ScriptEditor new</strong> <em>path ?host?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Pathname of the new frame.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">host</span></code></dt><dd><p>Optional command prefix receiving an editor operation followed by its public arguments. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="destructor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3adestructor"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#destructor" title="Link to this heading"></a></h3>
+<p>Release the layout and all child documents.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ destroy</strong></pre>
+</section>
+<section id="add">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aadd"></span><span id="index-5"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">Add</span></code><a class="headerlink" href="#add" title="Link to this heading"></a></h3>
+<p>Create a separate frame and select it only after a successful load.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ Add</strong> <em>?path?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Normalized file path or empty for a new scratch document. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="addbutton">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aaddbutton"></span><span id="index-7"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">AddButton</span></code><a class="headerlink" href="#addbutton" title="Link to this heading"></a></h3>
+<p>Route the plus button through the New action.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ AddButton</strong> <em>layout</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">layout</span></code></dt><dd><p>Owning splitlayout.</p>
+</dd>
+</dl>
+</section>
+<section id="beforeclose">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3abeforeclose"></span><span id="index-9"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">BeforeClose</span></code><a class="headerlink" href="#beforeclose" title="Link to this heading"></a></h3>
+<p>Keep the layout populated even when the last document is closed.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ BeforeClose</strong> <em>layout page</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">layout</span></code></dt><dd><p>Owning splitlayout.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">page</span></code></dt><dd><p>Page about to be removed.</p>
+</dd>
+</dl>
+</section>
+<section id="canedit">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3acanedit"></span><span id="index-11"></span><span id="index-10"></span><h3><code class="docutils literal notranslate"><span class="pre">CanEdit</span></code><a class="headerlink" href="#canedit" title="Link to this heading"></a></h3>
+<p>Allow inline editing only for a script without an associated file.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ CanEdit</strong> <em>layout page</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">layout</span></code></dt><dd><p>Owning splitlayout.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">page</span></code></dt><dd><p>Tab requested by double-click or edittab.</p>
+</dd>
+</dl>
+</section>
+<section id="changed">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3achanged"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">Changed</span></code><a class="headerlink" href="#changed" title="Link to this heading"></a></h3>
+<p>Synchronize document state after a committed rename or close.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ Changed</strong> <em>change</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">change</span></code></dt><dd><p>Splitlayout change dictionary.</p>
+</dd>
+</dl>
+</section>
+<section id="close">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aclose"></span><span id="index-14"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">close</span></code><a class="headerlink" href="#close" title="Link to this heading"></a></h3>
+<p>Close one document using the same validation as the tab close button.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ close</strong> <em>force ?title?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">force</span></code></dt><dd><p>Discard changes without prompting.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">title</span></code></dt><dd><p>Document title, defaulting to the current document. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>False on cancellation.</p>
+</section>
+<section id="confirm">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aconfirm"></span><span id="index-16"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">confirm</span></code><a class="headerlink" href="#confirm" title="Link to this heading"></a></h3>
+<p>Check every tab before shutdown. Leave all pages intact on cancellation.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ confirm</strong> <em>?force?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">force</span></code></dt><dd><p>Skip save questions while checking for busy documents. Optional, default <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="confirmpage">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aconfirmpage"></span><span id="index-18"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">ConfirmPage</span></code><a class="headerlink" href="#confirmpage" title="Link to this heading"></a></h3>
+<p>Check an unsaved document, including a background tab.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ ConfirmPage</strong> <em>page force rememberVar</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">page</span></code></dt><dd><p>Stable layout page.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">force</span></code></dt><dd><p>Allow discarding edits without a question.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">rememberVar</span></code></dt><dd><p>Caller flag shared across all documents in one close request.</p>
+</dd>
+</dl>
+</section>
+<section id="current">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3acurrent"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">Current</span></code><a class="headerlink" href="#current" title="Link to this heading"></a></h3>
+<p>Return the selected document.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ Current</strong></pre>
+</section>
+<section id="dispatch">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3adispatch"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">Dispatch</span></code><a class="headerlink" href="#dispatch" title="Link to this heading"></a></h3>
+<p>The application host reports errors through the console.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ Dispatch</strong> <em>op ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p>Editor operation requested by a menu item or keyboard binding.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Arguments forwarded to the host or the standalone editor.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The operation result. A standalone editor ignores evaluation requests.</p>
+</section>
+<section id="filepage">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3afilepage"></span><span id="index-22"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">FilePage</span></code><a class="headerlink" href="#filepage" title="Link to this heading"></a></h3>
+<p>Find a document using the same platform rules as the source reader.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ FilePage</strong> <em>path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Normalized path.</p>
+</dd>
+</dl>
+</section>
+<section id="focus">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3afocus"></span><span id="index-24"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">Focus</span></code><a class="headerlink" href="#focus" title="Link to this heading"></a></h3>
+<p>Keep keyboard actions on the selected buffer without stealing focus from another pane.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ Focus</strong></pre>
+</section>
+<section id="gesture">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3agesture"></span><span id="index-26"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">gesture</span></code><a class="headerlink" href="#gesture" title="Link to this heading"></a></h3>
+<p>Invoke a visible tab control without moving the system pointer.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ gesture</strong> <em>action ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">action</span></code></dt><dd><p>Add, select, close, rename or move.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Parsed titles and optional drop side.</p>
+</dd>
+</dl>
+</section>
+<section id="get">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aget"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">get</span></code><a class="headerlink" href="#get" title="Link to this heading"></a></h3>
+<p>Read the selected document.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ get</strong></pre>
+</section>
+<section id="menus">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amenus"></span><span id="index-29"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">Menus</span></code><a class="headerlink" href="#menus" title="Link to this heading"></a></h3>
+<p>Keyboard and menu gestures share one action path.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ Menus</strong></pre>
+</section>
+<section id="modified">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amodified"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">modified</span></code><a class="headerlink" href="#modified" title="Link to this heading"></a></h3>
+<p>Check the selected document against its save point.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ modified</strong></pre>
+</section>
+<section id="needsconfirmation">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aneedsconfirmation"></span><span id="index-32"></span><span id="index-31"></span><h3><code class="docutils literal notranslate"><span class="pre">needsConfirmation</span></code><a class="headerlink" href="#needsconfirmation" title="Link to this heading"></a></h3>
+<p>Return true if any open document requires a save decision.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ needsConfirmation</strong></pre>
+</section>
+<section id="page">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apage"></span><span id="index-33"></span><h3><code class="docutils literal notranslate"><span class="pre">Page</span></code><a class="headerlink" href="#page" title="Link to this heading"></a></h3>
+<p>Resolve an exact public title to a stable page.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ Page</strong> <em>title</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">title</span></code></dt><dd><p>Current label.</p>
+</dd>
+</dl>
+</section>
+<section id="palette">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apalette"></span><span id="index-34"></span><h3><code class="docutils literal notranslate"><span class="pre">palette</span></code><a class="headerlink" href="#palette" title="Link to this heading"></a></h3>
+<p>Keep all documents consistent with TkCon.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ palette</strong> <em>values selection</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">values</span></code></dt><dd><p>TkCon colour pairs.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">selection</span></code></dt><dd><p>Selection background.</p>
+</dd>
+</dl>
+</section>
+<section id="perform">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aperform"></span><span id="index-35"></span><h3><code class="docutils literal notranslate"><span class="pre">perform</span></code><a class="headerlink" href="#perform" title="Link to this heading"></a></h3>
+<p>Manage tabs or dispatch an editing action to the selected document.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ perform</strong> <em>op ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p>Public editor operation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Parsed operation arguments.</p>
+</dd>
+</dl>
+</section>
+<section id="popup">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apopup"></span><span id="index-36"></span><h3><code class="docutils literal notranslate"><span class="pre">Popup</span></code><a class="headerlink" href="#popup" title="Link to this heading"></a></h3>
+<p>Show the Edit menu at the requested screen position.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ Popup</strong> <em>x y</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Horizontal root coordinate.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">y</span></code></dt><dd><p>Vertical root coordinate.</p>
+</dd>
+</dl>
+</section>
+<section id="run">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3arun"></span><span id="index-37"></span><h3><code class="docutils literal notranslate"><span class="pre">run</span></code><a class="headerlink" href="#run" title="Link to this heading"></a></h3>
+<p>Evaluate in the selected document and retain its error marker if the script changes tabs.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ run</strong> <em>prefix target selection</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">prefix</span></code></dt><dd><p>Evaluation callback.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p>Application or evaluator.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">selection</span></code></dt><dd><p>Evaluate only selected text.</p>
+</dd>
+</dl>
+</section>
+<section id="save">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asave"></span><span id="index-38"></span><h3><code class="docutils literal notranslate"><span class="pre">Save</span></code><a class="headerlink" href="#save" title="Link to this heading"></a></h3>
+<p>Save a specific document without overwriting another open buffer.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ Save</strong> <em>page path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">page</span></code></dt><dd><p>Stable layout page.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Destination file or empty to prompt.</p>
+</dd>
+</dl>
+</section>
+<section id="scratch">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3ascratch"></span><span id="index-40"></span><span id="index-39"></span><h3><code class="docutils literal notranslate"><span class="pre">Scratch</span></code><a class="headerlink" href="#scratch" title="Link to this heading"></a></h3>
+<p>Check whether the tab is independent of a file.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ Scratch</strong> <em>page</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">page</span></code></dt><dd><p>Stable layout page.</p>
+</dd>
+</dl>
+</section>
+<section id="states">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3astates"></span><span id="index-42"></span><span id="index-41"></span><h3><code class="docutils literal notranslate"><span class="pre">States</span></code><a class="headerlink" href="#states" title="Link to this heading"></a></h3>
+<p>Update sensitivity just before posting.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ States</strong> <em>section</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">section</span></code></dt><dd><p>Menu heading. Selection, undo and redo availability come from the live text widget.</p>
+</dd>
+</dl>
+</section>
+<section id="style">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3astyle"></span><span id="index-43"></span><h3><code class="docutils literal notranslate"><span class="pre">style</span></code><a class="headerlink" href="#style" title="Link to this heading"></a></h3>
+<p>Apply editor preferences to all open and future documents.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ style</strong> <em>preferences</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">preferences</span></code></dt><dd><p>Session preferences.</p>
+</dd>
+</dl>
+</section>
+<section id="subwidget">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asubwidget"></span><span id="index-44"></span><h3><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#subwidget" title="Link to this heading"></a></h3>
+<p>Find a shared control or a component of the selected script.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ subwidget</strong> <em>name</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>Menubar, menu, layoutManager, text, search, lines or status.</p>
+</dd>
+</dl>
+</section>
+<section id="tabpoint">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3atabpoint"></span><span id="index-46"></span><span id="index-45"></span><h3><code class="docutils literal notranslate"><span class="pre">TabPoint</span></code><a class="headerlink" href="#tabpoint" title="Link to this heading"></a></h3>
+<p>Locate a visible hit target using the themed notebook’s own geometry.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ TabPoint</strong> <em>book page part</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">book</span></code></dt><dd><p>Tab strip widget.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">page</span></code></dt><dd><p>Requested page.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">part</span></code></dt><dd><p>Label, close element or drop side.</p>
+</dd>
+</dl>
+</section>
+<section id="titles">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3atitles"></span><span id="index-48"></span><span id="index-47"></span><h3><code class="docutils literal notranslate"><span class="pre">Titles</span></code><a class="headerlink" href="#titles" title="Link to this heading"></a></h3>
+<p>Read titles in the current visual order, including changes made by dragging.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ Titles</strong> <em>?except?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">except</span></code></dt><dd><p>Page to exclude when choosing its new title. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="validate">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3avalidate"></span><span id="index-50"></span><span id="index-49"></span><h3><code class="docutils literal notranslate"><span class="pre">Validate</span></code><a class="headerlink" href="#validate" title="Link to this heading"></a></h3>
+<p>Validate a double-click edit or an explicit title change.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ Validate</strong> <em>layout page old name</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">layout</span></code></dt><dd><p>Owning layout.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">page</span></code></dt><dd><p>Stable layout page.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">old</span></code></dt><dd><p>Committed title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>Proposed title.</p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="scriptdocument">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument"></span><span id="index-52"></span><span id="index-51"></span><h2><code class="docutils literal notranslate"><span class="pre">ScriptDocument</span></code><a class="headerlink" href="#scriptdocument" title="Link to this heading"></a></h2>
+<p>A single script buffer with its own file format, search controls, undo stack and lexer.
+The bundled hl_tcl lexer colours the document using the current TkCon palette.</p>
+<p class="rubric">Method summary</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adestructor"><span class="std std-ref">destructor</span></a></dt><dd><p>Destructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3abrackets"><span class="std std-ref">Brackets</span></a></dt><dd><p>Mark a matching bracket pair next to the cursor, searching at most 1024 characters. Nested pairs of the same kind contribute to the depth.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3achanged"><span class="std std-ref">Changed</span></a></dt><dd><p>Consume the Tk modification notification and invalidate stale search and error markers.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adispatch"><span class="std std-ref">Dispatch</span></a></dt><dd><p>The application host reports errors through the console.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3afind"><span class="std std-ref">Find</span></a></dt><dd><p>Navigate between matches or apply a literal replacement.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aget"><span class="std std-ref">get</span></a></dt><dd><p>Exclude the implicit Tk newline, retaining any newline in the document.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3ahighlight"><span class="std std-ref">Highlight</span></a></dt><dd><p>Bound work per idle callback and carry multiline string state across chunks.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aindent"><span class="std std-ref">Indent</span></a></dt><dd><p>Insert a newline or adjust indentation using the configured tab width.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aload"><span class="std std-ref">Load</span></a></dt><dd><p>Replace the buffer and reset undo history after successfully reading a UTF-8 script.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3amatches"><span class="std std-ref">Matches</span></a></dt><dd><p>Collect matches using the current pattern, case and regular expression settings.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3amodified"><span class="std std-ref">modified</span></a></dt><dd><p>Compare the current text with the most recent open or save point.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3apalette"><span class="std std-ref">palette</span></a></dt><dd><p>Reuse TkCon foreground, background, highlight and selection roles.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aperform"><span class="std std-ref">perform</span></a></dt><dd><p>Apply an editor operation. Public commands validate arguments before dispatch.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aqueue"><span class="std std-ref">Queue</span></a></dt><dd><p>Coalesce display updates and optionally restart syntax highlighting.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arefresh"><span class="std std-ref">Refresh</span></a></dt><dd><p>Use actual display line positions so wrapped lines and partial scrolling stay aligned.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arun"><span class="std std-ref">run</span></a></dt><dd><p>Evaluate the live buffer through a host-supplied execution prefix.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asave"><span class="std std-ref">Save</span></a></dt><dd><p>Write to a temporary file in the destination directory and replace the target after closing it.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3ascroll"><span class="std std-ref">Scroll</span></a></dt><dd><p>Synchronise the vertical scrollbar and schedule a gutter refresh.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asearch"><span class="std std-ref">Search</span></a></dt><dd><p>Submit the current search bar values or navigate to the requested line.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asearchbar"><span class="std std-ref">SearchBar</span></a></dt><dd><p>Build the shared find, replace and line navigation controls and leave them hidden.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3ashowsearch"><span class="std std-ref">ShowSearch</span></a></dt><dd><p>Select the controls for the requested search mode and transfer keyboard focus.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3astyle"><span class="std std-ref">style</span></a></dt><dd><p>Apply fixed-font defaults and editor-specific overrides without editing the buffer.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asubwidget"><span class="std std-ref">subwidget</span></a></dt><dd><p>Return an editor component by name.</p>
+</dd>
+</dl>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aconstructor">
+<span id="index-53"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aconstructor" title="Link to this heading"></a></h3>
+<p>Create an empty document, install the editor bindings and initialise its search controls.</p>
+<pre class="literal-block"><strong>ScriptDocument create OBJNAME</strong> <em>path ?host?</em>
+<strong>ScriptDocument new</strong> <em>path ?host?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Pathname of the new frame.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">host</span></code></dt><dd><p>Optional command prefix receiving an editor operation followed by its public arguments. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adestructor">
+<span id="index-54"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adestructor" title="Link to this heading"></a></h3>
+<p>Cancel pending display and lexer callbacks and release the frame and its private font.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ destroy</strong></pre>
+</section>
+<section id="brackets">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3abrackets"></span><span id="index-56"></span><span id="index-55"></span><h3><code class="docutils literal notranslate"><span class="pre">Brackets</span></code><a class="headerlink" href="#brackets" title="Link to this heading"></a></h3>
+<p>Mark a matching bracket pair next to the cursor, searching at most 1024 characters.
+Nested pairs of the same kind contribute to the depth.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Brackets</strong></pre>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3achanged">
+<span id="index-57"></span><span id="id3"></span><h3><code class="docutils literal notranslate"><span class="pre">Changed</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3achanged" title="Link to this heading"></a></h3>
+<p>Consume the Tk modification notification and invalidate stale search and error markers.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Changed</strong></pre>
+<p class="rubric">Description</p>
+<p>The Tk flag is cleared to receive the next change. <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3amodified"><span class="std std-ref">modified</span></a> compares the buffer with the
+saved document independently, so undoing an edit can also clear the unsaved indicator.</p>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adispatch">
+<span id="index-58"></span><span id="id4"></span><h3><code class="docutils literal notranslate"><span class="pre">Dispatch</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adispatch" title="Link to this heading"></a></h3>
+<p>The application host reports errors through the console.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Dispatch</strong> <em>op ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p>Editor operation requested by a menu item or keyboard binding.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Arguments forwarded to the host or the standalone editor.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The operation result. A standalone editor ignores evaluation requests.</p>
+</section>
+<section id="find">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3afind"></span><span id="index-60"></span><span id="index-59"></span><h3><code class="docutils literal notranslate"><span class="pre">Find</span></code><a class="headerlink" href="#find" title="Link to this heading"></a></h3>
+<p>Navigate between matches or apply a literal replacement.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Find</strong> <em>op</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">find</span></code>, <code class="docutils literal notranslate"><span class="pre">findnext</span></code>, <code class="docutils literal notranslate"><span class="pre">findprevious</span></code>, <code class="docutils literal notranslate"><span class="pre">replace</span></code> or <code class="docutils literal notranslate"><span class="pre">replaceall</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Replace All works from the last match towards the first and groups the changes for undo.</p>
+<p class="rubric">Return value</p>
+<p>The affected index, an empty string when no match was found, or the count for Replace All.</p>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aget">
+<span id="index-61"></span><span id="id5"></span><h3><code class="docutils literal notranslate"><span class="pre">get</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aget" title="Link to this heading"></a></h3>
+<p>Exclude the implicit Tk newline, retaining any newline in the document.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ get</strong></pre>
+<p class="rubric">Return value</p>
+<p>The complete document text, including any explicit final newline.</p>
+</section>
+<section id="highlight">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3ahighlight"></span><span id="index-62"></span><h3><code class="docutils literal notranslate"><span class="pre">Highlight</span></code><a class="headerlink" href="#highlight" title="Link to this heading"></a></h3>
+<p>Bound work per idle callback and carry multiline string state across chunks.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Highlight</strong> <em>line quoted</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">line</span></code></dt><dd><p>One-based number of the next logical line.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">quoted</span></code></dt><dd><p>Lexer continuation state returned for the preceding line.</p>
+</dd>
+</dl>
+</section>
+<section id="indent">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aindent"></span><span id="index-64"></span><span id="index-63"></span><h3><code class="docutils literal notranslate"><span class="pre">Indent</span></code><a class="headerlink" href="#indent" title="Link to this heading"></a></h3>
+<p>Insert a newline or adjust indentation using the configured tab width.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Indent</strong> <em>op</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">newline</span></code> copies leading whitespace when enabled. <code class="docutils literal notranslate"><span class="pre">indent</span></code> and <code class="docutils literal notranslate"><span class="pre">unindent</span></code> adjust selected lines as one undoable change.</p>
+</dd>
+</dl>
+</section>
+<section id="load">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aload"></span><span id="index-66"></span><span id="index-65"></span><h3><code class="docutils literal notranslate"><span class="pre">Load</span></code><a class="headerlink" href="#load" title="Link to this heading"></a></h3>
+<p>Replace the buffer and reset undo history after successfully reading a UTF-8 script.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Load</strong> <em>path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Source file or an empty string to start a new document.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The normalised path, or an empty string for a new document.</p>
+</section>
+<section id="matches">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3amatches"></span><span id="index-68"></span><span id="index-67"></span><h3><code class="docutils literal notranslate"><span class="pre">Matches</span></code><a class="headerlink" href="#matches" title="Link to this heading"></a></h3>
+<p>Collect matches using the current pattern, case and regular expression settings.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Matches</strong></pre>
+<p class="rubric">Return value</p>
+<p>Ordered pairs of start and exclusive end indices. An empty pattern produces no ranges.</p>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3amodified">
+<span id="index-69"></span><span id="id6"></span><h3><code class="docutils literal notranslate"><span class="pre">modified</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3amodified" title="Link to this heading"></a></h3>
+<p>Compare the current text with the most recent open or save point.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ modified</strong></pre>
+<p class="rubric">Return value</p>
+<p>True for unsaved changes, even while the pane is hidden.</p>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3apalette">
+<span id="index-70"></span><span id="id7"></span><h3><code class="docutils literal notranslate"><span class="pre">palette</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3apalette" title="Link to this heading"></a></h3>
+<p>Reuse TkCon foreground, background, highlight and selection roles.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ palette</strong> <em>values selection</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">values</span></code></dt><dd><p>TkCon colour pairs, including the background and foreground roles.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">selection</span></code></dt><dd><p>Background for selected text, including when focus leaves the editor.</p>
+</dd>
+</dl>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aperform">
+<span id="index-71"></span><span id="id8"></span><h3><code class="docutils literal notranslate"><span class="pre">perform</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aperform" title="Link to this heading"></a></h3>
+<p>Apply an editor operation. Public commands validate arguments before dispatch.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ perform</strong> <em>op ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p>Local document, clipboard, navigation, search or editing operation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Parsed arguments for the requested operation. Use <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arun"><span class="std std-ref">run</span></a> for evaluation.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The requested value or the result of the edit.</p>
+</section>
+<section id="queue">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aqueue"></span><span id="index-72"></span><h3><code class="docutils literal notranslate"><span class="pre">Queue</span></code><a class="headerlink" href="#queue" title="Link to this heading"></a></h3>
+<p>Coalesce display updates and optionally restart syntax highlighting.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Queue</strong> <em>?syntax?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">syntax</span></code></dt><dd><p>If true, cancel the previous lexer job and start at the first line when idle. Optional, default <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="refresh">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arefresh"></span><span id="index-73"></span><h3><code class="docutils literal notranslate"><span class="pre">Refresh</span></code><a class="headerlink" href="#refresh" title="Link to this heading"></a></h3>
+<p>Use actual display line positions so wrapped lines and partial scrolling stay aligned.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Refresh</strong></pre>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arun">
+<span id="index-74"></span><span id="id9"></span><h3><code class="docutils literal notranslate"><span class="pre">run</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arun" title="Link to this heading"></a></h3>
+<p>Evaluate the live buffer through a host-supplied execution prefix.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ run</strong> <em>prefix target selection</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">prefix</span></code></dt><dd><p>Command prefix accepting the target and script text.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">app</span></code> or <code class="docutils literal notranslate"><span class="pre">evaluator</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">selection</span></code></dt><dd><p>Run only the selection when true. An empty selection then raises an error.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Reject nested execution and mark a reported script line relative to the evaluated range.</p>
+<p class="rubric">Return value</p>
+<p>The script result. Tcl errors propagate with their original return options.</p>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asave">
+<span id="index-75"></span><span id="id10"></span><h3><code class="docutils literal notranslate"><span class="pre">Save</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asave" title="Link to this heading"></a></h3>
+<p>Write to a temporary file in the destination directory and replace the target after closing it.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Save</strong> <em>path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Destination file.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Preserve the document’s line endings and optional UTF-8 byte order mark. Update the save
+point only after the rename succeeds.</p>
+<p class="rubric">Return value</p>
+<p>The normalised path.</p>
+</section>
+<section id="scroll">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3ascroll"></span><span id="index-77"></span><span id="index-76"></span><h3><code class="docutils literal notranslate"><span class="pre">Scroll</span></code><a class="headerlink" href="#scroll" title="Link to this heading"></a></h3>
+<p>Synchronise the vertical scrollbar and schedule a gutter refresh.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Scroll</strong> <em>a b</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">a</span></code></dt><dd><p>First visible fraction reported by the text widget.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">b</span></code></dt><dd><p>Fraction just past the visible range.</p>
+</dd>
+</dl>
+</section>
+<section id="search">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asearch"></span><span id="index-78"></span><h3><code class="docutils literal notranslate"><span class="pre">Search</span></code><a class="headerlink" href="#search" title="Link to this heading"></a></h3>
+<p>Submit the current search bar values or navigate to the requested line.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Search</strong> <em>op</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">findnext</span></code>, <code class="docutils literal notranslate"><span class="pre">findprevious</span></code>, <code class="docutils literal notranslate"><span class="pre">replace</span></code> or <code class="docutils literal notranslate"><span class="pre">replaceall</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="searchbar">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asearchbar"></span><span id="index-80"></span><span id="index-79"></span><h3><code class="docutils literal notranslate"><span class="pre">SearchBar</span></code><a class="headerlink" href="#searchbar" title="Link to this heading"></a></h3>
+<p>Build the shared find, replace and line navigation controls and leave them hidden.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ SearchBar</strong></pre>
+</section>
+<section id="showsearch">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3ashowsearch"></span><span id="index-82"></span><span id="index-81"></span><h3><code class="docutils literal notranslate"><span class="pre">ShowSearch</span></code><a class="headerlink" href="#showsearch" title="Link to this heading"></a></h3>
+<p>Select the controls for the requested search mode and transfer keyboard focus.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ ShowSearch</strong> <em>mode</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">mode</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">find</span></code>, <code class="docutils literal notranslate"><span class="pre">replace</span></code>, <code class="docutils literal notranslate"><span class="pre">goto</span></code> or <code class="docutils literal notranslate"><span class="pre">close</span></code>. Closing returns focus to the text widget.</p>
+</dd>
+</dl>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3astyle">
+<span id="index-83"></span><span id="id11"></span><h3><code class="docutils literal notranslate"><span class="pre">style</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3astyle" title="Link to this heading"></a></h3>
+<p>Apply fixed-font defaults and editor-specific overrides without editing the buffer.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ style</strong> <em>preferences</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">preferences</span></code></dt><dd><p>Session preferences including the editor font, tab width, wrapping and display flags.</p>
+</dd>
+</dl>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asubwidget">
+<span id="index-84"></span><span id="id12"></span><h3><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asubwidget" title="Link to this heading"></a></h3>
+<p>Return an editor component by name.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ subwidget</strong> <em>name</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>One of <code class="docutils literal notranslate"><span class="pre">text</span></code>, <code class="docutils literal notranslate"><span class="pre">search</span></code>, <code class="docutils literal notranslate"><span class="pre">lines</span></code>, or <code class="docutils literal notranslate"><span class="pre">status</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Tk pathname of the requested component.</p>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="api-inspector.html" class="btn btn-neutral float-left" title="Inspector and preferences" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="api-activity.html" class="btn btn-neutral float-right" title="Activity services" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

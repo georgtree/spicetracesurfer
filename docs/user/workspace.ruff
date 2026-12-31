@@ -1,0 +1,124 @@
+## Tools
+
+The menu and toolbar sit above the workspace. Open files appear on the Data page of the Inspector on the left. The
+Properties page keeps the last inspected object while you work elsewhere. Plot tabs share the Plots panel. The Console
+below it accepts Tcl commands. The status bar opens the activity history.
+
+Choose View to reveal a hidden tool. The editor initially appears beside the Console, cursor measurements below the
+Inspector and activity in a floating window. Drag a pane header toward a docking preview to move it. Drag a divider to
+resize neighbouring panes. Use the header controls to float, lock or close a pane. Check the title before closing a plot
+because closing it removes its waveforms and measurements. Hiding a tool preserves its contents.
+
+| Action             | GUI                            | Console                            |
+|--------------------|--------------------------------|------------------------------------|
+| Show a tool        | View → Script editor           | `panel show {Script editor}`       |
+| Float a tool       | Undock its header              | `panel undock Console`             |
+| Return it          | Dock the floating pane         | `panel dock Console`               |
+| Lock its placement | Click the lock                 | `panel lock Console true`          |
+| Create a plot tab  | Click the plus beside the tabs | `tab add`                          |
+| Inspect a plot     | Graph preferences → Properties | `session properties plot {Plot 1}` |
+
+## Window geometry and state
+
+| Window         | Geometry command                 | State command              |
+|----------------|----------------------------------|----------------------------|
+| Main session   | `session geometry ?geometry?`    | `session state ?state?`    |
+| Floating panel | `panel geometry pane ?geometry?` | `panel state pane ?state?` |
+| Floating plot  | `plot geometry pane ?geometry?`  | `plot state pane ?state?`  |
+
+Omit the last argument to read the live value. A setter returns the request. Allow the window manager to process it
+before reading the result. Minimum sizes, decorations and desktop policy can affect the final placement. Tk accepts a
+size, a position or both. An empty geometry string restores the widget's requested size.
+
+Use `normal` for a restored window, `zoomed` for maximized and `iconic` for minimized. Restore a maximized window
+before changing its size. On X11, maximization uses the `-zoomed` attribute and requires window manager support. Startup
+preferences remain independent of the live windows.
+
+```tcl
+session state normal
+session geometry 1100x720+30+40
+panel undock Console
+panel geometry Console 640x360+80+80
+set p [plot add]
+plot undock $p
+plot geometry $p 720x420
+plot state $p zoomed
+```
+
+A pane must be floating for either command. Check the `state` field in `panel info` or `plot info` for placement
+(docked, floating or hidden). Minimizing a floating pane keeps it floating. Use `hide` and `show` for splitlayout
+visibility. Each call resolves the current floating frame by title so it cannot accidentally resize the containing
+window.
+
+The recorder saves successful explicit requests, including partial geometry strings. Queries and native window manager
+moves, resizes and state changes produce no commands. An undock gesture still records its initial geometry.
+
+## Main toolbar
+
+The toolbar below the menu contains zoom and autoscale buttons and a waveform selection toggle. Hover over a button for
+its name. Click a plot or its header to give it keyboard focus. The navigation buttons are disabled while focus is
+outside the plots.
+
+| Button                          | Scope                                                              | Console equivalent                                        |
+|---------------------------------|--------------------------------------------------------------------|-----------------------------------------------------------|
+| Reset zoom                      | Restore the oldest saved view and clear the focused plot's history | `view reset $plot`                                        |
+| Previous zoom                   | Go back one step in the focused plot's navigation history          | `view previous $plot`                                     |
+| Autoscale X                     | Fit the shared Cartesian X axes                                    | `view autoscale $plot -dimension x`                       |
+| Autoscale Y                     | Fit Cartesian Y axes across all tracks                             | `view autoscale $plot -dimension y`                       |
+| Autoscale all axes              | Fit both dimensions in one step                                    | `view autoscale $plot`                                    |
+| Select waveforms with one click | Toggle plain-click selection across the session                    | `session clickselect true` or `session clickselect false` |
+
+Polar and Smith charts support only **Autoscale all axes**. Autoscaling restores automatic limits while preserving
+linear or logarithmic scales. Use **Previous zoom** to undo a fit. With no saved view, Reset zoom and Previous zoom
+leave the plot unchanged. Recordings use the plot title at the time of the click. From the console, pass the desired
+title directly.
+
+```tcl
+set plot {Plot 1}
+view previous $plot
+view reset $plot
+session clickselect true
+session clickselect
+```
+
+Single-click selection starts off. When enabled, click a curve to toggle its selection or click empty plot space to
+clear that plot's selection. The mode applies to existing and new Cartesian, polar and Smith plots, including floating
+plots. Each plot retains its own selection. Ctrl-click works in either mode. Shift-drag still pans. Turn the mode off
+to resume rectangle zoom.
+
+## Keyboard focus
+
+Keyboard focus determines where keystrokes go. Tree item focus determines the navigation row, and selection identifies
+the rows an action applies to. Scripts can change these independently.
+
+| Command                | Effect                                                       |
+|------------------------|--------------------------------------------------------------|
+| `panel focused`        | Read the title of the main panel containing keyboard focus   |
+| `plot focused`         | Read the title of the plot containing keyboard focus         |
+| `data hasfocus`        | Test whether the tree itself receives keystrokes             |
+| `data activate ?path?` | Reveal Data and request keyboard focus, optionally on a row  |
+| `data focus ?path?`    | Read or set the navigation row without taking keyboard focus |
+| `panel focus title`    | Focus a visible panel, using the text input for Console      |
+| `plot focus title`     | Focus a visible plot, selecting its tab when docked          |
+
+Both `focused` queries return an empty string when the corresponding layout has no focused pane. They use Splitlayout's
+live focus check, including headers and descendants. A docked graph can report both its plot title and `Plots panel`. A
+separately floating plot reports only its plot title. The inline tree editor belongs to Inspector, but `data hasfocus`
+is false while that editor receives keystrokes.
+
+```tcl
+data activate calculation
+set row [data focus]
+set selected [data selected]
+panel focus Console
+set panel [panel focused]
+```
+
+Without a path, `data activate` keeps the current navigation row. With a path it validates the address before revealing
+Inspector, opens ancestors and scrolls to the row. Both forms preserve selection and the pinned property
+target. Activation is an interface operation. The queries and activation stay out of recordings. Explicit pane focus
+commands remain recordable because they can affect navigation and subsequent trace placement.
+
+A grab, for example in a modal form, blocks explicit focus transfers before any navigation. Show a hidden pane before
+requesting pane focus. Tk and the window manager may complete a focus change after the command returns, especially
+across floating windows. Queries always report actual focus, even while a request is pending.

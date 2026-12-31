@@ -1,0 +1,247 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-cmd-record" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-cmd-record \- Record commands
+.SH SYNOPSIS
+\fBrecord\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBrecord -help\fP
+.br
+\fBrecord clear\fP
+.br
+\fBrecord commands\fP
+.br
+\fBrecord save\fP \fIfile ?-force boolean?\fP
+.br
+\fBrecord saveas\fP
+.br
+\fBrecord start\fP
+.br
+\fBrecord status\fP
+.br
+\fBrecord stop\fP
+.br
+.PP
+Run record -help for operations or record operation -help for arguments\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBrecord\fR
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBrecord\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIclear\fP
+Discard recorded commands without changing the recording state\&.
+.TP
+\fIcommands\fP
+Inspect the recording without stopping it\&.
+.TP
+\fIsave\fP
+Write a replay script using fully qualified application commands\&.
+.TP
+\fIsaveas\fP
+Choose a replay script destination and submit it to record save\&.
+.TP
+\fIstart\fP
+Start a fresh recording from the current application state\&.
+.TP
+\fIstatus\fP
+Check whether the current session is recording\&.
+.TP
+\fIstop\fP
+Finish recording and retain the buffer for inspection or saving\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBrecord -help\fR
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBrecord -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBrecord clear\fR
+.RE
+.PP
+Discard recorded commands without changing the recording state\&.
+.RS 4n
+\fBrecord clear\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBrecord commands\fR
+.RE
+.PP
+Inspect the recording without stopping it\&.
+.RS 4n
+\fBrecord commands\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of Tcl command lists using the short names available in the application console\&.
+.PP
+.RS -4n
+\fBrecord save\fR
+.RE
+.PP
+Write a replay script using fully qualified application commands\&.
+.RS 4n
+\fBrecord save\fP \fIfile ?-force boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+file
+Destination Tcl script\&.
+.TP
+-force boolean
+Allow replacement of an existing file\&. Defaults to false\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Replay with source -encoding utf-8 session\&.tcl\&. Data files are referenced by absolute path\&.
+Saving leaves the recording state unchanged\&.
+.PP
+Command kind: control\&.
+.PP
+\fBReturn value\fR
+.PP
+The supplied file path\&.
+.PP
+.RS -4n
+\fBrecord saveas\fR
+.RE
+.PP
+Choose a replay script destination and submit it to record save\&.
+.RS 4n
+\fBrecord saveas\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The native chooser confirms replacement\&. Saving preserves the recording mode and buffer\&.
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+The chosen path, or an empty string on cancellation\&.
+.PP
+.RS -4n
+\fBrecord start\fR
+.RE
+.PP
+Start a fresh recording from the current application state\&.
+.RS 4n
+\fBrecord start\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Discards the previous recording\&. Replay requires the same starting tabs, plots, data and preferences\&.
+Start in a new session to build a script for another fresh session\&.
+.PP
+Command kind: control\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBrecord status\fR
+.RE
+.PP
+Check whether the current session is recording\&.
+.RS 4n
+\fBrecord status\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+One while recording, otherwise zero\&.
+.PP
+.RS -4n
+\fBrecord stop\fR
+.RE
+.PP
+Finish recording and retain the buffer for inspection or saving\&.
+.RS 4n
+\fBrecord stop\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of Tcl command lists in execution order\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-cmd-console(n)
+.br
+spicetracesurfer-cmd-editor(n)
+.br
+spicetracesurfer-recording(n)

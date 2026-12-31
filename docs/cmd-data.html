@@ -1,0 +1,776 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data commands &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Rawplot commands" href="cmd-rawplot.html" />
+    <link rel="prev" title="Tab commands" href="cmd-tab.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Data commands</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#commands">Commands</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#data"><code class="docutils literal notranslate"><span class="pre">data</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-help"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">-help</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-activate"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">activate</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-autofit"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">autofit</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-browse"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">browse</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-clear"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">clear</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-collapse"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">collapse</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-column"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">column</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-columns"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">columns</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-copy"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">copy</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-dragcancel"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">dragcancel</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-draginfo"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">draginfo</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-editname"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">editname</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-expand"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">expand</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-expanded"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">expanded</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-filter"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">filter</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-focus"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">focus</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-hasfocus"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">hasfocus</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-info"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">info</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-inserttrace"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">inserttrace</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-invert"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">invert</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-list"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">list</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-matches"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">matches</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-open"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">open</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-reload"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">reload</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-remove"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">remove</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-rename"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">rename</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-see"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">see</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-select"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">select</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-selectall"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">selectall</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-selected"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">selected</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-sort"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">sort</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-xview"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">xview</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-yview"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">yview</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Data commands</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="data-commands">
+<span id="r-cmd-data"></span><span id="r-3a3acmd3a3adata"></span><h1>Data commands<a class="headerlink" href="#data-commands" title="Link to this heading"></a></h1>
+<p>Run <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">-help</span></code> for operations or <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">operation</span> <span class="pre">-help</span></code> for arguments.</p>
+<section id="commands">
+<span id="r-cmd-data-commands"></span><span id="r-3a3acmd3a3adataqzcommands"></span><h2>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h2>
+<section id="data">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span></code><a class="headerlink" href="#data" title="Link to this heading"></a></h3>
+<p>A
+command
+ensemble.</p>
+<pre class="literal-block"><strong>data</strong> <em>subcommand ...</em></pre>
+<p class="rubric">Description</p>
+<p>The ensemble supports the following subcommands:</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20activate"><span class="std std-ref">activate</span></a></dt><dd><p>Reveal Data and give the tree keyboard focus, preserving its selection.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20autofit"><span class="std std-ref">autofit</span></a></dt><dd><p>Size visible columns once using Tk’s heading and row measurements.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20browse"><span class="std std-ref">browse</span></a></dt><dd><p>Choose a file and submit the selected path to <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">open</span></code>.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20clear"><span class="std std-ref">clear</span></a></dt><dd><p>Clear tree selection while preserving item focus.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20collapse"><span class="std std-ref">collapse</span></a></dt><dd><p>Collapse all branches or one source, RAW plot or type group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20column"><span class="std std-ref">column</span></a></dt><dd><p>Query or edit a data tree column, including a hidden one.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20columns"><span class="std std-ref">columns</span></a></dt><dd><p>Read or replace the visible tree columns in display order.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20copy"><span class="std std-ref">copy</span></a></dt><dd><p>Copy selected rows in visible column order using Tk clipboard formatting.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20dragcancel"><span class="std std-ref">dragcancel</span></a></dt><dd><p>Cancel a pending press or drag and restore the tree cursor.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20draginfo"><span class="std std-ref">draginfo</span></a></dt><dd><p>Return drag state, pressed path, ordered trace paths, destination plot and track, or empty when idle.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20editname"><span class="std std-ref">editname</span></a></dt><dd><p>Open the source name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">rename</span></code> recording path.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20expand"><span class="std std-ref">expand</span></a></dt><dd><p>Expand all branches or one source, RAW plot or type group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20expanded"><span class="std std-ref">expanded</span></a></dt><dd><p>Read the tree item’s open flag without revealing it.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20filter"><span class="std std-ref">filter</span></a></dt><dd><p>Filter traces by local name in the Data tree, independently of the type grouping preference.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20focus"><span class="std std-ref">focus</span></a></dt><dd><p>Query or set the tree focus item without taking keyboard focus.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20hasfocus"><span class="std std-ref">hasfocus</span></a></dt><dd><p>Check whether the tree itself has keyboard focus, excluding the inline name editor.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20info"><span class="std std-ref">info</span></a></dt><dd><p>Read source properties.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20inserttrace"><span class="std std-ref">inserttrace</span></a></dt><dd><p>Insert vector lookups at a text index without executing them.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20invert"><span class="std std-ref">invert</span></a></dt><dd><p>Invert selection among visible rows.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20list"><span class="std std-ref">list</span></a></dt><dd><p>List registered sources in opening order.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20matches"><span class="std std-ref">matches</span></a></dt><dd><p>List matching trace paths in tree order, including matches under folded branches.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20open"><span class="std std-ref">open</span></a></dt><dd><p>Open a file or select its existing source and return the source name.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20reload"><span class="std std-ref">reload</span></a></dt><dd><p>Reread an open RAW or CSV file and refresh the tree and dependent waveforms.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20remove"><span class="std std-ref">remove</span></a></dt><dd><p>Remove a file source and its plotted waveforms from this session.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20rename"><span class="std std-ref">rename</span></a></dt><dd><p>Rename a source and refresh plotted labels.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20see"><span class="std std-ref">see</span></a></dt><dd><p>Reveal Data, open ancestors and scroll to a row without selecting it.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20select"><span class="std std-ref">select</span></a></dt><dd><p>Change tree selection without moving item focus or opening branches.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20selectall"><span class="std std-ref">selectall</span></a></dt><dd><p>Select all visible rows in the data tree.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20selected"><span class="std std-ref">selected</span></a></dt><dd><p>Inspect the data tree selection.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20sort"><span class="std std-ref">sort</span></a></dt><dd><p>Order sibling traces in the Data tree, including filtered and collapsed rows.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20xview"><span class="std std-ref">xview</span></a></dt><dd><p>Read or scroll the data tree on the x axis.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adata3a3adata20yview"><span class="std std-ref">yview</span></a></dt><dd><p>Read or scroll the data tree on the y axis.</p>
+</dd>
+</dl>
+<p>Refer to the documentation of each subcommand for details.</p>
+</section>
+<section id="data-help">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata202dhelp"></span><span id="index-1"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">-help</span></code><a class="headerlink" href="#data-help" title="Link to this heading"></a></h3>
+<p>List the operations available in this command group.</p>
+<pre class="literal-block"><strong>data -help</strong></pre>
+<p class="rubric">Description</p>
+<p>Prints the available operations for this group. Append <code class="docutils literal notranslate"><span class="pre">-help</span></code> to an operation to see its arguments and
+defaults.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="data-activate">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20activate"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">activate</span></code><a class="headerlink" href="#data-activate" title="Link to this heading"></a></h3>
+<p>Reveal Data and give the tree keyboard focus, preserving its selection.</p>
+<pre class="literal-block"><strong>data activate</strong> <em>?path?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Optional source, RAW plot, type group or trace path to reveal and focus.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Omit the path to preserve the current navigation row. Use <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">focus</span></code> to set
+the row without transferring keyboard focus.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="data-autofit">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20autofit"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">autofit</span></code><a class="headerlink" href="#data-autofit" title="Link to this heading"></a></h3>
+<p>Size visible columns once using Tk’s heading and row measurements.</p>
+<pre class="literal-block"><strong>data autofit</strong> <em>?columns?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">columns</span></code></dt><dd><p>Optional list of visible column names. Omit for all visible columns.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Final pixel widths keyed by logical name.</p>
+</section>
+<section id="data-browse">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20browse"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">browse</span></code><a class="headerlink" href="#data-browse" title="Link to this heading"></a></h3>
+<p>Choose a file and submit the selected path to <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">open</span></code>.</p>
+<pre class="literal-block"><strong>data browse</strong> <em>?-type type? ?-dialect name?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">-dialect</span> <span class="pre">name</span></code></dt><dd><p>Specify generic or ltspice to bypass the RAW prompt.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-type</span> <span class="pre">type</span></code></dt><dd><p>Reader and chooser filter, raw (default) or csv.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The source name, or empty on cancellation or while a dialect choice is pending.
+Use <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">select</span></code>, <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">remember</span></code> and <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">accept</span></code> to finish a pending choice.</p>
+</section>
+<section id="data-clear">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20clear"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">clear</span></code><a class="headerlink" href="#data-clear" title="Link to this heading"></a></h3>
+<p>Clear tree selection while preserving item focus.</p>
+<pre class="literal-block"><strong>data clear</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="data-collapse">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20collapse"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">collapse</span></code><a class="headerlink" href="#data-collapse" title="Link to this heading"></a></h3>
+<p>Collapse all branches or one source, RAW plot or type group.</p>
+<pre class="literal-block"><strong>data collapse</strong> <em>?-path path? ?-recursive boolean?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">-path</span> <span class="pre">path</span></code></dt><dd><p>Owner path, optionally followed by <code class="docutils literal notranslate"><span class="pre">&#64;type</span></code> and a physical type.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Omit <code class="docutils literal notranslate"><span class="pre">-path</span></code> to affect all branches. To address one RAW plot, use <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">collapse</span> <span class="pre">-path</span> <span class="pre">[list</span> <span class="pre">$source</span>
+<span class="pre">plot0]</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">-recursive boolean<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Include descendants of the requested branch.</p>
+</dd>
+</dl>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="data-column">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20column"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">column</span></code><a class="headerlink" href="#data-column" title="Link to this heading"></a></h3>
+<p>Query or edit a data tree column, including a hidden one.</p>
+<pre class="literal-block"><strong>data column</strong> <em>column ?-option?</em>
+<strong>data column</strong> <em>column ?-option value ...?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">column</span></code></dt><dd><p>Logical name from name, type, numtype, length or axis.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-anchor</span> <span class="pre">anchor</span></code></dt><dd><p>Tk alignment of cell contents.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-autowidth</span> <span class="pre">boolean</span></code></dt><dd><p>Refit Axis to existing rows and allow growth, or freeze its width.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-minwidth</span> <span class="pre">pixels</span></code></dt><dd><p>Lower bound for separator drags.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-width</span> <span class="pre">pixels</span></code></dt><dd><p>Set a fixed width, disabling automatic Axis growth.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A settings dictionary, one value or an empty string after a change.</p>
+</section>
+<section id="data-columns">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20columns"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">columns</span></code><a class="headerlink" href="#data-columns" title="Link to this heading"></a></h3>
+<p>Read or replace the visible tree columns in display order.</p>
+<pre class="literal-block"><strong>data columns</strong> <em>?order?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">order</span></code></dt><dd><p>Optional list starting with name followed by any subset of type, numtype, length and axis.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The visible column names in order.</p>
+</section>
+<section id="data-copy">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20copy"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">copy</span></code><a class="headerlink" href="#data-copy" title="Link to this heading"></a></h3>
+<p>Copy selected rows in visible column order using Tk clipboard formatting.</p>
+<pre class="literal-block"><strong>data copy</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
+<section id="data-dragcancel">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20dragcancel"></span><span id="index-10"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">dragcancel</span></code><a class="headerlink" href="#data-dragcancel" title="Link to this heading"></a></h3>
+<p>Cancel a pending press or drag and restore the tree cursor.</p>
+<pre class="literal-block"><strong>data dragcancel</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
+<section id="data-draginfo">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20draginfo"></span><span id="index-11"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">draginfo</span></code><a class="headerlink" href="#data-draginfo" title="Link to this heading"></a></h3>
+<p>Return drag state, pressed path, ordered trace paths, destination plot and track, or empty when idle.</p>
+<pre class="literal-block"><strong>data draginfo</strong></pre>
+<p class="rubric">Description</p>
+<p>Text destinations report target and index. The path key identifies the pressed row. The paths key lists every trace in the drag.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+</section>
+<section id="data-editname">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20editname"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">editname</span></code><a class="headerlink" href="#data-editname" title="Link to this heading"></a></h3>
+<p>Open the source name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">rename</span></code> recording path.</p>
+<pre class="literal-block"><strong>data editname</strong> <em>source</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">source</span></code></dt><dd><p>Source name.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string without waiting for the edit.</p>
+</section>
+<section id="data-expand">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20expand"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">expand</span></code><a class="headerlink" href="#data-expand" title="Link to this heading"></a></h3>
+<p>Expand all branches or one source, RAW plot or type group.</p>
+<pre class="literal-block"><strong>data expand</strong> <em>?-path path? ?-recursive boolean?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">-path</span> <span class="pre">path</span></code></dt><dd><p>Owner path, optionally followed by <code class="docutils literal notranslate"><span class="pre">&#64;type</span></code> and a physical type.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Omit <code class="docutils literal notranslate"><span class="pre">-path</span></code> to affect all branches. To address one RAW plot, use <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">expand</span> <span class="pre">-path</span> <span class="pre">[list</span> <span class="pre">$source</span>
+<span class="pre">plot0]</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">-recursive boolean<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Include descendants of the requested branch.</p>
+</dd>
+</dl>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="data-expanded">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20expanded"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">expanded</span></code><a class="headerlink" href="#data-expanded" title="Link to this heading"></a></h3>
+<p>Read the tree item’s open flag without revealing it.</p>
+<pre class="literal-block"><strong>data expanded</strong> <em>path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Source, RAW plot, type group or trace path.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A boolean indicating whether the item is open.</p>
+</section>
+<section id="data-filter">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20filter"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">filter</span></code><a class="headerlink" href="#data-filter" title="Link to this heading"></a></h3>
+<p>Filter traces by local name in the Data tree, independently of the type grouping preference.</p>
+<pre class="literal-block"><strong>data filter</strong> <em>?-option?</em>
+<strong>data filter</strong> <em>?-option value ...?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">-enabled</span> <span class="pre">boolean</span></code></dt><dd><p>Enable or bypass the filter without clearing its pattern.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-mode</span> <span class="pre">mode</span></code></dt><dd><p>Use glob for whole names or regexp for regular expression searches.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-pattern</span> <span class="pre">pattern</span></code></dt><dd><p>Case-insensitive Tcl pattern. An empty pattern shows all traces.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Settings dictionary, one setting, or an empty string after an edit.</p>
+</section>
+<section id="data-focus">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20focus"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">focus</span></code><a class="headerlink" href="#data-focus" title="Link to this heading"></a></h3>
+<p>Query or set the tree focus item without taking keyboard focus.</p>
+<pre class="literal-block"><strong>data focus</strong> <em>?path?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Optional source, RAW plot, type group or trace path.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The focused path or an empty list if no item has focus.</p>
+</section>
+<section id="data-hasfocus">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20hasfocus"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">hasfocus</span></code><a class="headerlink" href="#data-hasfocus" title="Link to this heading"></a></h3>
+<p>Check whether the tree itself has keyboard focus, excluding the inline name editor.</p>
+<pre class="literal-block"><strong>data hasfocus</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>1 if the tree has focus, otherwise 0.</p>
+</section>
+<section id="data-info">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20info"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">info</span></code><a class="headerlink" href="#data-info" title="Link to this heading"></a></h3>
+<p>Read source properties.</p>
+<pre class="literal-block"><strong>data info</strong> <em>source</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">source</span></code></dt><dd><p>Source name.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary with name, type and renameEnabled. File sources also report filepath, filetype and
+the RAW dialect or CSV reader settings.</p>
+</section>
+<section id="data-inserttrace">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20inserttrace"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">inserttrace</span></code><a class="headerlink" href="#data-inserttrace" title="Link to this heading"></a></h3>
+<p>Insert vector lookups at a text index without executing them.</p>
+<pre class="literal-block"><strong>data inserttrace</strong> <em>target index path ?-multiple boolean?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p>Editor or console.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">index</span></code></dt><dd><p>Tk text index in the active document or editable console input.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>One trace path or an ordered list of paths with -multiple true.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-multiple</span> <span class="pre">boolean</span></code></dt><dd><p>Treat path as a list of paths.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The inserted text.</p>
+</section>
+<section id="data-invert">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20invert"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">invert</span></code><a class="headerlink" href="#data-invert" title="Link to this heading"></a></h3>
+<p>Invert selection among visible rows.</p>
+<pre class="literal-block"><strong>data invert</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
+<section id="data-list">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20list"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">list</span></code><a class="headerlink" href="#data-list" title="Link to this heading"></a></h3>
+<p>List registered sources in opening order.</p>
+<pre class="literal-block"><strong>data list</strong></pre>
+<p class="rubric">Description</p>
+<p>Pass a name directly to <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">info</span></code> or <code class="docutils literal notranslate"><span class="pre">rawplot</span> <span class="pre">list</span></code>. Names may contain spaces and punctuation.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A list of source names in tree order.</p>
+</section>
+<section id="data-matches">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20matches"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">matches</span></code><a class="headerlink" href="#data-matches" title="Link to this heading"></a></h3>
+<p>List matching trace paths in tree order, including matches under folded branches.</p>
+<pre class="literal-block"><strong>data matches</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A list of public trace paths. With filtering off this includes all traces.</p>
+</section>
+<section id="data-open">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20open"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">open</span></code><a class="headerlink" href="#data-open" title="Link to this heading"></a></h3>
+<p>Open a file or select its existing source and return the source name.</p>
+<pre class="literal-block"><strong>data open</strong> <em>path ?-type type? ?-dialect name?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>File to read.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-dialect</span> <span class="pre">name</span></code></dt><dd><p>RAW only, generic or ltspice. Defaults to the rawDialect preference. The ask preference resolves to generic here. This command never opens a chooser.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-type</span> <span class="pre">type</span></code></dt><dd><p>Reader, either <code class="docutils literal notranslate"><span class="pre">raw</span></code> or <code class="docutils literal notranslate"><span class="pre">csv</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">raw</span></code> for .raw files and <code class="docutils literal notranslate"><span class="pre">csv</span></code> otherwise.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Opening a registered file selects its existing row without reloading the samples. If two files have the
+same name, the new source name includes enough of its path to distinguish it.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The display name assigned to the source.</p>
+</section>
+<section id="data-reload">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20reload"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">reload</span></code><a class="headerlink" href="#data-reload" title="Link to this heading"></a></h3>
+<p>Reread an open RAW or CSV file and refresh the tree and dependent waveforms.</p>
+<pre class="literal-block"><strong>data reload</strong> <em>source</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">source</span></code></dt><dd><p>Current display name of the file source.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Keeps the source name and reader settings. Matching real waveforms retain their styling
+and selection. Waveforms that lose a required trace or change numeric type are removed.
+A recording reads the file available at replay time.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="data-remove">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20remove"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">remove</span></code><a class="headerlink" href="#data-remove" title="Link to this heading"></a></h3>
+<p>Remove a file source and its plotted waveforms from this session.</p>
+<pre class="literal-block"><strong>data remove</strong> <em>source ?-force?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">source</span></code></dt><dd><p>Current display name of a RAW or CSV source opened by this session.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Removes waveforms using the source for either axis, including hidden and floating plots.
+The input file stays on disk and can be opened again. Calculation sources and files in
+use by an asynchronous evaluation or reload cannot be removed.</p>
+<dl class="field-list simple">
+<dt class="field-odd">-force<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Skip the confirmation for this operation.</p>
+</dd>
+</dl>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string on success or 0 on cancellation.</p>
+</section>
+<section id="data-rename">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20rename"></span><span id="index-26"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">rename</span></code><a class="headerlink" href="#data-rename" title="Link to this heading"></a></h3>
+<p>Rename a source and refresh plotted labels.</p>
+<pre class="literal-block"><strong>data rename</strong> <em>source name</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">source</span></code></dt><dd><p>Current source name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>New unique name.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Updates the tree and labels of plotted waveforms. A blank, reserved or duplicate name raises an error.
+Check renameEnabled with <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">info</span></code> before offering a rename.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>The accepted source name.</p>
+</section>
+<section id="data-see">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20see"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">see</span></code><a class="headerlink" href="#data-see" title="Link to this heading"></a></h3>
+<p>Reveal Data, open ancestors and scroll to a row without selecting it.</p>
+<pre class="literal-block"><strong>data see</strong> <em>path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Source, RAW plot, type group or trace path.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="data-select">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20select"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">select</span></code><a class="headerlink" href="#data-select" title="Link to this heading"></a></h3>
+<p>Change tree selection without moving item focus or opening branches.</p>
+<pre class="literal-block"><strong>data select</strong> <em>paths ?-mode mode?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">paths</span></code></dt><dd><p>List of tree paths. Wrap even a single path in a list.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-mode</span> <span class="pre">mode</span></code></dt><dd><p>Replace the selection (default), add rows or toggle each distinct row once.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Selected paths in tree order.</p>
+</section>
+<section id="data-selectall">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20selectall"></span><span id="index-29"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">selectall</span></code><a class="headerlink" href="#data-selectall" title="Link to this heading"></a></h3>
+<p>Select all visible rows in the data tree.</p>
+<pre class="literal-block"><strong>data selectall</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
+<section id="data-selected">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20selected"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">selected</span></code><a class="headerlink" href="#data-selected" title="Link to this heading"></a></h3>
+<p>Inspect the data tree selection.</p>
+<pre class="literal-block"><strong>data selected</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Selected paths in tree order.</p>
+</section>
+<section id="data-sort">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20sort"></span><span id="index-31"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">sort</span></code><a class="headerlink" href="#data-sort" title="Link to this heading"></a></h3>
+<p>Order sibling traces in the Data tree, including filtered and collapsed rows.</p>
+<pre class="literal-block"><strong>data sort</strong> <em>?-option?</em>
+<strong>data sort</strong> <em>?-option value ...?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">-column</span> <span class="pre">name</span></code></dt><dd><p>Logical column or none to restore model order.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-direction</span> <span class="pre">order</span></code></dt><dd><p>Ascending or descending. New columns default to ascending.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Settings dictionary, one setting, or an empty string after an edit.</p>
+</section>
+<section id="data-xview">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20xview"></span><span id="index-32"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">xview</span></code><a class="headerlink" href="#data-xview" title="Link to this heading"></a></h3>
+<p>Read or scroll the data tree on the x axis.</p>
+<pre class="literal-block"><strong>data xview</strong> <em>?moveto fraction|scroll count units|pages?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Viewport operation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">amount</span></code></dt><dd><p>Fraction or signed scroll count.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">units</span></code></dt><dd><p>Scroll distance unit.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
+<section id="data-yview">
+<span id="r-symbolqz3a3acmd3a3adata3a3adata20yview"></span><span id="index-33"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">yview</span></code><a class="headerlink" href="#data-yview" title="Link to this heading"></a></h3>
+<p>Read or scroll the data tree on the y axis.</p>
+<pre class="literal-block"><strong>data yview</strong> <em>?moveto fraction|scroll count units|pages?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Viewport operation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">amount</span></code></dt><dd><p>Fraction or signed scroll count.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">units</span></code></dt><dd><p>Scroll distance unit.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="data.html"><span class="doc">Sources and traces</span></a></p>
+</div>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="cmd-tab.html" class="btn btn-neutral float-left" title="Tab commands" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="cmd-rawplot.html" class="btn btn-neutral float-right" title="Rawplot commands" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

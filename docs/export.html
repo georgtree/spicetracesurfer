@@ -1,0 +1,260 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exporting a plot &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Session commands" href="cmd-session.html" />
+    <link rel="prev" title="Activity log" href="activity.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Exporting a plot</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#file-and-export-dialogs">File and export dialogs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#vector-export-forms">Vector export forms</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Exporting a plot</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="exporting-a-plot">
+<span id="r-guide-export"></span><span id="r-3a3aguide3a3aexport"></span><h1>Exporting a plot<a class="headerlink" href="#exporting-a-plot" title="Link to this heading"></a></h1>
+<section id="file-and-export-dialogs">
+<span id="r-guide-export-file-and-export-dialogs"></span><span id="r-3a3aguide3a3aexportqzfile20and20export20dialogs"></span><h2>File and export dialogs<a class="headerlink" href="#file-and-export-dialogs" title="Link to this heading"></a></h2>
+<p>The native file chooser returns a path before any RAW dialect form opens. Cancelling the chooser returns an empty string
+and leaves the recording unchanged. For unattended replay, pass a path directly.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Interactive command</p></th>
+<th class="head"><p>Direct command</p></th>
+<th class="head"><p>Result of the interactive command</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">browse</span> <span class="pre">-type</span> <span class="pre">raw</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">open</span></code></p></td>
+<td><p>Source name or empty while pending</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">browse</span> <span class="pre">-type</span> <span class="pre">csv</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">open</span></code></p></td>
+<td><p>Source name</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">saveas</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">save</span></code></p></td>
+<td><p>Destination path</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportdialog</span> <span class="pre">plot</span> <span class="pre">format</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">export</span></code></p></td>
+<td><p>Empty string</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">browse</span></code> defaults to RAW. The chosen reader also applies to files selected through the All files filter. A
+successful <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">open</span></code> records the absolute path, reader type and resolved RAW dialect. The save chooser confirms
+replacement before submitting <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">save</span></code>. Saving and exporting leave the recorder running if it was active.</p>
+<p>PNG uses the application’s snapshot writer. SVG, PDF and PostScript invoke the existing graphtoolbar export menu entries
+so their format settings stay shared with the graph. Both <code class="docutils literal notranslate"><span class="pre">ps</span></code> and <code class="docutils literal notranslate"><span class="pre">eps</span></code> open the PostScript dialog.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">record</span><span class="w"> </span>start
+<span class="k">set</span><span class="w"> </span>source<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>browse<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>csv<span class="k">]</span>
+<span class="k">if</span><span class="w"> </span><span class="o">{</span><span class="nv">$source</span><span class="w"> </span><span class="nv">ne</span><span class="w"> </span><span class="o">{}}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nv">record</span><span class="w"> </span>saveas
+<span class="o">}</span>
+<span class="nv">record</span><span class="w"> </span>stop
+<span class="nv">plot</span><span class="w"> </span>exportdialog<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span>svg
+</pre></div>
+</div>
+</section>
+<section id="vector-export-forms">
+<span id="r-guide-export-vector-export-forms"></span><span id="r-3a3aguide3a3aexportqzvector20export20forms"></span><h2>Vector export forms<a class="headerlink" href="#vector-export-forms" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportdialog</span></code> waits for the modal form. Schedule automation before opening it. <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportinfo</span></code> returns empty
+when closed. Otherwise the result contains format and draft. EPS shares the ps form. PNG goes straight to a native file
+picker.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="k">after</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span>apply<span class="w"> </span><span class="o">{{</span><span class="nv">p</span><span class="o">}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nv">try</span><span class="w"> </span><span class="o">{</span>
+<span class="w">        </span><span class="nv">plot</span><span class="w"> </span>exportdraft<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">{</span><span class="nv">width</span><span class="w"> </span><span class="mi">800</span><span class="w"> </span>height<span class="w"> </span><span class="mi">500</span><span class="w"> </span>decorations<span class="w"> </span>true<span class="o">}</span>
+<span class="w">        </span><span class="nv">plot</span><span class="w"> </span>exportaccept<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>waveform.svg
+<span class="w">    </span><span class="o">}</span><span class="w"> </span>finally<span class="w"> </span><span class="o">{</span>
+<span class="w">        </span><span class="nv">plot</span><span class="w"> </span>exportcancel<span class="w"> </span><span class="nv">$p</span>
+<span class="w">    </span><span class="o">}</span>
+<span class="o">}</span><span class="w"> </span><span class="o">::</span><span class="nv">app</span><span class="o">}</span><span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
+<span class="nv">plot</span><span class="w"> </span>exportdialog<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>svg
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportdraft</span> <span class="pre">$p</span></code> for the available fields, with keys matching the switches of <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">export</span></code> without leading
+dashes. Reset reads current graph settings. Accept with a file writes in the open form’s format and can overwrite an
+existing destination. Omit the file to choose it interactively. Failed writes preserve the draft and restore graph
+settings. These interactions and output files are excluded from the recorder.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="cmd-plot.html"><span class="doc">Plot commands</span></a></p>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="activity.html" class="btn btn-neutral float-left" title="Activity log" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="cmd-session.html" class="btn btn-neutral float-right" title="Session commands" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

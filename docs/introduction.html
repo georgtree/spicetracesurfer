@@ -1,0 +1,311 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Objects and commands &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="The workspace" href="workspace.html" />
+    <link rel="prev" title="SpiceTraceSurfer user manual" href="index.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Objects and commands</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#terminology-of-the-package">Terminology of the package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#application-commands">Application commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#reading-a-command-entry">Reading a command entry</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Objects and commands</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="objects-and-commands">
+<span id="r-guide-introduction"></span><span id="r-3a3aguide3a3aintroduction"></span><h1>Objects and commands<a class="headerlink" href="#objects-and-commands" title="Link to this heading"></a></h1>
+<section id="terminology-of-the-package">
+<span id="r-guide-introduction-terminology-of-the-package"></span><span id="r-3a3aguide3a3aintroductionqzterminology20of20the20package"></span><h2>Terminology of the package<a class="headerlink" href="#terminology-of-the-package" title="Link to this heading"></a></h2>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Meaning</p></th>
+<th class="head"><p>Example</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Source</p></td>
+<td><p>An open file or the collection of calculation results</p></td>
+<td><p>tran.raw</p></td>
+</tr>
+<tr class="row-odd"><td><p>RAW plot</p></td>
+<td><p>One analysis inside a simulation file</p></td>
+<td><p>plot0</p></td>
+</tr>
+<tr class="row-even"><td><p>Trace</p></td>
+<td><p>A named series of samples under a source or RAW plot</p></td>
+<td><p>v(vdd)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Calculation</p></td>
+<td><p>A result published by a script in the evaluator</p></td>
+<td><p>scaled</p></td>
+</tr>
+<tr class="row-even"><td><p>Plot window</p></td>
+<td><p>A graph in the Plots panel</p></td>
+<td><p>Plot 1</p></td>
+</tr>
+<tr class="row-odd"><td><p>Track</p></td>
+<td><p>One region of a Cartesian graph with its own vertical axes</p></td>
+<td><p>track1</p></td>
+</tr>
+<tr class="row-even"><td><p>Axis</p></td>
+<td><p>A scale that maps data to plot coordinates</p></td>
+<td><p>x</p></td>
+</tr>
+<tr class="row-odd"><td><p>Waveform</p></td>
+<td><p>A plotted instance of a trace</p></td>
+<td><p>line1</p></td>
+</tr>
+<tr class="row-even"><td><p>Cursor</p></td>
+<td><p>A named measurement position in one plot window</p></td>
+<td><p>cursor1</p></td>
+</tr>
+<tr class="row-odd"><td><p>Pair</p></td>
+<td><p>An ordered comparison from one cursor to another</p></td>
+<td><p>pair1</p></td>
+</tr>
+</tbody>
+</table>
+<p>Start with Sources and traces to load data. Use Plots and tracks for layout, Measurement cursors for readings, and
+Recording and replay to repeat an analysis. The command reference is grouped by the first word you type at the
+application prompt.</p>
+</section>
+<section id="application-commands">
+<span id="r-guide-introduction-application-commands"></span><span id="r-3a3aguide3a3aintroductionqzapplication20commands"></span><h2>Application commands<a class="headerlink" href="#application-commands" title="Link to this heading"></a></h2>
+<p>The embedded console starts in <code class="docutils literal notranslate"><span class="pre">::app</span></code>. Return there with Application context after inspecting another namespace. Run
+<code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commands</span></code> to list command groups and <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commands</span> <span class="pre">-group</span> <span class="pre">plot</span></code> to list a group’s operations. Try <code class="docutils literal notranslate"><span class="pre">plot</span>
+<span class="pre">-help</span></code> or <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span> <span class="pre">-help</span></code> for interactive help. Scripts can call <code class="docutils literal notranslate"><span class="pre">::app::plot</span></code> from other namespaces. Use <code class="docutils literal notranslate"><span class="pre">::trace</span></code> for
+Tcl’s built-in variable tracing command. Pass <code class="docutils literal notranslate"><span class="pre">--</span> <span class="pre">-help</span></code> if a single positional name is literally <code class="docutils literal notranslate"><span class="pre">-help</span></code>.</p>
+<p>A <strong>trace</strong> belongs to a data source. A <strong>waveform</strong> is one plotted instance with its own label, style, selection and
+axis mappings. Use <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">add</span></code> to plot a trace and <code class="docutils literal notranslate"><span class="pre">waveform</span></code> to inspect or edit the result. Plotting the same trace
+twice gives two independent waveforms. Removing one leaves the other and the source trace intact.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="k">set</span><span class="w"> </span>path<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw<span class="k">]</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)]</span>
+<span class="k">set</span><span class="w"> </span>first<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$path</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>second<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$path</span><span class="k">]</span>
+<span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$first</span><span class="w"> </span><span class="o">-</span>label<span class="w"> </span>Original
+<span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>waveform<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$second</span>
+<span class="nv">waveform</span><span class="w"> </span>remove<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>waveforms<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$first</span><span class="k">]</span>
+</pre></div>
+</div>
+<p>When migrating older scripts and recordings, update the plotted-object command group to <code class="docutils literal notranslate"><span class="pre">waveform</span></code>, the batch switch to
+<code class="docutils literal notranslate"><span class="pre">-waveforms</span></code> and the Properties target to <code class="docutils literal notranslate"><span class="pre">waveform</span></code>. Move both insertion commands to the same group. Use <code class="docutils literal notranslate"><span class="pre">waveform</span>
+<span class="pre">add</span></code> for direct insertion and <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">adddialog</span></code> for the X vector chooser. The arguments stay the same. Drag and plot
+event dictionaries use <code class="docutils literal notranslate"><span class="pre">waveform</span></code> and <code class="docutils literal notranslate"><span class="pre">waveforms</span></code>. Keep data paths, local names such as <code class="docutils literal notranslate"><span class="pre">line1</span></code>, labels and direct RBC
+calls unchanged.</p>
+<p>Commands use visible source, tab and pane names. After a rename, use the returned name in subsequent calls. A trace path
+is a Tcl list of source, optional RAW plot and local trace name. Use <code class="docutils literal notranslate"><span class="pre">list</span></code> to construct it even when a name contains
+whitespace, brackets or a middle dot. The <code class="docutils literal notranslate"><span class="pre">xdata</span></code> and <code class="docutils literal notranslate"><span class="pre">ydata</span></code> fields of <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">info</span></code> use the same
+representation. Track, axis and waveform names are local to a plot. A query returns Tcl values suitable for another
+command. No script needs to parse a waveform label.</p>
+<p>Run this example from the repository root in a fresh application console, or save it and use <code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">example.tcl</span></code> in
+that console.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>raw<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>csv<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>IGBT.txt<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>first<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>list<span class="w"> </span><span class="o">-</span>tab<span class="w"> </span><span class="k">[</span><span class="nv">tab</span><span class="w"> </span>current<span class="k">]]</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
+<span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$first</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$csv</span><span class="w"> </span>V<span class="k">(</span><span class="nv">n001</span><span class="k">)]</span>
+<span class="k">set</span><span class="w"> </span>scope<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>relative<span class="w"> </span><span class="nv">$first</span><span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="w"> </span><span class="o">-</span>side<span class="w"> </span>bottom<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>second<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$scope</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>waveform<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$scope</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)]</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span><span class="nv">$second</span><span class="k">]</span>
+<span class="nv">waveform</span><span class="w"> </span>select<span class="w"> </span><span class="nv">$scope</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$waveform</span><span class="k">]</span>
+<span class="nv">waveform</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$scope</span><span class="w"> </span><span class="nv">$waveform</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">data</span></code>, <code class="docutils literal notranslate"><span class="pre">rawplot</span></code> and <code class="docutils literal notranslate"><span class="pre">trace</span></code> inspect the live data tree. Use <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">list</span> <span class="pre">$raw</span> <span class="pre">-rawplot</span> <span class="pre">plot0</span></code> for RAW data and <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">list</span> <span class="pre">$csv</span></code> for columns. File opening uses the same duplicate-file handling as the menu. Removing waveforms or tracks leaves source data available.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">layout</span></code> and <code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">layout</span> <span class="pre">[tab</span> <span class="pre">current]</span></code> describe docked panes as nested dictionaries. A leaf contains its title. A split contains its orientation, proportions and ordered children. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">list</span> <span class="pre">-state</span> <span class="pre">floating</span></code> or <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">list</span> <span class="pre">-state</span> <span class="pre">hidden</span></code> for detached plots. Their <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code> reports the remembered home tab. Relative placements use the target itself at level zero and walk up one split per additional level.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">add</span></code> creates a Cartesian plot like the plus button. <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span></code> returns the new plot title. Capture generated names and use <code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">rename</span></code> and <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code> to give them application-specific titles.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-plotGrid</span> <span class="pre">on</span></code> updates following plots. <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span> <span class="pre">$scope</span> <span class="pre">-plotgrid</span> <span class="pre">off</span></code> makes a local edit. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">reset</span> <span class="pre">$scope</span></code> to copy the current defaults once or <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span> <span class="pre">$scope</span> <span class="pre">true</span></code> to follow future changes. <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">get</span></code> returns all settings, including startup-only options.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">list</span></code> and <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">list</span></code> take a plot title. Supply a local name as the next argument to the corresponding <code class="docutils literal notranslate"><span class="pre">info</span></code> operation. <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">get</span></code> returns a dictionary accepted by <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">set</span></code>. Navigation shares history with the toolbar. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">export</span></code> for file output.</p></li>
+</ul>
+</section>
+<section id="reading-a-command-entry">
+<span id="r-guide-introduction-reading-a-command-entry"></span><span id="r-3a3aguide3a3aintroductionqzreading20a20command20entry"></span><h2>Reading a command entry<a class="headerlink" href="#reading-a-command-entry" title="Link to this heading"></a></h2>
+<p>A command page lists the declaration kind below each operation. A query reads a value. A mutation changes application
+state and can be recorded. A configuration operation can do either, depending on its arguments. Interface operations
+drive a control, such as a menu, and may cause a separate command to be recorded. Control operations manage execution
+or other side effects outside replay. Use the operation’s help for the arguments accepted by the installed version.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">session</span><span class="w"> </span>commands<span class="w"> </span><span class="o">-</span>group<span class="w"> </span>cursor
+<span class="nv">session</span><span class="w"> </span>commands<span class="w"> </span><span class="o">-</span>kind<span class="w"> </span>configuration
+<span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>help
+</pre></div>
+</div>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="cmd-session.html"><span class="doc">Session commands</span></a></p>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="index.html" class="btn btn-neutral float-left" title="SpiceTraceSurfer user manual" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="workspace.html" class="btn btn-neutral float-right" title="The workspace" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

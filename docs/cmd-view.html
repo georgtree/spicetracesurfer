@@ -1,0 +1,512 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>View commands &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Cursor commands" href="cmd-cursor.html" />
+    <link rel="prev" title="Axis commands" href="cmd-axis.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">View commands</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#commands">Commands</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#view"><code class="docutils literal notranslate"><span class="pre">view</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#view-help"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">-help</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#view-autoscale"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">autoscale</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#view-cancel"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">cancel</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#view-closest"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">closest</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#view-coordinates"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">coordinates</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#view-crosshairs"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#view-get"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">get</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#view-pan"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">pan</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#view-previous"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">previous</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#view-reset"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">reset</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#view-scale"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">scale</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#view-set"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">set</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#view-zoom"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">zoom</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">View commands</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="view-commands">
+<span id="r-cmd-view"></span><span id="r-3a3acmd3a3aview"></span><h1>View commands<a class="headerlink" href="#view-commands" title="Link to this heading"></a></h1>
+<p>Run <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">-help</span></code> for operations or <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">operation</span> <span class="pre">-help</span></code> for arguments.</p>
+<section id="commands">
+<span id="r-cmd-view-commands"></span><span id="r-3a3acmd3a3aviewqzcommands"></span><h2>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h2>
+<section id="view">
+<span id="r-symbolqz3a3acmd3a3aview3a3aview"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span></code><a class="headerlink" href="#view" title="Link to this heading"></a></h3>
+<p>A
+command
+ensemble.</p>
+<pre class="literal-block"><strong>view</strong> <em>subcommand ...</em></pre>
+<p class="rubric">Description</p>
+<p>The ensemble supports the following subcommands:</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aview3a3aview202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aview3a3aview20autoscale"><span class="std std-ref">autoscale</span></a></dt><dd><p>Fit the displayed ranges to the data.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aview3a3aview20cancel"><span class="std std-ref">cancel</span></a></dt><dd><p>Cancel the current gesture.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aview3a3aview20closest"><span class="std std-ref">closest</span></a></dt><dd><p>Return the nearest hit dictionary or empty on a miss. Polar hits report angle in the matched waveform’s angleUnits (radians or degrees).</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aview3a3aview20coordinates"><span class="std std-ref">coordinates</span></a></dt><dd><p>Read axis coordinates and track at a point.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aview3a3aview20crosshairs"><span class="std std-ref">crosshairs</span></a></dt><dd><p>Position transient crosshairs, inspect or clear them, or change their settings.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aview3a3aview20get"><span class="std std-ref">get</span></a></dt><dd><p>Read axis ranges.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aview3a3aview20pan"><span class="std std-ref">pan</span></a></dt><dd><p>Pan selected axes.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aview3a3aview20previous"><span class="std std-ref">previous</span></a></dt><dd><p>Undo the previous view change.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aview3a3aview20reset"><span class="std std-ref">reset</span></a></dt><dd><p>Restore the initial view.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aview3a3aview20scale"><span class="std std-ref">scale</span></a></dt><dd><p>Change axis scale.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aview3a3aview20set"><span class="std std-ref">set</span></a></dt><dd><p>Restore axis ranges.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aview3a3aview20zoom"><span class="std std-ref">zoom</span></a></dt><dd><p>Zoom selected axes.</p>
+</dd>
+</dl>
+<p>Refer to the documentation of each subcommand for details.</p>
+</section>
+<section id="view-help">
+<span id="r-symbolqz3a3acmd3a3aview3a3aview202dhelp"></span><span id="index-1"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">-help</span></code><a class="headerlink" href="#view-help" title="Link to this heading"></a></h3>
+<p>List the operations available in this command group.</p>
+<pre class="literal-block"><strong>view -help</strong></pre>
+<p class="rubric">Description</p>
+<p>Prints the available operations for this group. Append <code class="docutils literal notranslate"><span class="pre">-help</span></code> to an operation to see its arguments and
+defaults.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="view-autoscale">
+<span id="r-symbolqz3a3acmd3a3aview3a3aview20autoscale"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">autoscale</span></code><a class="headerlink" href="#view-autoscale" title="Link to this heading"></a></h3>
+<p>Fit the displayed ranges to the data.</p>
+<pre class="literal-block"><strong>view autoscale</strong> <em>plot ?-axes axes|-dimension x|y? ?-track name?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-axes</span> <span class="pre">axes</span></code></dt><dd><p>List of axis names. Omit to use all eligible axes in the selected scope.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-dimension</span> <span class="pre">dimension</span></code></dt><dd><p>Fit all Cartesian x or y axes in scope. Mutually exclusive with -axes.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">name</span></code></dt><dd><p>Track name. Includes the shared X axes and the selected track’s Y axes.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Restores automatic limits for the selected axes without changing their scale.
+The Cartesian axis menu uses <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">autoscale</span> <span class="pre">$plot</span> <span class="pre">-axes</span> <span class="pre">[list</span> <span class="pre">$name]</span></code> for one axis,
+adding <code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">$track</span></code> for a local Y axis.</p>
+<p>Polar and Smith charts support only a full fit. Omit both axis selectors for all axes.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
+</section>
+<section id="view-cancel">
+<span id="r-symbolqz3a3acmd3a3aview3a3aview20cancel"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">cancel</span></code><a class="headerlink" href="#view-cancel" title="Link to this heading"></a></h3>
+<p>Cancel the current gesture.</p>
+<pre class="literal-block"><strong>view cancel</strong> <em>plot</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Leaves completed navigation steps in history.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>True if a pan or rectangle zoom was cancelled, otherwise false.</p>
+</section>
+<section id="view-closest">
+<span id="r-symbolqz3a3acmd3a3aview3a3aview20closest"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">closest</span></code><a class="headerlink" href="#view-closest" title="Link to this heading"></a></h3>
+<p>Return the nearest hit dictionary or empty on a miss.
+Polar hits report angle in the matched waveform’s angleUnits (radians or degrees).</p>
+<pre class="literal-block"><strong>view closest</strong> <em>plot x y ?-halo pixels? ?-interpolate boolean?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Graph-local horizontal pixel.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">y</span></code></dt><dd><p>Graph-local vertical pixel.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-halo</span> <span class="pre">value</span></code></dt><dd><p>Maximum pixel distance.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-interpolate</span> <span class="pre">value</span></code></dt><dd><p>Search between samples.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+</section>
+<section id="view-coordinates">
+<span id="r-symbolqz3a3acmd3a3aview3a3aview20coordinates"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">coordinates</span></code><a class="headerlink" href="#view-coordinates" title="Link to this heading"></a></h3>
+<p>Read axis coordinates and track at a point.</p>
+<pre class="literal-block"><strong>view coordinates</strong> <em>plot x y</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Graph-local horizontal pixel.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">y</span></code></dt><dd><p>Graph-local vertical pixel.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+</section>
+<section id="view-crosshairs">
+<span id="r-symbolqz3a3acmd3a3aview3a3aview20crosshairs"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code><a class="headerlink" href="#view-crosshairs" title="Link to this heading"></a></h3>
+<p>Position transient crosshairs, inspect or clear them, or change their settings.</p>
+<pre class="literal-block"><strong>view crosshairs</strong> <em>plot x y</em>
+<strong>view crosshairs</strong> <em>plot info|clear</em>
+<strong>view crosshairs</strong> <em>plot ?option?</em>
+<strong>view crosshairs</strong> <em>plot option value ?option value ...?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Graph-local horizontal pixel.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">y</span></code></dt><dd><p>Graph-local vertical pixel.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-format</span> <span class="pre">format</span></code></dt><dd><p>Closest-point coordinate format supported by the plot representation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-halo</span> <span class="pre">pixels</span></code></dt><dd><p>Nonnegative integer search radius.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-hide</span> <span class="pre">boolean</span></code></dt><dd><p>Hide ordinary crosshair lines in closest mode.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-interpolate</span> <span class="pre">boolean</span></code></dt><dd><p>Search between samples.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-mode</span> <span class="pre">mode</span></code></dt><dd><p>Crosshair mode. Choose current, closest, none or disabled.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-single</span> <span class="pre">boolean</span></code></dt><dd><p>Show one result across all waveforms or one per waveform.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>A partial edit preserves the other values and plot inheritance.
+Closest-point options can be set while another mode is active.</p>
+<p>Omit settings to read all available options. Give one switch to read its value.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Live data for info, one value for a switch or the settings dictionary.</p>
+</section>
+<section id="view-get">
+<span id="r-symbolqz3a3acmd3a3aview3a3aview20get"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">get</span></code><a class="headerlink" href="#view-get" title="Link to this heading"></a></h3>
+<p>Read axis ranges.</p>
+<pre class="literal-block"><strong>view get</strong> <em>plot ?-axes axes? ?-track name?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-axes</span> <span class="pre">axes</span></code></dt><dd><p>List of axis names. Omit to use all eligible axes in the selected scope.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">name</span></code></dt><dd><p>Track name. Includes the shared X axes and the selected track’s Y axes.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>The result can be passed to <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">set</span></code>. Use <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">info</span></code> for the current numerical limits of an
+automatically scaled axis.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
+</section>
+<section id="view-pan">
+<span id="r-symbolqz3a3acmd3a3aview3a3aview20pan"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">pan</span></code><a class="headerlink" href="#view-pan" title="Link to this heading"></a></h3>
+<p>Pan selected axes.</p>
+<pre class="literal-block"><strong>view pan</strong> <em>plot dx dy ?-axes axes? ?-track name? ?-units units?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">dx</span></code></dt><dd><p>Horizontal shift.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">dy</span></code></dt><dd><p>Vertical shift.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-axes</span> <span class="pre">axes</span></code></dt><dd><p>List of axis names. Omit to use all eligible axes in the selected scope.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">name</span></code></dt><dd><p>Track name. Includes the shared X axes and the selected track’s Y axes.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-units</span> <span class="pre">units</span></code></dt><dd><p>Distance units. Choose from <code class="docutils literal notranslate"><span class="pre">fraction</span></code>, <code class="docutils literal notranslate"><span class="pre">pixels</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Positive distances move the viewport toward increasing axis values.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
+</section>
+<section id="view-previous">
+<span id="r-symbolqz3a3acmd3a3aview3a3aview20previous"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">previous</span></code><a class="headerlink" href="#view-previous" title="Link to this heading"></a></h3>
+<p>Undo the previous view change.</p>
+<pre class="literal-block"><strong>view previous</strong> <em>plot</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Restores the most recent saved ranges and scales. An empty history leaves the view unchanged.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="view-reset">
+<span id="r-symbolqz3a3acmd3a3aview3a3aview20reset"></span><span id="index-10"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">reset</span></code><a class="headerlink" href="#view-reset" title="Link to this heading"></a></h3>
+<p>Restore the initial view.</p>
+<pre class="literal-block"><strong>view reset</strong> <em>plot</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Restores the oldest saved view and clears navigation history. An empty history leaves the view unchanged.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="view-scale">
+<span id="r-symbolqz3a3acmd3a3aview3a3aview20scale"></span><span id="index-11"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">scale</span></code><a class="headerlink" href="#view-scale" title="Link to this heading"></a></h3>
+<p>Change axis scale.</p>
+<pre class="literal-block"><strong>view scale</strong> <em>plot axis mode ?-track track?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Axis name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">mode</span></code></dt><dd><p>Scale mode. Choose from <code class="docutils literal notranslate"><span class="pre">linear</span></code>, <code class="docutils literal notranslate"><span class="pre">log</span></code>, <code class="docutils literal notranslate"><span class="pre">toggle</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Resolve axis names in this track.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Changes one axis and records its previous scale in navigation history.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
+</section>
+<section id="view-set">
+<span id="r-symbolqz3a3acmd3a3aview3a3aview20set"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">set</span></code><a class="headerlink" href="#view-set" title="Link to this heading"></a></h3>
+<p>Restore axis ranges.</p>
+<pre class="literal-block"><strong>view set</strong> <em>plot ranges ?-track track?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">ranges</span></code></dt><dd><p>Dictionary returned by view get.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Resolve axis names in this track.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Restores the supplied settings through the navigation history.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>saved<span class="w"> </span><span class="k">[</span><span class="nv">view</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$plot</span><span class="k">]</span>
+<span class="nv">view</span><span class="w"> </span>zoom<span class="w"> </span><span class="nv">$plot</span><span class="w"> </span><span class="mf">0.5</span>
+<span class="nv">view</span><span class="w"> </span>set<span class="w"> </span><span class="nv">$plot</span><span class="w"> </span><span class="nv">$saved</span>
+</pre></div>
+</div>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
+</section>
+<section id="view-zoom">
+<span id="r-symbolqz3a3acmd3a3aview3a3aview20zoom"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">zoom</span></code><a class="headerlink" href="#view-zoom" title="Link to this heading"></a></h3>
+<p>Zoom selected axes.</p>
+<pre class="literal-block"><strong>view zoom</strong> <em>plot factor ?-axes axes? ?-track name? ?-centers dict?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">factor</span></code></dt><dd><p>Below one zooms in.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-axes</span> <span class="pre">axes</span></code></dt><dd><p>List of axis names. Omit to use all eligible axes in the selected scope.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-centers</span> <span class="pre">dict</span></code></dt><dd><p>Dictionary mapping selected axis names to zoom centers.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">name</span></code></dt><dd><p>Track name. Includes the shared X axes and the selected track’s Y axes.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>A factor below one zooms in. A factor above one zooms out. The change shares navigation history with mouse
+gestures.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="navigation.html"><span class="doc">Navigation and crosshairs</span></a></p>
+</div>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="cmd-axis.html" class="btn btn-neutral float-left" title="Axis commands" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="cmd-cursor.html" class="btn btn-neutral float-right" title="Cursor commands" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

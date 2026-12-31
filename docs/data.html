@@ -1,0 +1,498 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sources and traces &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Plots and tracks" href="plots.html" />
+    <link rel="prev" title="The workspace" href="workspace.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Sources and traces</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#opening-a-source">Opening a source</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#raw-reader-dialect">RAW reader dialect</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#grouping-filtering-and-selection">Grouping, filtering and selection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#sorting-traces">Sorting traces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#data-tree-columns">Data tree columns</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#tree-fitting-and-recursive-navigation">Tree fitting and recursive navigation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#tree-viewport-and-clipboard">Tree viewport and clipboard</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#changing-a-trace-axis">Changing a trace axis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#reloading-a-source">Reloading a source</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#removing-a-source">Removing a source</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Sources and traces</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="sources-and-traces">
+<span id="r-guide-data"></span><span id="r-3a3aguide3a3adata"></span><h1>Sources and traces<a class="headerlink" href="#sources-and-traces" title="Link to this heading"></a></h1>
+<section id="opening-a-source">
+<span id="r-guide-data-opening-a-source"></span><span id="r-3a3aguide3a3adataqzopening20a20source"></span><h2>Opening a source<a class="headerlink" href="#opening-a-source" title="Link to this heading"></a></h2>
+<p>Choose Open from the File menu or use <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">browse</span> <span class="pre">-type</span> <span class="pre">raw</span></code> or <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">browse</span> <span class="pre">-type</span> <span class="pre">csv</span></code>. Use <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">open</span></code> with a path
+in unattended scripts. Opening a RAW file lists its plots and traces before loading individual vectors. CSV files load
+their columns immediately. A source name identifies a file in this session. Use the name returned by the command when
+two directories contain files with the same basename.</p>
+<p>CSV input defaults to UTF-8, delimiter detection and a header on the first nonblank line. Supply a header with unique
+names when opening a CSV in the GUI. Package users can pass <code class="docutils literal notranslate"><span class="pre">-csvheader</span> <span class="pre">false</span></code> to the DataSource constructor for
+headerless input. The first data row determines the real or complex type of each column. Quote complex pairs containing
+the column delimiter.</p>
+</section>
+<section id="raw-reader-dialect">
+<span id="r-guide-data-raw-reader-dialect"></span><span id="r-3a3aguide3a3adataqzraw20reader20dialect"></span><h2>RAW reader dialect<a class="headerlink" href="#raw-reader-dialect" title="Link to this heading"></a></h2>
+<p>Set <strong>RAW dialect</strong> on the Data page of Preferences. A filename alone cannot reliably identify the binary layout. The
+following rules apply to a new RAW source when the command omits <code class="docutils literal notranslate"><span class="pre">-dialect</span></code>.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>rawDialect</p></th>
+<th class="head"><p>File menu or data browse</p></th>
+<th class="head"><p>data open</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>ask (default)</p></td>
+<td><p>Prompt after choosing the file</p></td>
+<td><p>Use generic</p></td>
+</tr>
+<tr class="row-odd"><td><p>generic</p></td>
+<td><p>Use generic</p></td>
+<td><p>Use generic</p></td>
+</tr>
+<tr class="row-even"><td><p>ltspice</p></td>
+<td><p>Use LTspice</p></td>
+<td><p>Use LTspice</p></td>
+</tr>
+</tbody>
+</table>
+<p>An explicit <code class="docutils literal notranslate"><span class="pre">-dialect</span> <span class="pre">generic</span></code> or <code class="docutils literal notranslate"><span class="pre">-dialect</span> <span class="pre">ltspice</span></code> takes precedence on either command. Both commands reject a dialect
+for CSV. Reopening a registered path selects the existing source with its original reader. <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">reload</span></code> keeps that
+dialect even after a preference change. Inspect it with <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">info</span></code> or the read-only Dialect row in source properties.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>source<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>sweep.raw<span class="w"> </span><span class="o">-</span>dialect<span class="w"> </span>ltspice<span class="k">]</span>
+<span class="nb">puts</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$source</span><span class="k">]</span><span class="w"> </span>dialect<span class="k">]</span>
+<span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>rawDialect<span class="w"> </span>generic
+<span class="nv">data</span><span class="w"> </span>reload<span class="w"> </span><span class="nv">$source</span>
+</pre></div>
+</div>
+<p>The native chooser closes before the application opens the modal choice form. While that form is pending, <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">browse</span></code>
+returns an empty string. The form holds the grab and leaves the interpreter available for interface commands. To drive a
+pending RAW form, use</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">dialog</span><span class="w"> </span>select<span class="w"> </span>ltspice
+<span class="nv">dialog</span><span class="w"> </span>remember<span class="w"> </span>true
+<span class="nv">dialog</span><span class="w"> </span>accept
+</pre></div>
+</div>
+<p><strong>Remember this choice</strong> starts unchecked. Acceptance submits <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">open</span></code>. Only after a successful open does a checked
+box submit <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-rawDialect</span></code> for this session. Both changes are replayable. Cancel discards the draft. A reader
+error leaves the form open for another attempt and preserves the previous preference. Set <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-rawDialect</span> <span class="pre">ask</span></code>
+to resume prompting.</p>
+</section>
+<section id="grouping-filtering-and-selection">
+<span id="r-guide-data-grouping-filtering-and-selection"></span><span id="r-3a3aguide3a3adataqzgrouping2c20filtering20and20selection"></span><h2>Grouping, filtering and selection<a class="headerlink" href="#grouping-filtering-and-selection" title="Link to this heading"></a></h2>
+<p><strong>Group traces by type</strong> in Preferences → Data adds an expandable level under each RAW plot, CSV source and calculation
+source. Grey italic headings show the physical type (for example, voltage or current). By default types appear in first
+occurrence order. Traces retain their model order within each group. New groups start open. CSV traces have type
+<code class="docutils literal notranslate"><span class="pre">unknown</span></code> unless the model supplies another type. The numeric type (real or complex) does not affect grouping. Turning
+grouping off applies the current sort to the flat list.</p>
+<p>Trace paths always omit the group. To address a group itself, append <code class="docutils literal notranslate"><span class="pre">&#64;type</span></code> and its exact label to the owner
+path. Group paths work for selection, focus, navigation and folding while grouping is enabled. Selecting a group selects
+only the heading. Drag individual traces to add waveforms. Grouping reads metadata without loading vectors.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>dataGroupByType<span class="w"> </span>true
+<span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw
+<span class="nv">data</span><span class="w"> </span>collapse<span class="w"> </span><span class="o">-</span>path<span class="w"> </span><span class="o">{</span><span class="nv">tran.raw</span><span class="w"> </span>plot0<span class="w"> </span>@type<span class="w"> </span>voltage<span class="o">}</span>
+<span class="nv">data</span><span class="w"> </span>see<span class="w"> </span><span class="o">{</span><span class="nv">tran.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)</span><span class="o">}</span>
+<span class="nv">prefs</span><span class="w"> </span>save
+</pre></div>
+</div>
+<p><strong>Filter traces by name</strong> using the row below the Expand/Collapse button. Enter a pattern, choose Glob or Regexp and
+tick the checkbox. Glob matches the whole local trace name. Regexp searches inside it. Both ignore case. Use <code class="docutils literal notranslate"><span class="pre">*</span></code> in a
+glob for any number of characters. For example, <code class="docutils literal notranslate"><span class="pre">v(*)</span></code> matches <code class="docutils literal notranslate"><span class="pre">v(out)</span></code> and <code class="docutils literal notranslate"><span class="pre">v(1)</span></code>. Source, plot and type names are
+excluded.</p>
+<p>Edits apply after a short pause or immediately on Return. An invalid active regexp leaves the previous results in
+place. Press Escape to restore the last accepted settings. Unchecking the box retains the pattern. An empty pattern
+shows all traces. Filtering starts disabled in each session and leaves trace paths, plotted waveforms, selection and
+fold states intact. Groups and plots without matches disappear. Sources remain accessible. A drag includes only selected
+traces that pass the filter.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">data</span><span class="w"> </span>filter<span class="w"> </span><span class="o">-</span>enabled<span class="w"> </span>true<span class="w"> </span><span class="o">-</span>mode<span class="w"> </span>glob<span class="w"> </span><span class="o">-</span>pattern<span class="w"> </span><span class="o">{</span><span class="nv">v</span><span class="k">(</span><span class="o">*</span><span class="k">)</span><span class="o">}</span>
+<span class="nv">data</span><span class="w"> </span>matches
+<span class="nv">data</span><span class="w"> </span>filter<span class="w"> </span><span class="o">-</span>mode<span class="w"> </span>regexp<span class="w"> </span><span class="o">-</span>pattern<span class="w"> </span><span class="o">{^</span><span class="nv">i</span><span class="o">\</span><span class="k">(</span><span class="o">}</span>
+<span class="nv">data</span><span class="w"> </span>filter<span class="w"> </span><span class="o">-</span>enabled<span class="w"> </span>false
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">filter</span></code> to inspect all settings or <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">filter</span> <span class="pre">-pattern</span></code> to read one. <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">matches</span></code> returns trace paths in
+tree order, including those under folded branches. To reveal or edit a filtered-out row, first change or disable the
+filter. To operate the drop-down from a script, use <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">post</span> <span class="pre">filter</span></code> followed by <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">invoke</span> <span class="pre">Regexp</span></code> or <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">invoke</span>
+<span class="pre">Glob</span></code>.</p>
+<p>A model item path is a Tcl list of names from the source down to the row. A RAW plot and a CSV or calculated trace each
+have two components. A RAW trace has three. Pass a <strong>list of paths</strong> to <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">select</span></code>, even for one row. All paths are
+resolved before selection changes. The default mode replaces the selection. Use <code class="docutils literal notranslate"><span class="pre">-mode</span> <span class="pre">add</span></code> to extend it or <code class="docutils literal notranslate"><span class="pre">-mode</span>
+<span class="pre">toggle</span></code> to toggle each distinct row once. Both <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">select</span></code> and <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">selected</span></code> return paths in tree order, including
+rows under collapsed branches.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw
+<span class="k">set</span><span class="w"> </span>branch<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span>tran.raw<span class="w"> </span>plot0<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>signal<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="o">{*}</span><span class="nv">$branch</span><span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)]</span>
+<span class="nv">session</span><span class="w"> </span>inspector<span class="w"> </span>data
+<span class="nv">data</span><span class="w"> </span>select<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$signal</span><span class="k">]</span>
+<span class="nv">data</span><span class="w"> </span>select<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$branch</span><span class="k">]</span><span class="w"> </span><span class="o">-</span>mode<span class="w"> </span>add
+<span class="nv">data</span><span class="w"> </span>selected
+<span class="nv">data</span><span class="w"> </span>focus<span class="w"> </span><span class="nv">$signal</span>
+<span class="nv">data</span><span class="w"> </span>see<span class="w"> </span><span class="nv">$signal</span>
+<span class="nv">data</span><span class="w"> </span>expanded<span class="w"> </span><span class="nv">$branch</span>
+<span class="nv">data</span><span class="w"> </span>clear
+<span class="nv">data</span><span class="w"> </span>focus
+</pre></div>
+</div>
+<p>Item focus is the tree’s keyboard navigation position. Setting it leaves keyboard focus in TkCon and does not select or
+reveal a row. Clearing selection preserves this position. <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">see</span></code> reveals Data, opens the ancestors and scrolls to
+the requested row. It preserves item focus and selection. <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">expanded</span></code> reads the row’s own open flag (0 or 1).</p>
+<p>Navigation, including automatic pane reveal and ancestor opening, stays out of recordings. Use explicit <code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">show</span></code>,
+<code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">expand</span></code> and <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">collapse</span></code> commands for replayable changes.</p>
+</section>
+<section id="sorting-traces">
+<span id="r-guide-data-sorting-traces"></span><span id="r-3a3aguide3a3adataqzsorting20traces"></span><h2>Sorting traces<a class="headerlink" href="#sorting-traces" title="Link to this heading"></a></h2>
+<p>Click a heading to sort ascending. Click it again to reverse the direction. The arrow marks the active
+column. Shift-click any heading to restore model order. Dragging headings still moves columns. The current sort belongs
+to the session and applies to new and reloaded data.</p>
+<p>Each source or RAW plot is sorted independently. Source and plot order stay fixed. With grouping enabled, <strong>Type</strong>
+sorts the group headings. The other headings sort traces within each group. <strong>Length</strong> compares sample counts
+numerically. Name, Type, Num. type and Axis use Tcl dictionary order, so <code class="docutils literal notranslate"><span class="pre">v(2)</span></code> precedes <code class="docutils literal notranslate"><span class="pre">v(10)</span></code> in ascending
+order. Name uses the local trace name without the stale marker. Equal values keep their model order.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">data</span><span class="w"> </span>sort<span class="w"> </span><span class="o">-</span>column<span class="w"> </span>name<span class="w"> </span><span class="o">-</span>direction<span class="w"> </span>ascending
+<span class="nv">data</span><span class="w"> </span>sort<span class="w"> </span><span class="o">-</span>direction<span class="w"> </span>descending
+<span class="nv">data</span><span class="w"> </span>sort<span class="w"> </span><span class="o">-</span>column<span class="w"> </span>length
+<span class="nv">data</span><span class="w"> </span>sort
+<span class="nv">data</span><span class="w"> </span>sort<span class="w"> </span><span class="o">-</span>direction
+<span class="nv">data</span><span class="w"> </span>matches
+<span class="nv">data</span><span class="w"> </span>sort<span class="w"> </span><span class="o">-</span>column<span class="w"> </span>none
+</pre></div>
+</div>
+<p>The logical columns are <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span></code>, <code class="docutils literal notranslate"><span class="pre">numtype</span></code>, <code class="docutils literal notranslate"><span class="pre">length</span></code> and <code class="docutils literal notranslate"><span class="pre">axis</span></code>. Changing columns defaults to ascending unless
+you supply a direction. Filtered and folded rows participate in sorting. <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">matches</span></code> reports matching traces in the
+resulting order. Recordings store the chosen column and direction so that playback is independent of earlier clicks.</p>
+</section>
+<section id="data-tree-columns">
+<span id="r-guide-data-data-tree-columns"></span><span id="r-3a3aguide3a3adataqzdata20tree20columns"></span><h2>Data tree columns<a class="headerlink" href="#data-tree-columns" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">columns</span></code> returns the visible columns in display order. Pass a list to replace that order. Keep <code class="docutils literal notranslate"><span class="pre">name</span></code> first for
+the hierarchy. Omit optional columns to hide them. Hidden columns retain their values, widths and alignment. The initial
+order is <code class="docutils literal notranslate"><span class="pre">name</span> <span class="pre">type</span> <span class="pre">numtype</span> <span class="pre">length</span> <span class="pre">axis</span></code>. The commands also work with headings hidden.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>previous<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>columns<span class="k">]</span>
+<span class="nv">data</span><span class="w"> </span>columns<span class="w"> </span><span class="o">{</span><span class="nv">name</span><span class="w"> </span>axis<span class="w"> </span>type<span class="o">}</span>
+<span class="nv">data</span><span class="w"> </span>column<span class="w"> </span>name<span class="w"> </span><span class="o">-</span>width<span class="w"> </span><span class="mi">190</span>
+<span class="nv">data</span><span class="w"> </span>column<span class="w"> </span>length<span class="w"> </span><span class="o">-</span>anchor<span class="w"> </span>e<span class="w"> </span><span class="o">-</span>minwidth<span class="w"> </span><span class="mi">60</span>
+<span class="nv">data</span><span class="w"> </span>column<span class="w"> </span>axis<span class="w"> </span><span class="o">-</span>width<span class="w"> </span><span class="mi">240</span>
+<span class="k">set</span><span class="w"> </span>pixels<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>column<span class="w"> </span>axis<span class="w"> </span><span class="o">-</span>width<span class="k">]</span>
+<span class="nv">data</span><span class="w"> </span>column<span class="w"> </span>axis<span class="w"> </span><span class="o">-</span>autowidth<span class="w"> </span>true
+<span class="nv">data</span><span class="w"> </span>columns<span class="w"> </span><span class="nv">$previous</span>
+</pre></div>
+</div>
+<p>Address a column by its logical name even after moving it. The command <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">column</span> <span class="pre">axis</span></code> returns a dictionary of the
+following settings. Other columns omit <code class="docutils literal notranslate"><span class="pre">-autowidth</span></code>.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Switch</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-width</span></code></p></td>
+<td><p>Width in pixels, from the minimum through 32767.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-minwidth</span></code></p></td>
+<td><p>Positive minimum in pixels. Raising it can widen the column.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-anchor</span></code></p></td>
+<td><p>Cell alignment, one of n, ne, e, se, s, sw, w, nw or center.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-autowidth</span></code></p></td>
+<td><p>Axis only. Enable to refit and grow, disable to keep the current size.</p></td>
+</tr>
+</tbody>
+</table>
+<p>Setting a width explicitly pins Axis even when the width is unchanged. Omit <code class="docutils literal notranslate"><span class="pre">-width</span></code> when enabling automatic sizing. A
+refit measures all existing trace rows, including collapsed branches, starting at the larger of 100 pixels and the
+minimum. Subsequent full axis paths can widen the column automatically.</p>
+<p>The tree owns the live display order and column settings. The panel compares the initial and final values of a heading
+or separator gesture and sends the final change through <code class="docutils literal notranslate"><span class="pre">Execute</span></code>. A heading drag records one ordered list. Resizing or
+double-clicking a separator records the resulting pixel width when it changes. Queries, intermediate motions and
+automatic growth stay out of the recording.</p>
+</section>
+<section id="tree-fitting-and-recursive-navigation">
+<span id="r-guide-data-tree-fitting-and-recursive-navigation"></span><span id="r-3a3aguide3a3adataqztree20fitting20and20recursive20navigation"></span><h2>Tree fitting and recursive navigation<a class="headerlink" href="#tree-fitting-and-recursive-navigation" title="Link to this heading"></a></h2>
+<p>Alt+double-click (Option on Aqua) submits <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">autofit</span></code> for every visible column. Replay measures the current contents
+again. A one-time fit pins Axis until automatic sizing is enabled again. Use the asterisk key to expand the focused
+subtree recursively.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">data</span><span class="w"> </span>autofit<span class="w"> </span><span class="o">{</span><span class="nv">name</span><span class="w"> </span>type<span class="o">}</span>
+<span class="nv">data</span><span class="w"> </span>expand<span class="w"> </span><span class="o">-</span>path<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span>input.raw<span class="k">]</span><span class="w"> </span><span class="o">-</span>recursive<span class="w"> </span>true
+<span class="nv">data</span><span class="w"> </span>collapse<span class="w"> </span><span class="o">-</span>path<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span>input.raw<span class="k">]</span><span class="w"> </span><span class="o">-</span>recursive<span class="w"> </span>true
+</pre></div>
+</div>
+</section>
+<section id="tree-viewport-and-clipboard">
+<span id="r-guide-data-tree-viewport-and-clipboard"></span><span id="r-3a3aguide3a3adataqztree20viewport20and20clipboard"></span><h2>Tree viewport and clipboard<a class="headerlink" href="#tree-viewport-and-clipboard" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">xview</span></code> and <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">yview</span></code> return the two visible fractions. The same syntax applies to <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyview</span> <span class="pre">x</span></code> and
+<code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyview</span> <span class="pre">y</span></code>. Use <code class="docutils literal notranslate"><span class="pre">moveto</span></code> with a fraction or <code class="docutils literal notranslate"><span class="pre">scroll</span></code> with a signed count and <code class="docutils literal notranslate"><span class="pre">units</span></code> or <code class="docutils literal notranslate"><span class="pre">pages</span></code>. Tk
+selects or inverts rows in expanded branches, including rows outside the viewport. Copy uses Tk’s visible columns and
+headings. These interface actions do not enter replay scripts.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">data</span><span class="w"> </span>xview<span class="w"> </span>moveto<span class="w"> </span><span class="mi">0</span>
+<span class="nv">data</span><span class="w"> </span>yview<span class="w"> </span>scroll<span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="w"> </span>pages
+<span class="nv">data</span><span class="w"> </span>selectall
+<span class="nv">data</span><span class="w"> </span>copy
+<span class="nv">data</span><span class="w"> </span>invert
+</pre></div>
+</div>
+</section>
+<section id="changing-a-trace-axis">
+<span id="r-guide-data-changing-a-trace-axis"></span><span id="r-3a3aguide3a3adataqzchanging20a20trace20axis"></span><h2>Changing a trace axis<a class="headerlink" href="#changing-a-trace-axis" title="Link to this heading"></a></h2>
+<p>Right-click a trace and choose <strong>Change axis…</strong>. The single-selection dialog lists current compatible traces of the
+same length across RAW plots, CSV files and calculations. Each choice shows the full path once. Opening the dialog reads
+metadata only. Choose <strong>Default</strong> to clear the override. Selecting an explicit complex trace enables
+<strong>Representation</strong>. New selections start at <code class="docutils literal notranslate"><span class="pre">real</span></code>. Reopening an existing override restores its projection. Real and
+default choices need no projection. The dialog submits both parts in one <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code> operation.</p>
+<p>The Inspector uses a plain <strong>Axis</strong> row and a separate <strong>X representation</strong> row. Choosing a new complex axis commits
+<code class="docutils literal notranslate"><span class="pre">real</span></code> immediately. The second row is editable only for explicit complex axes. Each accepted edit records one complete
+command. In the modal dialog, the representation field has its own inline filter. Filtering it leaves the vector list
+and the current <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representation</span></code> draft unchanged. Return selects a representation and returns control to the
+dialog. OK submits the axis change. Filter changes and navigation stay out of the recording.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">trace</span><span class="w"> </span>editaxis<span class="w"> </span><span class="o">{</span><span class="nv">ac.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">1</span><span class="k">)</span><span class="o">}</span>
+<span class="nv">dialog</span><span class="w"> </span>filter<span class="w"> </span><span class="o">{*</span><span class="nv">v</span><span class="k">(</span><span class="o">?</span><span class="k">)</span><span class="o">}</span>
+<span class="k">set</span><span class="w"> </span>matches<span class="w"> </span><span class="k">[</span><span class="nv">dialog</span><span class="w"> </span>visible<span class="k">]</span>
+<span class="nv">dialog</span><span class="w"> </span>select<span class="w"> </span><span class="o">{</span><span class="nv">ac.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">2</span><span class="k">)</span><span class="o">}</span>
+<span class="nv">dialog</span><span class="w"> </span>representation<span class="w"> </span>mag
+<span class="nv">dialog</span><span class="w"> </span>accept
+
+<span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>trace<span class="w"> </span><span class="o">{</span><span class="nv">ac.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">1</span><span class="k">)</span><span class="o">}</span>
+<span class="nv">session</span><span class="w"> </span>editproperty<span class="w"> </span>axis
+<span class="nv">session</span><span class="w"> </span>propertyfilter<span class="w"> </span>frequency
+<span class="k">set</span><span class="w"> </span>matchingKeys<span class="w"> </span><span class="k">[</span><span class="nv">session</span><span class="w"> </span>propertychoices<span class="k">]</span>
+<span class="nv">session</span><span class="w"> </span>cancelproperty
+<span class="nv">session</span><span class="w"> </span>editproperty<span class="w"> </span>axisrepresentation
+<span class="nv">session</span><span class="w"> </span>commitproperty<span class="w"> </span>ph
+</pre></div>
+</div>
+<p>Use the same operation in the application console. Both arguments are literal Tcl lists. The second argument can also
+be the word <code class="docutils literal notranslate"><span class="pre">default</span></code>. Use <code class="docutils literal notranslate"><span class="pre">-representation</span> <span class="pre">real|imag|mag|ph</span></code> only with an explicit complex axis. Omitting it selects
+<code class="docutils literal notranslate"><span class="pre">real</span></code> for complex RAW frequency. Other complex axes require a choice. The returned path identifies the original axis.
+Read <code class="docutils literal notranslate"><span class="pre">axisrepresentation</span></code> in <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">info</span></code> for the effective operation, empty on real axes.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">trace</span><span class="w"> </span>axis<span class="w"> </span><span class="o">{</span><span class="nv">input.csv</span><span class="w"> </span>voltage<span class="o">}</span><span class="w"> </span><span class="o">{</span><span class="nv">reference.csv</span><span class="w"> </span>time<span class="o">}</span>
+<span class="k">trace</span><span class="w"> </span>axis<span class="w"> </span><span class="o">{</span><span class="nv">run.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">out</span><span class="k">)</span><span class="o">}</span><span class="w"> </span><span class="o">{</span><span class="nv">run.raw</span><span class="w"> </span>plot0<span class="w"> </span>sweep<span class="o">}</span>
+<span class="k">trace</span><span class="w"> </span>axis<span class="w"> </span><span class="o">{</span><span class="nv">ac.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">1</span><span class="k">)</span><span class="o">}</span><span class="w"> </span><span class="o">{</span><span class="nv">ac.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">2</span><span class="k">)</span><span class="o">}</span><span class="w"> </span><span class="o">-</span>representation<span class="w"> </span>imag
+<span class="k">trace</span><span class="w"> </span>axis<span class="w"> </span><span class="o">{</span><span class="nv">calculation</span><span class="w"> </span>scaled<span class="o">}</span><span class="w"> </span><span class="o">{</span><span class="nv">input.csv</span><span class="w"> </span>time<span class="o">}</span>
+<span class="k">trace</span><span class="w"> </span>axis<span class="w"> </span><span class="o">{</span><span class="nv">input.csv</span><span class="w"> </span>voltage<span class="o">}</span><span class="w"> </span>default
+</pre></div>
+</div>
+<p>The command returns the effective axis path. In <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">info</span></code>, <code class="docutils literal notranslate"><span class="pre">axis</span></code> is the effective path and <code class="docutils literal notranslate"><span class="pre">axisoverride</span></code> is empty
+when following the default. Explicitly choosing the current first column pins that trace even if the file is
+reordered. The <strong>Default</strong> choice follows the current first column or RAW vector. That first trace has no default axis
+of its own. For calculations, <strong>Default</strong> restores the original association if it still exists.</p>
+<p>The session records one <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code> operation with source, optional plot and trace names. It reconnects waveforms
+whose Y vector belongs to the edited trace and whose X vector matched its previous axis. This includes inactive tabs,
+hidden panes, floating windows and every track. Generated projections inherit the new coordinate, including when only
+the representation changes. A local axis override on a projection takes precedence. Resetting that projection to
+<code class="docutils literal notranslate"><span class="pre">default</span></code> restores the latest inherited axis. Polar plots follow through their parameter. A different X vector stays
+independent. Reconnecting preserves waveform names, labels, pens, selection and track assignments. Explicit overrides
+show their full paths in the tree.</p>
+<p>Reload keeps a matching override even when columns move. If its target disappears, the trace falls back to its
+default. A reappearing name does not reclaim the override. A surviving but incompatible axis remains assigned for
+inspection. If the effective axis is missing or incompatible, affected waveforms are removed. Choose a compatible axis
+and add them again. Changing a display axis does not change calculation dependencies or recompute samples.</p>
+</section>
+<section id="reloading-a-source">
+<span id="r-guide-data-reloading-a-source"></span><span id="r-3a3aguide3a3adataqzreloading20a20source"></span><h2>Reloading a source<a class="headerlink" href="#reloading-a-source" title="Link to this heading"></a></h2>
+<p>Choose <strong>Reload source</strong> on a file row or run <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">reload</span> <span class="pre">$name</span></code> in TkCon. The session reuses the registered file path,
+reader settings and display name. A busy source or a failed read leaves the tree and plots unchanged. The data model
+documents the limits of rollback during commit. Recording saves one command. Replay reads the file as it exists at that
+time.</p>
+<p>The data panel updates surviving rows in place, adds new traces and plots and removes obsolete rows. Reload preserves
+selection and expansion on surviving rows. New traces are available in the tree without being added to graphs
+automatically.</p>
+<p>Before reload, the plots panel identifies waveforms by their X and Y vectors across every tab, including floating and
+hidden panes. If X matched the Y trace’s previous axis, the waveform follows that trace’s new axis. A different X stays
+paired with the same trace. Surviving waveforms keep their names, labels, pens, selection and track
+assignments. Waveforms with missing inputs, changed numeric types or incompatible axes are removed. Unused RAW traces
+remain lazy.</p>
+</section>
+<section id="removing-a-source">
+<span id="r-guide-data-removing-a-source"></span><span id="r-3a3aguide3a3adataqzremoving20a20source"></span><h2>Removing a source<a class="headerlink" href="#removing-a-source" title="Link to this heading"></a></h2>
+<p>Choose <strong>Remove source</strong> on a file row or run <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">remove</span> <span class="pre">$name</span></code> in TkCon. Removal closes the session’s file source and
+frees its vectors. The file stays on disk. Reopening it creates a fresh source. Calculation sources and externally
+supplied rows are protected. Rename permissions apply only to renaming.</p>
+<p>The session checks for active evaluation and reload before touching the plots. Each plot removes waveforms whose Y
+vector belongs to the source. When only X disappears, a waveform following an override switches to a compatible default
+if available. Otherwise the waveform is removed. The plot retains tracks, default axes and unrelated
+waveforms. Recording captures one <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">remove</span></code> command using the current name. Replay performs the same cleanup.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="cmd-data.html"><span class="doc">Data commands</span></a>, <a class="reference internal" href="cmd-rawplot.html"><span class="doc">Rawplot commands</span></a>, <a class="reference internal" href="cmd-trace.html"><span class="doc">Trace commands</span></a></p>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="workspace.html" class="btn btn-neutral float-left" title="The workspace" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="plots.html" class="btn btn-neutral float-right" title="Plots and tracks" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

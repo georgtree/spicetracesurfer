@@ -1,0 +1,230 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-cmd-menu" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-cmd-menu \- Menu commands
+.SH SYNOPSIS
+\fBmenu\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBmenu -help\fP
+.br
+\fBmenu close\fP
+.br
+\fBmenu entries\fP \fI?path?\fP
+.br
+\fBmenu invoke\fP \fIpath\fP
+.br
+\fBmenu post\fP \fImain -section File|View|Record\fP
+.br
+\fBmenu post\fP \fIeditor -section File|Edit|Evaluate\fP
+.br
+\fBmenu post\fP \fIprefs\fP
+.br
+\fBmenu post\fP \fIconsole\fP
+.br
+\fBmenu post\fP \fIfilter\fP
+.br
+\fBmenu post\fP \fIdata -path path\fP
+.br
+\fBmenu post\fP \fIplot -plot title -x x -y y\fP
+.br
+\fBmenu post\fP \fIaddpane -plot title\fP
+.br
+\fBmenu posted\fP
+.br
+.PP
+Run menu -help for operations or menu operation -help for arguments\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBmenu\fR
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBmenu\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIclose\fP
+Dismiss the session popup and all cascades\&.
+.TP
+\fIentries\fP
+List index, type, label, state and selected flag for each menu row\&.
+.TP
+\fIinvoke\fP
+Dismiss the popup before invoking the enabled action, preserving ordinary recording\&.
+.TP
+\fIpost\fP
+Open an application menu without waiting for dismissal\&.
+.TP
+\fIposted\fP
+Report whether a session menu is open\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBmenu -help\fR
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBmenu -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBmenu close\fR
+.RE
+.PP
+Dismiss the session popup and all cascades\&.
+.RS 4n
+\fBmenu close\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBmenu entries\fR
+.RE
+.PP
+List index, type, label, state and selected flag for each menu row\&.
+.RS 4n
+\fBmenu entries\fP \fI?path?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Optional list of cascade labels or #index selectors\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+.RS -4n
+\fBmenu invoke\fR
+.RE
+.PP
+Dismiss the popup before invoking the enabled action, preserving ordinary recording\&.
+.RS 4n
+\fBmenu invoke\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Nonempty list of labels or #index selectors ending at an action\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBmenu post\fR
+.RE
+.PP
+Open an application menu without waiting for dismissal\&.
+.RS 4n
+\fBmenu post\fP \fImain -section File|View|Record\fP
+.br
+\fBmenu post\fP \fIeditor -section File|Edit|Evaluate\fP
+.br
+\fBmenu post\fP \fIprefs\fP
+.br
+\fBmenu post\fP \fIconsole\fP
+.br
+\fBmenu post\fP \fIfilter\fP
+.br
+\fBmenu post\fP \fIdata -path path\fP
+.br
+\fBmenu post\fP \fIplot -plot title -x x -y y\fP
+.br
+\fBmenu post\fP \fIaddpane -plot title\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+target
+Main, console, editor, prefs, filter, data, plot or addpane\&.
+.TP
+-path list
+Public data path for data\&.
+.TP
+-plot title
+Plot name for plot or addpane\&.
+.TP
+-section name
+File, View or Record for main\&. File, Edit or Evaluate for editor\&.
+.TP
+-x pixel
+Graph-local click X for plot\&.
+.TP
+-y pixel
+Graph-local click Y for plot\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+On a Cartesian axis, menu entries Axes lists actions for that axis alone\&. Elsewhere
+on a Cartesian plot, the same path lists the X axes and Y axes submenus\&.
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBmenu posted\fR
+.RE
+.PP
+Report whether a session menu is open\&.
+.RS 4n
+\fBmenu posted\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-automation(n)
+.br
+spicetracesurfer-cmd-dialog(n)
+.br
+spicetracesurfer-cmd-dropdown(n)

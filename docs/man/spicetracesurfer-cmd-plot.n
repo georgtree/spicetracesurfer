@@ -1,0 +1,1122 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer-cmd-plot" n 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer user manual"
+.SH NAME
+spicetracesurfer-cmd-plot \- Plot commands
+.SH SYNOPSIS
+\fBplot\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBplot -help\fP
+.br
+\fBplot add\fP \fI?-type type? ?-relative title? ?-side side? ?-level count?\fP
+.br
+\fBplot configure\fP \fIplot ?option?\fP
+.br
+\fBplot configure\fP \fIplot option value ?option value \&.\&.\&.?\fP
+.br
+\fBplot dock\fP \fIpane ?-relative title? ?-side side? ?-level count?\fP
+.br
+\fBplot editname\fP \fIplot\fP
+.br
+\fBplot export\fP \fIplot file ?-decorations boolean? ?-width value? ?-height value? ?-embedfonts boolean? ?-center boolean? ?-landscape boolean? ?-maxpect boolean? ?-padx value? ?-pady value? ?-paperwidth value? ?-paperheight value? ?-colormode value?\fP
+.br
+\fBplot exportaccept\fP \fIplot ?file?\fP
+.br
+\fBplot exportcancel\fP \fIplot\fP
+.br
+\fBplot exportdialog\fP \fIplot format\fP
+.br
+\fBplot exportdraft\fP \fIplot ?changes?\fP
+.br
+\fBplot exportinfo\fP \fIplot\fP
+.br
+\fBplot exportreset\fP \fIplot\fP
+.br
+\fBplot focus\fP \fIpane\fP
+.br
+\fBplot focused\fP
+.br
+\fBplot geometry\fP \fIpane ?geometry?\fP
+.br
+\fBplot hide\fP \fIpane\fP
+.br
+\fBplot info\fP \fIplot\fP
+.br
+\fBplot inherit\fP \fIplot enabled\fP
+.br
+\fBplot list\fP \fI?-tab title? ?-state state?\fP
+.br
+\fBplot lock\fP \fIpane enabled\fP
+.br
+\fBplot move\fP \fIpane target ?-side side? ?-level count?\fP
+.br
+\fBplot proportions\fP \fIpane ?-level count? ?-weights weights?\fP
+.br
+\fBplot remove\fP \fIplot ?-force?\fP
+.br
+\fBplot rename\fP \fIplot name\fP
+.br
+\fBplot reset\fP \fIplot\fP
+.br
+\fBplot show\fP \fIpane\fP
+.br
+\fBplot state\fP \fIpane ?state?\fP
+.br
+\fBplot swap\fP \fIpane target\fP
+.br
+\fBplot undock\fP \fIpane ?-geometry geometry?\fP
+.br
+.PP
+Run plot -help for operations or plot operation -help for arguments\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBplot\fR
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBplot\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIadd\fP
+Create a plot beside a docked plot or an enclosing group\&.
+.TP
+\fIconfigure\fP
+Read local graph settings or edit them to disable inheritance\&.
+.TP
+\fIdock\fP
+Dock at the remembered location or beside another pane\&.
+.TP
+\fIeditname\fP
+Open the plot name editor\&. Acceptance uses the normal plot rename recording path\&.
+.TP
+\fIexport\fP
+Save the plot using its current export settings\&.
+.TP
+\fIexportaccept\fP
+Write the draft and dismiss the form after success\&.
+.TP
+\fIexportcancel\fP
+Dismiss the vector export form without applying its draft\&.
+.TP
+\fIexportdialog\fP
+Open the corresponding plot export dialog and wait for it to close\&.
+.TP
+\fIexportdraft\fP
+Read or edit the open vector export form\&.
+.TP
+\fIexportinfo\fP
+Return format and draft or empty if the vector export dialog is closed\&.
+.TP
+\fIexportreset\fP
+Reset the open export draft from current graph settings\&.
+.TP
+\fIfocus\fP
+Focus a visible pane\&.
+.TP
+\fIfocused\fP
+Find the pane containing live keyboard focus, including its header and descendants\&.
+.TP
+\fIgeometry\fP
+Read or request the geometry of a floating pane\&.
+.TP
+\fIhide\fP
+Hide a pane\&.
+.TP
+\fIinfo\fP
+Read placement, configured preferences and current RBC display values\&.
+.TP
+\fIinherit\fP
+Enable or disable following session preferences\&.
+.TP
+\fIlist\fP
+List plots in tab order followed by floating and hidden plots\&.
+.TP
+\fIlock\fP
+Change pane locking\&.
+.TP
+\fImove\fP
+Move a docked pane\&.
+.TP
+\fIproportions\fP
+Read or set the enclosing split proportions\&.
+.TP
+\fIremove\fP
+Delete a plot and its waveforms\&.
+.TP
+\fIrename\fP
+Rename a plot\&.
+.TP
+\fIreset\fP
+Apply current defaults once\&.
+.TP
+\fIshow\fP
+Restore a hidden pane\&.
+.TP
+\fIstate\fP
+Read or request the window state of a floating pane\&. Use info to query docking\&.
+.TP
+\fIswap\fP
+Exchange two docked panes\&.
+.TP
+\fIundock\fP
+Float a pane in a separate window\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBplot -help\fR
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBplot -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot add\fR
+.RE
+.PP
+Create a plot beside a docked plot or an enclosing group\&.
+.RS 4n
+\fBplot add\fP \fI?-type type? ?-relative title? ?-side side? ?-level count?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-level count
+Number of ancestors above the reference plot\&. Defaults to zero\&.
+.TP
+-relative title
+Docked plot title, defaults to the first on the selected tab\&.
+.TP
+-side side
+Placement edge\&. Choose from left, right, top, bottom\&. Defaults to right\&.
+.TP
+-type type
+Graph type\&. Choose from graph, polar, smith\&. Defaults to graph\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Uses the same placement constraints as the Add pane menu\&. A positive level places the new plot beside an
+enclosing group\&. A Cartesian graph starts with one track\&. Use track add to
+split the same plot into additional tracks without recreating its waveforms\&.
+.PP
+.RS 4n
+.nf
+plot add -type graph -relative {Plot 1} -side bottom
+.fi
+.RE
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+The generated plot title\&.
+.PP
+.RS -4n
+\fBplot configure\fR
+.RE
+.PP
+Read local graph settings or edit them to disable inheritance\&.
+.RS 4n
+\fBplot configure\fP \fIplot ?option?\fP
+.br
+\fBplot configure\fP \fIplot option value ?option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+-angleunits units
+Default radians or degrees for polar input and closest hits on this plot\&.
+.TP
+-cdataformat quantity
+Complex Smith input, gamma, impedance (ohms) or admittance (siemens)\&.
+.TP
+-datacoordinates mode
+Polar plots and Smith charts\&. Use cartesian or polar (angle, radius)\&.
+.TP
+-legendposition site
+Outside margin left, right, top or bottom\&. Polar and Smith plots also accept inside anchors nw, n, ne, w, center, e, sw, s and se\&.
+.TP
+-legendrows count
+Requested top or bottom rows from 0 to 10000\&. Zero wraps automatically\&.
+.TP
+-plotgrid mode
+Grid visibility\&. Choose from on, off, default\&.
+.TP
+-renderer preset
+Use default, native, cairo-default, cairo-none, cairo-gray, cairo-fast, cairo-good or cairo-best\&. Cairo presets require a Cairo-enabled RBC build\&.
+.TP
+-showplotlegend boolean
+Display legend\&.
+.TP
+-showplottitles boolean
+Display plot title\&.
+.TP
+-smithgrid mode
+Smith grid family, impedance, admittance or both\&. Preserves input quantities\&.
+.TP
+-tracelabelformat format
+Label depth\&. Use short for the trace, plot to include its RAW plot, or full to include the source\&.
+.TP
+-tracklegendmode mode
+Track legend placement\&. Choose from global, perTrack, both\&.
+.TP
+-tracklegendposition anchor
+Default inside anchor for unpinned Cartesian tracks\&. Choose nw, n, ne, w, center, e, sw, s or se\&.
+.TP
+-trackresize boolean
+Enable separator dragging on a Cartesian plot\&.
+.TP
+-trackscroll boolean
+Capture current track heights and scroll the stack\&. False restores fit\&.
+.TP
+-z0 ohms
+Positive finite reference impedance for Smith conversions and closest readings\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+A local edit disables inheritance for the entire plot\&. Queries preserve it\&. Use plot info
+to compare configured settings with rendering and plot inherit to resume following changes\&.
+.PP
+Omit settings to read all available options\&. Give one switch to read its value\&.
+.PP
+Command kind: configuration\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with dash-prefixed keys, one value, or an empty string after editing\&.
+.PP
+.RS -4n
+\fBplot dock\fR
+.RE
+.PP
+Dock at the remembered location or beside another pane\&.
+.RS 4n
+\fBplot dock\fP \fIpane ?-relative title? ?-side side? ?-level count?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+-level count
+Extra levels above the destination\&. Defaults to zero\&.
+.TP
+-relative title
+Docked destination title\&.
+.TP
+-side side
+Destination edge, defaults to right\&. Choose from left, right, top, bottom, before, after\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+With no options, restores the remembered position of a floating pane\&. Placement options require a docked
+reference pane in the same manager\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot editname\fR
+.RE
+.PP
+Open the plot name editor\&. Acceptance uses the normal plot rename recording path\&.
+.RS 4n
+\fBplot editname\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title with a visible docked or floating header\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string without waiting for the edit\&.
+.PP
+.RS -4n
+\fBplot export\fR
+.RE
+.PP
+Save the plot using its current export settings\&.
+.RS 4n
+\fBplot export\fP \fIplot file ?-decorations boolean? ?-width value? ?-height value? ?-embedfonts boolean? ?-center boolean? ?-landscape boolean? ?-maxpect boolean? ?-padx value? ?-pady value? ?-paperwidth value? ?-paperheight value? ?-colormode value?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+file
+Output path ending in \&.png, \&.ps, \&.eps, \&.svg or \&.pdf\&.
+.TP
+-center boolean
+Center PostScript output\&.
+.TP
+-colormode value
+PostScript color mode, one of color, grayscale, greyscale or monochrome\&.
+.TP
+-decorations boolean
+Include decorations in vector output\&.
+.TP
+-embedfonts boolean
+Embed fonts in SVG or PDF\&.
+.TP
+-height value
+Vector output height\&.
+.TP
+-landscape boolean
+Rotate PostScript output\&.
+.TP
+-maxpect boolean
+Maximize PostScript size preserving aspect ratio\&.
+.TP
+-padx value
+PostScript horizontal padding\&.
+.TP
+-pady value
+PostScript vertical padding\&.
+.TP
+-paperheight value
+PostScript paper height\&.
+.TP
+-paperwidth value
+PostScript paper width\&.
+.TP
+-width value
+Vector output width\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The filename extension selects the output format\&. PNG captures the current widget and accepts no vector
+export options\&. PDF and SVG support font embedding\&. PostScript settings apply only to PS and EPS files\&.
+.PP
+Command kind: control\&.
+.PP
+\fBReturn value\fR
+.PP
+The requested output path\&.
+.PP
+.RS -4n
+\fBplot exportaccept\fR
+.RE
+.PP
+Write the draft and dismiss the form after success\&.
+.RS 4n
+\fBplot exportaccept\fP \fIplot ?file?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+file
+Destination to write or omit for a file picker\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+.PP
+.RS -4n
+\fBplot exportcancel\fR
+.RE
+.PP
+Dismiss the vector export form without applying its draft\&.
+.RS 4n
+\fBplot exportcancel\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBplot exportdialog\fR
+.RE
+.PP
+Open the corresponding plot export dialog and wait for it to close\&.
+.RS 4n
+\fBplot exportdialog\fP \fIplot format\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+format
+Png, ps, eps, svg or pdf\&. Both ps and eps open the PostScript settings\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Use plot export for unattended output\&.
+.PP
+Command kind: interface\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot exportdraft\fR
+.RE
+.PP
+Read or edit the open vector export form\&.
+.RS 4n
+\fBplot exportdraft\fP \fIplot ?changes?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+changes
+Field values keyed by export option name without a dash\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBplot exportinfo\fR
+.RE
+.PP
+Return format and draft or empty if the vector export dialog is closed\&.
+.RS 4n
+\fBplot exportinfo\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+.RS -4n
+\fBplot exportreset\fR
+.RE
+.PP
+Reset the open export draft from current graph settings\&.
+.RS 4n
+\fBplot exportreset\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBplot focus\fR
+.RE
+.PP
+Focus a visible pane\&.
+.RS 4n
+\fBplot focus\fP \fIpane\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Selects the containing tab for a docked plot and raises the window\&. Show a hidden pane before focusing it\&.
+The Console and Script editor panels focus their text inputs\&. Other panes focus the content frame\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot focused\fR
+.RE
+.PP
+Find the pane containing live keyboard focus, including its header and descendants\&.
+.RS 4n
+\fBplot focused\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+A docked plot can also belong to the focused outer panel\&. A floating plot has
+its own toplevel and does not give focus to its former host\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+The current title or an empty string when no pane in this layout has focus\&.
+.PP
+.RS -4n
+\fBplot geometry\fR
+.RE
+.PP
+Read or request the geometry of a floating pane\&.
+.RS 4n
+\fBplot geometry\fP \fIpane ?geometry?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of a floating panel or plot\&.
+.TP
+geometry
+Optional Tk geometry, for example 640x400+40+60\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: configuration\&.
+.PP
+\fBReturn value\fR
+.PP
+Current Tk geometry on a query or the requested geometry on a write\&.
+.PP
+.RS -4n
+\fBplot hide\fR
+.RE
+.PP
+Hide a pane\&.
+.RS 4n
+\fBplot hide\fP \fIpane\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Preserves the contents and remembers the docked or floating placement\&. Hiding an already hidden pane has
+no effect\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot info\fR
+.RE
+.PP
+Read placement, configured preferences and current RBC display values\&.
+.RS 4n
+\fBplot info\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Visible plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+For a detached pane, tab identifies its remembered home\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with title, state, locked, tab, type, inheritpreferences and configured settings\&.
+The renderer setting is the requested preset\&. The screenrenderer and antialias fields
+report the actual RBC options, including the resolution of default\&.
+Other live fields are displaytitle, titlevisible, gridvisible and legendvisible (global legend)\&.
+Cartesian graphs include visibletrackgrids and visibletracklegends in track order\&.
+The crosshairs field contains the settings returned by view crosshairs\&.
+Floating panes also report geometry\&.
+.PP
+.RS -4n
+\fBplot inherit\fR
+.RE
+.PP
+Enable or disable following session preferences\&.
+.RS 4n
+\fBplot inherit\fP \fIplot enabled\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+enabled
+Boolean indicating whether to follow session preferences\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Enabling inheritance immediately applies current session defaults\&. Disabling it keeps the present
+settings\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot list\fR
+.RE
+.PP
+List plots in tab order followed by floating and hidden plots\&.
+.RS 4n
+\fBplot list\fP \fI?-tab title? ?-state state?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-state state
+Restrict to a pane state\&. Choose from docked, floating, hidden\&.
+.TP
+-tab title
+Restrict to plots docked on this tab\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Docked plots appear in tab and layout order, followed by floating and hidden plots\&. A tab filter includes
+only plots docked on that tab\&.
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of matching plot titles\&.
+.PP
+.RS -4n
+\fBplot lock\fR
+.RE
+.PP
+Change pane locking\&.
+.RS 4n
+\fBplot lock\fP \fIpane enabled\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+enabled
+Boolean indicating whether to lock the pane\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Locking a docked pane prevents moving and undocking it and protects the edges selected by the layout lock
+policy\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot move\fR
+.RE
+.PP
+Move a docked pane\&.
+.RS 4n
+\fBplot move\fP \fIpane target ?-side side? ?-level count?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+target
+Reference pane title\&.
+.TP
+-level count
+Number of ancestors above the target\&. Defaults to zero\&.
+.TP
+-side side
+Position relative to target\&. Choose from left, right, top, bottom, before, after\&. Defaults to right\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Both panes must be docked\&. Edge placements can create a new split\&. The before and after placements insert
+a sibling within the existing parent\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot proportions\fR
+.RE
+.PP
+Read or set the enclosing split proportions\&.
+.RS 4n
+\fBplot proportions\fP \fIpane ?-level count? ?-weights weights?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+-level count
+Extra levels above the parent\&. Defaults to zero\&.
+.TP
+-weights weights
+One positive weight per child\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Omit -weights to read the current split\&. For two children, weights of {2 1} give the first child twice
+the share of the second\&.
+.PP
+Command kind: configuration\&.
+.PP
+\fBReturn value\fR
+.PP
+The normalized list of proportions in child order\&.
+.PP
+.RS -4n
+\fBplot remove\fR
+.RE
+.PP
+Delete a plot and its waveforms\&.
+.RS 4n
+\fBplot remove\fP \fIplot ?-force?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Visible plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Deletes the pane and its plotted waveforms while retaining their source data\&. Layout constraints protect
+the last docked pane\&.
+.RS 4n
+.TP
+-force
+Skip the confirmation for this operation\&.
+.RE
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string on success or 0 on cancellation\&.
+.PP
+.RS -4n
+\fBplot rename\fR
+.RE
+.PP
+Rename a plot\&.
+.RS 4n
+\fBplot rename\fP \fIplot name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+name
+New unique title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Titles must be nonblank and unique across docked, floating and hidden plots\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+The accepted plot title\&.
+.PP
+.RS -4n
+\fBplot reset\fR
+.RE
+.PP
+Apply current defaults once\&.
+.RS 4n
+\fBplot reset\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Copies the current session defaults once and restores the graphtoolbar crosshair defaults\&.
+Preserves the inheritance flag, axes and waveforms\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot show\fR
+.RE
+.PP
+Restore a hidden pane\&.
+.RS 4n
+\fBplot show\fP \fIpane\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Restores the previous placement\&. Showing a visible pane has no effect\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot state\fR
+.RE
+.PP
+Read or request the window state of a floating pane\&. Use info to query docking\&.
+.RS 4n
+\fBplot state\fP \fIpane ?state?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of a floating panel or plot\&.
+.TP
+state
+Optional normal, zoomed (maximized) or iconic (minimized)\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: configuration\&.
+.PP
+\fBReturn value\fR
+.PP
+Current state on a query or the requested state on a write\&.
+.PP
+.RS -4n
+\fBplot swap\fR
+.RE
+.PP
+Exchange two docked panes\&.
+.RS 4n
+\fBplot swap\fP \fIpane target\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+target
+Other pane title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Both panes must be docked in the same manager and allow movement\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot undock\fR
+.RE
+.PP
+Float a pane in a separate window\&.
+.RS 4n
+\fBplot undock\fP \fIpane ?-geometry geometry?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+-geometry geometry
+Window geometry such as 640x400+80+60\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The pane must be docked and allow undocking\&. Its contents remain available under the same title\&.
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-cmd-axis(n)
+.br
+spicetracesurfer-cmd-track(n)
+.br
+spicetracesurfer-cmd-view(n)
+.br
+spicetracesurfer-cmd-waveform(n)
+.br
+spicetracesurfer-export(n)
+.br
+spicetracesurfer-measurements(n)
+.br
+spicetracesurfer-plots(n)
+.br
+spicetracesurfer-workspace(n)

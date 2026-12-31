@@ -1,0 +1,460 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Activity services &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Main window controls" href="api-controls.html" />
+    <link rel="prev" title="Script documents" href="api-editor.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Architecture</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Application architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Data model and ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Command dispatch</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Implementation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Development conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="widgets.html">Megawidgets and dialogs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Preferences and properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plotting.html">Rendering and waveform ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cursors.html">Cursor engine</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scripting.html">Console and editor integration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Maintenance</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and debugging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="distribution.html">Distribution and release builds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="documentation.html">Maintaining the manuals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Internal reference</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="api-model.html">Data model API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-gui.html">GUI procedures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-application.html">Application and settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-plots.html">Plot widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-measurements.html">Measurement engine and table</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-inspector.html">Inspector and preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-editor.html">Script documents</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Activity services</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#activityhistory"><code class="docutils literal notranslate"><span class="pre">ActivityHistory</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#constructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#destructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#accepts"><code class="docutils literal notranslate"><span class="pre">accepts</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#append"><code class="docutils literal notranslate"><span class="pre">append</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#clear"><code class="docutils literal notranslate"><span class="pre">clear</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#configure"><code class="docutils literal notranslate"><span class="pre">configure</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#entries"><code class="docutils literal notranslate"><span class="pre">entries</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#trim"><code class="docutils literal notranslate"><span class="pre">Trim</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#write"><code class="docutils literal notranslate"><span class="pre">write</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#activitylog"><code class="docutils literal notranslate"><span class="pre">ActivityLog</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aconstructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3adestructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#applyfilter"><code class="docutils literal notranslate"><span class="pre">ApplyFilter</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aconfigure"><code class="docutils literal notranslate"><span class="pre">configure</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#copy"><code class="docutils literal notranslate"><span class="pre">copy</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#details"><code class="docutils literal notranslate"><span class="pre">Details</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#filter"><code class="docutils literal notranslate"><span class="pre">filter</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#format"><code class="docutils literal notranslate"><span class="pre">format</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#notify"><code class="docutils literal notranslate"><span class="pre">notify</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#queue"><code class="docutils literal notranslate"><span class="pre">queue</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#queueresize"><code class="docutils literal notranslate"><span class="pre">QueueResize</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#refresh"><code class="docutils literal notranslate"><span class="pre">Refresh</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#resize"><code class="docutils literal notranslate"><span class="pre">Resize</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#sashpos"><code class="docutils literal notranslate"><span class="pre">sashpos</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#selection"><code class="docutils literal notranslate"><span class="pre">selection</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#values"><code class="docutils literal notranslate"><span class="pre">Values</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="api-controls.html">Main window controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-widgets.html">Shared controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-utilities.html">Styles and naming</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-class.html">Class object methods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-dispatch.html">Command helpers</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Activity services</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="activity-services">
+<h1>Activity services<a class="headerlink" href="#activity-services" title="Link to this heading"></a></h1>
+<section id="activityhistory">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory"></span><span id="index-1"></span><span id="index-0"></span><h2><code class="docutils literal notranslate"><span class="pre">ActivityHistory</span></code><a class="headerlink" href="#activityhistory" title="Link to this heading"></a></h2>
+<p>Bounded, chronological activity entries for one session. Tcllib logger</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>applies the collection threshold before invoking the in-memory destination.
+</pre></div>
+</div>
+<p class="rubric">Method summary</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3adestructor"><span class="std std-ref">destructor</span></a></dt><dd><p>Destructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3aaccepts"><span class="std std-ref">accepts</span></a></dt><dd><p>Compare two logger levels.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3aappend"><span class="std std-ref">append</span></a></dt><dd><p>Store an accepted message and notify the view.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3aclear"><span class="std std-ref">clear</span></a></dt><dd><p>Drop the history without reusing entry identifiers.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3aconfigure"><span class="std std-ref">configure</span></a></dt><dd><p>Apply preferences and evict old entries immediately.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3aentries"><span class="std std-ref">entries</span></a></dt><dd><p>Return matching entries oldest first, limiting to the most recent matches.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3atrim"><span class="std std-ref">Trim</span></a></dt><dd><p>Remove the oldest entries in insertion order.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3awrite"><span class="std std-ref">write</span></a></dt><dd><p>Submit a single logical outcome.</p>
+</dd>
+</dl>
+<section id="constructor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3aconstructor"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#constructor" title="Link to this heading"></a></h3>
+<p>Create a private service without modifying the application’s other loggers.</p>
+<pre class="literal-block"><strong>ActivityHistory create OBJNAME</strong> <em>notify</em>
+<strong>ActivityHistory new</strong> <em>notify</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">notify</span></code></dt><dd><p>Command prefix receiving the accepted entry, or an empty value after clearing.</p>
+</dd>
+</dl>
+</section>
+<section id="destructor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3adestructor"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#destructor" title="Link to this heading"></a></h3>
+<p>Remove service procedures and registrations on session shutdown.</p>
+<pre class="literal-block"><strong>ACTIVITYHISTORYOBJ destroy</strong></pre>
+</section>
+<section id="accepts">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3aaccepts"></span><span id="index-5"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">accepts</span></code><a class="headerlink" href="#accepts" title="Link to this heading"></a></h3>
+<p>Compare two logger levels.</p>
+<pre class="literal-block"><strong>ACTIVITYHISTORYOBJ accepts</strong> <em>minimum level</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">minimum</span></code></dt><dd><p>Inclusive threshold.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">level</span></code></dt><dd><p>Message severity.</p>
+</dd>
+</dl>
+</section>
+<section id="append">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3aappend"></span><span id="index-7"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">append</span></code><a class="headerlink" href="#append" title="Link to this heading"></a></h3>
+<p>Store an accepted message and notify the view.</p>
+<pre class="literal-block"><strong>ACTIVITYHISTORYOBJ append</strong> <em>level payload</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">level</span></code></dt><dd><p>Effective service severity.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">payload</span></code></dt><dd><p>Category, text and metadata.</p>
+</dd>
+</dl>
+</section>
+<section id="clear">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3aclear"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">clear</span></code><a class="headerlink" href="#clear" title="Link to this heading"></a></h3>
+<p>Drop the history without reusing entry identifiers.</p>
+<pre class="literal-block"><strong>ACTIVITYHISTORYOBJ clear</strong></pre>
+</section>
+<section id="configure">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3aconfigure"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">configure</span></code><a class="headerlink" href="#configure" title="Link to this heading"></a></h3>
+<p>Apply preferences and evict old entries immediately.</p>
+<pre class="literal-block"><strong>ACTIVITYHISTORYOBJ configure</strong> <em>level limit</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">level</span></code></dt><dd><p>Minimum severity.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">limit</span></code></dt><dd><p>Positive maximum entry count.</p>
+</dd>
+</dl>
+</section>
+<section id="entries">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3aentries"></span><span id="index-11"></span><span id="index-10"></span><h3><code class="docutils literal notranslate"><span class="pre">entries</span></code><a class="headerlink" href="#entries" title="Link to this heading"></a></h3>
+<p>Return matching entries oldest first, limiting to the most recent matches.</p>
+<pre class="literal-block"><strong>ACTIVITYHISTORYOBJ entries</strong> <em>?options?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">options</span></code></dt><dd><p>Optional level, category and limit filters. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="trim">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3atrim"></span><span id="index-13"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">Trim</span></code><a class="headerlink" href="#trim" title="Link to this heading"></a></h3>
+<p>Remove the oldest entries in insertion order.</p>
+<pre class="literal-block"><strong>ACTIVITYHISTORYOBJ Trim</strong></pre>
+</section>
+<section id="write">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3awrite"></span><span id="index-15"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">write</span></code><a class="headerlink" href="#write" title="Link to this heading"></a></h3>
+<p>Submit a single logical outcome.</p>
+<pre class="literal-block"><strong>ACTIVITYHISTORYOBJ write</strong> <em>level category message ?details?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">level</span></code></dt><dd><p>Tcllib severity.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">category</span></code></dt><dd><p>Originating application subsystem.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">message</span></code></dt><dd><p>Short user-facing description.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">details</span></code></dt><dd><p>Optional metadata dictionary. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="activitylog">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog"></span><span id="index-17"></span><span id="index-16"></span><h2><code class="docutils literal notranslate"><span class="pre">ActivityLog</span></code><a class="headerlink" href="#activitylog" title="Link to this heading"></a></h2>
+<p>A filterable view of <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory"><span class="std std-ref">ActivityHistory</span></a> with resizable entry details.</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>Hiding the pane suspends row rendering while collection continues.
+</pre></div>
+</div>
+<p class="rubric">Method summary</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3adestructor"><span class="std std-ref">destructor</span></a></dt><dd><p>Destructor for the class.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aapplyfilter"><span class="std std-ref">ApplyFilter</span></a></dt><dd><p>Send both selectors through the public command.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aconfigure"><span class="std std-ref">configure</span></a></dt><dd><p>Refresh the view after a preference change.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3acopy"><span class="std std-ref">copy</span></a></dt><dd><p>Copy selected rows, or the filtered history when nothing is selected.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3adetails"><span class="std std-ref">Details</span></a></dt><dd><p>Show the complete message, including multiline stack traces.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3afilter"><span class="std std-ref">filter</span></a></dt><dd><p>Query or update the view without discarding collected entries.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aformat"><span class="std std-ref">format</span></a></dt><dd><p>Format visible history for copying or saving.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3anotify"><span class="std std-ref">notify</span></a></dt><dd><p>Refresh visible rows and immediately remove stale details on clear.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aqueue"><span class="std std-ref">queue</span></a></dt><dd><p>Coalesce bursts and defer work for a hidden pane.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aqueueresize"><span class="std std-ref">QueueResize</span></a></dt><dd><p>Wait for Tk to finish applying the drag or the new docked geometry.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3arefresh"><span class="std std-ref">Refresh</span></a></dt><dd><p>Append new rows, retiring entries evicted by the bounded history.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aresize"><span class="std std-ref">Resize</span></a></dt><dd><p>Keep the entry list accessible when a large details area moves into a smaller pane.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3asashpos"><span class="std std-ref">sashpos</span></a></dt><dd><p>Read or move the divider between the list and the selected entry.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aselection"><span class="std std-ref">selection</span></a></dt><dd><p>Select rows by stable entry ID or read the current selection.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3avalues"><span class="std std-ref">Values</span></a></dt><dd><p>Format the four display fields in local time.</p>
+</dd>
+</dl>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aconstructor">
+<span id="index-18"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aconstructor" title="Link to this heading"></a></h3>
+<p>Build the activity controls inside a splitlayout frame.</p>
+<pre class="literal-block"><strong>ActivityLog create OBJNAME</strong> <em>path history host</em>
+<strong>ActivityLog new</strong> <em>path history host</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Frame pathname.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">history</span></code></dt><dd><p>Session’s activity collector.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">host</span></code></dt><dd><p>Prefix dispatching log operations through the session.</p>
+</dd>
+</dl>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3adestructor">
+<span id="index-19"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3adestructor" title="Link to this heading"></a></h3>
+<p>Cancel callbacks before the session destroys the widget hierarchy.</p>
+<pre class="literal-block"><strong>ACTIVITYLOGOBJ destroy</strong></pre>
+</section>
+<section id="applyfilter">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aapplyfilter"></span><span id="index-21"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">ApplyFilter</span></code><a class="headerlink" href="#applyfilter" title="Link to this heading"></a></h3>
+<p>Send both selectors through the public command.</p>
+<pre class="literal-block"><strong>ACTIVITYLOGOBJ ApplyFilter</strong></pre>
+</section>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aconfigure">
+<span id="index-22"></span><span id="id3"></span><h3><code class="docutils literal notranslate"><span class="pre">configure</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aconfigure" title="Link to this heading"></a></h3>
+<p>Refresh the view after a preference change.</p>
+<pre class="literal-block"><strong>ACTIVITYLOGOBJ configure</strong> <em>prefs</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">prefs</span></code></dt><dd><p>Committed session preferences.</p>
+</dd>
+</dl>
+</section>
+<section id="copy">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3acopy"></span><span id="index-24"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">copy</span></code><a class="headerlink" href="#copy" title="Link to this heading"></a></h3>
+<p>Copy selected rows, or the filtered history when nothing is selected.</p>
+<pre class="literal-block"><strong>ACTIVITYLOGOBJ copy</strong></pre>
+</section>
+<section id="details">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3adetails"></span><span id="index-26"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">Details</span></code><a class="headerlink" href="#details" title="Link to this heading"></a></h3>
+<p>Show the complete message, including multiline stack traces.</p>
+<pre class="literal-block"><strong>ACTIVITYLOGOBJ Details</strong></pre>
+</section>
+<section id="filter">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3afilter"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">filter</span></code><a class="headerlink" href="#filter" title="Link to this heading"></a></h3>
+<p>Query or update the view without discarding collected entries.</p>
+<pre class="literal-block"><strong>ACTIVITYLOGOBJ filter</strong> <em>options</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">options</span></code></dt><dd><p>New minimum severity and/or category.</p>
+</dd>
+</dl>
+</section>
+<section id="format">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aformat"></span><span id="index-29"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">format</span></code><a class="headerlink" href="#format" title="Link to this heading"></a></h3>
+<p>Format visible history for copying or saving.</p>
+<pre class="literal-block"><strong>ACTIVITYLOGOBJ format</strong> <em>?ids?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">ids</span></code></dt><dd><p>Optional selected entry identifiers. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="notify">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3anotify"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">notify</span></code><a class="headerlink" href="#notify" title="Link to this heading"></a></h3>
+<p>Refresh visible rows and immediately remove stale details on clear.</p>
+<pre class="literal-block"><strong>ACTIVITYLOGOBJ notify</strong> <em>entry</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">entry</span></code></dt><dd><p>Accepted activity entry or empty on clear.</p>
+</dd>
+</dl>
+</section>
+<section id="queue">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aqueue"></span><span id="index-32"></span><span id="index-31"></span><h3><code class="docutils literal notranslate"><span class="pre">queue</span></code><a class="headerlink" href="#queue" title="Link to this heading"></a></h3>
+<p>Coalesce bursts and defer work for a hidden pane.</p>
+<pre class="literal-block"><strong>ACTIVITYLOGOBJ queue</strong></pre>
+</section>
+<section id="queueresize">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aqueueresize"></span><span id="index-34"></span><span id="index-33"></span><h3><code class="docutils literal notranslate"><span class="pre">QueueResize</span></code><a class="headerlink" href="#queueresize" title="Link to this heading"></a></h3>
+<p>Wait for Tk to finish applying the drag or the new docked geometry.</p>
+<pre class="literal-block"><strong>ACTIVITYLOGOBJ QueueResize</strong></pre>
+</section>
+<section id="refresh">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3arefresh"></span><span id="index-35"></span><h3><code class="docutils literal notranslate"><span class="pre">Refresh</span></code><a class="headerlink" href="#refresh" title="Link to this heading"></a></h3>
+<p>Append new rows, retiring entries evicted by the bounded history.</p>
+<pre class="literal-block"><strong>ACTIVITYLOGOBJ Refresh</strong></pre>
+</section>
+<section id="resize">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aresize"></span><span id="index-37"></span><span id="index-36"></span><h3><code class="docutils literal notranslate"><span class="pre">Resize</span></code><a class="headerlink" href="#resize" title="Link to this heading"></a></h3>
+<p>Keep the entry list accessible when a large details area moves into a smaller pane.</p>
+<pre class="literal-block"><strong>ACTIVITYLOGOBJ Resize</strong></pre>
+</section>
+<section id="sashpos">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3asashpos"></span><span id="index-39"></span><span id="index-38"></span><h3><code class="docutils literal notranslate"><span class="pre">sashpos</span></code><a class="headerlink" href="#sashpos" title="Link to this heading"></a></h3>
+<p>Read or move the divider between the list and the selected entry.</p>
+<pre class="literal-block"><strong>ACTIVITYLOGOBJ sashpos</strong> <em>?position?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">position</span></code></dt><dd><p>Optional pixel offset from the top of the list. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Actual divider position in pixels.</p>
+</section>
+<section id="selection">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aselection"></span><span id="index-41"></span><span id="index-40"></span><h3><code class="docutils literal notranslate"><span class="pre">selection</span></code><a class="headerlink" href="#selection" title="Link to this heading"></a></h3>
+<p>Select rows by stable entry ID or read the current selection.</p>
+<pre class="literal-block"><strong>ACTIVITYLOGOBJ selection</strong> <em>?options?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">options</span></code></dt><dd><p>Optional ids list. An empty list clears selection. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="values">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3avalues"></span><span id="index-43"></span><span id="index-42"></span><h3><code class="docutils literal notranslate"><span class="pre">Values</span></code><a class="headerlink" href="#values" title="Link to this heading"></a></h3>
+<p>Format the four display fields in local time.</p>
+<pre class="literal-block"><strong>ACTIVITYLOGOBJ Values</strong> <em>entry</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">entry</span></code></dt><dd><p>Activity dictionary.</p>
+</dd>
+</dl>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="api-editor.html" class="btn btn-neutral float-left" title="Script documents" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="api-controls.html" class="btn btn-neutral float-right" title="Main window controls" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

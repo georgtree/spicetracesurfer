@@ -1,0 +1,199 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Application architecture &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Data model and ownership" href="model.html" />
+    <link rel="prev" title="SpiceTraceSurfer developer manual" href="index.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Architecture</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Application architecture</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#startup-and-window-mapping">Startup and window mapping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#gui-source-layout">GUI source layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#ownership-and-identity">Ownership and identity</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="model.html">Data model and ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Command dispatch</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Implementation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="conventions.html">Development conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="widgets.html">Megawidgets and dialogs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Preferences and properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plotting.html">Rendering and waveform ownership</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cursors.html">Cursor engine</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scripting.html">Console and editor integration</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Maintenance</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and debugging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="distribution.html">Distribution and release builds</a></li>
+<li class="toctree-l1"><a class="reference internal" href="documentation.html">Maintaining the manuals</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Internal reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api-model.html">Data model API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-gui.html">GUI procedures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-application.html">Application and settings</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-plots.html">Plot widgets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-measurements.html">Measurement engine and table</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-inspector.html">Inspector and preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-editor.html">Script documents</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-activity.html">Activity services</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-controls.html">Main window controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-widgets.html">Shared controls</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-utilities.html">Styles and naming</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-class.html">Class object methods</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api-dispatch.html">Command helpers</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Application architecture</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="application-architecture">
+<span id="r-guide-architecture"></span><span id="r-3a3aguide3a3aarchitecture"></span><h1>Application architecture<a class="headerlink" href="#application-architecture" title="Link to this heading"></a></h1>
+<section id="startup-and-window-mapping">
+<span id="r-guide-architecture-startup-and-window-mapping"></span><span id="r-3a3aguide3a3aarchitectureqzstartup20and20window20mapping"></span><h2>Startup and window mapping<a class="headerlink" href="#startup-and-window-mapping" title="Link to this heading"></a></h2>
+<p>These notes describe the current implementation for maintainers. The interfaces are still evolving. Loading the class
+definitions does not start Tk. The package entry point <code class="docutils literal notranslate"><span class="pre">launchGui</span></code> loads the GUI dependencies and constructs a
+<a class="reference internal" href="api-application.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession"><span class="std std-ref">Session</span></a> around the existing root window.</p>
+<p>During startup <code class="docutils literal notranslate"><span class="pre">launchGui</span></code> withdraws the root before loading GUI dependencies. The session activates the selected theme
+and colours the toplevel before creating its children. Once the panels, menus and embedded console exist, the usual
+preference actions configure them. The session then processes pending geometry work and shows the window in its
+requested state. On Windows the first map is transparent. A one-shot bindtag waits for the toplevel’s own mapping, then
+schedules a 10 ms timer at idle to let the first paint finish before revealing it. The main window uses this workaround
+only at startup. Preferences, modal forms and embedded TkCon and Graphtoolbar dialogs use it each time they open. An
+unmap cancels any pending reveal and prepares a reused dialog for its next map. Destruction releases the private tag and
+cancels either callback stage.</p>
+<p>Create application dialogs while withdrawn and call <code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">prepare</span> <span class="pre">$w</span></code> before showing them. For external widgets
+without a before-show callback, <code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">watch</span> <span class="pre">$parent</span></code> observes successful toplevel creation on Windows. Only
+direct dialog children of registered console and graph toolbar frames qualify. The last parent removes the execution
+trace. Splitlayout floating panes, menus, tooltips and native file or message dialogs are outside this mechanism.</p>
+</section>
+<section id="gui-source-layout">
+<span id="r-guide-architecture-gui-source-layout"></span><span id="r-3a3aguide3a3aarchitectureqzgui20source20layout"></span><h2>GUI source layout<a class="headerlink" href="#gui-source-layout" title="Link to this heading"></a></h2>
+<p>Load <code class="docutils literal notranslate"><span class="pre">guiClasses.tcl</span></code> to register the GUI without starting Tk. It contains shared helpers and sources the widget
+files. <a class="reference internal" href="api-inspector.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel"><span class="std std-ref">DataPanel</span></a> lives in
+<code class="docutils literal notranslate"><span class="pre">dataPanel.tcl</span></code>. <a class="reference internal" href="api-plots.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel"><span class="std std-ref">PlotsPanel</span></a> and <a class="reference internal" href="api-plots.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow"><span class="std std-ref">PlotWindow</span></a>
+share <code class="docutils literal notranslate"><span class="pre">plots.tcl</span></code>. The measurement classes and <a class="reference internal" href="api-measurements.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable"><span class="std std-ref">CursorTable</span></a> share <code class="docutils literal notranslate"><span class="pre">cursors.tcl</span></code>.
+The <a class="reference internal" href="api-application.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession"><span class="std std-ref">Session</span></a> controller lives in
+<code class="docutils literal notranslate"><span class="pre">session.tcl</span></code>. <a class="reference internal" href="api-plots.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotpreferences"><span class="std std-ref">PlotPreferences</span></a> is a shared mixin defined in <code class="docutils literal notranslate"><span class="pre">guiClasses.tcl</span></code>
+before either plot widget is loaded. All application ensembles, including <code class="docutils literal notranslate"><span class="pre">editor</span></code>, are registered in
+<code class="docutils literal notranslate"><span class="pre">guiCommands.tcl</span></code>.</p>
+</section>
+<section id="ownership-and-identity">
+<span id="r-guide-architecture-ownership-and-identity"></span><span id="r-3a3aguide3a3aarchitectureqzownership20and20identity"></span><h2>Ownership and identity<a class="headerlink" href="#ownership-and-identity" title="Link to this heading"></a></h2>
+<p><a class="reference internal" href="api-application.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession"><span class="std std-ref">Session</span></a> coordinates the Inspector, Plots panel, Console, Script editor, Cursor
+measurements and Activity log in the outer splitlayout. <a class="reference internal" href="api-plots.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel"><span class="std std-ref">PlotsPanel</span></a> owns a second
+splitlayout for plot tabs and panes. Keep cross-panel decisions in the session. For example,
+<a class="reference internal" href="api-inspector.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel"><span class="std std-ref">DataPanel</span></a> reports a context request and the session asks the plots panel for
+destinations when it builds the menu.</p>
+<p>The toolbar, status bar, plot, panel and preferences classes accept a dot-prefixed pathname through their class-level
+<code class="docutils literal notranslate"><span class="pre">unknown</span></code> methods. For example, <code class="docutils literal notranslate"><span class="pre">DataPanel</span> <span class="pre">.data</span> <span class="pre">-showheadings</span> <span class="pre">true</span></code> creates the panel and returns <code class="docutils literal notranslate"><span class="pre">.data</span></code>. Other
+unknown subcommands are passed to the next implementation.</p>
+<p>A panel replaces the Tk frame command with its TclOO object command. Use the widget pathname to call the object. Moving
+a pane preserves its content widgets. A graph record’s <code class="docutils literal notranslate"><span class="pre">path</span></code> identifies the RBC graphtoolbar. The <code class="docutils literal notranslate"><span class="pre">window</span></code> field
+identifies the <a class="reference internal" href="api-plots.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow"><span class="std std-ref">PlotWindow</span></a> that wraps it. Each window owns one graph, its context
+menus, track operations, selection and local preferences. It can run without a layout. The panel owns shared fonts and
+follows successful insertions. Resolve pane and tab membership from the layout when needed, since either can change
+independently of the widget.</p>
+<p>File sources are indexed by normalized path. Opening a file again reveals its existing row without reloading it. A new
+source starts with the filename and gains parent directories from right to left until the name is available. Opening
+another file never renames an existing source. Hover over the source row to see its full path. Display names are literal
+strings, including spaces and punctuation.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p></section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="index.html" class="btn btn-neutral float-left" title="SpiceTraceSurfer developer manual" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="model.html" class="btn btn-neutral float-right" title="Data model and ownership" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

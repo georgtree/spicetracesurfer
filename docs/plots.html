@@ -1,0 +1,524 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plots and tracks &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Waveforms and projections" href="waveforms.html" />
+    <link rel="prev" title="Sources and traces" href="data.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Plots and tracks</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#choose-a-graph">Choose a graph</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#cartesian-plots-and-tracks">Cartesian plots and tracks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#individual-track-legends">Individual track legends</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#track-properties">Track properties</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#track-sizes-and-scrolling">Track sizes and scrolling</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#smith-charts">Smith charts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#polar-coordinates-for-real-pairs">Polar coordinates for real pairs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#polar-angle-units">Polar angle units</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Plots and tracks</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="plots-and-tracks">
+<span id="r-guide-plots"></span><span id="r-3a3aguide3a3aplots"></span><h1>Plots and tracks<a class="headerlink" href="#plots-and-tracks" title="Link to this heading"></a></h1>
+<section id="choose-a-graph">
+<span id="r-guide-plots-choose-a-graph"></span><span id="r-3a3aguide3a3aplotsqzchoose20a20graph"></span><h2>Choose a graph<a class="headerlink" href="#choose-a-graph" title="Link to this heading"></a></h2>
+<p>Use the plus in the Plots panel to add a plot or <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span> <span class="pre">-type</span> <span class="pre">graph</span></code> for a Cartesian graph. A new tab gives you
+another workspace. For a common horizontal scale, add a track to the same plot instead. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span> <span class="pre">-type</span> <span class="pre">polar</span></code> for a
+complex trajectory and <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span> <span class="pre">-type</span> <span class="pre">smith</span></code> for a Smith chart. The type belongs to the plot window. Create a new
+window to change it.</p>
+</section>
+<section id="cartesian-plots-and-tracks">
+<span id="r-guide-plots-cartesian-plots-and-tracks"></span><span id="r-3a3aguide3a3aplotsqzcartesian20plots20and20tracks"></span><h2>Cartesian plots and tracks<a class="headerlink" href="#cartesian-plots-and-tracks" title="Link to this heading"></a></h2>
+<p>A new Cartesian plot starts with <code class="docutils literal notranslate"><span class="pre">track1</span></code>. Adding a second track keeps the same widget, waveforms, pens, axis mappings
+and selection. The last track is protected. A sole track can have any generated name. Use <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">list</span> <span class="pre">$p</span></code> to check which
+track remains.</p>
+<p>With one track the data tree offers the plot directly, the full widget accepts drops including the margins, and
+Autoscale lists axes directly. With several tracks the tree lists destinations in display order and the release point
+selects the row or inverted column. A drop in a gap or margin is rejected. The Tracks menu remains available to add
+another track. Y axis actions use the sole track or the track at the pointer.</p>
+<p>GUI additions record the resolved track. In the console, omitting <code class="docutils literal notranslate"><span class="pre">-track</span></code> selects the first track in the current
+order. For example, open a transient source and compare two tracks.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw
+<span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>line<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">{</span><span class="nv">tran.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)</span><span class="o">}</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>second<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
+<span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">{</span><span class="nv">tran.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)</span><span class="o">}</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span><span class="nv">$second</span>
+<span class="nv">track</span><span class="w"> </span>remove<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$second</span>
+<span class="nv">waveform</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$line</span>
+</pre></div>
+</div>
+<p>PlotWindow creates every Cartesian line with RBC’s <code class="docutils literal notranslate"><span class="pre">-decimate</span> <span class="pre">auto</span></code>, including magnitude and phase projections. RBC
+selects the display geometry according to sample density. Closest-point searches still use the original samples and
+exports retain full geometry. This rendering choice has no preference, editor field or command switch and needs no
+recording. Polar and Smith waveforms use their native coordinate rendering.</p>
+<p>When migrating scripts, replace <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span> <span class="pre">-type</span> <span class="pre">trackgraph</span></code> with <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span></code>. Use <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">info</span></code> or <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">info</span></code> to find
+a local Y axis instead of assuming the native graph-wide IDs <code class="docutils literal notranslate"><span class="pre">y</span></code> and <code class="docutils literal notranslate"><span class="pre">y2</span></code>. For pixel conversions use the RBC track
+transform with the owning track and the waveform’s axis IDs.</p>
+</section>
+<section id="individual-track-legends">
+<span id="r-guide-plots-individual-track-legends"></span><span id="r-3a3aguide3a3aplotsqzindividual20track20legends"></span><h2>Individual track legends<a class="headerlink" href="#individual-track-legends" title="Link to this heading"></a></h2>
+<p>A Cartesian track draws its local legend inside its own plotting rectangle. Use <code class="docutils literal notranslate"><span class="pre">trackLegendMode</span></code> set to <code class="docutils literal notranslate"><span class="pre">perTrack</span></code> or
+<code class="docutils literal notranslate"><span class="pre">both</span></code> to see local legends. Changing positions while they are hidden preserves the new placement until they are shown
+again.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Scope</p></th>
+<th class="head"><p>Control</p></th>
+<th class="head"><p>Command</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Session default</p></td>
+<td><p>Preferences · Plots · Graph</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-trackLegendPosition</span> <span class="pre">ne</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Plot default</p></td>
+<td><p>Graph preferences · Track legend position</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span> <span class="pre">$p</span> <span class="pre">-tracklegendposition</span> <span class="pre">nw</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Clicked track</p></td>
+<td><p>Tracks · Legend position</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">configure</span> <span class="pre">$p</span> <span class="pre">$id</span> <span class="pre">-legendposition</span> <span class="pre">s</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Follow graph</p></td>
+<td><p>Tracks · Legend position · Follow graph</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">configure</span> <span class="pre">$p</span> <span class="pre">$id</span> <span class="pre">-legendposition</span> <span class="pre">auto</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>The anchor names are <code class="docutils literal notranslate"><span class="pre">nw</span></code>, <code class="docutils literal notranslate"><span class="pre">n</span></code>, <code class="docutils literal notranslate"><span class="pre">ne</span></code>, <code class="docutils literal notranslate"><span class="pre">w</span></code>, <code class="docutils literal notranslate"><span class="pre">center</span></code>, <code class="docutils literal notranslate"><span class="pre">e</span></code>, <code class="docutils literal notranslate"><span class="pre">sw</span></code>, <code class="docutils literal notranslate"><span class="pre">s</span></code> and <code class="docutils literal notranslate"><span class="pre">se</span></code>. The initial default is <code class="docutils literal notranslate"><span class="pre">ne</span></code> (top
+right). The plot Inspector also edits the plot default. As with other plot edits, this suspends inheritance for that
+plot. A track edit leaves plot inheritance unchanged. Setting an explicit anchor pins the track even when the anchor
+matches its current default. Plot reset and changes to the global legend preserve these pins.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>trackLegendMode<span class="w"> </span>both<span class="w"> </span><span class="o">-</span>trackLegendPosition<span class="w"> </span><span class="ow">ne</span>
+<span class="k">set</span><span class="w"> </span>id<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
+<span class="nv">track</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span><span class="w"> </span><span class="o">-</span>legendposition<span class="w"> </span>sw
+<span class="nv">plot</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>tracklegendposition<span class="w"> </span>nw
+<span class="nv">track</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span><span class="w"> </span><span class="o">-</span>legendposition<span class="w"> </span>auto
+<span class="k">set</span><span class="w"> </span>policy<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span><span class="w"> </span><span class="o">-</span>legendposition<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>anchor<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span><span class="k">]</span><span class="w"> </span>legendposition<span class="k">]</span>
+</pre></div>
+</div>
+<p>In this example <code class="docutils literal notranslate"><span class="pre">policy</span></code> is <code class="docutils literal notranslate"><span class="pre">auto</span></code> and <code class="docutils literal notranslate"><span class="pre">anchor</span></code> is <code class="docutils literal notranslate"><span class="pre">nw</span></code>. <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">info</span></code> also returns <code class="docutils literal notranslate"><span class="pre">legendpositionpolicy</span></code> for callers
+reading both values together. Recordings store the plot, track and chosen policy. Replaying a placement therefore needs
+no menu or pointer coordinates.</p>
+</section>
+<section id="track-properties">
+<span id="r-guide-plots-track-properties"></span><span id="r-3a3aguide3a3aplotsqztrack20properties"></span><h2>Track properties<a class="headerlink" href="#track-properties" title="Link to this heading"></a></h2>
+<p>Right-click inside a Cartesian track and choose <strong>Tracks · Properties…</strong>. The same action works in a single-track
+plot. The sheet follows plot renames and stays on the chosen track when other tracks are inserted. Removing the track
+clears the sheet and its draft, even if a new track reuses the name.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Inspector field</p></th>
+<th class="head"><p>Option</p></th>
+<th class="head"><p>Effect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Grid visibility</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-grid</span></code></p></td>
+<td><p>Follow the plot (<code class="docutils literal notranslate"><span class="pre">auto</span></code>), force <code class="docutils literal notranslate"><span class="pre">on</span></code> or force <code class="docutils literal notranslate"><span class="pre">off</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Grid X axis</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-gridx</span></code></p></td>
+<td><p>Choose a shared bottom or top X axis by name, or <code class="docutils literal notranslate"><span class="pre">auto</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p>Grid Y axis</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-gridy</span></code></p></td>
+<td><p>Choose a left or right Y axis on this track, or <code class="docutils literal notranslate"><span class="pre">auto</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Legend visibility</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-legend</span></code></p></td>
+<td><p>Follow the plot (<code class="docutils literal notranslate"><span class="pre">auto</span></code>), force <code class="docutils literal notranslate"><span class="pre">on</span></code> or force <code class="docutils literal notranslate"><span class="pre">off</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p>Legend position</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-legendposition</span></code></p></td>
+<td><p>Choose an anchor or <code class="docutils literal notranslate"><span class="pre">auto</span></code> to follow the plot.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Fit weight</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-weight</span></code></p></td>
+<td><p>Share of available space after minimum heights in fit mode.</p></td>
+</tr>
+<tr class="row-even"><td><p>Scroll height (px)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-height</span></code></p></td>
+<td><p>Requested track height in scroll mode.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Minimum height (px)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-minheight</span></code></p></td>
+<td><p>Lower bound in either mode, subject to available space.</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">auto</span></code> follows the plot grid or the combination of <code class="docutils literal notranslate"><span class="pre">showplotlegend</span></code> and <code class="docutils literal notranslate"><span class="pre">tracklegendmode</span></code>. A local <code class="docutils literal notranslate"><span class="pre">on</span></code> shows the track
+legend even when the plot hides legends. It leaves the shared legend unchanged. Plot reset preserves individual
+pins. Clear each pin with <code class="docutils literal notranslate"><span class="pre">auto</span></code> to resume inheritance.</p>
+<p>The X axis supplies vertical grid lines and the Y axis supplies horizontal lines. <code class="docutils literal notranslate"><span class="pre">auto</span></code> uses the primary shared X axis
+and the track’s first left Y axis. Choosing a grid axis leaves waveform mappings and grid visibility unchanged. A hidden
+grid still retains its axes. Select a different axis before removing one in use. Renaming an axis updates its public
+name in queries and the Inspector.</p>
+<p><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">configure</span></code> reports policies. <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">info</span></code> reports effective values alongside <code class="docutils literal notranslate"><span class="pre">gridpolicy</span></code>, <code class="docutils literal notranslate"><span class="pre">legendpolicy</span></code>,
+<code class="docutils literal notranslate"><span class="pre">gridxpolicy</span></code>, <code class="docutils literal notranslate"><span class="pre">gridypolicy</span></code> and <code class="docutils literal notranslate"><span class="pre">legendpositionpolicy</span></code>. Inspector commits record the same commands as console
+edits. Queries are silent.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="nv">axis</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>side<span class="w"> </span>right<span class="w"> </span><span class="o">-</span>track<span class="w"> </span>track1<span class="w"> </span><span class="o">-</span>name<span class="w"> </span>Current
+<span class="nv">track</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>track1<span class="w"> </span><span class="o">-</span>grid<span class="w"> </span>on<span class="w"> </span><span class="o">-</span>gridy<span class="w"> </span>Current<span class="w"> </span><span class="o">-</span>legend<span class="w"> </span>off
+<span class="k">set</span><span class="w"> </span>axis<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>track1<span class="k">]</span><span class="w"> </span>gridy<span class="k">]</span>
+<span class="nv">track</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>track1<span class="w"> </span><span class="o">-</span>grid<span class="w"> </span>auto<span class="w"> </span><span class="o">-</span>gridy<span class="w"> </span>auto<span class="w"> </span><span class="o">-</span>legend<span class="w"> </span>auto
+</pre></div>
+</div>
+<p>The left and right Y axis lists are read-only. Use the axis Inspector to edit an axis. Both sizing fields remain
+editable. Entering scroll mode captures the current fitted heights, so set a specific scroll height after enabling
+scrolling. Moving a separator updates the displayed settings.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="k">set</span><span class="w"> </span>id<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
+<span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>track<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span>
+<span class="nv">session</span><span class="w"> </span>editproperty<span class="w"> </span>weight
+<span class="nv">session</span><span class="w"> </span>commitproperty<span class="w"> </span><span class="mi">2</span>
+<span class="nv">track</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span><span class="w"> </span><span class="o">-</span>legendposition<span class="w"> </span>sw
+</pre></div>
+</div>
+<p>The first edit records <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">configure</span> <span class="pre">{Plot</span> <span class="pre">1}</span> <span class="pre">track2</span> <span class="pre">-weight</span> <span class="pre">2</span></code> when the new track is named <code class="docutils literal notranslate"><span class="pre">track2</span></code>. Both edits
+preserve the plot’s preference inheritance. Opening the sheet and changing an uncommitted draft are interface actions.</p>
+</section>
+<section id="track-sizes-and-scrolling">
+<span id="r-guide-plots-track-sizes-and-scrolling"></span><span id="r-3a3aguide3a3aplotsqztrack20sizes20and20scrolling"></span><h2>Track sizes and scrolling<a class="headerlink" href="#track-sizes-and-scrolling" title="Link to this heading"></a></h2>
+<p>Cartesian plots start with draggable separators and fit all tracks into the plot. Change <code class="docutils literal notranslate"><span class="pre">trackResize</span></code> and
+<code class="docutils literal notranslate"><span class="pre">trackScroll</span></code> under Preferences · Plots · Graph for new and following plots. Use <strong>Graph preferences</strong> in the context
+menu or the plot properties in the Inspector for a local edit. Either edit suspends preference inheritance for the whole
+plot. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">reset</span></code> to copy the defaults once or <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span></code> to resume propagation. Polar and Smith charts have
+no track controls.</p>
+<p>In fit mode RBC distributes space above the minimum heights by weight. Dragging redistributes the two adjoining
+weights. If the minima use all available space, the separator cannot move. In scroll mode dragging changes the preceding
+track’s pixel height. The scrollbar moves the whole stack independently of data zoom and pan. The graph keeps its
+existing wheel bindings.</p>
+<p>On each transition to scrolling, PlotWindow measures all fitted tracks before setting any heights. RBC still enforces
+each minimum. For a new plot the first layout supplies the fitted bounds unless a script has already set a height.
+Tracks added while scrolling use RBC’s default height of 160 pixels. Returning to fit restores the fitted
+weights. Reapplying the same mode leaves sizes alone.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>trackResize<span class="w"> </span>true<span class="w"> </span><span class="o">-</span>trackScroll<span class="w"> </span>false
+<span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>second<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
+<span class="nv">track</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$second</span><span class="w"> </span><span class="o">-</span>weight<span class="w"> </span><span class="mi">2</span>
+<span class="nv">plot</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>trackscroll<span class="w"> </span>true
+<span class="nv">track</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$second</span><span class="w"> </span><span class="o">-</span>height<span class="w"> </span><span class="mi">480</span><span class="w"> </span><span class="o">-</span>minheight<span class="w"> </span><span class="mi">60</span>
+<span class="nv">track</span><span class="w"> </span>view<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>moveto<span class="w"> </span><span class="mf">1.0</span>
+<span class="nv">track</span><span class="w"> </span>bbox<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$second</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">info</span></code> reports requested sizes. <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">bbox</span></code> gives the visible rectangle in widget pixels. <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">sashpos</span></code> reads
+or moves the separator after a named track. Disabling dragging leaves scripted sizing available. Individual size edits
+preserve graph preference inheritance. The recorder samples native separator changes and writes the resulting <code class="docutils literal notranslate"><span class="pre">track</span>
+<span class="pre">configure</span></code> commands so replay needs no pointer coordinates. The viewport fractions returned by <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">view</span></code> are
+transient interface state.</p>
+</section>
+<section id="smith-charts">
+<span id="r-guide-plots-smith-charts"></span><span id="r-3a3aguide3a3aplotsqzsmith20charts"></span><h2>Smith charts<a class="headerlink" href="#smith-charts" title="Link to this heading"></a></h2>
+<p>Select <strong>Smith chart</strong> in the Add pane menu or run <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span> <span class="pre">-type</span> <span class="pre">smith</span></code>. The plot type is fixed for the lifetime of
+the pane. The application exposes <code class="docutils literal notranslate"><span class="pre">smith</span></code> in plot records and replay.</p>
+<p><strong>Graph preferences · Smith grid</strong> selects the impedance grid, the admittance grid or both. The initial grid is
+impedance. Changing the grid preserves every plotted reflection coefficient Γ. Use <strong>Complex input</strong> separately to tell
+RBC what each complex sample means.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">-cdataformat</span></code></p></th>
+<th class="head"><p>Sample quantity</p></th>
+<th class="head"><p>Plotted Γ</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gamma</span></code></p></td>
+<td><p>Reflection coefficient</p></td>
+<td><p>Input unchanged (default)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">impedance</span></code></p></td>
+<td><p>Impedance Z in ohms</p></td>
+<td><p>(Z − Z₀) / (Z + Z₀)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">admittance</span></code></p></td>
+<td><p>Admittance Y in siemens</p></td>
+<td><p>(1 − Y Z₀) / (1 + Y Z₀)</p></td>
+</tr>
+</tbody>
+</table>
+<p>A complex trace creates one waveform and retains its X axis as the sweep parameter. Two real vectors always supply
+Γ. Choose <code class="docutils literal notranslate"><span class="pre">cartesian</span></code> for real and imaginary parts or <code class="docutils literal notranslate"><span class="pre">polar</span></code> for angle and magnitude. Set <code class="docutils literal notranslate"><span class="pre">smithDataCoordinates</span></code>
+(initially <code class="docutils literal notranslate"><span class="pre">cartesian</span></code>) and <code class="docutils literal notranslate"><span class="pre">smithAngleUnits</span></code> (initially <code class="docutils literal notranslate"><span class="pre">radians</span></code>) under Preferences · Plots · Smith. Smith angle units
+also control <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">closest</span></code> for complex Γ, impedance and admittance input. The complex input switch is unavailable for
+real pairs.</p>
+<p>Set <code class="docutils literal notranslate"><span class="pre">smithGrid</span></code>, <code class="docutils literal notranslate"><span class="pre">smithDataFormat</span></code> and <code class="docutils literal notranslate"><span class="pre">smithZ0</span></code> in Preferences · Plots · Smith. Use the plot Inspector for a local
+change, including the reference impedance <code class="docutils literal notranslate"><span class="pre">-z0</span></code> (positive finite ohms, initially 50). The waveform Inspector accepts
+<code class="docutils literal notranslate"><span class="pre">auto</span></code> to follow the chart or a local value for each applicable setting. For Γ input, changing Z₀ affects physical
+readouts only. For Z and Y input it also changes the plotted Γ. <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">closest</span></code> uses the matched waveform’s Z₀ and
+reports Γ and the impedance and admittance where defined.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>smithDataCoordinates<span class="w"> </span>polar<span class="w"> </span><span class="o">-</span>smithAngleUnits<span class="w"> </span>degrees
+<span class="k">set</span><span class="w"> </span>chart<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>smith<span class="k">]</span>
+<span class="nv">plot</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$chart</span><span class="w"> </span><span class="o">-</span>smithgrid<span class="w"> </span>admittance<span class="w"> </span><span class="o">-</span>cdataformat<span class="w"> </span>impedance<span class="w"> </span><span class="o">-</span>z0<span class="w"> </span><span class="mi">50</span>
+<span class="k">set</span><span class="w"> </span>line<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$chart</span><span class="w"> </span><span class="o">{</span><span class="nv">ac.raw</span><span class="w"> </span>plot0<span class="w"> </span>zin<span class="o">}</span><span class="k">]</span>
+<span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$chart</span><span class="w"> </span><span class="nv">$line</span><span class="w"> </span><span class="o">-</span>z0<span class="w"> </span><span class="mi">75</span>
+<span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$chart</span><span class="w"> </span><span class="nv">$line</span><span class="w"> </span><span class="o">-</span>z0<span class="w"> </span>auto
+</pre></div>
+</div>
+<p>Changing either Smith preference updates following Smith charts only. Polar plots use <code class="docutils literal notranslate"><span class="pre">polarDataCoordinates</span></code> and
+<code class="docutils literal notranslate"><span class="pre">polarAngleUnits</span></code> independently. Both plot types expose <code class="docutils literal notranslate"><span class="pre">-datacoordinates</span></code> and <code class="docutils literal notranslate"><span class="pre">-angleunits</span></code> on plots and applicable
+waveforms. An explicit waveform override survives a preference change. Use <code class="docutils literal notranslate"><span class="pre">auto</span></code> to follow the plot again. Plot reset
+and <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span> <span class="pre">$chart</span> <span class="pre">true</span></code> resolve the latest defaults for that plot type.</p>
+</section>
+<section id="polar-coordinates-for-real-pairs">
+<span id="r-guide-plots-polar-coordinates-for-real-pairs"></span><span id="r-3a3aguide3a3aplotsqzpolar20coordinates20for20real20pairs"></span><h2>Polar coordinates for real pairs<a class="headerlink" href="#polar-coordinates-for-real-pairs" title="Link to this heading"></a></h2>
+<p>Set <strong>Polar data coordinates</strong> under Preferences · Plots · Polar to choose the default for new and following polar
+plots. Use <strong>Graph preferences · Data coordinates</strong> or the plot inspector to make a local change. As with other local
+plot settings, this disables preference inheritance for the whole plot. Each waveform can still follow its plot or use
+an explicit override.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Waveform setting</p></th>
+<th class="head"><p>X vector</p></th>
+<th class="head"><p>Y vector</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
+<td><p>Follow the plot mode</p></td>
+<td><p>Follow the plot mode</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cartesian</span></code></p></td>
+<td><p>Real component</p></td>
+<td><p>Imaginary component</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">polar</span></code></p></td>
+<td><p>Angle in chosen units</p></td>
+<td><p>Radius</p></td>
+</tr>
+</tbody>
+</table>
+<p>The initial plot mode is <code class="docutils literal notranslate"><span class="pre">cartesian</span></code>. The waveform inspector displays the policy. A single switch query returns that
+same policy. Use <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">info</span></code> to inspect the current RBC mode. An explicit value remains pinned even if the plot
+currently uses the same mode.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>polarDataCoordinates<span class="w"> </span>cartesian
+<span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>polar<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>raw<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>e<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)]]</span>
+<span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$e</span><span class="w"> </span><span class="o">-</span>datacoordinates<span class="w"> </span>cartesian
+<span class="nv">plot</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>datacoordinates<span class="w"> </span>polar
+<span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$e</span><span class="w"> </span><span class="o">-</span>datacoordinates<span class="w"> </span>auto
+<span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$e</span><span class="k">]</span><span class="w"> </span>datacoordinates
+<span class="nv">plot</span><span class="w"> </span>inherit<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>true
+</pre></div>
+</div>
+</section>
+<section id="polar-angle-units">
+<span id="r-guide-plots-polar-angle-units"></span><span id="r-3a3aguide3a3aplotsqzpolar20angle20units"></span><h2>Polar angle units<a class="headerlink" href="#polar-angle-units" title="Link to this heading"></a></h2>
+<p><strong>Polar angle units</strong> in Preferences · Plots · Polar defaults to <code class="docutils literal notranslate"><span class="pre">radians</span></code>. Choose <code class="docutils literal notranslate"><span class="pre">degrees</span></code> for angles such as 90
+or 180. Set a plot default through <strong>Graph preferences · Angle units</strong> or the plot inspector. A waveform can inherit
+with <code class="docutils literal notranslate"><span class="pre">auto</span></code> or pin either unit independently of its coordinate mode. Resetting a waveform clears both overrides.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">-datacoordinates</span> <span class="pre">polar</span></code>, RBC interprets X in the selected units and Y as radius. Changing units reinterprets
+existing samples in place. Cartesian pairs and complex waveforms keep their geometry. Complex waveforms retain their
+sweep parameter and have no coordinate mode selector. All three input forms use the waveform’s units for <code class="docutils literal notranslate"><span class="pre">view</span>
+<span class="pre">closest</span></code>. Read <code class="docutils literal notranslate"><span class="pre">angleUnits</span></code> alongside <code class="docutils literal notranslate"><span class="pre">angle</span></code> on the returned hit. Explicit crosshair display formats still select their
+own units.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>polarAngleUnits<span class="w"> </span>degrees
+<span class="nv">plot</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>angleunits<span class="w"> </span>radians
+<span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$e</span><span class="w"> </span><span class="o">-</span>angleunits<span class="w"> </span>degrees
+<span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$e</span><span class="w"> </span><span class="o">-</span>angleunits<span class="w"> </span>auto
+<span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$e</span><span class="w"> </span><span class="o">-</span>angleunits
+<span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$e</span><span class="k">]</span><span class="w"> </span>angleunits
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">phaseUnits</span></code> controls generation of phase samples. <code class="docutils literal notranslate"><span class="pre">polarAngleUnits</span></code> controls how polar plots interpret angles. For
+example, when using an existing degree-valued phase trace as X, select <code class="docutils literal notranslate"><span class="pre">degrees</span></code> even if new calculations now use
+radians. Neither option rewrites vectors.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="cmd-plot.html"><span class="doc">Plot commands</span></a>, <a class="reference internal" href="cmd-track.html"><span class="doc">Track commands</span></a></p>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="data.html" class="btn btn-neutral float-left" title="Sources and traces" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="waveforms.html" class="btn btn-neutral float-right" title="Waveforms and projections" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

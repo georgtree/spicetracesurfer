@@ -1,0 +1,731 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cursor commands &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Console commands" href="cmd-console.html" />
+    <link rel="prev" title="View commands" href="cmd-view.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Cursor commands</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#commands">Commands</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#cursor"><code class="docutils literal notranslate"><span class="pre">cursor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-help"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">-help</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-add"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-attach"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">attach</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-callback"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">callback</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-configure"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-crossing"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">crossing</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-crossings"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">crossings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-detach"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">detach</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-hide"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">hide</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-info"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">info</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-list"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">list</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-move"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">move</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-pair"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">pair</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-remove"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">remove</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-rename"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">rename</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-reset"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">reset</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-row"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">row</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-show"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">show</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-step"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">step</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-summon"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">summon</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-table"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">table</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-value"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">value</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-values"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">values</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Cursor commands</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="cursor-commands">
+<span id="r-cmd-cursor"></span><span id="r-3a3acmd3a3acursor"></span><h1>Cursor commands<a class="headerlink" href="#cursor-commands" title="Link to this heading"></a></h1>
+<p>Run <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">-help</span></code> for operations or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">operation</span> <span class="pre">-help</span></code> for arguments.</p>
+<section id="commands">
+<span id="r-cmd-cursor-commands"></span><span id="r-3a3acmd3a3acursorqzcommands"></span><h2>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h2>
+<section id="cursor">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span></code><a class="headerlink" href="#cursor" title="Link to this heading"></a></h3>
+<p>A
+command
+ensemble.</p>
+<pre class="literal-block"><strong>cursor</strong> <em>subcommand ...</em></pre>
+<p class="rubric">Description</p>
+<p>The ensemble supports the following subcommands:</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20add"><span class="std std-ref">add</span></a></dt><dd><p>Create a measurement cursor using explicit settings or the global creation defaults.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20attach"><span class="std std-ref">attach</span></a></dt><dd><p>Attach to one waveform or read all at the shared X or chart parameter.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20callback"><span class="std std-ref">callback</span></a></dt><dd><p>Bind a named Tcl body or command prefix to committed cursor movement.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read all settings, query one switch or change settings together.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20crossing"><span class="std std-ref">crossing</span></a></dt><dd><p>Cycle at fixed X and resume continuous tracking.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20crossings"><span class="std std-ref">crossings</span></a></dt><dd><p>List valid Cartesian intersections in acquisition order without changing the selection.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20detach"><span class="std std-ref">detach</span></a></dt><dd><p>Release a Cartesian attachment while retaining the measured X.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20hide"><span class="std std-ref">hide</span></a></dt><dd><p>Hide markers without changing measurements.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20info"><span class="std std-ref">info</span></a></dt><dd><p>Read the definition, including position, resolved axis, effective appearance and explicit overrides.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20list"><span class="std std-ref">list</span></a></dt><dd><p>List cursor IDs in creation order.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20move"><span class="std std-ref">move</span></a></dt><dd><p>Set a data coordinate and return the resulting reading.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20pair"><span class="std std-ref">pair</span></a></dt><dd><p>Manage directed pairs and query their measurements. Deltas are destination minus origin.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20remove"><span class="std std-ref">remove</span></a></dt><dd><p>Remove one cursor and its incident pairs.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20rename"><span class="std std-ref">rename</span></a></dt><dd><p>Change a display name without changing the cursor ID.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20reset"><span class="std std-ref">reset</span></a></dt><dd><p>Restore inheritance for every visual option without moving or detaching the cursor.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20row"><span class="std std-ref">row</span></a></dt><dd><p>Define a calculated measurement for cursor or pair columns.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20show"><span class="std std-ref">show</span></a></dt><dd><p>Reveal markers at the stored position.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20step"><span class="std std-ref">step</span></a></dt><dd><p>Step along the attached vector in acquisition order.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20summon"><span class="std std-ref">summon</span></a></dt><dd><p>Reveal an unlocked cursor near the viewport centre or spread movable cursors across the view.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20table"><span class="std std-ref">table</span></a></dt><dd><p>Inspect or control the measurement sheets. Use panel show {Cursor measurements} to reveal them.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20value"><span class="std std-ref">value</span></a></dt><dd><p>Return one field from a cursor reading.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20values"><span class="std std-ref">values</span></a></dt><dd><p>Return live readings for one cursor or an ID-keyed dictionary for the plot.</p>
+</dd>
+</dl>
+<p>Refer to the documentation of each subcommand for details.</p>
+</section>
+<section id="cursor-help">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor202dhelp"></span><span id="index-1"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">-help</span></code><a class="headerlink" href="#cursor-help" title="Link to this heading"></a></h3>
+<p>List the operations available in this command group.</p>
+<pre class="literal-block"><strong>cursor -help</strong></pre>
+<p class="rubric">Description</p>
+<p>Prints the available operations for this group. Append <code class="docutils literal notranslate"><span class="pre">-help</span></code> to an operation to see its arguments and
+defaults.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="cursor-add">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20add"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span></code><a class="headerlink" href="#cursor-add" title="Link to this heading"></a></h3>
+<p>Create a measurement cursor using explicit settings or the global creation defaults.</p>
+<pre class="literal-block"><strong>cursor add</strong> <em>plot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?</em>
+<strong>cursor add</strong> <em>plot -waveform id -param value ?-hint index? ?-all? ?options ...?</em>
+<strong>cursor add</strong> <em>plot -waveform id -index index ?-fraction value? ?-all? ?options ...?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-all</span></code></dt><dd><p>Sample all waveforms on this X axis or at the chart anchor parameter.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-autopair</span> <span class="pre">boolean</span></code></dt><dd><p>Automatically pair the first two cursors when adding the second.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-axis</span> <span class="pre">axis</span></code></dt><dd><p>Shared X axis, default x for unattached cursors.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-color</span> <span class="pre">colour</span></code></dt><dd><p>Fixed guide and label colour or auto for the graph foreground.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-colormode</span> <span class="pre">mode</span></code></dt><dd><p>Use fixed or sequence for this cursor.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-crossing</span> <span class="pre">policy</span></code></dt><dd><p>Cartesian only. continuous, first, last, nearest or all.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-dashes</span> <span class="pre">pattern</span></code></dt><dd><p>Auto, solid, dashed, dotted or dashdot.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-fraction</span> <span class="pre">value</span></code></dt><dd><p>Fraction toward the next sample.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-hint</span> <span class="pre">index</span></code></dt><dd><p>Preferred source index when a sweep repeats.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-index</span> <span class="pre">index</span></code></dt><dd><p>Zero-based trajectory sample.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-labelposition</span> <span class="pre">ends</span></code></dt><dd><p>Cartesian top or bottom, or chart topleft, topright, bottomleft or bottomright.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-linewidth</span> <span class="pre">pixels</span></code></dt><dd><p>Guide width from 1 to 10 pixels.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-locked</span> <span class="pre">boolean</span></code></dt><dd><p>Prevent movement.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-mode</span> <span class="pre">mode</span></code></dt><dd><p>Linear or nearest.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-name</span> <span class="pre">name</span></code></dt><dd><p>Display name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-param</span> <span class="pre">value</span></code></dt><dd><p>Sweep value on a polar or Smith waveform.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-pointsize</span> <span class="pre">points</span></code></dt><dd><p>Font size of the dots from 1 to 48 points.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-showlabel</span> <span class="pre">boolean</span></code></dt><dd><p>Draw the name at the selected guide ends.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-showpoints</span> <span class="pre">boolean</span></code></dt><dd><p>Draw dots at waveform readings.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-visible</span> <span class="pre">boolean</span></code></dt><dd><p>Initially draw markers, default true.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-waveform</span> <span class="pre">id</span></code></dt><dd><p>Attach to one waveform, also used as the chart anchor.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-x</span> <span class="pre">value</span></code></dt><dd><p>Finite Cartesian X coordinate.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Each visual option accepts inherit to follow the global preference.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Stable plot-local cursor ID.</p>
+</section>
+<section id="cursor-attach">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20attach"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">attach</span></code><a class="headerlink" href="#cursor-attach" title="Link to this heading"></a></h3>
+<p>Attach to one waveform or read all at the shared X or chart parameter.</p>
+<pre class="literal-block"><strong>cursor attach</strong> <em>plot id waveform</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">waveform</span></code></dt><dd><p>Waveform ID or -all.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+</section>
+<section id="cursor-callback">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20callback"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">callback</span></code><a class="headerlink" href="#cursor-callback" title="Link to this heading"></a></h3>
+<p>Bind a named Tcl body or command prefix to committed cursor movement.</p>
+<pre class="literal-block"><strong>cursor callback</strong> <em>add plot name script ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? configure plot id ?-name name? ?-script script? ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? list plot info|remove plot id edit plot ?id?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">action</span></code></dt><dd><p>Add, configure, list, info, remove or edit.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>Callback name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">script</span></code></dt><dd><p>Tcl body or command prefix.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-arguments</span> <span class="pre">fields</span></code></dt><dd><p>Ordered prefix arguments, default plot id item cursors pairs previous preview.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-context</span> <span class="pre">namespace</span></code></dt><dd><p>App (default) or evaluator.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-enabled</span> <span class="pre">boolean</span></code></dt><dd><p>Dispatch this callback on movement.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-mode</span> <span class="pre">mode</span></code></dt><dd><p>Script (default) or prefix.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-target</span> <span class="pre">selector</span></code></dt><dd><p>All (default) or one cursor ID.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+</section>
+<section id="cursor-configure">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20configure"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span></code><a class="headerlink" href="#cursor-configure" title="Link to this heading"></a></h3>
+<p>Read all settings, query one switch or change settings together.</p>
+<pre class="literal-block"><strong>cursor configure</strong> <em>plot id ?option?</em>
+<strong>cursor configure</strong> <em>plot id ?-axis axis? ?-mode mode? ?-crossing policy? ?-name name? ?-visible boolean? ?-locked boolean? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-axis</span> <span class="pre">axis</span></code></dt><dd><p>Shared X axis for a free or all-waveform cursor.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-color</span> <span class="pre">colour</span></code></dt><dd><p>Fixed guide and label colour or auto for the graph foreground.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-colormode</span> <span class="pre">mode</span></code></dt><dd><p>Use fixed or sequence for this cursor.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-crossing</span> <span class="pre">policy</span></code></dt><dd><p>Cartesian only. continuous, first, last, nearest or all.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-dashes</span> <span class="pre">pattern</span></code></dt><dd><p>Auto, solid, dashed, dotted or dashdot.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-labelposition</span> <span class="pre">ends</span></code></dt><dd><p>Cartesian top or bottom, or chart topleft, topright, bottomleft or bottomright.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-linewidth</span> <span class="pre">pixels</span></code></dt><dd><p>Guide width from 1 to 10 pixels.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-locked</span> <span class="pre">boolean</span></code></dt><dd><p>Prevent movement.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-mode</span> <span class="pre">mode</span></code></dt><dd><p>Sampling policy, linear or nearest.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-name</span> <span class="pre">name</span></code></dt><dd><p>Unique display name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-pointsize</span> <span class="pre">points</span></code></dt><dd><p>Font size of the dots from 1 to 48 points.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-showlabel</span> <span class="pre">boolean</span></code></dt><dd><p>Draw the name at the selected guide ends.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-showpoints</span> <span class="pre">boolean</span></code></dt><dd><p>Draw dots at waveform readings.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-visible</span> <span class="pre">boolean</span></code></dt><dd><p>Show the cursor.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Each visual option accepts inherit to follow the global preference.</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Effective settings or the requested option value.</p>
+</section>
+<section id="cursor-crossing">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20crossing"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">crossing</span></code><a class="headerlink" href="#cursor-crossing" title="Link to this heading"></a></h3>
+<p>Cycle at fixed X and resume continuous tracking.</p>
+<pre class="literal-block"><strong>cursor crossing</strong> <em>plot id direction</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor attached to one Cartesian waveform.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">direction</span></code></dt><dd><p>Previous or next.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+</section>
+<section id="cursor-crossings">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20crossings"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">crossings</span></code><a class="headerlink" href="#cursor-crossings" title="Link to this heading"></a></h3>
+<p>List valid Cartesian intersections in acquisition order without changing the selection.</p>
+<pre class="literal-block"><strong>cursor crossings</strong> <em>plot id</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Attached cursor.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>A list of x, y, index and fraction dictionaries, keyed by waveform for -all.</p>
+</section>
+<section id="cursor-detach">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20detach"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">detach</span></code><a class="headerlink" href="#cursor-detach" title="Link to this heading"></a></h3>
+<p>Release a Cartesian attachment while retaining the measured X.</p>
+<pre class="literal-block"><strong>cursor detach</strong> <em>plot id</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+</section>
+<section id="cursor-hide">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20hide"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">hide</span></code><a class="headerlink" href="#cursor-hide" title="Link to this heading"></a></h3>
+<p>Hide markers without changing measurements.</p>
+<pre class="literal-block"><strong>cursor hide</strong> <em>plot id</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+</section>
+<section id="cursor-info">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20info"></span><span id="index-10"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">info</span></code><a class="headerlink" href="#cursor-info" title="Link to this heading"></a></h3>
+<p>Read the definition, including position, resolved axis, effective appearance and explicit overrides.</p>
+<pre class="literal-block"><strong>cursor info</strong> <em>plot id</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+</section>
+<section id="cursor-list">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20list"></span><span id="index-11"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">list</span></code><a class="headerlink" href="#cursor-list" title="Link to this heading"></a></h3>
+<p>List cursor IDs in creation order.</p>
+<pre class="literal-block"><strong>cursor list</strong> <em>plot</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+</section>
+<section id="cursor-move">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20move"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">move</span></code><a class="headerlink" href="#cursor-move" title="Link to this heading"></a></h3>
+<p>Set a data coordinate and return the resulting reading.</p>
+<pre class="literal-block"><strong>cursor move</strong> <em>plot id x ?-branches dictionary?</em>
+<strong>cursor move</strong> <em>plot id -param value ?-hint index?</em>
+<strong>cursor move</strong> <em>plot id -index index ?-fraction value?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Requested Cartesian X coordinate.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-branches</span> <span class="pre">dictionary</span></code></dt><dd><p>Preferred sample index per waveform for nearest crossing selection.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-fraction</span> <span class="pre">value</span></code></dt><dd><p>Position in the source interval, from 0 to 1.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-hint</span> <span class="pre">index</span></code></dt><dd><p>Preferred branch of a repeated sweep.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-index</span> <span class="pre">index</span></code></dt><dd><p>Zero-based source sample.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-param</span> <span class="pre">value</span></code></dt><dd><p>Sweep parameter.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+</section>
+<section id="cursor-pair">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20pair"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">pair</span></code><a class="headerlink" href="#cursor-pair" title="Link to this heading"></a></h3>
+<p>Manage directed pairs and query their measurements. Deltas are destination minus origin.</p>
+<pre class="literal-block"><strong>cursor pair</strong> <em>add plot from to list plot info|values|reverse|remove plot pair value plot pair field rename plot pair name</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Add, list, info, values, value, rename, reverse or remove.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+</section>
+<section id="cursor-remove">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20remove"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">remove</span></code><a class="headerlink" href="#cursor-remove" title="Link to this heading"></a></h3>
+<p>Remove one cursor and its incident pairs.</p>
+<pre class="literal-block"><strong>cursor remove</strong> <em>plot id</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+</section>
+<section id="cursor-rename">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20rename"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">rename</span></code><a class="headerlink" href="#cursor-rename" title="Link to this heading"></a></h3>
+<p>Change a display name without changing the cursor ID.</p>
+<pre class="literal-block"><strong>cursor rename</strong> <em>plot id name</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>New name.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+</section>
+<section id="cursor-reset">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20reset"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">reset</span></code><a class="headerlink" href="#cursor-reset" title="Link to this heading"></a></h3>
+<p>Restore inheritance for every visual option without moving or detaching the cursor.</p>
+<pre class="literal-block"><strong>cursor reset</strong> <em>plot id</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+</section>
+<section id="cursor-row">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20row"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">row</span></code><a class="headerlink" href="#cursor-row" title="Link to this heading"></a></h3>
+<p>Define a calculated measurement for cursor or pair columns.</p>
+<pre class="literal-block"><strong>cursor row</strong> <em>add plot name script ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? configure plot id ?-name name? ?-script script? ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? list|refresh plot info|remove plot id edit plot ?id?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">action</span></code></dt><dd><p>Add, configure, list, info, remove, edit or refresh.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>Row caption.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">script</span></code></dt><dd><p>Tcl body or command prefix returning the cell value.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-arguments</span> <span class="pre">fields</span></code></dt><dd><p>Ordered prefix arguments, default plot id item cursors pairs previous preview.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-context</span> <span class="pre">namespace</span></code></dt><dd><p>App (default) or evaluator.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-enabled</span> <span class="pre">boolean</span></code></dt><dd><p>Show and calculate this row.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-mode</span> <span class="pre">mode</span></code></dt><dd><p>Script (default) or prefix.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-target</span> <span class="pre">selector</span></code></dt><dd><p>Cursors (default), pairs, all or one column ID.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
+</section>
+<section id="cursor-show">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20show"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">show</span></code><a class="headerlink" href="#cursor-show" title="Link to this heading"></a></h3>
+<p>Reveal markers at the stored position.</p>
+<pre class="literal-block"><strong>cursor show</strong> <em>plot id</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+</section>
+<section id="cursor-step">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20step"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">step</span></code><a class="headerlink" href="#cursor-step" title="Link to this heading"></a></h3>
+<p>Step along the attached vector in acquisition order.</p>
+<pre class="literal-block"><strong>cursor step</strong> <em>plot id count</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">count</span></code></dt><dd><p>Signed sample count.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+</section>
+<section id="cursor-summon">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20summon"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">summon</span></code><a class="headerlink" href="#cursor-summon" title="Link to this heading"></a></h3>
+<p>Reveal an unlocked cursor near the viewport centre or spread movable cursors across the view.</p>
+<pre class="literal-block"><strong>cursor summon</strong> <em>plot id</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID or -all for every unlocked cursor, including hidden cursors.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>One reading, or a dictionary with summoned IDs and skipped reasons.</p>
+</section>
+<section id="cursor-table">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20table"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">table</span></code><a class="headerlink" href="#cursor-table" title="Link to this heading"></a></h3>
+<p>Inspect or control the measurement sheets. Use panel show {Cursor measurements} to reveal them.</p>
+<pre class="literal-block"><strong>cursor table</strong> <em>tabs|current select|copy plot values plot ?-complexformat string|list? cell plot column row ?-complexformat string|list? move plot before|after other tabscroll left|right view plot x|y ?moveto fraction|scroll count units|pages?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Page, measurement or viewport operation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title for operations addressing a page.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
+<section id="cursor-value">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20value"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">value</span></code><a class="headerlink" href="#cursor-value" title="Link to this heading"></a></h3>
+<p>Return one field from a cursor reading.</p>
+<pre class="literal-block"><strong>cursor value</strong> <em>plot id field ?-complexformat format?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">field</span></code></dt><dd><p>Reading key such as x, y, status or readings.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-complexformat</span> <span class="pre">format</span></code></dt><dd><p>Return complex as signed text (string) or a numeric pair (list).</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+</section>
+<section id="cursor-values">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20values"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">values</span></code><a class="headerlink" href="#cursor-values" title="Link to this heading"></a></h3>
+<p>Return live readings for one cursor or an ID-keyed dictionary for the plot.</p>
+<pre class="literal-block"><strong>cursor values</strong> <em>plot ?id? ?-complexformat format?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Optional cursor ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-complexformat</span> <span class="pre">format</span></code></dt><dd><p>Return complex as string or list, including all-waveform readings.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="measurements.html"><span class="doc">Measurement cursors</span></a></p>
+</div>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="cmd-view.html" class="btn btn-neutral float-left" title="View commands" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="cmd-console.html" class="btn btn-neutral float-right" title="Console commands" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

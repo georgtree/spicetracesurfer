@@ -1,0 +1,580 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interface automation &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Inspecting and editing properties" href="properties.html" />
+    <link rel="prev" title="Recording and replay" href="recording.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Interface automation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#inspecting-and-operating-the-interface">Inspecting and operating the interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#interactive-edits">Interactive edits</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#inline-names">Inline names</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#inspecting-and-operating-a-form">Inspecting and operating a form</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="properties.html">Inspecting and editing properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Interface automation</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="interface-automation">
+<span id="r-guide-automation"></span><span id="r-3a3aguide3a3aautomation"></span><h1>Interface automation<a class="headerlink" href="#interface-automation" title="Link to this heading"></a></h1>
+<section id="inspecting-and-operating-the-interface">
+<span id="r-guide-automation-inspecting-and-operating-the-interface"></span><span id="r-3a3aguide3a3aautomationqzinspecting20and20operating20the20interface"></span><h2>Inspecting and operating the interface<a class="headerlink" href="#inspecting-and-operating-the-interface" title="Link to this heading"></a></h2>
+<p>Use the public commands to exercise a workflow without generating pointer events. Tests of actual bindings should still
+send the event. A menu or dropdown command is transient. When its callback makes a change, the normal action records
+that change once. For example, invoking <strong>Hide</strong> records <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">hide</span></code> and omits menu navigation. Within <code class="docutils literal notranslate"><span class="pre">::app</span></code>,
+use <code class="docutils literal notranslate"><span class="pre">::menu</span></code> to create a native Tk menu.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Surface</p></th>
+<th class="head"><p>Inspect</p></th>
+<th class="head"><p>Operate</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Keyboard</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">focus</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">activate</span></code>, <code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">focus</span></code>, <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">focus</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Trace order</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">sort</span></code>, <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">matches</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">sort</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Trace filter</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">filter</span></code>, <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">matches</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">filter</span></code>, <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">post</span> <span class="pre">filter</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Tree drag</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">draginfo</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">dragcancel</span></code>, <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">inserttrace</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Waveform drag</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">draginfo</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">dragstart</span></code>, <code class="docutils literal notranslate"><span class="pre">dragto</span></code>, <code class="docutils literal notranslate"><span class="pre">drop</span></code>, <code class="docutils literal notranslate"><span class="pre">dragcancel</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Cartesian tracks</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">identify</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">separator</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">sashpos</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">view</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Popup menu</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">posted</span></code>, <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">entries</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">post</span></code>, <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">invoke</span></code>, <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">close</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Choice editor</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">info</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">post</span></code>, <code class="docutils literal notranslate"><span class="pre">step</span></code>, <code class="docutils literal notranslate"><span class="pre">accept</span></code>, <code class="docutils literal notranslate"><span class="pre">close</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Selection list</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">active</span></code>, <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">view</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">activate</span></code>, <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">see</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Console</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">cursor</span></code>, <code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">yview</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">see</span></code>, <code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">complete</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Menus.</strong> Post a visible target, then pass a Tcl list of exact labels to inspect a submenu or invoke an action. A row
+dictionary contains <code class="docutils literal notranslate"><span class="pre">index</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span></code>, <code class="docutils literal notranslate"><span class="pre">label</span></code>, <code class="docutils literal notranslate"><span class="pre">state</span></code> and <code class="docutils literal notranslate"><span class="pre">selected</span></code>. Use a zero-based selector such as <code class="docutils literal notranslate"><span class="pre">#3</span></code> for
+duplicate labels. Read indices afresh after a change. Lazy submenus rebuild on access. Disabled actions and cascades
+cannot be invoked. Posting returns immediately on Windows too. Invoking a command can still open a blocking native file
+chooser or export form.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">menu</span><span class="w"> </span>post<span class="w"> </span>main<span class="w"> </span><span class="o">-</span>section<span class="w"> </span>View
+<span class="k">set</span><span class="w"> </span>rows<span class="w"> </span><span class="k">[</span><span class="nv">menu</span><span class="w"> </span>entries<span class="k">]</span>
+<span class="nv">menu</span><span class="w"> </span>close
+<span class="nv">menu</span><span class="w"> </span>post<span class="w"> </span>console
+<span class="nv">menu</span><span class="w"> </span>close
+<span class="k">set</span><span class="w"> </span>source<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>list<span class="k">]</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
+<span class="nv">data</span><span class="w"> </span>see<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$source</span><span class="k">]</span>
+<span class="nv">menu</span><span class="w"> </span>post<span class="w"> </span>data<span class="w"> </span><span class="o">-</span>path<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$source</span><span class="k">]</span>
+<span class="nv">menu</span><span class="w"> </span>invoke<span class="w"> </span>Properties...
+<span class="k">set</span><span class="w"> </span>plot<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>list<span class="w"> </span><span class="o">-</span>tab<span class="w"> </span><span class="k">[</span><span class="nv">tab</span><span class="w"> </span>current<span class="k">]]</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
+<span class="nv">menu</span><span class="w"> </span>post<span class="w"> </span>addpane<span class="w"> </span><span class="o">-</span>plot<span class="w"> </span><span class="nv">$plot</span>
+<span class="nv">menu</span><span class="w"> </span>close
+<span class="nv">menu</span><span class="w"> </span>post<span class="w"> </span>plot<span class="w"> </span><span class="o">-</span>plot<span class="w"> </span><span class="nv">$plot</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="o">-</span>y<span class="w"> </span><span class="mi">100</span>
+<span class="k">set</span><span class="w"> </span>choices<span class="w"> </span><span class="k">[</span><span class="nv">menu</span><span class="w"> </span>entries<span class="w"> </span><span class="o">{</span><span class="nv">Axes</span><span class="w"> </span><span class="o">{</span><span class="nv">Y</span><span class="w"> </span>axes<span class="o">}}</span><span class="k">]</span>
+<span class="nv">menu</span><span class="w"> </span>close
+</pre></div>
+</div>
+<p>Use graph-local integer pixels for <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">post</span> <span class="pre">plot</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">identify</span></code> and <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">separator</span></code>. The latter returns the
+preceding track at a resize handle. A handle can overlap data, so both queries can return a track at one point. The
+actual gap has no data owner. Axis inversion swaps the stacking direction.</p>
+<p><strong>Plotting selected traces.</strong> Ctrl-click toggles individual traces. Drag any selected trace to a Cartesian track, polar
+plot or Smith chart, or right-click a selected trace and choose Add to graph. Both routes use tree order and skip source
+and RAW plot rows. Right-clicking an unselected trace targets that trace alone. A plain click on a selected trace
+collapses the selection on release unless a drag starts. <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">draginfo</span></code> reports the pressed <code class="docutils literal notranslate"><span class="pre">path</span></code>, all pending or
+dragged <code class="docutils literal notranslate"><span class="pre">paths</span></code> and the destination. Cancelling restores the previous cursor without adding waveforms.</p>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">-multiple</span> <span class="pre">true</span></code> to distinguish an ordered list of paths from a single path
+containing spaces. The selection is optional for scripts. Recording stores one
+<code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">add</span></code> with explicit paths so replay is independent of the current selection.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>paths<span class="w"> </span><span class="o">{{</span><span class="nv">sample.csv</span><span class="w"> </span>a<span class="o">}</span><span class="w"> </span><span class="o">{</span><span class="nv">sample.csv</span><span class="w"> </span>b<span class="o">}}</span>
+<span class="nv">data</span><span class="w"> </span>select<span class="w"> </span><span class="nv">$paths</span>
+<span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span><span class="nv">$paths</span><span class="w"> </span><span class="o">-</span>multiple<span class="w"> </span>true<span class="w"> </span><span class="o">-</span>track<span class="w"> </span>track1
+</pre></div>
+</div>
+<p>Each trace follows its own X vector by default, even across different sample counts. For equal lengths, use <code class="docutils literal notranslate"><span class="pre">waveform</span>
+<span class="pre">adddialog</span></code> with the same arguments to choose one shared X vector, or pass <code class="docutils literal notranslate"><span class="pre">-xvector</span></code> to <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">add</span></code>. This leaves the
+source axes unchanged. The result lists waveform names in input order. Each complex trace contributes magnitude then
+phase on Cartesian tracks and one waveform on polar and Smith charts. If insertion fails, the session removes the
+waveforms and automatic projections created by that request.</p>
+<p><strong>Dropping traces into text.</strong> Drag a trace from Data onto the active script or the editable part of the console. The
+release position chooses the gap between characters, including on wrapped lines. A steady caret previews that gap in the
+editor or console using the native text cursor. Leaving editable text or cancelling restores its previous position. On
+release the cursor follows the inserted lookup. Dropping on a selection keeps the surrounding text. A drop never runs
+the script or loads RAW samples. Prompt text and previous output are protected. Escape or <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">dragcancel</span></code> cancels a
+drag.</p>
+<p>To reach hidden code, hold the dragged trace just inside the top or bottom edge of the script text. Scrolling starts
+after a short pause and speeds up closer to the edge. With word wrap off, the left and right edges scroll long lines
+horizontally. A corner can scroll both ways. The preview and <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">draginfo</span></code> follow the text under the pointer even when
+the mouse is still. Move back toward the centre to stop scrolling and fine-tune the position. Releasing inserts the
+lookup there. Cancelling leaves the new view in place and restores the original text cursor. The console does not
+auto-scroll during a trace drag.</p>
+<p>Selected traces appear in tree order, separated by spaces. One Undo removes the whole insertion in the editor. A time or
+frequency trace can be inserted without an X axis. The existing axis and freshness checks still apply to graph drops.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Destination</p></th>
+<th class="head"><p>Example for a RAW trace</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Script editor by default or evaluator prompt</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[trace</span> <span class="pre">tran.raw</span> <span class="pre">plot0</span> <span class="pre">v(vdd)]</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Application prompt</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[trace</span> <span class="pre">vector</span> <span class="pre">{tran.raw</span> <span class="pre">plot0</span> <span class="pre">v(vdd)}]</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Script editor with full qualification or a custom console namespace</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[::app::trace</span> <span class="pre">vector</span> <span class="pre">{tran.raw</span> <span class="pre">plot0</span> <span class="pre">v(vdd)}]</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>The short form is for evaluator scripts. For a script that runs in either context, enable <strong>Preferences → Script editor
+→ Use fully qualified trace lookups on drop</strong> or run <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-editorFullTrace</span> <span class="pre">true</span></code>. This affects future editor
+insertions. The console follows its active namespace independently. CSV columns and calculated results omit the RAW
+plot component, for example <code class="docutils literal notranslate"><span class="pre">[trace</span> <span class="pre">calculation</span> <span class="pre">scaled]</span></code>.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">inserttrace</span> <span class="pre">target</span> <span class="pre">index</span> <span class="pre">path</span></code> to insert at a Tk text index and return the inserted text. Use <code class="docutils literal notranslate"><span class="pre">insert</span></code> for the
+caret, <code class="docutils literal notranslate"><span class="pre">end</span></code> to append, or <code class="docutils literal notranslate"><span class="pre">limit</span></code> for the beginning of the console draft. With <code class="docutils literal notranslate"><span class="pre">-multiple</span> <span class="pre">true</span></code>, supply an ordered list
+of paths. A failed lookup leaves the document unchanged. While dragging over writable text, <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">draginfo</span></code> includes
+<code class="docutils literal notranslate"><span class="pre">target</span></code> (<code class="docutils literal notranslate"><span class="pre">editor</span></code> or <code class="docutils literal notranslate"><span class="pre">console</span></code>) and <code class="docutils literal notranslate"><span class="pre">index</span></code>.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>source<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>path<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$source</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)]</span>
+<span class="nv">panel</span><span class="w"> </span>show<span class="w"> </span><span class="o">{</span><span class="nv">Script</span><span class="w"> </span>editor<span class="o">}</span>
+<span class="nv">editor</span><span class="w"> </span>new
+<span class="nv">editor</span><span class="w"> </span>set<span class="w"> </span><span class="o">{</span><span class="k">set</span><span class="w"> </span>voltage<span class="w"> </span><span class="o">}</span>
+<span class="nv">data</span><span class="w"> </span>inserttrace<span class="w"> </span>editor<span class="w"> </span>end<span class="w"> </span><span class="nv">$path</span>
+<span class="nv">editor</span><span class="w"> </span>evaluate<span class="w"> </span>evaluator
+</pre></div>
+</div>
+<p><strong>Choice editors.</strong> Open a visible field with <code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">post</span> <span class="pre">preference</span> <span class="pre">-option</span> <span class="pre">-theme</span></code>, <code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">post</span> <span class="pre">property</span></code>,
+<code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">post</span> <span class="pre">dialog</span></code> (RAW dialect) or <code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">post</span> <span class="pre">representation</span></code>. One popup owns the grab. Its candidate includes
+the original zero-based index and display label. Stepping changes only the highlight. Acceptance uses the same
+selection binding as a click. A property can commit immediately, while preferences and dialogs still require their own
+Apply or OK action.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>show
+<span class="nv">prefs</span><span class="w"> </span>page<span class="w"> </span>appearance
+<span class="nv">prefs</span><span class="w"> </span>filter<span class="w"> </span><span class="o">-</span>theme<span class="w"> </span>dark
+<span class="nv">dropdown</span><span class="w"> </span>post<span class="w"> </span>preference<span class="w"> </span><span class="o">-</span>option<span class="w"> </span><span class="o">-</span>theme
+<span class="k">set</span><span class="w"> </span>candidate<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="k">[</span><span class="nv">dropdown</span><span class="w"> </span>info<span class="k">]</span><span class="w"> </span>candidate<span class="k">]</span>
+<span class="nv">dropdown</span><span class="w"> </span>accept
+<span class="nv">prefs</span><span class="w"> </span>hide
+</pre></div>
+</div>
+<p>On a selection form, <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">activate</span></code> moves the active row independently of <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">select</span></code>. Both <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">activate</span></code> and
+<code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">see</span></code> expect a visible key. Use <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">view</span> <span class="pre">y</span> <span class="pre">scroll</span> <span class="pre">1</span> <span class="pre">pages</span></code> to scroll vertically. The console accepts Tk text
+indices. For scripts driving the idle input, <code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">cursor</span> <span class="pre">limit</span></code> moves to the start of the draft. Use <code class="docutils literal notranslate"><span class="pre">console</span>
+<span class="pre">complete</span></code> with <code class="docutils literal notranslate"><span class="pre">auto</span></code>, <code class="docutils literal notranslate"><span class="pre">command</span></code>, <code class="docutils literal notranslate"><span class="pre">variable</span></code> or <code class="docutils literal notranslate"><span class="pre">file</span></code> to apply TkCon completion at the insertion point.</p>
+</section>
+<section id="interactive-edits">
+<span id="r-guide-automation-interactive-edits"></span><span id="r-3a3aguide3a3aautomationqzinteractive20edits"></span><h2>Interactive edits<a class="headerlink" href="#interactive-edits" title="Link to this heading"></a></h2>
+<p>These interface commands open the same editors as the corresponding gestures and return immediately. Use the last column
+in scripts that already know the intended value.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Open editor</p></th>
+<th class="head"><p>Target</p></th>
+<th class="head"><p>Recorded on acceptance</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">editname</span> <span class="pre">source</span></code></p></td>
+<td><p>Rename-enabled source</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">rename</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">editname</span> <span class="pre">path</span></code></p></td>
+<td><p>Calculated trace</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">rename</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">adddialog</span> <span class="pre">plot</span> <span class="pre">path</span> <span class="pre">?options?</span></code></p></td>
+<td><p>X vector for a new waveform</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">add</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">editaxis</span> <span class="pre">path</span></code></p></td>
+<td><p>Trace axis chooser</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">editname</span> <span class="pre">tab</span></code></p></td>
+<td><p>Visible script tab without a file</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">rename</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">editname</span> <span class="pre">tab</span></code></p></td>
+<td><p>Visible tab</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">rename</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">editname</span> <span class="pre">plot</span></code></p></td>
+<td><p>Visible docked or floating header</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">editname</span> <span class="pre">plot</span> <span class="pre">axis</span> <span class="pre">?-track</span> <span class="pre">track?</span></code></p></td>
+<td><p>Managed axis</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>Tree name editors reveal Data and scroll to the row. For a plot on another tab, select its tab first. Specify a track
+when several Y axes share a name. Opening or cancelling an editor produces no recording. Accepting a changed name
+records the corresponding rename operation.</p>
+<section id="inline-names">
+<span id="r-guide-automation-inline-names"></span><span id="r-3a3aguide3a3aautomationqzinline20names"></span><h3>Inline names<a class="headerlink" href="#inline-names" title="Link to this heading"></a></h3>
+<p>The five inline editors share these session commands. They also work after starting an edit with the mouse. The modal
+axis dialog and the Properties sheet have separate lifetimes.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Command</p></th>
+<th class="head"><p>Behaviour</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">nameedit</span></code></p></td>
+<td><p>Return <code class="docutils literal notranslate"><span class="pre">kind</span></code>, <code class="docutils literal notranslate"><span class="pre">target</span></code> and <code class="docutils literal notranslate"><span class="pre">draft</span></code>, or an empty dictionary when idle</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">namedraft</span> <span class="pre">?name?</span></code></p></td>
+<td><p>Read or replace the current entry without submitting it</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commitname</span> <span class="pre">?name?</span></code></p></td>
+<td><p>Submit replacement text or the current entry when omitted</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">cancelname</span></code></p></td>
+<td><p>Discard pending text. Safe when idle</p></td>
+</tr>
+</tbody>
+</table>
+<p>The kind is <code class="docutils literal notranslate"><span class="pre">source</span></code>, <code class="docutils literal notranslate"><span class="pre">trace</span></code>, <code class="docutils literal notranslate"><span class="pre">editor</span></code>, <code class="docutils literal notranslate"><span class="pre">tab</span></code> or <code class="docutils literal notranslate"><span class="pre">plot</span></code>. The target is the committed source name, calculated trace
+path, tab title or plot title. The draft contains the exact entry text. Both draft commands read the live widget when
+called without a value. They require an active editor. Pass <code class="docutils literal notranslate"><span class="pre">{}</span></code> to clear a text entry or <code class="docutils literal notranslate"><span class="pre">--</span> <span class="pre">-help</span></code> to enter the
+literal help word. Text may be incomplete while editing. Validation runs on submission and a rejected name remains open
+for correction. Normal keyboard and focus-loss behaviour still applies.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">tab</span><span class="w"> </span>editname<span class="w"> </span><span class="k">[</span><span class="nv">tab</span><span class="w"> </span>current<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>before<span class="w"> </span><span class="k">[</span><span class="nv">session</span><span class="w"> </span>nameedit<span class="k">]</span>
+<span class="nv">session</span><span class="w"> </span>namedraft<span class="w"> </span>Transient
+<span class="k">set</span><span class="w"> </span>pending<span class="w"> </span><span class="k">[</span><span class="nv">session</span><span class="w"> </span>namedraft<span class="k">]</span>
+<span class="nv">session</span><span class="w"> </span>commitname
+<span class="nv">plot</span><span class="w"> </span>editname<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="nv">session</span><span class="w"> </span>namedraft<span class="w"> </span><span class="o">{</span><span class="nv">Temporary</span><span class="w"> </span>title<span class="o">}</span>
+<span class="nv">session</span><span class="w"> </span>cancelname
+</pre></div>
+</div>
+<p>DataPanel owns the tree entry and submits through the live object’s rename callback. Splitlayout owns the title entry
+and its validation. Read both through their editor APIs so keyboard focus, widget paths and copied draft state are
+unnecessary. Only a changed, accepted name is recorded. Use the corresponding <code class="docutils literal notranslate"><span class="pre">rename</span></code> command for direct automation.</p>
+</section>
+</section>
+<section id="inspecting-and-operating-a-form">
+<span id="r-guide-automation-inspecting-and-operating-a-form"></span><span id="r-3a3aguide3a3aautomationqzinspecting20and20operating20a20form"></span><h2>Inspecting and operating a form<a class="headerlink" href="#inspecting-and-operating-a-form" title="Link to this heading"></a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">dialog</span></code> ensemble follows the current grab within the session. It handles application forms opened by a menu or
+command, including forms on floating plots. When forms are nested, closing the inner one restores the previous
+grab. Preferences use <code class="docutils literal notranslate"><span class="pre">prefs</span></code>. Native file choosers, TkCon windows and Graphtoolbar export dialogs have their own APIs.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Command</p></th>
+<th class="head"><p>Effect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">info</span></code></p></td>
+<td><p>Read the form, or an empty dictionary when idle</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">filter</span> <span class="pre">?pattern?</span></code></p></td>
+<td><p>Read or set the label filter</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">visible</span></code></p></td>
+<td><p>Read matching keys and labels in display order</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representation</span> <span class="pre">?value?</span></code></p></td>
+<td><p>Read or set the secondary choice when available</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representationfilter</span> <span class="pre">?pattern?</span></code></p></td>
+<td><p>Read or set the secondary filter</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representationchoices</span></code></p></td>
+<td><p>List matching representations in display order</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">choices</span></code></p></td>
+<td><p>Read choice keys and labels in display order</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">remember</span> <span class="pre">?boolean?</span></code></p></td>
+<td><p>Read or set the optional checkbox on choices or prompts</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span> <span class="pre">?value?</span></code></p></td>
+<td><p>Read or replace text or the complete list of selected keys</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">select</span> <span class="pre">key</span></code></p></td>
+<td><p>Replace the selection with one key</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">toggle</span> <span class="pre">key</span></code></p></td>
+<td><p>Toggle one key, respecting the selection mode</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">selectall</span></code></p></td>
+<td><p>Select all visible keys in multiple mode</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">clear</span></code></p></td>
+<td><p>Clear visible keys in multiple mode or the single choice</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">answer</span> <span class="pre">response</span></code></p></td>
+<td><p>Respond to a confirmation</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">accept</span></code></p></td>
+<td><p>Run the OK callback and close on success</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">cancel</span></code></p></td>
+<td><p>Discard the form without applying it. Safe when idle</p></td>
+</tr>
+</tbody>
+</table>
+<p>For confirmations, <code class="docutils literal notranslate"><span class="pre">type</span></code> is <code class="docutils literal notranslate"><span class="pre">confirmation</span></code> and <code class="docutils literal notranslate"><span class="pre">notext</span></code> names the optional Discard button. <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">info</span></code> returns
+<code class="docutils literal notranslate"><span class="pre">type</span></code>, <code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">label</span></code>, <code class="docutils literal notranslate"><span class="pre">draft</span></code>, <code class="docutils literal notranslate"><span class="pre">message</span></code>, <code class="docutils literal notranslate"><span class="pre">oktext</span></code> and <code class="docutils literal notranslate"><span class="pre">canceltext</span></code>. A colour form reports <code class="docutils literal notranslate"><span class="pre">type</span></code> as <code class="docutils literal notranslate"><span class="pre">color</span></code> and
+its draft as a literal colour or policy. A choice form reports a single value, <code class="docutils literal notranslate"><span class="pre">choices</span></code>, <code class="docutils literal notranslate"><span class="pre">filter</span></code>, <code class="docutils literal notranslate"><span class="pre">visible</span></code> and, when
+enabled, <code class="docutils literal notranslate"><span class="pre">remember</span></code>. Use <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">select</span></code> or <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span></code> for its value. Toggle and bulk operations apply only to list
+forms. A selection form also reports <code class="docutils literal notranslate"><span class="pre">multiple</span></code>, <code class="docutils literal notranslate"><span class="pre">choices</span></code>, <code class="docutils literal notranslate"><span class="pre">filter</span></code> and <code class="docutils literal notranslate"><span class="pre">visible</span></code>. Forms with a secondary selector
+report <code class="docutils literal notranslate"><span class="pre">representations</span></code> and the current <code class="docutils literal notranslate"><span class="pre">representation</span></code>. Use the dictionary keys to select rows, since labels may
+repeat. A selection draft is always a list of keys in display order, even for one choice. Invalid keys and excess
+choices leave the previous selection intact.</p>
+<p>The two representation search commands require an enabled selector. They work even with the dropdown closed. Searches
+ignore case and match substrings, or the whole value when the pattern contains <code class="docutils literal notranslate"><span class="pre">*</span></code> or <code class="docutils literal notranslate"><span class="pre">?</span></code>. Filtering leaves the selected
+vector, its staged representation and the main list filter unchanged. Searches never enter the recording. For example,
+after selecting a complex axis with the default representations,</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">dialog</span><span class="w"> </span>representationfilter<span class="w"> </span><span class="o">*</span>ag
+<span class="nv">dialog</span><span class="w"> </span>representationchoices
+<span class="o">#</span><span class="c"> Returns imag mag</span>
+<span class="nv">dialog</span><span class="w"> </span>representationfilter<span class="w"> </span><span class="o">{}</span>
+<span class="nv">dialog</span><span class="w"> </span>representation<span class="w"> </span>imag
+</pre></div>
+</div>
+<p>With a compatible CSV source already loaded, choose a trace as follows.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">trace</span><span class="w"> </span>editaxis<span class="w"> </span><span class="o">{</span><span class="nv">sample.csv</span><span class="w"> </span>signal<span class="o">}</span>
+<span class="k">set</span><span class="w"> </span>choices<span class="w"> </span><span class="k">[</span><span class="nv">dialog</span><span class="w"> </span>choices<span class="k">]</span>
+<span class="nv">dialog</span><span class="w"> </span>select<span class="w"> </span><span class="o">{</span><span class="nv">sample.csv</span><span class="w"> </span>time<span class="o">}</span>
+<span class="nv">dialog</span><span class="w"> </span>accept
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">select</span> <span class="pre">default</span></code> to restore the default axis. The picker keeps its opening paths as keys and resolves the
+original objects at submission. A rename therefore uses the new path in the recording. Removing a candidate and reusing
+its name cannot redirect the edit.</p>
+<p>For an existing axis, submit literal text instead.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">axis</span><span class="w"> </span>editname<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span>Power
+<span class="nv">dialog</span><span class="w"> </span>draft<span class="w"> </span><span class="o">{</span><span class="nv">Drain</span><span class="w"> </span>power<span class="o">}</span>
+<span class="k">if</span><span class="w"> </span><span class="o">{</span><span class="k">[catch</span><span class="w"> </span><span class="o">{</span><span class="nv">dialog</span><span class="w"> </span>accept<span class="o">}</span><span class="w"> </span>reason<span class="k">]</span><span class="o">}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nb">puts</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="k">[</span><span class="nv">dialog</span><span class="w"> </span>info<span class="k">]</span><span class="w"> </span>message<span class="k">]</span>
+<span class="w">    </span><span class="nv">dialog</span><span class="w"> </span>cancel
+<span class="o">}</span>
+</pre></div>
+</div>
+<p>A failed callback leaves the draft and grab intact. The OK button reports the error to TkCon. The command raises it to
+the caller. Both display the same inline message. Only successful underlying operations such as <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code> and <code class="docutils literal notranslate"><span class="pre">axis</span>
+<span class="pre">rename</span></code> enter the recording. For new selection forms, supply public keys and keep object references in the callback. The
+dialog owns the live draft and the session needs no copy.</p>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="cmd-menu.html"><span class="doc">Menu commands</span></a>, <a class="reference internal" href="cmd-dialog.html"><span class="doc">Dialog commands</span></a>, <a class="reference internal" href="cmd-dropdown.html"><span class="doc">Dropdown commands</span></a></p>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="recording.html" class="btn btn-neutral float-left" title="Recording and replay" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="properties.html" class="btn btn-neutral float-right" title="Inspecting and editing properties" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

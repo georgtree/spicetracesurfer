@@ -1,0 +1,194 @@
+## Command registration and responsibilities
+
+Each public group in `guiCommands.tcl` declares its operations once. A row in `Register` contains the public name, a Tcl
+command prefix and the declared kind. The following excerpt shows some of the preference registrations.
+
+```tcl
+namespace eval ::spicetracesurfer::gui::commands::prefs {
+    namespace path [namespace parent]
+    Register {
+        get           Get           query
+        set           Set           mutation
+        reset         Reset         mutation
+        show          Show          interface
+        visible       Visible       query
+        pages         Pages         query
+        page          Page          interface
+        draft         Draft         interface
+        defaults      Defaults      interface
+        apply         Apply         interface
+        accept        Accept        interface
+        hide          Hide          interface
+    }
+}
+```
+
+**Registration.** `Register` validates every row before creating the exact-match namespace ensemble. It supplies the
+hidden session parameter and the shared `-help` operation. A handler can be a local procedure such as `Get` or a prefix
+with bound arguments. For example, panel and plot commands bind different layout names to the same pane handlers.
+Capitalized handler names leave Tcl's `list`, `info` and `set` available inside each namespace.
+
+**Storage.** The ensemble map holds the executable prefixes. The `Metadata` dictionary in
+`::spicetracesurfer::gui::commands` holds the policy shared by all sessions. Its nested keys are group, operation and
+field. For example, `dict get $Metadata prefs show kind` returns `interface`. The `Groups` procedure reads the outer
+keys in registration order. The session uses them to install its aliases, the manual generator uses them to find
+handlers, and the integration suite uses them to check coverage. Closing a session removes its own aliases.
+
+| Declared kind   | Responsibility              | Examples                            | Recorded   |
+|-----------------|-----------------------------|-------------------------------------|------------|
+| `query`         | Read existing state         | `plot info`, `record status`        | Never      |
+| `mutation`      | Change replayable state     | `waveform add`, `prefs set`         | On success |
+| `interface`     | Operate the user interface  | `prefs show`, `session properties`  | Never      |
+| `configuration` | Read or edit by argument    | `axis configure`, `view crosshairs` | Edits only |
+| `control`       | Control execution or output | `record start`, `plot export`       | Never      |
+
+**Discovery.** `session commands` returns group names. With `-group` it returns operation names in that group. With only
+`-kind` it returns a list of two-word Tcl lists, preserving the group for repeated operation names. Combining both
+switches filters within a group. An empty match returns an empty list. Discovery omits the automatic help entry and the
+`evaluate` alias, whose registered operation is `session evaluate`.
+
+```tcl
+session commands -group prefs -kind interface
+# Inspect the current set of interactive operations.
+session commands -group axis -kind mutation
+# add rename reset remove
+foreach command [session commands -kind configuration] {
+    lassign $command group operation
+    puts "$group $operation"
+}
+```
+
+**Execution.** Discovery reports the declared kind. `CommandKind` resolves the current invocation before `Session
+Execute` schedules an inspector refresh or starts recording. Help is always a query. For settings, `ConfigurationQuery`
+distinguishes an address and optional switch from an edit. For panel and plot proportions, supplying `-weights` requests
+an edit. Window geometry and state operations take an optional final value after the window address. Only a supplied
+value requests an edit. The handler still owns argparse validation, name resolution and widget calls.
+
+Only mutations enter the recording guard. For example, `prefs show` opens the dialog without holding the guard. Apply
+submits `prefs set`, and the recorder keeps just the changed preferences. Cancel alone leaves no entry. Likewise, `view
+cancel` ends a pending gesture. Pane focus remains a mutation because focusing a plot can select its tab. Evaluator
+scripts, exports and recorder controls run outside the replay script.
+
+**Adding an operation.** Add a row to the group's `Register` block and a documented handler. For a new group, create
+its namespace with the parent on its namespace path as shown above. Call `Parse` or `ParseConfiguration` before
+resolving widgets. Keep behaviour in the owning class, route application gestures through the session and test both
+command discovery and recording in `sessionIntegration.test`.
+
+## How actions reach the recorder
+
+``` -caption {Recording and replay} diagram
+  +---------------+       +----------------+       +-----------------+
+  | GUI callbacks |       | TkCon commands |       | Replay script   |
+  +-------+-------+       +--------+-------+       +--------+--------+
+          |                        |                        |
+          +------------------------+------------------------+
+                                   |
+                                   v
+                          +--------+--------+
+                          | Session Execute |
+                          +--------+--------+
+                                   |
+                                   v
+                          +--------+--------+
+                          | Tcl ensembles   |
+                          +--------+--------+
+                                   |
+                                   v
+  +----------------+      +--------+--------+
+  | Native actions |----->| Model and GUI   |
+  +-------+--------+      +--------+--------+
+          |                        |
+          | committed events       | successful commands
+          v                        v
+  +-------+--------+      +--------+--------+      +-----------------+
+  | Event handlers |----->| Session recorder|----->| Saved Tcl file  |
+  +----------------+      +-----------------+      +-----------------+
+```
+
+The `Session` class owns the recording buffer and execution guard. GUI callbacks resolve objects to literal names, then
+pass the same arguments as the console to `Execute`. Only a successful outer mutation appends a command. Queries, help,
+recorder controls, session closure, opening the preferences dialog and file exports stay out of the buffer. A submitted
+preference change is a mutation.
+
+## Application actions and widget notifications
+
+A menu callback can submit an edit before it happens. The session supplies the constructor prefix `-actioncommand` to
+both panels. [PlotsPanel][::spicetracesurfer::gui::PlotsPanel] passes it to each
+[PlotWindow][::spicetracesurfer::gui::PlotWindow]. The window calls `Action` only at the gesture boundary. Its prefix
+receives the window, the requested operation and its local arguments. `Session PlotAction` resolves the current pane
+title, axis name and track when the user commits the edit. A standalone window runs the local method. Once a host
+accepts a request, it owns the result even if it returns an empty string or an error.
+
+For example, **Show grid** passes `configure -plotgrid on` to the host when enabling the grid. The inspector already
+knows the public option from its row. Both routes enter `Execute` with the arguments of the same command.
+
+```tcl
+plot configure {Plot 1} -plotgrid on
+```
+
+The ensemble validates the option and calls the window setter directly. Calling `Action` inside that setter would
+re-enter the command. The resulting plot notification refreshes the inspector. Only `Execute` appends the command. For
+scripted changes use the public ensembles. Direct widget setters can emit notifications without producing a replay
+command.
+
+| Gesture                         | Submission route                      | Recorded operation                       |
+|---------------------------------|---------------------------------------|------------------------------------------|
+| Graph preferences and reset     | PlotAction or inspector               | plot configure, inherit or reset         |
+| Track separator drag            | SampleWindow compares native sizes    | track configure                          |
+| Track scrollbar                 | PlotAction submits track view         | None, viewport only                      |
+| Track and manual axis menus     | PlotAction with live names            | track add/remove, axis add/remove/rename |
+| Cursor script dialog            | Session applies the accepted draft    | cursor row or callback add or configure  |
+| Measurement sheet column menu   | CursorTable through GuiAction         | cursor edits and directed pair commands  |
+| Cursor drag and cursor menus    | PlotAction with coordinates or IDs    | cursor move or selected cursor command   |
+| Click selection and clearing    | PlotAction with hit test result       | waveform select or clear                 |
+| Ctrl+drag or Move to track      | PlotAction with resolved targets      | waveform move                            |
+| Selected waveforms menu         | PlotAction with explicit waveforms    | waveform axis, reset, hide, show, remove |
+| Source or result name           | RenameItem from either editor         | data rename or trace rename              |
+| Trace axis                      | SetTraceAxis from dialog or inspector | trace axis                               |
+| File and calculated result menu | Session callbacks with live paths     | data reload/remove or trace remove       |
+| Tree toolbar                    | DataPanel prefix with live fold state | data expand or collapse                  |
+| Add to graph with X vector      | AddWithX on chooser acceptance        | waveform add with -xvector               |
+| Plot destination or drop        | PlotTrace with resolved destination   | waveform add                             |
+| Trace drop into text            | InsertTrace with resolved text index  | None, interface edit only                |
+| Properties request              | RequestProperties                     | None, inspection only                    |
+
+Selection toggles record the final selection. Explicit clearing records `waveform clear`. Hide and show commands record
+the names that actually changed, even for an implicit selection or Show all. A visibility command with no changed
+targets adds no entry. Removing selected waveforms captures their names before deletion. Changes to selection or ranges
+caused by the same operation become the new baseline. A rejected edit leaves no entry.
+
+## Observing native gestures
+
+A tree disclosure click, a splitlayout gesture or a built-in graphtoolbar action can finish inside the widget. For
+example, the tree open and close bindings report individual branches. Independent widget operations have already
+happened when the session observes them. Translate their notifications into commands without executing them again. Each
+layout keeps a local index from frames to titles and from split IDs to a descendant title and ancestor level. This
+preserves the old identity across removal, movement and rename. An Add pane event precedes the graph factory. The
+session waits for `<<PlotsPanelGraphAdded>>` with the leaf and window before recording the graph type. Dock events omit
+the target. Use the resulting sibling order and proportions to recover the placement.
+
+For native legend clicks, `SampleWindow` reads the selected and hidden names together. Graphtoolbar owns the state. The
+recorder retains only the preceding snapshot for comparison. `RecordLegend` emits visibility changes before any
+remaining selection change. A click that takes an active waveform to hidden therefore records one `waveform
+hide`. Restoring it records `waveform show` even when the active selection stays empty. A transition directly from
+hidden to active needs only `waveform select`. Multiple queued clicks between samples reproduce the final state.
+
+Graphtoolbar queues navigation, legend and crosshair notifications. On `<<GraphtoolbarCrosshairsChanged>>`, refresh the
+inspector and compare the current settings with the recording baseline. Record the changed fields together in one `view
+crosshairs` command. Updating the baseline after a command or plot reset suppresses queued echoes. The same comparison
+runs before recording another command and when reading, stopping or saving the buffer. Several changes between
+observations can collapse into one command. Replays reproduce axis ranges independently of the navigation history.
+
+The recording contains actions since Start or Clear. It does not serialize the initial layout, input samples, arbitrary
+Tcl code, native window gestures or custom widget contents. Keep the starting titles, preferences and input files
+consistent. A script stops at the first Tcl error and leaves earlier actions in place. A new recording replaces the old
+buffer.
+
+## Settings queries
+
+**Convention for future commands.** Give each new settings command the same three forms. Declare the operation as
+`configuration`, describe its target in `ConfigurationQuery`, and use `ParseConfiguration` in the handler. Derive
+readable switches from the argparse spec and live values exposed by `info`. Keep address selectors separate from
+properties. Return the query result before invoking a setter. The session uses the same classification before scheduling
+inspector refreshes or sampling the recorder. Test that reads preserve inheritance, selection, navigation history and
+the recording, and that a successful edit records once.

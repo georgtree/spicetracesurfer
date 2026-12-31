@@ -1,0 +1,529 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inspecting and editing properties &mdash; SpiceTraceSurfer  documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/manual.css?v=00cdc845" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Global preferences" href="preferences.html" />
+    <link rel="prev" title="Interface automation" href="automation.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            SpiceTraceSurfer
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Objects and commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="workspace.html">The workspace</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Working with data</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Sources and traces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveforms.html">Waveforms and projections</a></li>
+<li class="toctree-l1"><a class="reference internal" href="axes.html">Axes and scales</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interaction and measurement</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="measurements.html">Measurement cursors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calculations.html">Calculations</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting and automation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="recording.html">Recording and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Settings and output</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Inspecting and editing properties</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#reading-and-editing-settings">Reading and editing settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#fixed-pages-and-property-inspection">Fixed pages and property inspection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#inspecting-objects">Inspecting objects</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#choosing-colours">Choosing colours</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#driving-the-property-editor">Driving the property editor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#resetting-properties">Resetting properties</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#navigating-the-property-sheet">Navigating the property sheet</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="preferences.html">Global preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="activity.html">Activity log</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Exporting a plot</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Application commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-session.html">Session commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-panel.html">Panel commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-tab.html">Tab commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Data commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-data.html">Data commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-rawplot.html">Rawplot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-trace.html">Trace commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Plotting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-plot.html">Plot commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-track.html">Track commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-waveform.html">Waveform commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-axis.html">Axis commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-view.html">View commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Measurements commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-cursor.html">Cursor commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Scripting commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-console.html">Console commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-editor.html">Editor commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-record.html">Record commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Configuration commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-prefs.html">Prefs commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-log.html">Log commands</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Interface commands</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dialog.html">Dialog commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-dropdown.html">Dropdown commands</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cmd-menu.html">Menu commands</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">SpiceTraceSurfer</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Inspecting and editing properties</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="inspecting-and-editing-properties">
+<span id="r-guide-properties"></span><span id="r-3a3aguide3a3aproperties"></span><h1>Inspecting and editing properties<a class="headerlink" href="#inspecting-and-editing-properties" title="Link to this heading"></a></h1>
+<section id="reading-and-editing-settings">
+<span id="r-guide-properties-reading-and-editing-settings"></span><span id="r-3a3aguide3a3apropertiesqzreading20and20editing20settings"></span><h2>Reading and editing settings<a class="headerlink" href="#reading-and-editing-settings" title="Link to this heading"></a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">configure</span></code>, <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">column</span></code>, <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">filter</span></code>, <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">sort</span></code>, <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">configure</span></code>, <code class="docutils literal notranslate"><span class="pre">axis</span>
+<span class="pre">configure</span></code>, <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">configure</span></code> and <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code> in three forms. Supply the target alone for a dictionary, add
+one exact switch for its value, or provide option/value pairs to edit. An explicit empty value counts as a value. For
+example, on a Cartesian plot with at least one waveform, the following commands read the current settings.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>list<span class="k">]</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>e<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>list<span class="w"> </span><span class="nv">$p</span><span class="k">]</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>settings<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>grid<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$settings</span><span class="w"> </span><span class="o">-</span>plotgrid<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>label<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$e</span><span class="w"> </span><span class="o">-</span>label<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>colour<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$e</span><span class="w"> </span><span class="o">-</span>color<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>minimum<span class="w"> </span><span class="k">[</span><span class="nv">axis</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>x<span class="w"> </span><span class="o">-</span>min<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>halo<span class="w"> </span><span class="k">[</span><span class="nv">view</span><span class="w"> </span>crosshairs<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>halo<span class="k">]</span>
+</pre></div>
+</div>
+<p>The three <code class="docutils literal notranslate"><span class="pre">configure</span></code> dictionaries use dash-prefixed keys. They omit unavailable fields, such as <code class="docutils literal notranslate"><span class="pre">-followname</span></code> on
+unmanaged axes. Asking for an unavailable or unknown switch raises an error. A selected waveform reports its normal
+pen. Use <code class="docutils literal notranslate"><span class="pre">info</span></code> for extra fields such as the pen name, pane placement and displayed axis limits. The <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code>
+dictionary keeps the bare keys used by <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code>, so <code class="docutils literal notranslate"><span class="pre">dict</span> <span class="pre">get</span> <span class="pre">[view</span> <span class="pre">crosshairs</span> <span class="pre">$p]</span> <span class="pre">halo</span></code> gives the same value as
+<code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span> <span class="pre">$p</span> <span class="pre">-halo</span></code>.</p>
+<p>On a Cartesian graph, <code class="docutils literal notranslate"><span class="pre">-track</span></code> identifies the target. For example, if two tracks have a Y axis named Power, these
+commands read the settings and title of the second one, then clear its title.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">axis</span><span class="w"> </span>configure<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">2</span><span class="o">}</span><span class="w"> </span>Power<span class="w"> </span><span class="o">-</span>track<span class="w"> </span>track2
+<span class="nv">axis</span><span class="w"> </span>configure<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">2</span><span class="o">}</span><span class="w"> </span>Power<span class="w"> </span><span class="o">-</span>track<span class="w"> </span>track2<span class="w"> </span><span class="o">-</span>title
+<span class="nv">axis</span><span class="w"> </span>configure<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">2</span><span class="o">}</span><span class="w"> </span>Power<span class="w"> </span><span class="o">-</span>track<span class="w"> </span>track2<span class="w"> </span><span class="o">-</span>title<span class="w"> </span><span class="o">{}</span>
+</pre></div>
+</div>
+</section>
+<section id="fixed-pages-and-property-inspection">
+<span id="r-guide-properties-fixed-pages-and-property-inspection"></span><span id="r-3a3aguide3a3apropertiesqzfixed20pages20and20property20inspection"></span><h2>Fixed pages and property inspection<a class="headerlink" href="#fixed-pages-and-property-inspection" title="Link to this heading"></a></h2>
+<p>The outer pane is named <code class="docutils literal notranslate"><span class="pre">Inspector</span></code> in the header, View menu, console and recordings. Choose Data or Properties on the
+left. Hiding or undocking the Inspector moves both pages together.</p>
+<p>Open <strong>Properties…</strong> on a data tree row, in <strong>Graph preferences</strong>, or under <strong>Selected waveforms</strong> with one waveform
+selected. Right-click a Cartesian axis and choose <strong>Axes · Axis properties</strong>. The <strong>Axes</strong> submenu offers properties,
+autoscaling, rename and removal for that axis alone. Removal follows the usual restrictions. Right-click elsewhere to
+use <strong>Axes · X axes · Axis properties</strong> or <strong>Axes · Y axes · Axis properties</strong>. An explicit request reveals the pane
+and selects the Properties page. Tree selection, waveform selection and returning to Data leave the inspected target
+unchanged. Deleting the object clears the sheet. Opening a file returns to Data.</p>
+<p>Query the current page with <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">inspector</span></code>, even while the pane is hidden. Supply <code class="docutils literal notranslate"><span class="pre">data</span></code> or <code class="docutils literal notranslate"><span class="pre">properties</span></code> to reveal
+that page. Use <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span></code> to change the pinned target. Neither changing pages nor selecting rows retargets the
+property editor.</p>
+</section>
+<section id="inspecting-objects">
+<span id="r-guide-properties-inspecting-objects"></span><span id="r-3a3aguide3a3apropertiesqzinspecting20objects"></span><h2>Inspecting objects<a class="headerlink" href="#inspecting-objects" title="Link to this heading"></a></h2>
+<p>From a fresh console at the repository root, each inspection below replaces the previous target.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw
+<span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>source<span class="w"> </span>tran.raw
+<span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>rawplot<span class="w"> </span>tran.raw<span class="w"> </span>plot0
+<span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>trace<span class="w"> </span><span class="o">{</span><span class="nv">tran.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)</span><span class="o">}</span>
+<span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>plot<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>track<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span>track1
+<span class="k">set</span><span class="w"> </span>line<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span><span class="o">{</span><span class="nv">tran.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)</span><span class="o">}</span><span class="k">]</span>
+<span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>waveform<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span><span class="nv">$line</span>
+<span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>axis<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>info<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span><span class="w"> </span><span class="nv">$line</span><span class="k">]</span><span class="w"> </span>mapy<span class="k">]</span>
+</pre></div>
+</div>
+<p>Scroll horizontally to read long values. Edit Axis to choose a compatible trace or select <code class="docutils literal notranslate"><span class="pre">default</span></code> to restore the
+automatic axis. Axis mode indicates whether the path is explicit. The picker opens on the effective axis. On Windows
+and X11 the dropdown fits the widest available trace path up to the screen width, independently of the column width.
+Selecting the current path explicitly pins it. Pressing Return without choosing a value leaves the current mode
+unchanged.</p>
+<p>A pencil marks editable rows. Double-click or press F2 or Return to edit. Return commits text, choosing a value commits
+a list selection, and Escape cancels the edit. A rejected name stays open for correction and the diagnostic goes to the
+console. Boolean fields and choices use <code class="docutils literal notranslate"><span class="pre">true</span></code> and <code class="docutils literal notranslate"><span class="pre">false</span></code>. Numeric fields such as the RAW plot index retain their
+original values.</p>
+<p>Every choice editor uses <code class="docutils literal notranslate"><span class="pre">FilterCombobox</span></code>. Opening a choice from the table selects the current text. Type directly in
+that field to filter the popup, even for two choices. Use a substring or wildcard pattern as in selection dialogs. Up
+and Down move through matches. Return after typing or navigating accepts the highlighted match. Opening and pressing
+Return alone preserves inheritance. With no matches, Return leaves the search open. Click outside or press Escape to
+restore the draft, then Escape to cancel editing. Search text never becomes a property value.</p>
+<p>The Axis row, its dropdown and the X and Y trace rows show the same Tcl list paths as commands and recordings, for
+example <code class="docutils literal notranslate"><span class="pre">tran.raw</span> <span class="pre">plot0</span> <span class="pre">v(vdd)</span></code>. Braces preserve names containing spaces. Only graph labels use middle dots as
+separators.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Target</p></th>
+<th class="head"><p>Editable fields</p></th>
+<th class="head"><p>Command used for edits</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Source</p></td>
+<td><p>Name when renaming is enabled</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">rename</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>RAW plot</p></td>
+<td><p>None</p></td>
+<td><p>Read-only metadata</p></td>
+</tr>
+<tr class="row-even"><td><p>Trace</p></td>
+<td><p>Calculation name, axis and complex X representation</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">rename</span></code>, <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Plot</p></td>
+<td><p>Title, inheritance, legend, grid and label settings</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code>, <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span></code>, <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Plot</p></td>
+<td><p>Crosshair mode, closest format and search options</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Cursor</p></td>
+<td><p>Position, attachment, name, mode, lock and appearance</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">move</span></code>, <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">attach</span></code>, <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Track</p></td>
+<td><p>Grid visibility and axes, local legend and sizing</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">configure</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Waveform</p></td>
+<td><p>Legend label, visibility, line and symbol style</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">configure</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Waveform</p></td>
+<td><p>Selection, shared X axis and track Y axis</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">select</span></code>, <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">axis</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Axis</p></td>
+<td><p>Name, title, scale, limits, visibility and ticks</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code>, <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">configure</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>Opening the Properties page is navigation. A successful edit is recorded once.</p>
+<section id="choosing-colours">
+<span id="r-guide-properties-choosing-colours"></span><span id="r-3a3aguide3a3apropertiesqzchoosing20colours"></span><h3>Choosing colours<a class="headerlink" href="#choosing-colours" title="Link to this heading"></a></h3>
+<p>Click the swatch beside a waveform’s line colour, symbol outline or symbol fill, or beside a measurement cursor’s guide
+colour. The same <code class="docutils literal notranslate"><span class="pre">ColorPicker</span></code> uses the current application theme on Windows and Linux. Double-click the text to type
+directly in the table. Hover over a swatch to read a value in a narrow column.</p>
+<p>Choose a hue on the vertical strip. Drag across the large square to adjust saturation and up or down to adjust
+brightness. You can also click a preset, edit the red, green and blue channels (0 to 255), or type a Tk colour name or
+hexadecimal value. Compare <strong>Current</strong> and <strong>New</strong> before pressing <strong>OK</strong>. Cancel or Escape discards the draft. Invalid
+colours leave the form open for correction.</p>
+<p><strong>Auto</strong> restores automatic waveform styling or follows the graph foreground for a cursor. <strong>Inherit</strong> returns the
+cursor to its global guide colour. <strong>Hollow</strong> clears the symbol fill and displays a slash in the swatch. These buttons
+appear only for fields that support them. The <code class="docutils literal notranslate"><span class="pre">colors</span></code> dictionary in <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyinfo</span></code> maps each available special
+value to its caption.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>waveform<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>line1
+<span class="nv">session</span><span class="w"> </span>pickcolor<span class="w"> </span>color
+<span class="nv">dialog</span><span class="w"> </span>draft<span class="w"> </span><span class="o">#</span><span class="mi">27</span>ac8c
+<span class="nv">dialog</span><span class="w"> </span>accept
+<span class="nv">session</span><span class="w"> </span>pickcolor<span class="w"> </span>fill
+<span class="nv">dialog</span><span class="w"> </span>draft<span class="w"> </span><span class="o">{}</span>
+<span class="nv">dialog</span><span class="w"> </span>accept
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">pickcolor</span> <span class="pre">outline</span></code> for the symbol outline. For a cursor, run <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span> <span class="pre">cursor</span> <span class="pre">$p</span> <span class="pre">cursor1</span></code>
+followed by <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">pickcolor</span> <span class="pre">color</span></code>. The picker uses the normal <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">configure</span></code> or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span></code> command on
+acceptance. Only a successful change enters the recording. Opening the picker, previewing a colour and cancelling it
+leave the plot unchanged.</p>
+</section>
+<section id="driving-the-property-editor">
+<span id="r-guide-properties-driving-the-property-editor"></span><span id="r-3a3aguide3a3apropertiesqzdriving20the20property20editor"></span><h3>Driving the property editor<a class="headerlink" href="#driving-the-property-editor" title="Link to this heading"></a></h3>
+<p>Use these commands to inspect or operate the same sheet as the user. Inspection resolves pending changes without
+switching pages. A rename updates the address immediately. With no live target, both the address and the field list are
+empty.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Command</p></th>
+<th class="head"><p>Result or action</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertytarget</span></code></p></td>
+<td><p>Current arguments for <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span></code>, including any track</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertylist</span></code></p></td>
+<td><p>Field keys in display order, including read-only rows</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyinfo</span> <span class="pre">field</span></code></p></td>
+<td><p>Row label, committed value, editability, choices and edit state</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">pickcolor</span> <span class="pre">field</span></code></p></td>
+<td><p>Open the themed picker for a colour field</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">editproperty</span> <span class="pre">field</span></code></p></td>
+<td><p>Reveal the sheet and open a writable field</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyfilter</span> <span class="pre">?pattern?</span></code></p></td>
+<td><p>Read or set the filter of the active choice editor</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertychoices</span></code></p></td>
+<td><p>Matching public keys in their original order</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertydraft</span> <span class="pre">?value?</span></code></p></td>
+<td><p>Read or replace the active text or choice key</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commitproperty</span> <span class="pre">?value?</span></code></p></td>
+<td><p>Submit the current draft or supply text or a choice key</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">cancelproperty</span></code></p></td>
+<td><p>Discard the draft if present</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">resetproperties</span></code></p></td>
+<td><p>Use the sheet’s Reset action where available</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyinfo</span></code> returns a dictionary with <code class="docutils literal notranslate"><span class="pre">label</span></code>, <code class="docutils literal notranslate"><span class="pre">value</span></code>, <code class="docutils literal notranslate"><span class="pre">editable</span></code>, <code class="docutils literal notranslate"><span class="pre">choices</span></code> and <code class="docutils literal notranslate"><span class="pre">editing</span></code>. While editing,
+<code class="docutils literal notranslate"><span class="pre">draft</span></code> holds the pending input. Use keys from <code class="docutils literal notranslate"><span class="pre">choices</span></code> to make explicit selections. An unknown choice raises an error
+without changing the draft. <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyinfo</span></code> always includes the full choice list. Filtering changes only the
+visible subset. Clearing the pattern with <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyfilter</span> <span class="pre">{}</span></code> restores it. Reading an inherited trace axis and
+committing it unchanged preserves inheritance. Setting the draft to the effective trace path counts as an explicit
+choice, even if the label stays the same. Committing that choice pins the axis. Use <code class="docutils literal notranslate"><span class="pre">default</span></code> to restore
+inheritance. The editor remembers the explicit choice only for the current edit.</p>
+<p>Draft operations belong to the interface and never enter the recording. The existing commit commands still accept a
+replacement directly. Both routes submit through the same callback, so replay needs only the successful underlying
+mutation.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>plot<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="k">set</span><span class="w"> </span>target<span class="w"> </span><span class="k">[</span><span class="nv">session</span><span class="w"> </span>propertytarget<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>fields<span class="w"> </span><span class="k">[</span><span class="nv">session</span><span class="w"> </span>propertylist<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>choices<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="k">[</span><span class="nv">session</span><span class="w"> </span>propertyinfo<span class="w"> </span>plotgrid<span class="k">]</span><span class="w"> </span>choices<span class="k">]</span>
+<span class="nv">session</span><span class="w"> </span>editproperty<span class="w"> </span>plotgrid
+<span class="nv">session</span><span class="w"> </span>propertydraft<span class="w"> </span>on
+<span class="k">set</span><span class="w"> </span>pending<span class="w"> </span><span class="k">[</span><span class="nv">session</span><span class="w"> </span>propertydraft<span class="k">]</span>
+<span class="nv">session</span><span class="w"> </span>commitproperty
+<span class="nv">session</span><span class="w"> </span>editproperty<span class="w"> </span>title
+<span class="nv">session</span><span class="w"> </span>propertydraft<span class="w"> </span><span class="o">{</span><span class="nv">Temporary</span><span class="w"> </span>title<span class="o">}</span>
+<span class="nv">session</span><span class="w"> </span>cancelproperty
+<span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span><span class="o">{*}</span><span class="nv">$target</span>
+</pre></div>
+</div>
+<p>Invalid edits raise a Tcl error and leave the editor open for correction. The recorder captures only the underlying
+mutation, such as <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span></code> or <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">reset</span></code>. Use those commands directly for scripts that should run
+independently of the Inspector.</p>
+<p>The GUI and the session commands use the same ordered rows, choices and edit actions. A property can show a policy such
+as <code class="docutils literal notranslate"><span class="pre">auto</span></code> even when the corresponding <code class="docutils literal notranslate"><span class="pre">info</span></code> command reports an effective value. For example, the track Grid visibility
+row shows <code class="docutils literal notranslate"><span class="pre">gridpolicy</span></code>. Plot settings share choices with Preferences. Editing a plot changes that plot only.</p>
+</section>
+<section id="resetting-properties">
+<span id="r-guide-properties-resetting-properties"></span><span id="r-3a3aguide3a3apropertiesqzresetting20properties"></span><h3>Resetting properties<a class="headerlink" href="#resetting-properties" title="Link to this heading"></a></h3>
+<p><strong>Reset to defaults</strong> below the table discards any uncommitted edit and resets the inspected target. The button appears
+for plots, editable axes and waveforms on all three plot types and for measurement cursors. The inspector stays on the
+same target even if the selection changes.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Target</p></th>
+<th class="head"><p>Command</p></th>
+<th class="head"><p>Restored settings</p></th>
+<th class="head"><p>Preserved state</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Plot</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">reset</span></code></p></td>
+<td><p>Session plot preferences and crosshair defaults</p></td>
+<td><p>Name, inheritance flag, axes and waveforms</p></td>
+</tr>
+<tr class="row-odd"><td><p>Cursor</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">reset</span></code></p></td>
+<td><p>Inheritance of all visual settings</p></td>
+<td><p>Position, attachment, name, mode and pairs</p></td>
+</tr>
+<tr class="row-even"><td><p>Waveform</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">reset</span></code></p></td>
+<td><p>Label, pen, visibility and coordinate policy</p></td>
+<td><p>Selection, vectors, axes and track</p></td>
+</tr>
+<tr class="row-odd"><td><p>Axis</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">reset</span></code></p></td>
+<td><p>Title, tick appearance, direction, linear range</p></td>
+<td><p>Name, placement, kind and quantity key</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Graph preferences · Reset to global preferences</strong> still applies the current defaults once. Use <strong>Follow global
+preferences</strong> to resume inheritance. Plot reset leaves explicit waveform styles, custom labels and coordinate overrides
+intact.</p>
+<p><strong>Selected waveforms · Reset to defaults</strong> acts on the whole selection, including waveforms on different tracks. The
+inspector resets just its pinned waveform. Both routes restore the current theme’s automatic style on the existing pen
+and use the plot’s label format. An empty selection or explicit empty list does nothing.</p>
+<p>From a fresh session at the repository root, try the following commands.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw
+<span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="k">set</span><span class="w"> </span>a<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">{</span><span class="nv">tran.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)</span><span class="o">}</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>b<span class="w"> </span><span class="k">[</span><span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">{</span><span class="nv">tran.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)</span><span class="o">}</span><span class="k">]</span>
+<span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span><span class="o">-</span>label<span class="w"> </span>Supply<span class="w"> </span><span class="o">-</span>color<span class="w"> </span>red
+<span class="nv">waveform</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$b</span><span class="w"> </span><span class="o">-</span>linewidth<span class="w"> </span><span class="mi">5</span>
+<span class="nv">waveform</span><span class="w"> </span>select<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span><span class="nv">$b</span><span class="k">]</span>
+<span class="nv">waveform</span><span class="w"> </span>reset<span class="w"> </span><span class="nv">$p</span>
+<span class="nv">waveform</span><span class="w"> </span>reset<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>waveforms<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$a</span><span class="k">]</span>
+<span class="nv">axis</span><span class="w"> </span>reset<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>Voltage
+<span class="nv">plot</span><span class="w"> </span>reset<span class="w"> </span><span class="nv">$p</span>
+</pre></div>
+</div>
+<p>Axis reset is available in Properties and the console. Use <code class="docutils literal notranslate"><span class="pre">-track</span></code> for a local Y name. The axis returns to automatic
+limits and linear scale. Managed titles follow the current name again. Unused secondary default slots start
+hidden. Reset clears edit protection so automatic axes can be recycled on subsequent waveform removal. Manual axes
+remain manual. Reset never deletes or reallocates an axis.</p>
+<p>The session resolves the pinned target when the button is pressed. The waveform menu and command share
+ResetWaveforms. It checks all trace owners and pen assignments before writing, keeps rollback values only during the
+edit and clears override metadata after success. A missing trace, shared pen or externally named pen rejects the
+batch. The recorder stores explicit waveform names once, so replay does not depend on the selection.</p>
+</section>
+</section>
+<section id="navigating-the-property-sheet">
+<span id="r-guide-properties-navigating-the-property-sheet"></span><span id="r-3a3aguide3a3apropertiesqznavigating20the20property20sheet"></span><h2>Navigating the property sheet<a class="headerlink" href="#navigating-the-property-sheet" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyactive</span></code> returns a field key. Use <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertysee</span></code> to reveal a row without starting an
+edit. Explicit activation cancels the current draft like a click. Read-only fields support both operations. The fixed
+headings use the Data tree’s theme and height. Drag the right edge of either heading or use <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertycolumn</span></code> to
+set its width in pixels. Value fills spare space until explicitly sized. Manual widths survive edits and theme
+changes. Displaying a new sheet remeasures both columns. Double-click the shared separator to fit Property or the right
+edge of Value to fit Value. This restores automatic sizing for that column only, just like <code class="docutils literal notranslate"><span class="pre">-width</span> <span class="pre">auto</span></code>. The width
+query returns the measured pixels before Value stretches into spare space. Alt+double-click (Option on Aqua) either
+heading or the table body to fit both columns at once, just like <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyautofit</span></code>. Navigation and table sizing
+are transient and excluded from recordings.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>plot<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="nv">session</span><span class="w"> </span>propertyactivate<span class="w"> </span>title
+<span class="nv">session</span><span class="w"> </span>propertysee<span class="w"> </span>plotgrid
+<span class="nv">session</span><span class="w"> </span>propertycolumn<span class="w"> </span>property<span class="w"> </span><span class="o">-</span>width<span class="w"> </span><span class="mi">150</span>
+<span class="nv">session</span><span class="w"> </span>propertycolumn<span class="w"> </span>property<span class="w"> </span><span class="o">-</span>width<span class="w"> </span>auto
+<span class="nv">session</span><span class="w"> </span>propertyautofit
+<span class="nv">session</span><span class="w"> </span>propertyview<span class="w"> </span>y<span class="w"> </span>scroll<span class="w"> </span><span class="mi">1</span><span class="w"> </span>pages
+<span class="nv">session</span><span class="w"> </span>propertyview<span class="w"> </span>x<span class="w"> </span>moveto<span class="w"> </span><span class="mi">0</span>
+</pre></div>
+</div>
+<hr class="docutils" />
+<p class="centered">
+<strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="cmd-session.html"><span class="doc">Session commands</span></a></p>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="automation.html" class="btn btn-neutral float-left" title="Interface automation" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="preferences.html" class="btn btn-neutral float-right" title="Global preferences" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright George Yashin.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

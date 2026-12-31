@@ -73,3 +73,37 @@ jobs:
             _ci/test.log
             _build/standalone/build/logs/
           if-no-files-found: ignore
+  documentation:
+    name: User and developer manuals
+    needs: dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          mode: tests
+      - uses: actions/checkout@v4
+        with:
+          repository: georgtree/ruff
+          ref: 237a0901186f50ca2a079ff812daf148fc5655a5
+          path: _ci/ruff
+          persist-credentials: false
+      - name: Install documentation dependencies
+        env:
+          PACKAGES: ${{ needs.dependencies.outputs.linux-gcc }}
+        run: |
+          python .github/scripts/dependencies.py install
+          sudo apt-get install -y groff-base
+          python -m pip install sphinx==9.1.1 sphinx-rtd-theme==3.1.1
+      - name: Build both formats and check installed manuals
+        run: |
+          prefix="$PWD/_ci/shared"
+          export PATH="$prefix/bin:$PATH" LD_LIBRARY_PATH="$prefix/lib"
+          export TCLLIBPATH="{$PWD/_ci/rolling/lib} {$PWD/_ci/ruff/src}"
+          bash configure --prefix="$prefix" --with-tcl="$prefix/lib" --with-tk="$prefix/lib"
+          make doc
+          make doc-check
+          bash test/doc-install.sh
