@@ -921,6 +921,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ WaveformAxes\fP \fIwaveforms dimension\fP
 .br
+\fBPLOTWINDOWOBJ waveformMenuLabel\fP \fIwaveform\fP
+.br
 \fBPLOTWINDOWOBJ WaveformProperties\fP \fIwaveform\fP
 .br
 \fBPLOTWINDOWOBJ waveformVectors\fP \fIwaveform\fP
@@ -1246,6 +1248,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ CurrentPropertyPath\fP
 .br
 \fBSESSIONOBJ CursorTableAction\fP \fIoperation ?args?\fP
+.br
+\fBSESSIONOBJ CursorWaveformChoices\fP \fIwindow\fP
 .br
 \fBSESSIONOBJ DataContextMenu\fP \fIdata\fP
 .br
@@ -8514,6 +8518,9 @@ Capture dependencies before RBC loses any vector commands\&.
 WaveformAxes
 Find the margins common to all requested waveforms\&.
 .TP
+waveformMenuLabel
+Read the live legend label for a menu or property choice\&.
+.TP
 WaveformProperties
 Read current rendering values from RBC and combine them with local editing policies\&.
 .TP
@@ -11458,6 +11465,27 @@ Shared x or local y\&.
 Axis IDs mapped to sides, empty for unsupported plots or mixed-track Y selections\&.
 .PP
 .RS -4n
+\fBwaveformMenuLabel\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Read the live legend label for a menu or property choice\&.
+.RS 4n
+\fBPLOTWINDOWOBJ waveformMenuLabel\fP \fIwaveform\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+waveform
+Exact plot-local element name used by the action\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The label followed by the element name in parentheses\&.
+.PP
+.RS -4n
 \fBWaveformProperties\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -13964,6 +13992,9 @@ Return an empty list for deleted objects, including reused widget paths\&.
 CursorTableAction
 Route a column menu request through the same public command as the plot menu\&.
 .TP
+CursorWaveformChoices
+Map attachment keys to the labels shown in this plot's menus\&.
+.TP
 DataContextMenu
 Post the menu for the source, RAW plot or trace under the pointer\&.
 .TP
@@ -15233,6 +15264,23 @@ Properties request or cursor operation\&.
 .TP
 args
 Plot title and operation arguments\&.
+.RE
+.PP
+.RS -4n
+\fBCursorWaveformChoices\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Map attachment keys to the labels shown in this plot's menus\&.
+.RS 4n
+\fBSESSIONOBJ CursorWaveformChoices\fP \fIwindow\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+window
+PlotWindow that owns the cursor\&.
 .RE
 .PP
 .RS -4n

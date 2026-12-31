@@ -11,12 +11,22 @@ waveform configure $p $w -label Supply
 waveform remove $p -waveforms [list $w]
 ```
 
+## Identifying a waveform in a menu
+
+Plot menus show the current legend label followed by the exact element name in parentheses.
+For example, two curves named **Supply** appear as **Supply (line1)** and **Supply (line2)**.
+An empty label leaves just **(line1)**. Reopen the menu after changing a label or trace label format.
+
+The single-selection heading, **Show hidden**, cursor actions and the cursor attachment dropdown
+use this convention. For menu automation use the full displayed text returned by `menu entries`,
+for example **Add on Supply (line1)**. Direct commands, recorded actions and `session propertychoices`
+use the element name alone, such as `line1`.
+
 ## Waveform visibility
 
 Cartesian graphs, polar plots and Smith charts share the same visibility commands. **Selected waveforms · Hide** hides
 all active curves. Their legend entries remain available. Open **Selected waveforms · Show hidden** to restore one curve
-or choose **Show all**. The submenu works with an empty selection. Each entry includes the waveform name so identical
-labels on different tracks remain distinguishable.
+or choose **Show all**. The submenu works with an empty selection.
 
 | Command           | Default targets      | Result                                  |
 |-------------------|----------------------|-----------------------------------------|

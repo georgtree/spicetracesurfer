@@ -1898,6 +1898,19 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 [dict get $values axis] $override]
         return [list $values $fields]
     }
+    method CursorWaveformChoices {window} {
+        # Map attachment keys to the labels shown in this plot's menus.
+        #  window - PlotWindow that owns the cursor.
+        set choices {}
+        if {[$window configure -type] eq {graph}} {
+            dict set choices free free
+        }
+        dict set choices -all -all
+        foreach wave [$window graph element names] {
+            dict set choices $wave [$window waveformMenuLabel $wave]
+        }
+        return $choices
+    }
     method PrepareCursorProperties {object values fields} {
         # Present effective values and identify explicit appearance overrides.
         #  object - Owning PlotWindow.
@@ -1923,7 +1936,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             if {[dict get $values all]} {
                 dict set values waveform -all
             }
-            dict set fields waveform editor [list choice -all {*}[$object graph element names]]
         } else {
             dict unset fields param
             if {$wave eq {}} {
@@ -1931,8 +1943,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 dict set fields axis editor [list choice {*}[dict values [$object axisReferences {} x]]]
             }
             dict set values axis [$object axisName [dict get $values axis]]
-            dict set fields waveform editor [list choice free -all {*}[$object graph element names]]
         }
+        set attachment [dict get $values waveform]
+        dict set fields waveform editor [list mapped [namespace code [list my CursorWaveformChoices $object]]\
+                $attachment $attachment]
         if {[dict get $values locked]} {
             dict unset fields position editor
         }

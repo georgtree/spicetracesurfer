@@ -54,6 +54,7 @@
 <li class="toctree-l1"><a class="reference internal" href="plots.html">Plots and tracks</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Waveforms and projections</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#add-or-remove-a-plotted-trace">Add or remove a plotted trace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#r-guide-waveforms-identifying-a-waveform-in-a-menu">Identifying a waveform in a menu</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#waveform-visibility">Waveform visibility</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#moving-waveforms-between-tracks">Moving waveforms between tracks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#waveform-properties">Waveform properties</a></li>
@@ -164,12 +165,21 @@ waveform. Removing a waveform preserves the trace in Data.</p>
 </pre></div>
 </div>
 </section>
+<section id="r-guide-waveforms-identifying-a-waveform-in-a-menu">
+<span id="r-3a3aguide3a3awaveformsqzidentifying20a20waveform20in20a20menu"></span><span id="identifying-a-waveform-in-a-menu"></span><h2>Identifying a waveform in a menu<a class="headerlink" href="#r-guide-waveforms-identifying-a-waveform-in-a-menu" title="Link to this heading"></a></h2>
+<p>Plot menus show the current legend label followed by the exact element name in parentheses.
+For example, two curves named <strong>Supply</strong> appear as <strong>Supply (line1)</strong> and <strong>Supply (line2)</strong>.
+An empty label leaves just <strong>(line1)</strong>. Reopen the menu after changing a label or trace label format.</p>
+<p>The single-selection heading, <strong>Show hidden</strong>, cursor actions and the cursor attachment dropdown
+use this convention. For menu automation use the full displayed text returned by <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">entries</span></code>,
+for example <strong>Add on Supply (line1)</strong>. Direct commands, recorded actions and <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertychoices</span></code>
+use the element name alone, such as <code class="docutils literal notranslate"><span class="pre">line1</span></code>.</p>
+</section>
 <section id="waveform-visibility">
 <span id="r-guide-waveforms-waveform-visibility"></span><span id="r-3a3aguide3a3awaveformsqzwaveform20visibility"></span><h2>Waveform visibility<a class="headerlink" href="#waveform-visibility" title="Link to this heading"></a></h2>
 <p>Cartesian graphs, polar plots and Smith charts share the same visibility commands. <strong>Selected waveforms · Hide</strong> hides
 all active curves. Their legend entries remain available. Open <strong>Selected waveforms · Show hidden</strong> to restore one curve
-or choose <strong>Show all</strong>. The submenu works with an empty selection. Each entry includes the waveform name so identical
-labels on different tracks remain distinguishable.</p>
+or choose <strong>Show all</strong>. The submenu works with an empty selection.</p>
 <table class="docutils align-default">
 <colgroup>
 <col style="width: 33.3%" />

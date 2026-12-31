@@ -1371,6 +1371,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         my PopulateCursors [expr {$X - [winfo rootx $Graph]}] [expr {$Y - [winfo rooty $Graph]}]
         ::spicetracesurfer::gui::PresentMenu $menu $X $Y {*}$args
     }
+    method waveformMenuLabel {waveform} {
+        # Read the live legend label for a menu or property choice.
+        #  waveform - Exact plot-local element name used by the action.
+        #
+        # Returns: The label followed by the element name in parentheses.
+        set label [$Graph element cget $waveform -label]
+        if {[string trim $label] eq {}} {
+            return "($waveform)"
+        }
+        return "$label ($waveform)"
+    }
     method PopulateCursors {x y} {
         # Include hidden and off-screen cursors so every guide remains reachable.
         #  x - Horizontal graph pixel.
@@ -1384,7 +1395,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[my SelectionArea $x $y]} {
             set wave [my CursorWave $x $y]
             if {$wave ne {}} {
-                $menu add command -label "Add on $wave" -command [namespace code [list my AddCursor $x $y $wave]]
+                set target [my waveformMenuLabel $wave]
+                $menu add command -label "Add on $target"\
+                        -command [namespace code [list my AddCursor $x $y $wave]]
             }
             if {[my configure -type] eq {graph}} {
                 $menu add command -label {Add free cursor} -command [namespace code [list my AddCursor $x $y {}]]
@@ -1450,14 +1463,16 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             $child add separator
             if {$wave ne {}} {
-                $child add command -label "Attach to $wave" -command [namespace code [list {*}$action attach $id $wave]]
+                $child add command -label "Attach to $target"\
+                        -command [namespace code [list {*}$action attach $id $wave]]
             }
             $child add command -label {All waveforms} -command [namespace code [list {*}$action attach $id -all]]
             if {[my configure -type] eq {graph}} {
                 $child add command -label Detach -command [namespace code [list {*}$action detach $id]]
             } else {
                 set anchor [dict get $item waveform]
-                $child add command -label {Anchor only} -command [namespace code [list {*}$action attach $id $anchor]]
+                $child add command -label "Anchor only: [my waveformMenuLabel $anchor]"\
+                        -command [namespace code [list {*}$action attach $id $anchor]]
             }
             $child add separator
             $child add command -label Remove -command [namespace code [list {*}$action remove $id]]
@@ -3218,7 +3233,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 set title {No waveforms selected}
             }
             1 {
-                set title [$Graphtoolbar graph element cget [lindex $selected 0] -label]
+                set title [my waveformMenuLabel [lindex $selected 0]]
             }
             default {
                 set title "$count waveforms selected"
@@ -3738,8 +3753,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         $menu add command -label {Show all} -command [namespace code [list my Action SetVisibility $hidden false]]
         $menu add separator
         foreach waveform $hidden {
-            set label [$Graph element cget $waveform -label]
-            $menu add command -label "$waveform · $label"\
+            $menu add command -label [my waveformMenuLabel $waveform]\
                     -command [namespace code [list my Action SetVisibility [list $waveform] false]]
         }
         return true

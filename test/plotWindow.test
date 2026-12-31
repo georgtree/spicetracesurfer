@@ -943,7 +943,12 @@ test plotWindow-trajectory-1.1 {standalone polar cursor menu uses the anchor for
     $menu invoke {Add on all waveforms}
     update
     ::testPopup $g <ButtonPress-3> -x $x -y $y
-    [$menu entrycget C1 -menu] invoke {Next sample}
+    set child [$menu entrycget C1 -menu]
+    set anchor "Anchor only: [$g element cget $wave -label] ($wave)"
+    if {[$child entrycget $anchor -label] ne $anchor} {
+        error {Missing cursor anchor label}
+    }
+    $child invoke {Next sample}
     set result [[.plot cursors] values cursor1]
     list [dict get $result all] [dict get $result index] [dict get $result readings $wave complex]
 } -cleanup ::pwtest::cleanup -result {true 1 2.0+i2.0}

@@ -5884,7 +5884,8 @@ foreach type {graph polar smith} {
         set w [::app::plotWindow $p]
         set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
         foreach i {1 2} {
-            ::app::waveform add $p {sample.csv signal}
+            set wave [::app::waveform add $p {sample.csv signal}]
+            ::app::waveform configure $p $wave -label Supply
         }
         ::app::waveform select $p {line1 line2}
         ::app::record start
@@ -5896,15 +5897,15 @@ foreach type {graph polar smith} {
         uplevel #0 [$menu cget -postcommand]
         lappend result [$menu entrycget Hide -state] [$menu entrycget {Show hidden} -state]
         set choices [$menu entrycget {Show hidden} -menu]
-        set index [$choices index {line1 · *}]
-        $choices invoke $index
+        lappend result [$choices entrycget {Supply (line2)} -label]
+        $choices invoke {Supply (line1)}
         lappend result [::app::waveform hidden $p]
         uplevel #0 [$menu cget -postcommand]
         $choices invoke {Show all}
         update
         uplevel #0 [$menu cget -postcommand]
         lappend result [::app::waveform hidden $p] [$menu entrycget {Show hidden} -state] [::app::record stop]
-    } -cleanup ::app::cleanup -result [list disabled disabled normal line2 {} disabled \
+    } -cleanup ::app::cleanup -result [list disabled disabled normal {Supply (line2)} line2 {} disabled \
             {{waveform hide {Plot 2} -waveforms {line1 line2}} {waveform show {Plot 2} -waveforms line1} {waveform show {Plot 2} -waveforms line2}}]
 
     test visibility-1.3-$type {legend cycle, coalesced clicks and a command before queued events replay exactly} \
@@ -10124,6 +10125,7 @@ test interfaceParity-1.2 {menu actions use live callbacks, disable stubs and rec
     set p {Plot 1}
     ::app::track add $p
     set line [::app::waveform add $p {sample.csv signal} -track track1]
+    ::app::waveform configure $p $line -label {Gate [V]}
     ::app::waveform select $p $line
     update
     lassign [::app::track bbox $p track1] left top right bottom
@@ -10137,7 +10139,7 @@ test interfaceParity-1.2 {menu actions use live callbacks, disable stubs and rec
     foreach row [::app::menu entries {{Selected waveforms}}] {
         dict set states [dict get $row label] [dict get $row state]
     }
-    lappend result [dict exists $states {Change X vector...}]
+    lappend result [dict exists $states {Gate [V] (line1)}] [dict exists $states {Change X vector...}]
     foreach label {{Move to plot...} {Move to track} Export...} {
         lappend result [dict get $states $label]
     }
@@ -10145,7 +10147,7 @@ test interfaceParity-1.2 {menu actions use live callbacks, disable stubs and rec
     ::app::menu invoke {{Selected waveforms} Hide}
     update
     lappend result [::app::menu posted] [::app::waveform hidden $p] [::app::record stop]
-} -cleanup ::app::cleanup -result {1 track1 0 disabled normal disabled 1 0 line1 {{waveform hide {Plot 1} -waveforms line1}}}
+} -cleanup ::app::cleanup -result {1 track1 1 0 disabled normal disabled 1 0 line1 {{waveform hide {Plot 1} -waveforms line1}}}
 
 test interfaceParity-1.3 {application, data and console menus share inspection and dismissal} \
         -constraints displayAvailable -setup {
@@ -10699,7 +10701,7 @@ test trajectory-1.4 {menu, property editor, locked state, sampling and parameter
 } -body {
     ::app::record start
     ::testPopup $g <ButtonPress-3> -x $x -y $y
-    $menu invoke "Add on $wave"
+    $menu invoke "Add on [$g element cget $wave -label] ($wave)"
     update
     set id [lindex [::app::cursor list $p] 0]
     ::app::session properties waveform $p $wave
@@ -11459,6 +11461,32 @@ test cursorProperties-1.5 {sheet attachment, shared axes and per-field inheritan
             [::app::propertyValue overrides] [lmap cmd [::app::record stop] {lindex $cmd 1}]
 } -cleanup ::app::cleanup -result {Sweep -all true {} {detach configure attach configure}}
 
+test cursorProperties-1.5a {attachment picker filters current labels and commits the exact waveform key} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    foreach i {1 2} {
+        set wave [::app::waveform add $p {sample.csv signal}]
+        ::app::waveform configure $p $wave -label Supply
+    }
+    set id [::app::cursor add $p -x 1 -waveform line1]
+    ::app::session properties cursor $p $id
+} -body {
+    ::app::session editproperty waveform
+    ::app::session propertyfilter {Supply (line2)}
+    set result [list [::app::session propertychoices]]
+    ::app::record start
+    ::app::session commitproperty line2
+    update
+    lappend result [::app::record stop]
+    ::app::waveform configure $p line2 -label Drain
+    ::app::session properties cursor $p $id
+    ::app::session editproperty waveform
+    ::app::session propertyfilter Drain
+    lappend result [::app::session propertychoices] [::app::session propertydraft]
+} -cleanup ::app::cleanup -result {line2 {{cursor attach {Plot 1} cursor1 line2}} line2 line2}
+
 test cursorProperties-1.6 {recorded overrides and resets replay against the receiving profile} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -12117,7 +12145,8 @@ test cursor-2.4 {cursor context menu uses the command and recording path} -const
     ::app::record start
     ::testPopup $g <ButtonPress-3> -x $x -y $y
     $menu invoke {Add free cursor}
-    foreach label {{Attach to line1} Hide Show Summon Lock Unlock {All waveforms} Detach Remove} {
+    set attach "Attach to [$g element cget $line -label] ($line)"
+    foreach label [list $attach Hide Show Summon Lock Unlock {All waveforms} Detach Remove] {
         ::testPopup $g <ButtonPress-3> -x $x -y $y
         [$menu entrycget C1 -menu] invoke $label
         update
