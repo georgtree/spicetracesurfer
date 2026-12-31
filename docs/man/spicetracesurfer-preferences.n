@@ -98,6 +98,11 @@ with prefs get, including while editing a draft\&.
 On Plots, General holds shared settings such as visibility, grid, renderer and labels\&. Graph holds Cartesian track
 controls\&. Polar and Smith hold their own input and legend settings\&.
 .PP
+Under \fBPlots · General\fP, \fBProperties picking radius (pixels)\fP applies to every plot, including existing,
+floating and hidden plots\&. Set it with prefs set -contextPickHalo 6 (default 6, range 0 to 100)\&. Override it
+for one query with plot pick $p $x $y -halo 12\&. This setting is independent of cursor dragging, cursor
+creation and crosshair snapping\&.
+.PP
 On \fBCursors\fP, \fBGeneral\fP controls creation, dragging and removal confirmation\&. \fBAppearance\fP controls guide
 colours, line styles and dots\&. \fBLabels\fP controls names, coordinates, crossings and pair boxes\&. \fBMeasurements\fP
 controls number formatting, precision and whether the table follows the dragged cursor\&.

@@ -51,6 +51,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#command-registration-and-responsibilities">Command registration and responsibilities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#how-actions-reach-the-recorder">How actions reach the recorder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#application-actions-and-widget-notifications">Application actions and widget notifications</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#contextual-property-inspection">Contextual property inspection</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#observing-native-gestures">Observing native gestures</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#settings-queries">Settings queries</a></li>
 </ul>
@@ -340,6 +341,18 @@ command.</p>
 the names that actually changed, even for an implicit selection or Show all. A visibility command with no changed
 targets adds no entry. Removing selected waveforms captures their names before deletion. Changes to selection or ranges
 caused by the same operation become the new baseline. A rejected edit leaves no entry.</p>
+</section>
+<section id="contextual-property-inspection">
+<span id="r-guide-commands-contextual-property-inspection"></span><span id="r-3a3aguide3a3acommandsqzcontextual20property20inspection"></span><h2>Contextual property inspection<a class="headerlink" href="#contextual-property-inspection" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">PlotWindow</span> <span class="pre">Pick</span></code> supplies both the read-only <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">pick</span></code> operation and <code class="docutils literal notranslate"><span class="pre">PopulateProperties</span></code>. Keep display
+captions separate from IDs. Each menu command sends <code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowProperties&gt;&gt;</span></code> with the same target dictionary
+as the management menu. Neither route should select the waveform as a side effect.</p>
+<p>Use RBC <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">hits</span></code> with trace interpolation once per popup. Search far enough to satisfy both the property
+halo and the existing ten-pixel cursor attachment search. Filter the results separately. The selected-waveform
+menu continues to read persistent selection. <code class="docutils literal notranslate"><span class="pre">CursorGeometry</span></code> uses live marker positions for both picking and
+dragging. Direct label hits use RBC marker overlap so Tk font metrics and clipping remain authoritative.
+Only the delta box targets a pair. For Cartesian margins the axis probe uses a synthetic motion with temporary
+bindtags so the application’s motion handlers do not process it. Restore the tags even if the probe fails.</p>
 </section>
 <section id="observing-native-gestures">
 <span id="r-guide-commands-observing-native-gestures"></span><span id="r-3a3aguide3a3acommandsqzobserving20native20gestures"></span><h2>Observing native gestures<a class="headerlink" href="#observing-native-gestures" title="Link to this heading"></a></h2>

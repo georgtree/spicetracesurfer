@@ -260,6 +260,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#traceselection"><code class="docutils literal notranslate"><span class="pre">TraceSelection</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#tracevector"><code class="docutils literal notranslate"><span class="pre">TraceVector</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#unavailablesourcenames"><code class="docutils literal notranslate"><span class="pre">UnavailableSourceNames</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#updatepickhalo"><code class="docutils literal notranslate"><span class="pre">UpdatePickHalo</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#updateviewmenu"><code class="docutils literal notranslate"><span class="pre">UpdateViewMenu</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#watchgraph"><code class="docutils literal notranslate"><span class="pre">WatchGraph</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#watchtoolbarfocus"><code class="docutils literal notranslate"><span class="pre">WatchToolbarFocus</span></code></a></li>
@@ -706,6 +707,8 @@ callbacks and supplies their initial options.</p>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracevector"><span class="std std-ref">TraceVector</span></a></dt><dd><p>Use the evaluator’s own lookup to preserve input and axis tracking inside derive.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aunavailablesourcenames"><span class="std std-ref">UnavailableSourceNames</span></a></dt><dd><p>Reserve the calculation source and default evaluator alias for both opening and renaming.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aupdatepickhalo"><span class="std std-ref">UpdatePickHalo</span></a></dt><dd><p>Update hidden and floating plots as well as the visible tab.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aupdateviewmenu"><span class="std std-ref">UpdateViewMenu</span></a></dt><dd><p>Refresh menu checkbuttons from the layout, counting floating panes as visible.</p>
 </dd>
@@ -2814,13 +2817,18 @@ resolves the target again. Cancellation restores the saved cursor and clears the
 <p class="rubric">Return value</p>
 <p>Current and reserved source names.</p>
 </section>
+<section id="updatepickhalo">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aupdatepickhalo"></span><span id="index-376"></span><span id="index-375"></span><h3><code class="docutils literal notranslate"><span class="pre">UpdatePickHalo</span></code><a class="headerlink" href="#updatepickhalo" title="Link to this heading"></a></h3>
+<p>Update hidden and floating plots as well as the visible tab.</p>
+<pre class="literal-block"><strong>SESSIONOBJ UpdatePickHalo</strong></pre>
+</section>
 <section id="updateviewmenu">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aupdateviewmenu"></span><span id="index-376"></span><span id="index-375"></span><h3><code class="docutils literal notranslate"><span class="pre">UpdateViewMenu</span></code><a class="headerlink" href="#updateviewmenu" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aupdateviewmenu"></span><span id="index-378"></span><span id="index-377"></span><h3><code class="docutils literal notranslate"><span class="pre">UpdateViewMenu</span></code><a class="headerlink" href="#updateviewmenu" title="Link to this heading"></a></h3>
 <p>Refresh menu checkbuttons from the layout, counting floating panes as visible.</p>
 <pre class="literal-block"><strong>SESSIONOBJ UpdateViewMenu</strong></pre>
 </section>
 <section id="watchgraph">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchgraph"></span><span id="index-378"></span><span id="index-377"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchGraph</span></code><a class="headerlink" href="#watchgraph" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchgraph"></span><span id="index-380"></span><span id="index-379"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchGraph</span></code><a class="headerlink" href="#watchgraph" title="Link to this heading"></a></h3>
 <p>Connect property requests, committed edits and graphtoolbar notifications to the session.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WatchGraph</strong> <em>w</em></pre>
 <p class="rubric">Parameters</p>
@@ -2830,7 +2838,7 @@ resolves the target again. Cancellation restores the saved cursor and clears the
 </dl>
 </section>
 <section id="watchtoolbarfocus">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchtoolbarfocus"></span><span id="index-380"></span><span id="index-379"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchToolbarFocus</span></code><a class="headerlink" href="#watchtoolbarfocus" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchtoolbarfocus"></span><span id="index-382"></span><span id="index-381"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchToolbarFocus</span></code><a class="headerlink" href="#watchtoolbarfocus" title="Link to this heading"></a></h3>
 <p>A pane frame becomes a toplevel when floated.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WatchToolbarFocus</strong> <em>frame</em></pre>
 <p class="rubric">Parameters</p>
@@ -2840,7 +2848,7 @@ resolves the target again. Cancellation restores the saved cursor and clears the
 </dl>
 </section>
 <section id="waveformaxischoices">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awaveformaxischoices"></span><span id="index-382"></span><span id="index-381"></span><h3><code class="docutils literal notranslate"><span class="pre">WaveformAxisChoices</span></code><a class="headerlink" href="#waveformaxischoices" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awaveformaxischoices"></span><span id="index-384"></span><span id="index-383"></span><h3><code class="docutils literal notranslate"><span class="pre">WaveformAxisChoices</span></code><a class="headerlink" href="#waveformaxischoices" title="Link to this heading"></a></h3>
 <p>Resolve public axis names when the inspector opens the picker.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WaveformAxisChoices</strong> <em>window waveform dimension</em></pre>
 <p class="rubric">Parameters</p>
@@ -2854,12 +2862,12 @@ resolves the target again. Cancellation restores the saved cursor and clears the
 </dl>
 </section>
 <section id="waveformcount">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awaveformcount"></span><span id="index-384"></span><span id="index-383"></span><h3><code class="docutils literal notranslate"><span class="pre">WaveformCount</span></code><a class="headerlink" href="#waveformcount" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awaveformcount"></span><span id="index-386"></span><span id="index-385"></span><h3><code class="docutils literal notranslate"><span class="pre">WaveformCount</span></code><a class="headerlink" href="#waveformcount" title="Link to this heading"></a></h3>
 <p>Count plotted copies, including stale results removed by a source change.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WaveformCount</strong></pre>
 </section>
 <section id="windowstate">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awindowstate"></span><span id="index-386"></span><span id="index-385"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowState</span></code><a class="headerlink" href="#windowstate" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awindowstate"></span><span id="index-388"></span><span id="index-387"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowState</span></code><a class="headerlink" href="#windowstate" title="Link to this heading"></a></h3>
 <p>Query the window manager or request a state without caching asynchronous results.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WindowState</strong> <em>window state</em></pre>
 <p class="rubric">Parameters</p>
@@ -2874,7 +2882,7 @@ resolves the target again. Cancellation restores the saved cursor and clears the
 Keep a withdrawn startup window unmapped until ShowWindow deiconifies it.</p>
 </section>
 <section id="writableindex">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awritableindex"></span><span id="index-388"></span><span id="index-387"></span><h3><code class="docutils literal notranslate"><span class="pre">WritableIndex</span></code><a class="headerlink" href="#writableindex" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awritableindex"></span><span id="index-390"></span><span id="index-389"></span><h3><code class="docutils literal notranslate"><span class="pre">WritableIndex</span></code><a class="headerlink" href="#writableindex" title="Link to this heading"></a></h3>
 <p>Reject protected TkCon output and disabled widgets before moving the insertion cursor.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WritableIndex</strong> <em>destination text index</em></pre>
 <p class="rubric">Parameters</p>
@@ -2889,14 +2897,14 @@ Keep a withdrawn startup window unmapped until ShowWindow deiconifies it.</p>
 </section>
 </section>
 <section id="settingsstore">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asettingsstore"></span><span id="index-390"></span><span id="index-389"></span><h2><code class="docutils literal notranslate"><span class="pre">SettingsStore</span></code><a class="headerlink" href="#settingsstore" title="Link to this heading"></a></h2>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asettingsstore"></span><span id="index-392"></span><span id="index-391"></span><h2><code class="docutils literal notranslate"><span class="pre">SettingsStore</span></code><a class="headerlink" href="#settingsstore" title="Link to this heading"></a></h2>
 <p>Resolve the user preferences file from platform settings or a session override. The class
 reads and writes preference dictionaries as data. The session validates their values and
 decides when to save them, including when running from a standalone executable.</p>
 <p class="rubric">Method summary</p>
 </section>
 <section id="windowreveal">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal"></span><span id="index-392"></span><span id="index-391"></span><h2><code class="docutils literal notranslate"><span class="pre">WindowReveal</span></code><a class="headerlink" href="#windowreveal" title="Link to this heading"></a></h2>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal"></span><span id="index-394"></span><span id="index-393"></span><h2><code class="docutils literal notranslate"><span class="pre">WindowReveal</span></code><a class="headerlink" href="#windowreveal" title="Link to this heading"></a></h2>
 <p>Prepare a Windows toplevel for its first paint before mapping it. Each instance tracks one
 window with a private bindtag, cancels pending callbacks when it is hidden and can repeat
 the reveal for reusable dialogs. The class also watches registered parents for new dialogs.</p>
@@ -2918,7 +2926,7 @@ the reveal for reusable dialogs. The class also watches registered parents for n
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aconstructor">
-<span id="index-393"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aconstructor" title="Link to this heading"></a></h3>
+<span id="index-395"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aconstructor" title="Link to this heading"></a></h3>
 <p>Attach only to the toplevel so child map events cannot start the timer.</p>
 <pre class="literal-block"><strong>WindowReveal create OBJNAME</strong> <em>w repeat</em>
 <strong>WindowReveal new</strong> <em>w repeat</em></pre>
@@ -2931,32 +2939,32 @@ the reveal for reusable dialogs. The class also watches registered parents for n
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3adestructor">
-<span id="index-394"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3adestructor" title="Link to this heading"></a></h3>
+<span id="index-396"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3adestructor" title="Link to this heading"></a></h3>
 <p>Preserve the other bindtags and their order even when the toplevel outlives us.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ destroy</strong></pre>
 </section>
 <section id="cancel">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3acancel"></span><span id="index-396"></span><span id="index-395"></span><h3><code class="docutils literal notranslate"><span class="pre">Cancel</span></code><a class="headerlink" href="#cancel" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3acancel"></span><span id="index-398"></span><span id="index-397"></span><h3><code class="docutils literal notranslate"><span class="pre">Cancel</span></code><a class="headerlink" href="#cancel" title="Link to this heading"></a></h3>
 <p>Cancel either the idle callback or the subsequent timer.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ Cancel</strong></pre>
 </section>
 <section id="hidden">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3ahidden"></span><span id="index-398"></span><span id="index-397"></span><h3><code class="docutils literal notranslate"><span class="pre">Hidden</span></code><a class="headerlink" href="#hidden" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3ahidden"></span><span id="index-400"></span><span id="index-399"></span><h3><code class="docutils literal notranslate"><span class="pre">Hidden</span></code><a class="headerlink" href="#hidden" title="Link to this heading"></a></h3>
 <p>Prevent an old callback from revealing a subsequent opening of the dialog.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ Hidden</strong></pre>
 </section>
 <section id="mapped">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3amapped"></span><span id="index-400"></span><span id="index-399"></span><h3><code class="docutils literal notranslate"><span class="pre">Mapped</span></code><a class="headerlink" href="#mapped" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3amapped"></span><span id="index-402"></span><span id="index-401"></span><h3><code class="docutils literal notranslate"><span class="pre">Mapped</span></code><a class="headerlink" href="#mapped" title="Link to this heading"></a></h3>
 <p>Begin a single reveal sequence for this mapping.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ Mapped</strong></pre>
 </section>
 <section id="reveal">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3areveal"></span><span id="index-402"></span><span id="index-401"></span><h3><code class="docutils literal notranslate"><span class="pre">Reveal</span></code><a class="headerlink" href="#reveal" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3areveal"></span><span id="index-404"></span><span id="index-403"></span><h3><code class="docutils literal notranslate"><span class="pre">Reveal</span></code><a class="headerlink" href="#reveal" title="Link to this heading"></a></h3>
 <p>Finish painting and release the one-shot startup helper.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ Reveal</strong></pre>
 </section>
 <section id="schedule">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aschedule"></span><span id="index-404"></span><span id="index-403"></span><h3><code class="docutils literal notranslate"><span class="pre">Schedule</span></code><a class="headerlink" href="#schedule" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aschedule"></span><span id="index-406"></span><span id="index-405"></span><h3><code class="docutils literal notranslate"><span class="pre">Schedule</span></code><a class="headerlink" href="#schedule" title="Link to this heading"></a></h3>
 <p>A zero-delay timer can run before Windows paints the newly mapped children.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ Schedule</strong></pre>
 <hr class="docutils" />

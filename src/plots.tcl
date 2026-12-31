@@ -756,7 +756,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 * `<<PlotWindowMeasurementsChanged>>` invalidates measurement views. Its `preview` field
                   contains a provisional reading during a drag or an empty dictionary after a committed
                   edit, cancellation or structural refresh.
-                * `<<PlotWindowProperties>>` requests graph inspection by default. A `track`, `cursor` or
+                * `<<PlotWindowProperties>>` requests graph inspection by default. A `track`, `cursor`, `pair` or
                   `waveform` field identifies the requested member by name or ID. An `axis` field selects
                   an RBC axis ID. The session resolves that ID to a name and track when editing.
                 * `<<PlotWindowTraceAdded>>` fires synchronously after successful insertion by addTrace or
@@ -834,7 +834,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid DefaultRenderer InitialPreferences\
             Selection MoveState WaveformOverrides ManualMappings TrackScrollbar PendingHeights TrackOverrides Title\
             Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial CursorStyle\
-            CursorTrackScope TrackChecks PairSides CursorGrabRadius Cursors CursorDrag CursorDirty CursorTimer CursorMenu
+            CursorTrackScope TrackChecks PairSides CursorGrabRadius Cursors CursorDrag CursorDirty CursorTimer CursorMenu PropertyMenu PickHalo
     property type -kind readable -get {
         if {[$Graphtoolbar configure -type] eq {trackgraph}} {
             return graph
@@ -908,6 +908,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         WindowReveal watch [$Graphtoolbar subwidget toolbarFrame]
         set Graph [$Graphtoolbar subwidget graph]
+        set PickHalo 6
+        set menu [$Graphtoolbar subwidget contextMenu]
+        set PropertyMenu [menu $menu.properties -tearoff false]
+        $menu insert 0 cascade -label Properties -menu $PropertyMenu
+        $menu insert 1 separator
         $Graph configure -highlightthickness 0
         set WaveformOverrides {}
         set MoveState {}
@@ -1674,6 +1679,41 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         return [my Action CursorAction add -x [$Graph axis invtransform $axis $x] {*}$options]
     }
+    method CursorGeometry {item track x y} {
+        # Share visible guide geometry between dragging and property picking, including drag previews.
+        #  item - Current cursor definition.
+        #  track - Track at the pointer or empty for charts.
+        #  x - Horizontal graph pixel.
+        #  y - Vertical graph pixel.
+        # Returns: Horizontal flag, primary pixel, chart row and nearest visible guide distance, or empty.
+        set id [dict get $item id]
+        set marker stsMeasure_${id}_line0
+        if {(![dict get $item visible]) || (![$Graph marker exists $marker]) || (![$Cursors covers $item $track])} {
+            return
+        }
+        set level [expr {[dict getdef $item orientation vertical] eq {horizontal}}]
+        if {($level) && ([$Graph marker cget $marker -track] ne $track)} {
+            return
+        }
+        set axis [dict get $item axis]
+        set value [lindex [$Graph marker cget $marker -coords] $level]
+        lassign [$Graph axis limits $axis] low high
+        set pixel [$Graph axis transform $axis $value]
+        set distance Inf
+        if {($value >= $low) && ($value <= $high)} {
+            set distance [expr {abs($pixel - ($level ? $y : $x))}]
+        }
+        set row $y
+        if {[my configure -type] ne {graph}} {
+            set value [lindex [$Graph marker cget stsMeasure_${id}_line1 -coords] 1]
+            set row [$Graph axis transform y $value]
+            lassign [$Graph axis limits y] low high
+            if {($value >= $low) && ($value <= $high)} {
+                set distance [expr {min($distance, abs($row - $y))}]
+            }
+        }
+        return [list $level $pixel $row $distance]
+    }
     method BeginCursor {x y} {
         # Use the rendered label on any track, otherwise prefer the newest nearby guide.
         #  x - Horizontal graph pixel.
@@ -1688,32 +1728,20 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {$label} {
             set ids [list $owner]
         }
+        set track {}
+        if {[my configure -type] eq {graph}} {
+            set track [my TrackAt [expr {$x + [winfo rootx $Graph]}] [expr {$y + [winfo rooty $Graph]}]]
+        }
         foreach id [lreverse $ids] {
             set item [$Cursors configure $id {}]
-            if {![dict get $item visible]} {
+            set geometry [my CursorGeometry $item $track $x $y]
+            if {$geometry eq {}} {
                 continue
             }
-            set axis [dict get $item axis]
-            set marker stsMeasure_${id}_line0
-            if {![$Graph marker exists $marker]} {
-                continue
-            }
-            set level [expr {[dict getdef $item orientation {}] eq {horizontal}}]
-            if {($level) || ([dict getdef $item tracks all] ne {all})} {
-                set track [my TrackAt [expr {$x + [winfo rootx $Graph]}] [expr {$y + [winfo rooty $Graph]}]]
-                if {(($level) && ([$Graph marker cget $marker -track] ne $track)) || (![$Cursors covers $item $track])} {
-                    continue
-                }
-            }
-            set pixel [$Graph axis transform $axis [lindex [$Graph marker cget $marker -coords] $level]]
-            set pointer [expr {$level ? $y : $x}]
-            set row $y
-            set horizontal false
-            if {[my configure -type] ne {graph}} {
-                set row [$Graph axis transform y [lindex [$Graph marker cget stsMeasure_${id}_line1 -coords] 1]]
-                set horizontal [expr {abs($row - $y) <= $CursorGrabRadius}]
-            }
-            if {($label) || ($horizontal) || (abs($pixel - $pointer) <= $CursorGrabRadius)} {
+            lassign $geometry level pixel row distance
+            if {($label) || ($distance <= $CursorGrabRadius)} {
+                set pointer [expr {$level ? $y : $x}]
+                set axis [dict get $item axis]
                 focus $Graph
                 # The drag consumes motion until release. Resume tracking on the next ordinary motion.
                 $Graphtoolbar cursor clear
@@ -1786,13 +1814,202 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             my refreshCursors [lindex $CursorDrag 0]
         }
     }
+    ### Contextual property inspection
+    method contextPickHalo {pixels} {
+        # Apply the session's search radius independently of cursor dragging and crosshairs.
+        #  pixels - Validated nonnegative pixel distance.
+        set PickHalo $pixels
+    }
+    method PickAxis {x y} {
+        # Ask RBC to resolve a margin without running application motion or drag bindings.
+        #  x - Graph-local horizontal pixel.
+        #  y - Graph-local vertical pixel.
+        set tags [bindtags $Graph]
+        try {
+            bindtags $Graph [list [namespace current]::pick]
+            event generate $Graph <Motion> -x $x -y $y
+            return [$Graph axis get current]
+        } finally {
+            bindtags $Graph $tags
+        }
+    }
+    method PickMeasurements {x y track halo types} {
+        # Inspect rendered markers directly, including preview positions and locked guides.
+        #  x - Horizontal widget pixel.
+        #  y - Vertical widget pixel.
+        #  track - Track at the pointer, empty on charts.
+        #  halo - Search radius for guide lines.
+        #  types - Requested object kinds.
+        if {![info exists Cursors]} {
+            return {}
+        }
+        set marker [$Graph marker find overlapping $x $y [expr {$x + 1}] [expr {$y + 1}]]
+        # RBC returns the first overlapping marker. A guide may precede the label drawn over it.
+        # The measurement boxes are rectangular. Confirm the same box on opposite sides of
+        # the guide before treating its interior as a direct hit, even at a zero halo.
+        if {[regexp {^stsMeasure_cursor[0-9]+_line} $marker]} {
+            set a [$Graph marker find overlapping [expr {$x - 2}] [expr {$y - 2}] [expr {$x - 1}] [expr {$y - 1}]]
+            set b [$Graph marker find overlapping [expr {$x + 2}] [expr {$y + 2}] [expr {$x + 3}] [expr {$y + 3}]]
+            if {($a ne {}) && ($a eq $b)} {
+                set marker $a
+            }
+        }
+        set owner {}
+        regexp {^stsMeasure_(cursor[0-9]+)_(tag|coordinate|crossing|point|extra)} $marker -> owner
+        set matches {}
+        if {{cursor} in $types} {
+            foreach id [$Cursors ids] {
+                set item [$Cursors configure $id {}]
+                set geometry [my CursorGeometry $item $track $x $y]
+                if {$geometry eq {}} {
+                    continue
+                }
+                set distance [lindex $geometry end]
+                if {$owner eq $id} {
+                    set distance 0
+                } elseif {$distance >= $halo} {
+                    continue
+                }
+                lappend matches [dict create type cursor id $id name [dict get $item name] distance $distance]
+            }
+            # Keep cursor creation order on ties.
+            set matches [lsort -real -index end $matches]
+        }
+        if {({pair} in $types) && ([regexp {^stsMeasure_(pair[0-9]+)_box(:frame)?$} $marker -> id]) && \
+                    ($id in [$Cursors pair list])} {
+            set pair [$Cursors pair info $id]
+            set from [dict get [$Cursors configure [dict get $pair from] {}] name]
+            set to [dict get [$Cursors configure [dict get $pair to] {}] name]
+            lappend matches [dict create type pair id $id name [dict get $pair name] from [dict get $pair from] \
+                    to [dict get $pair to] fromName $from toName $to distance 0]
+        }
+        return $matches
+    }
+    method Pick {x y options {nearestVar {}}} {
+        # Resolve the ordered Inspector targets shared by plot pick and the plot menu.
+        #  x - Horizontal widget pixel.
+        #  y - Vertical widget pixel.
+        #  options - Optional halo and types.
+        #  nearestVar - Optional caller variable for the cursor creation menu's ten-pixel search.
+        if {(![winfo ismapped $Graph]) || ($x < 0) || ($y < 0) || ($x >= [winfo width $Graph]) || \
+                    ($y >= [winfo height $Graph])} {
+            return -code error {Expected a pixel inside the mapped graph widget}
+        }
+        set halo [dict getdef $options halo $PickHalo]
+        if {($halo < 0) || ($halo > 2147483647)} {
+            return -code error {Expected a nonnegative pixel halo up to 2147483647}
+        }
+        set kinds {cursor pair waveform axis track plot}
+        set types [dict getdef $options types $kinds]
+        foreach type $types {
+            if {$type ni $kinds} {
+                return -code error "Unknown plot pick type '$type'"
+            }
+        }
+        set radius $halo
+        if {$nearestVar ne {}} {
+            upvar 1 $nearestVar nearest
+            set nearest {}
+            set radius [expr {max(10, $halo)}]
+        }
+        set hits {}
+        set track {}
+        if {[my configure -type] eq {graph}} {
+            set track [my TrackAt [expr {$x + [winfo rootx $Graph]}] [expr {$y + [winfo rooty $Graph]}]]
+            if {(![$Graph inside $x $y]) && (({axis} in $types) || ({track} in $types))} {
+                set axis [my PickAxis $x $y]
+                set placement [my axisOwnership $axis]
+                if {[dict get $placement side] ne {}} {
+                    set track [dict get $placement track]
+                    if {{axis} in $types} {
+                        lappend hits [dict create type axis id $axis name [my axisName $axis] track $track]
+                    }
+                }
+            }
+        }
+        if {[my SelectionArea $x $y]} {
+            if {({cursor} in $types) || ({pair} in $types)} {
+                lappend hits {*}[my PickMeasurements $x $y $track $halo $types]
+            }
+            if {{waveform} in $types} {
+                foreach match [$Graph element hits $x $y -halo $radius -interpolate yes] {
+                    set id [dict get $match name]
+                    set distance [dict get $match dist]
+                    if {($nearestVar ne {}) && ($nearest eq {}) && ($distance < 10)} {
+                        set nearest $id
+                    }
+                    if {$distance < $halo} {
+                        lappend hits [dict create type waveform id $id label [$Graph element cget $id -label] distance $distance]
+                    }
+                }
+            }
+        }
+        if {($track ne {}) && ({track} in $types)} {
+            lappend hits [dict create type track id $track]
+        }
+        if {{plot} in $types} {
+            lappend hits [dict create type plot id $Title]
+        }
+        return $hits
+    }
+    method PopulateProperties {x y} {
+        # Build the direct inspection menu and reuse its picks for the management menus.
+        #  x - Graph-local horizontal pixel.
+        #  y - Graph-local vertical pixel.
+        set menu $PropertyMenu
+        $menu delete 0 end
+        set previous {}
+        set axis {}
+        set track {}
+        foreach hit [my Pick $x $y {} wave] {
+            set type [dict get $hit type]
+            set id [dict get $hit id]
+            set data [dict create $type $id]
+            switch -- $type {
+                cursor {
+                    set group measurements
+                    set label "Cursor · [dict get $hit name] ($id)"
+                }
+                pair {
+                    set group measurements
+                    set label "Cursor pair · [dict get $hit name]  [dict get $hit fromName] → [dict get $hit toName] ($id)"
+                }
+                waveform {
+                    set group waveforms
+                    set label "Waveform · [my waveformMenuLabel $id]"
+                }
+                axis {
+                    set group layout
+                    set axis $id
+                    set label "Axis · [dict get $hit name] ($id)"
+                }
+                track {
+                    set group layout
+                    set track $id
+                    set label "Track · Current ($id)"
+                }
+                plot {
+                    set group layout
+                    set data {}
+                    set label "Plot · $id"
+                }
+            }
+            if {($previous ne {}) && ($previous ne $group)} {
+                $menu add separator
+            }
+            set previous $group
+            $menu add command -label $label -command [namespace code [list my Notify <<PlotWindowProperties>> $data]]
+        }
+        my PopulateCursors $x $y $track $wave
+        return [list $track $axis]
+    }
     method PostChartMenu {menu X Y args} {
         # Populate the trajectory menu at the popup location.
         #  menu - Graphtoolbar menu.
         #  X - Root X pixel.
         #  Y - Root Y pixel.
         #  args - Additional posting options.
-        my PopulateCursors [expr {$X - [winfo rootx $Graph]}] [expr {$Y - [winfo rooty $Graph]}]
+        my PopulateProperties [expr {$X - [winfo rootx $Graph]}] [expr {$Y - [winfo rooty $Graph]}]
         ::spicetracesurfer::gui::PresentMenu $menu $X $Y {*}$args
     }
     method trackLabels {{current {}}} {
@@ -1832,20 +2049,19 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         return "$label ($waveform)"
     }
-    method PopulateCursors {x y {current {}}} {
+    method PopulateCursors {x y current wave} {
         # Include hidden and off-screen cursors so every guide remains reachable.
         #  x - Horizontal graph pixel.
         #  y - Vertical graph pixel.
-        #  current - Optional track under the pointer.
+        #  current - Track under the pointer or empty.
+        #  wave - Nearest waveform in the cursor attachment halo or empty.
         set menu $CursorMenu
         array unset TrackChecks
         $menu delete 0 end
         foreach child [winfo children $menu] {
             destroy $child
         }
-        set wave {}
         if {[my SelectionArea $x $y]} {
-            set wave [my CursorWave $x $y]
             if {$wave ne {}} {
                 set target [my waveformMenuLabel $wave]
                 $menu add command -label "Add on $target"\
@@ -2829,17 +3045,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  X - Horizontal screen coordinate.
         #  Y - Vertical screen coordinate.
         #  args - Remaining arguments passed to the popup command.
-        set track [my TrackAt $X $Y]
-        # RBC resolves the current axis on motion. A scripted popup can be away from the pointer.
         set x [expr {$X - [winfo rootx $Graph]}]
         set y [expr {$Y - [winfo rooty $Graph]}]
-        set axis {}
-        if {![$Graph inside $x $y]} {
-            event generate $Graph <Motion> -x $x -y $y
-            set axis [$Graph axis get current]
-        }
+        lassign [my PopulateProperties $x $y] track axis
         set GraphMenu(currentTrack) $track
-        my PopulateCursors $x $y $track
         my PopulateAxesMenu $axes $track $axis
         $tracks delete 0 end
         $tracks.add delete 0 end

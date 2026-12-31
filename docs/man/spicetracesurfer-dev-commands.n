@@ -184,6 +184,18 @@ Selection toggles record the final selection\&. Explicit clearing records wavefo
 the names that actually changed, even for an implicit selection or Show all\&. A visibility command with no changed
 targets adds no entry\&. Removing selected waveforms captures their names before deletion\&. Changes to selection or ranges
 caused by the same operation become the new baseline\&. A rejected edit leaves no entry\&.
+.SH "CONTEXTUAL PROPERTY INSPECTION"
+.PP
+PlotWindow Pick supplies both the read-only plot pick operation and PopulateProperties\&. Keep display
+captions separate from IDs\&. Each menu command sends <<PlotWindowProperties>> with the same target dictionary
+as the management menu\&. Neither route should select the waveform as a side effect\&.
+.PP
+Use RBC element hits with trace interpolation once per popup\&. Search far enough to satisfy both the property
+halo and the existing ten-pixel cursor attachment search\&. Filter the results separately\&. The selected-waveform
+menu continues to read persistent selection\&. CursorGeometry uses live marker positions for both picking and
+dragging\&. Direct label hits use RBC marker overlap so Tk font metrics and clipping remain authoritative\&.
+Only the delta box targets a pair\&. For Cartesian margins the axis probe uses a synthetic motion with temporary
+bindtags so the application's motion handlers do not process it\&. Restore the tags even if the probe fails\&.
 .SH "OBSERVING NATIVE GESTURES"
 .PP
 A tree disclosure click, a splitlayout gesture or a built-in graphtoolbar action can finish inside the widget\&. For

@@ -295,6 +295,10 @@ with <code class="docutils literal notranslate"><span class="pre">prefs</span> <
 </table>
 <p>On Plots, General holds shared settings such as visibility, grid, renderer and labels. Graph holds Cartesian track
 controls. Polar and Smith hold their own input and legend settings.</p>
+<p>Under <strong>Plots · General</strong>, <strong>Properties picking radius (pixels)</strong> applies to every plot, including existing,
+floating and hidden plots. Set it with <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-contextPickHalo</span> <span class="pre">6</span></code> (default 6, range 0 to 100). Override it
+for one query with <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">pick</span> <span class="pre">$p</span> <span class="pre">$x</span> <span class="pre">$y</span> <span class="pre">-halo</span> <span class="pre">12</span></code>. This setting is independent of cursor dragging, cursor
+creation and crosshair snapping.</p>
 <p>On <strong>Cursors</strong>, <strong>General</strong> controls creation, dragging and removal confirmation. <strong>Appearance</strong> controls guide
 colours, line styles and dots. <strong>Labels</strong> controls names, coordinates, crossings and pair boxes. <strong>Measurements</strong>
 controls number formatting, precision and whether the table follows the dragged cursor.</p>

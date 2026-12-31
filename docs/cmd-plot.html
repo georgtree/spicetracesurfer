@@ -113,6 +113,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#plot-list"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">list</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#plot-lock"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">lock</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#plot-move"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">move</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plot-pick"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">pick</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#plot-proportions"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">proportions</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#plot-remove"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">remove</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#plot-rename"><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code></a></li>
@@ -230,6 +231,8 @@ ensemble.</p>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20lock"><span class="std std-ref">lock</span></a></dt><dd><p>Change pane locking.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20move"><span class="std std-ref">move</span></a></dt><dd><p>Move a docked pane.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20pick"><span class="std std-ref">pick</span></a></dt><dd><p>List inspection targets at a graph-local pixel without changing waveform selection.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aplot3a3aplot20proportions"><span class="std std-ref">proportions</span></a></dt><dd><p>Read or set the enclosing split proportions.</p>
 </dd>
@@ -652,8 +655,30 @@ a sibling within the existing parent.</p>
 <p class="rubric">Return value</p>
 <p>An empty string.</p>
 </section>
+<section id="plot-pick">
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20pick"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">pick</span></code><a class="headerlink" href="#plot-pick" title="Link to this heading"></a></h3>
+<p>List inspection targets at a graph-local pixel without changing waveform selection.</p>
+<pre class="literal-block"><strong>plot pick</strong> <em>plot x y ?-halo pixels? ?-types list?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Visible plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Horizontal widget pixel.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">y</span></code></dt><dd><p>Vertical widget pixel.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-halo</span> <span class="pre">pixels</span></code></dt><dd><p>Nonnegative radius for guides and curves. Defaults to contextPickHalo.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-types</span> <span class="pre">list</span></code></dt><dd><p>Restrict results to cursor, pair, waveform, axis, track or plot.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Ordered dictionaries with type and id, plus applicable name, label, distance and axis ownership.</p>
+</section>
 <section id="plot-proportions">
-<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20proportions"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">proportions</span></code><a class="headerlink" href="#plot-proportions" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20proportions"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">proportions</span></code><a class="headerlink" href="#plot-proportions" title="Link to this heading"></a></h3>
 <p>Read or set the enclosing split proportions.</p>
 <pre class="literal-block"><strong>plot proportions</strong> <em>pane ?-level count? ?-weights weights?</em></pre>
 <p class="rubric">Parameters</p>
@@ -673,7 +698,7 @@ the share of the second.</p>
 <p>The normalized list of proportions in child order.</p>
 </section>
 <section id="plot-remove">
-<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20remove"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">remove</span></code><a class="headerlink" href="#plot-remove" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20remove"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">remove</span></code><a class="headerlink" href="#plot-remove" title="Link to this heading"></a></h3>
 <p>Delete a plot and its waveforms.</p>
 <pre class="literal-block"><strong>plot remove</strong> <em>plot ?-force?</em></pre>
 <p class="rubric">Parameters</p>
@@ -694,7 +719,7 @@ the last docked pane.</p>
 <p>An empty string on success or 0 on cancellation.</p>
 </section>
 <section id="plot-rename">
-<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20rename"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code><a class="headerlink" href="#plot-rename" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20rename"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code><a class="headerlink" href="#plot-rename" title="Link to this heading"></a></h3>
 <p>Rename a plot.</p>
 <pre class="literal-block"><strong>plot rename</strong> <em>plot name</em></pre>
 <p class="rubric">Parameters</p>
@@ -711,7 +736,7 @@ the last docked pane.</p>
 <p>The accepted plot title.</p>
 </section>
 <section id="plot-reset">
-<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20reset"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">reset</span></code><a class="headerlink" href="#plot-reset" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20reset"></span><span id="index-26"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">reset</span></code><a class="headerlink" href="#plot-reset" title="Link to this heading"></a></h3>
 <p>Apply current defaults once.</p>
 <pre class="literal-block"><strong>plot reset</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -727,7 +752,7 @@ Preserves the inheritance flag, axes and waveforms.</p>
 <p>An empty string.</p>
 </section>
 <section id="plot-show">
-<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20show"></span><span id="index-26"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">show</span></code><a class="headerlink" href="#plot-show" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20show"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">show</span></code><a class="headerlink" href="#plot-show" title="Link to this heading"></a></h3>
 <p>Restore a hidden pane.</p>
 <pre class="literal-block"><strong>plot show</strong> <em>pane</em></pre>
 <p class="rubric">Parameters</p>
@@ -742,7 +767,7 @@ Preserves the inheritance flag, axes and waveforms.</p>
 <p>An empty string.</p>
 </section>
 <section id="plot-state">
-<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20state"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">state</span></code><a class="headerlink" href="#plot-state" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20state"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">state</span></code><a class="headerlink" href="#plot-state" title="Link to this heading"></a></h3>
 <p>Read or request the window state of a floating pane. Use <code class="docutils literal notranslate"><span class="pre">info</span></code> to query docking.</p>
 <pre class="literal-block"><strong>plot state</strong> <em>pane ?state?</em></pre>
 <p class="rubric">Parameters</p>
@@ -758,7 +783,7 @@ Preserves the inheritance flag, axes and waveforms.</p>
 <p>Current state on a query or the requested state on a write.</p>
 </section>
 <section id="plot-swap">
-<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20swap"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">swap</span></code><a class="headerlink" href="#plot-swap" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20swap"></span><span id="index-29"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">swap</span></code><a class="headerlink" href="#plot-swap" title="Link to this heading"></a></h3>
 <p>Exchange two docked panes.</p>
 <pre class="literal-block"><strong>plot swap</strong> <em>pane target</em></pre>
 <p class="rubric">Parameters</p>
@@ -775,7 +800,7 @@ Preserves the inheritance flag, axes and waveforms.</p>
 <p>An empty string.</p>
 </section>
 <section id="plot-undock">
-<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20undock"></span><span id="index-29"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">undock</span></code><a class="headerlink" href="#plot-undock" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aplot3a3aplot20undock"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">undock</span></code><a class="headerlink" href="#plot-undock" title="Link to this heading"></a></h3>
 <p>Float a pane in a separate window.</p>
 <pre class="literal-block"><strong>plot undock</strong> <em>pane ?-geometry geometry?</em></pre>
 <p class="rubric">Parameters</p>

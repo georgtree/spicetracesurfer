@@ -4722,7 +4722,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
 } -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session pickcolor} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog answer} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs pickcolor} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy} {cursor table}} \
-        {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs} {cursor configure} {cursor pair} {cursor row} {cursor callback}} \
+        {add rename reset remove} {info pick focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs} {cursor configure} {cursor pair} {cursor row} {cursor callback}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel inserttrace} 1 1]
 
 test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \
@@ -8517,10 +8517,15 @@ namespace eval ::integration {
         }
         error "No legend entry for $waveform"
     }
-    proc axisPoint {g id side} {
+    proc axisPoint {g id side {track {}}} {
         # Locate the axis line without assuming a font size or a fixed margin width.
         lassign [$g extents plotarea] left top width height
         set y [expr {$top + $height/2}]
+        if {$track ne {}} {
+            lassign [$g track bbox $track] left top right bottom
+            set y [expr {($top + $bottom)/2}]
+            set width [expr {$right - $left}]
+        }
         set x [expr {$side eq {left} ? $left : $left + $width}]
         set step [expr {$side eq {left} ? -1 : 1}]
         for {} {$x >= 0 && $x < [winfo width $g]} {incr x $step} {
@@ -8533,6 +8538,191 @@ namespace eval ::integration {
         error "No visible axis line for $id"
     }
 }
+
+test plotPick-1.1 {duplicate waveform captions resolve to separate IDs without disturbing selection or recording} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set p {Plot 1}
+    foreach n {1 2} {
+        set line [::app::waveform add $p {sample.csv signal}]
+        ::app::waveform configure $p $line -label {Gate [V]}
+    }
+    ::app::waveform select $p line1
+    set g [::app::graph]
+    update
+    set x [$g axis transform x 1.5]
+    set y [$g axis transform [$g element cget line1 -mapy] 1.5]
+} -body {
+    ::app::record start
+    set hits [::app::plot pick $p $x $y]
+    set waves [::app::plot pick $p $x $y -types waveform]
+    set result [list [lmap hit $hits {dict get $hit type}] [lsort [lmap hit $waves {dict get $hit id}]] \
+            [dict get [lindex $waves 0] label] [dict get [lindex $hits end] id]]
+    ::app::menu post plot -plot $p -x $x -y $y
+    lappend result [dict get [lindex [::app::menu entries] 0] label]
+    ::app::menu invoke {Properties {Waveform · Gate [V] (line2)}}
+    update
+    lappend result [::app::session propertytarget] [::app::waveform selected $p] [::app::record stop]
+    ::app::waveform hide $p -waveforms line2
+    update
+    lappend result [lmap hit [::app::plot pick $p $x $y -types waveform] {dict get $hit id}]
+} -cleanup ::app::cleanup -result {{waveform waveform track plot} {line1 line2} {Gate [V]} {Plot 1} Properties {waveform {Plot 1} line2} line1 {} line1}
+
+test plotPick-1.2 {track scope, distance ordering, hidden and locked cursors, global and local halo} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set t [::app::track add $p]
+    set g [::app::graph]
+    $g axis configure x -min 0 -max 10 -loose no
+    update
+    lassign [::app::center $g track1] x y
+    set a [::app::cursor add $p -x [$g axis invtransform x [expr {$x + 4}]] -tracks track1]
+    set b [::app::cursor add $p -x [$g axis invtransform x $x] -locked true]
+    update
+} -body {
+    set result [list [lmap hit [::app::plot pick $p $x $y -types cursor] {dict get $hit id}]]
+    ::app::prefs set -contextPickHalo 2
+    lappend result [llength [::app::plot pick $p $x $y -types cursor]] \
+            [llength [::app::plot pick $p $x $y -types cursor -halo 8]]
+    ::app::menu post plot -plot $p -x $x -y $y
+    ::app::menu invoke {Properties {Cursor · C2 (cursor2)}}
+    update
+    lappend result [::app::session propertytarget]
+    lassign [::app::center $g $t] xx yy
+    lappend result [lmap hit [::app::plot pick $p $x $yy -types {cursor track} -halo 50] {dict get $hit id}]
+    ::app::cursor hide $p $b
+    update
+    lappend result [::app::plot pick $p $x $yy -types cursor]
+    foreach opts {{-halo -1} {-types invalid} {-halo abc}} {
+        lappend result [catch {::app::plot pick $p $x $y {*}$opts}]
+    }
+    lappend result [catch {::app::plot pick $p -1 $y}] [::app::plot pick $p $x $y -types {}]
+} -cleanup ::app::cleanup -result {{cursor2 cursor1} 1 2 {cursor {Plot 1} cursor2} {cursor2 track2} {} 1 1 1 1 {}}
+
+test plotPick-1.3 {cursor tag and pair box use rendered marker bounds away from guides} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set w [::app::waveform add $p {sample.csv signal}]
+    set g [::app::graph]
+    ::app::cursor add $p -x 1.5 -waveform $w -name {Measurement reference}
+    ::app::cursor add $p -x 2.5 -waveform $w
+    update
+    set y [expr {[lindex [$g track bbox track1] 1] + 7}]
+    set x [expr {[$g axis transform x 1.5] + 22}]
+} -body {
+    set result [list [dict get [lindex [::app::plot pick $p $x $y -types cursor] 0] id]]
+    set x [$g axis transform x 2]
+    lappend result [dict get [lindex [::app::plot pick $p $x $y -types pair] 0] id]
+    ::app::menu post plot -plot $p -x $x -y $y
+    ::app::menu invoke {Properties {Cursor pair · P1  Measurement reference → C2 (pair1)}}
+    update
+    lappend result [::app::session propertytarget]
+    ::app::prefs set -cursorPairLabelPosition hidden
+    update
+    lappend result [::app::plot pick $p $x $y -types pair]
+} -cleanup ::app::cleanup -result {cursor1 pair1 {pair {Plot 1} pair1} {}}
+
+test plotPick-1.4 {axis ownership is resolved without moving the pointer or invoking motion bindings} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set t [::app::track add $p]
+    set name [::app::axis add $p -side right -name {Right signal} -track $t]
+    set id [dict get [::app::axis info $p $name -track $t] id]
+    set g [::app::graph]
+    update
+    ::app::axis configure $p $name -track $t -hide false
+    update
+    lassign [::integration::axisPoint $g $id right $t] x y
+    event generate $g <Motion> -x 1 -y 1
+    set ::pickMotion 0
+    bind $g <Motion> +[list incr ::pickMotion]
+} -body {
+    set hits [::app::plot pick $p $x $y]
+    set result [list $::pickMotion [lmap hit $hits {dict get $hit type}] [dict get [lindex $hits 0] track]]
+    ::app::menu post plot -plot $p -x $x -y $y
+    ::app::menu invoke [list Properties "Axis · $name ($id)"]
+    update
+    lappend result [::app::session propertytarget]
+} -cleanup {
+    ::app::cleanup
+    unset -nocomplain ::pickMotion
+} -result {0 {axis track plot} track2 {axis {Plot 1} {Right signal} -track track2}}
+
+foreach kind {polar smith} {
+    test plotPick-1.5-$kind {both chart guides and interpolated trajectory are selectable} \
+            -constraints displayAvailable -setup {
+        ::app::setup
+        ::app::data open [makeFile "freq,a\n1,-0.5 0\n3,0.5 0" pick.csv]
+        set p [::app::plot add -type $kind]
+        set w [::app::waveform add $p {pick.csv a}]
+        set g [[::app::plotWindow $p] subwidget graph]
+        ::app::cursor add $p -waveform $w -param 2
+        update
+        lassign [$g transform 0 0] x y
+    } -body {
+        set result [list [lmap hit [::app::plot pick $p $x $y] {dict get $hit type}]]
+        foreach {dx dy} {0 24 24 0} {
+            lappend result [llength [::app::plot pick $p [expr {$x + $dx}] [expr {$y + $dy}] -types cursor]]
+        }
+        ::app::menu post plot -plot $p -x $x -y $y
+        ::app::menu invoke {Properties {Cursor · C1 (cursor1)}}
+        update
+        lappend result [::app::session propertytarget]
+    } -cleanup ::app::cleanup -result {{cursor waveform plot} 1 1 {cursor {Plot 2} cursor1}}
+}
+
+test plotPick-1.6 {horizontal guides, clipped vertical guides and direct track and plot inspection} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set p {Plot 1}
+    set wave [::app::waveform add $p {sample.csv signal}]
+    set g [::app::graph]
+    $g axis configure x -min 1 -max 3 -loose no
+    ::app::cursor add $p -x 0.999
+    ::app::cursor add $p -waveform $wave -y 2
+    update
+    set x [$g axis transform x 1.25]
+    set y [$g axis transform [$g element cget $wave -mapy] 2]
+} -body {
+    set result [list [lmap hit [::app::plot pick $p $x $y -types cursor -halo 1000] {dict get $hit id}]]
+    foreach label {{Track · Current (track1)} {Plot · Plot 1}} {
+        ::app::menu post plot -plot $p -x $x -y $y
+        ::app::menu invoke [list Properties $label]
+        update
+        lappend result [::app::session propertytarget]
+    }
+    set result
+} -cleanup ::app::cleanup -result {cursor2 {track {Plot 1} track1} {plot {Plot 1}}}
+
+test plotPick-1.7 {a zero inspection halo leaves cursor creation and direct label hits available} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::prefs set -contextPickHalo 0
+    ::app::openSample
+    set p [::app::plot add -type graph]
+    set w [::app::waveform add $p {sample.csv signal}]
+    ::app::waveform configure $p $w -label Signal
+    set g [[::app::plotWindow $p] subwidget graph]
+    update
+    set x [$g axis transform x 2]
+    set y [$g axis transform [$g element cget $w -mapy] 2]
+} -body {
+    set result [list [::app::plot pick $p $x $y -types waveform] \
+            [llength [::app::plot pick $p $x $y -types waveform -halo 6]]]
+    ::app::menu post plot -plot $p -x $x -y $y
+    lappend result [lmap row [::app::menu entries Properties] {dict get $row label}]
+    ::app::menu invoke {Cursors {Add on Signal (line1)}}
+    update
+    set top [lindex [$g track bbox track1] 1]
+    lappend result [llength [::app::plot pick $p $x [expr {$top + 7}] -types cursor]]
+    set result
+} -cleanup ::app::cleanup -result {{} 1 {{Track · Current (track1)} {Plot · Plot 2}} 1}
 
 test axisContext-1.1 {right-click targets one occupied axis and a plot click restores both dimensions} \
         -constraints displayAvailable -setup {

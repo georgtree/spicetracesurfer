@@ -233,6 +233,21 @@ chooser or export form.</p>
 <span class="nv">menu</span><span class="w"> </span>close
 </pre></div>
 </div>
+<p>To inspect a waveform by menu gesture, use the current caption, including its ID. For example, with a
+waveform under the pointer, the following invokes its Properties entry.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>curves<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>pick<span class="w"> </span><span class="nv">$plot</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="o">-</span>types<span class="w"> </span>waveform<span class="k">]</span>
+<span class="k">if</span><span class="w"> </span><span class="o">{</span><span class="k">[</span><span class="nb">llength</span><span class="w"> </span><span class="nv">$curves</span><span class="k">]</span><span class="o">}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nv">menu</span><span class="w"> </span>post<span class="w"> </span>plot<span class="w"> </span><span class="o">-</span>plot<span class="w"> </span><span class="nv">$plot</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="o">-</span>y<span class="w"> </span><span class="mi">100</span>
+<span class="w">    </span><span class="k">foreach</span><span class="w"> </span>row<span class="w"> </span><span class="k">[</span><span class="nv">menu</span><span class="w"> </span>entries<span class="w"> </span>Properties<span class="k">]</span><span class="w"> </span><span class="o">{</span>
+<span class="w">        </span><span class="k">set</span><span class="w"> </span>label<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$row</span><span class="w"> </span>label<span class="k">]</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="o">{</span><span class="k">[</span><span class="nb">string</span><span class="w"> </span>match<span class="w"> </span><span class="o">{</span><span class="nv">Waveform</span><span class="w"> </span><span class="o">*}</span><span class="w"> </span><span class="nv">$label</span><span class="k">]</span><span class="o">}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">            </span><span class="nv">menu</span><span class="w"> </span>invoke<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span>Properties<span class="w"> </span><span class="nv">$label</span><span class="k">]</span>
+<span class="w">            </span><span class="k">break</span>
+<span class="w">        </span><span class="o">}</span>
+<span class="w">    </span><span class="o">}</span>
+<span class="o">}</span>
+</pre></div>
+</div>
 <p>Use graph-local integer pixels for <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">post</span> <span class="pre">plot</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">identify</span></code> and <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">separator</span></code>. The latter returns the
 preceding track at a resize handle. A handle can overlap data, so both queries can return a track at one point. The
 actual gap has no data owner. Axis inversion swaps the stacking direction.</p>

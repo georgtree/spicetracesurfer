@@ -240,6 +240,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                                       targets {plotsPanel -plotgrid}}
                     followTrace {label {Focus the destination pane when adding a waveform} type boolean default true\
                                          targets {plotsPanel -followtrace}}
+                    contextPickHalo {label {Properties picking radius (pixels)} type integer default 6 min 0 max 100
+                                     actions {UpdatePickHalo}}
                     plotTooltips {label {Show pane tooltips} type boolean default true targets {plotsPanel -tooltips}}
                     plotShowStructure {label {Outline split regions} type boolean default true\
                                                targets {plotsPanel -showstructure}}
@@ -4773,6 +4775,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return [my GuiAction cursor $operation {*}$args]
     }
+    method UpdatePickHalo {} {
+        # Update hidden and floating plots as well as the visible tab.
+        foreach w [$WidgetsPaths(plotsPanel) plotWindows] {
+            $w contextPickHalo [dict get $Preferences contextPickHalo]
+        }
+    }
     method StyleCursors {} {
         # Update overlays across all plots, including hidden and floating ones.
         foreach w [$WidgetsPaths(plotsPanel) plotWindows] {
@@ -4808,6 +4816,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         ::spicetracesurfer::gui::commands::Call $w SetClickSelect $ClickSelect
         bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
         bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement waveform %d}]
+        $w contextPickHalo [dict get $Preferences contextPickHalo]
         $w cursorStyle $Preferences
         bind $w <<PlotWindowMeasurementsChanged>> +[namespace code {my MeasurementsChanged %d}]
         $WidgetsPaths(cursorTable) reconcile

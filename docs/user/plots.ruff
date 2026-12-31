@@ -5,6 +5,50 @@ another workspace. For a common horizontal scale, add a track to the same plot i
 complex trajectory and `plot add -type smith` for a Smith chart. The type belongs to the plot window. Create a new
 window to change it.
 
+## Pick objects by position
+
+`plot pick` lists the same targets as **Properties** in the plot context menu. Supply integer pixels relative to
+the top left of the mapped graph widget. A hidden plot or a point outside the widget raises an error.
+After adding or resizing a plot, let Tk finish layout and drawing before querying it.
+
+```tcl
+set p {Plot 1}
+lassign [track bbox $p track1] left top right bottom
+set x [expr {($left + $right) / 2}]
+set y [expr {($top + $bottom) / 2}]
+set hits [plot pick $p $x $y -types {cursor waveform} -halo 8]
+foreach hit $hits {
+    puts [list [dict get $hit type] [dict get $hit id] [dict get $hit distance]]
+}
+if {[llength $hits]} {
+    set first [lindex $hits 0]
+    session properties [dict get $first type] $p [dict get $first id]
+}
+```
+
+The result is a list of dictionaries. Every entry has `type` and `id`. The plot ID is its current title.
+Use the ID for a cursor, pair, waveform or track. For an axis use its public `name` with `-track` when the
+`track` field is nonempty. The axis ID is the internal RBC name.
+
+| Type       | Additional fields                                      |
+|------------|--------------------------------------------------------|
+| `cursor`   | `name`, `distance`                                     |
+| `pair`     | `name`, `from`, `to`, `fromName`, `toName`, `distance` |
+| `waveform` | `label`, `distance`                                    |
+| `axis`     | `name`, `track`                                        |
+| `track`    | None                                                   |
+| `plot`     | None                                                   |
+
+The table gives the result order. Cursors and waveforms are each sorted nearest first. Specify `-types` to
+filter the list without changing that order. An empty filter or no matching target returns an empty list.
+Omitting the filter includes the plot even on empty space.
+
+Distances are in pixels. The default radius is six pixels. Guides and interpolated curves must be strictly
+inside the radius. A direct hit on a visible measurement label or point has distance zero and remains available
+with `-halo 0`. When labels overlap, RBC identifies a single label owner. Hidden curves, off-track
+guides and data behind a legend or resize handle are excluded. The query leaves selection, Inspector and
+recording unchanged.
+
 ## Cartesian plots and tracks
 
 A new Cartesian plot starts with `track1`. Adding a second track keeps the same widget, waveforms, pens, axis mappings

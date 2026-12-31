@@ -759,6 +759,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ ConfigureWaveform\fP \fIwaveform options\fP
 .br
+\fBPLOTWINDOWOBJ contextPickHalo\fP \fIpixels\fP
+.br
 \fBPLOTWINDOWOBJ CoordinatePolicy\fP \fIwaveform field\fP
 .br
 \fBPLOTWINDOWOBJ CreateManualAxis\fP \fIside track options\fP
@@ -776,6 +778,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBPLOTWINDOWOBJ CursorCrossing\fP \fIname wave dimension reading hit options tagOptions\fP
 .br
 \fBPLOTWINDOWOBJ CursorCrossingText\fP \fIwave dimension axis hit options\fP
+.br
+\fBPLOTWINDOWOBJ CursorGeometry\fP \fIitem track x y\fP
 .br
 \fBPLOTWINDOWOBJ CursorGuide\fP \fIprefix index track mapx mapy dimension value side label style\fP
 .br
@@ -873,6 +877,12 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ PaletteBackground\fP
 .br
+\fBPLOTWINDOWOBJ Pick\fP \fIx y options ?nearestVar?\fP
+.br
+\fBPLOTWINDOWOBJ PickAxis\fP \fIx y\fP
+.br
+\fBPLOTWINDOWOBJ PickMeasurements\fP \fIx y track halo types\fP
+.br
 \fBPLOTWINDOWOBJ PlaceLegend\fP \fIposition rows\fP
 .br
 \fBPLOTWINDOWOBJ PopulateAxes\fP \fImenu track dimension\fP
@@ -881,11 +891,13 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ PopulateAxisMenu\fP \fImenu waveforms dimension\fP
 .br
-\fBPLOTWINDOWOBJ PopulateCursors\fP \fIx y ?current?\fP
+\fBPLOTWINDOWOBJ PopulateCursors\fP \fIx y current wave\fP
 .br
 \fBPLOTWINDOWOBJ PopulateHiddenMenu\fP \fImenu hidden\fP
 .br
 \fBPLOTWINDOWOBJ PopulateMoveMenu\fP \fImenu waveforms\fP
+.br
+\fBPLOTWINDOWOBJ PopulateProperties\fP \fIx y\fP
 .br
 \fBPLOTWINDOWOBJ PostChartMenu\fP \fImenu X Y ?args?\fP
 .br
@@ -1616,6 +1628,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ TraceVector\fP \fIpath\fP
 .br
 \fBSESSIONOBJ UnavailableSourceNames\fP
+.br
+\fBSESSIONOBJ UpdatePickHalo\fP
 .br
 \fBSESSIONOBJ UpdateViewMenu\fP
 .br
@@ -8495,7 +8509,7 @@ pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded
 <<PlotWindowMeasurementsChanged>> invalidates measurement views\&. Its preview field contains a provisional reading during a drag or an empty dictionary after a committed edit, cancellation or structural refresh\&.
 .TP
 \(bu
-<<PlotWindowProperties>> requests graph inspection by default\&. A track, cursor or waveform field identifies the requested member by name or ID\&. An axis field selects an RBC axis ID\&. The session resolves that ID to a name and track when editing\&.
+<<PlotWindowProperties>> requests graph inspection by default\&. A track, cursor, pair or waveform field identifies the requested member by name or ID\&. An axis field selects an RBC axis ID\&. The session resolves that ID to a name and track when editing\&.
 .TP
 \(bu
 <<PlotWindowTraceAdded>> fires synchronously after successful insertion by addTrace or addWaveform\&. Additional keys are waveform, trace (Y), axis (X) and track (empty for polar and Smith plots)\&. The panel uses this event for focus and tab selection\&.
@@ -8697,6 +8711,9 @@ Validate grid mappings before changing sizing or local appearance\&.
 ConfigureWaveform
 Edit the waveform and normal pen, retaining only names of explicit overrides\&.
 .TP
+contextPickHalo
+Apply the session's search radius independently of cursor dragging and crosshairs\&.
+.TP
 CoordinatePolicy
 Read one polar or Smith override without duplicating RBC settings\&.
 .TP
@@ -8723,6 +8740,9 @@ Offset the label towards the interior of its track, keeping the hit itself expos
 .TP
 CursorCrossingText
 Format a sampled intersection without repeating a closest-point search\&.
+.TP
+CursorGeometry
+Share visible guide geometry between dragging and property picking, including drag previews\&.
 .TP
 CursorGuide
 Draw one guide, with the name and numeric value at opposite ends\&.
@@ -8883,6 +8903,15 @@ Measure spacing in pixels so that logarithmic and independent axes share a visua
 PaletteBackground
 Match the cursor and waveform palettes to the active application theme\&.
 .TP
+Pick
+Resolve the ordered Inspector targets shared by plot pick and the plot menu\&.
+.TP
+PickAxis
+Ask RBC to resolve a margin without running application motion or drag bindings\&.
+.TP
+PickMeasurements
+Inspect rendered markers directly, including preview positions and locked guides\&.
+.TP
 PlaceLegend
 Position only the global legend\&. Keep the requested rows for later margin changes\&.
 .TP
@@ -9005,6 +9034,9 @@ List hidden waveforms even when there is no selection\&. IDs distinguish duplica
 .TP
 PopulateMoveMenu
 Offer tracks in display order, excluding no-op moves from activation\&.
+.TP
+PopulateProperties
+Build the direct inspection menu and reuse its picks for the management menus\&.
 .TP
 PostChartMenu
 Populate the trajectory menu at the popup location\&.
@@ -10240,6 +10272,23 @@ Parsed fields without leading dashes\&.
 .RE
 .PP
 .RS -4n
+\fBcontextPickHalo\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Apply the session's search radius independently of cursor dragging and crosshairs\&.
+.RS 4n
+\fBPLOTWINDOWOBJ contextPickHalo\fP \fIpixels\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pixels
+Validated nonnegative pixel distance\&.
+.RE
+.PP
+.RS -4n
 \fBCoordinatePolicy\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -10429,6 +10478,36 @@ Scalar reading with RBC trajectory metadata on charts\&.
 options
 Crosshair text settings\&.
 .RE
+.PP
+.RS -4n
+\fBCursorGeometry\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Share visible guide geometry between dragging and property picking, including drag previews\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CursorGeometry\fP \fIitem track x y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+item
+Current cursor definition\&.
+.TP
+track
+Track at the pointer or empty for charts\&.
+.TP
+x
+Horizontal graph pixel\&.
+.TP
+y
+Vertical graph pixel\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Horizontal flag, primary pixel, chart row and nearest visible guide distance, or empty\&.
 .PP
 .RS -4n
 \fBCursorGuide\fR (::spicetracesurfer::gui::PlotWindow)
@@ -11304,6 +11383,81 @@ Match the cursor and waveform palettes to the active application theme\&.
 .RE
 .PP
 .RS -4n
+\fBPick\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Resolve the ordered Inspector targets shared by plot pick and the plot menu\&.
+.RS 4n
+\fBPLOTWINDOWOBJ Pick\fP \fIx y options ?nearestVar?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Horizontal widget pixel\&.
+.TP
+y
+Vertical widget pixel\&.
+.TP
+options
+Optional halo and types\&.
+.TP
+nearestVar
+Optional caller variable for the cursor creation menu's ten-pixel search\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBPickAxis\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Ask RBC to resolve a margin without running application motion or drag bindings\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PickAxis\fP \fIx y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Graph-local horizontal pixel\&.
+.TP
+y
+Graph-local vertical pixel\&.
+.RE
+.PP
+.RS -4n
+\fBPickMeasurements\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Inspect rendered markers directly, including preview positions and locked guides\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PickMeasurements\fP \fIx y track halo types\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Horizontal widget pixel\&.
+.TP
+y
+Vertical widget pixel\&.
+.TP
+track
+Track at the pointer, empty on charts\&.
+.TP
+halo
+Search radius for guide lines\&.
+.TP
+types
+Requested object kinds\&.
+.RE
+.PP
+.RS -4n
 \fBPlaceLegend\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -11398,7 +11552,7 @@ X or y\&.
 .PP
 Include hidden and off-screen cursors so every guide remains reachable\&.
 .RS 4n
-\fBPLOTWINDOWOBJ PopulateCursors\fP \fIx y ?current?\fP
+\fBPLOTWINDOWOBJ PopulateCursors\fP \fIx y current wave\fP
 .br
 .RE
 .PP
@@ -11412,7 +11566,10 @@ y
 Vertical graph pixel\&.
 .TP
 current
-Optional track under the pointer\&. Optional, default ""\&.
+Track under the pointer or empty\&.
+.TP
+wave
+Nearest waveform in the cursor attachment halo or empty\&.
 .RE
 .PP
 .RS -4n
@@ -11457,6 +11614,26 @@ Track submenu\&.
 .TP
 waveforms
 Current selection, possibly spanning multiple tracks\&.
+.RE
+.PP
+.RS -4n
+\fBPopulateProperties\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Build the direct inspection menu and reuse its picks for the management menus\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PopulateProperties\fP \fIx y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Graph-local horizontal pixel\&.
+.TP
+y
+Graph-local vertical pixel\&.
 .RE
 .PP
 .RS -4n
@@ -15460,6 +15637,9 @@ Use the evaluator's own lookup to preserve input and axis tracking inside derive
 UnavailableSourceNames
 Reserve the calculation source and default evaluator alias for both opening and renaming\&.
 .TP
+UpdatePickHalo
+Update hidden and floating plots as well as the visible tab\&.
+.TP
 UpdateViewMenu
 Refresh menu checkbuttons from the layout, counting floating panes as visible\&.
 .TP
@@ -19075,6 +19255,16 @@ Reserve the calculation source and default evaluator alias for both opening and 
 \fBReturn value\fR
 .PP
 Current and reserved source names\&.
+.PP
+.RS -4n
+\fBUpdatePickHalo\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Update hidden and floating plots as well as the visible tab\&.
+.RS 4n
+\fBSESSIONOBJ UpdatePickHalo\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBUpdateViewMenu\fR (::spicetracesurfer::gui::Session)

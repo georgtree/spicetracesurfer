@@ -56,6 +56,25 @@ menu close
 .fi
 .RE
 .PP
+To inspect a waveform by menu gesture, use the current caption, including its ID\&. For example, with a
+waveform under the pointer, the following invokes its Properties entry\&.
+.PP
+.RS 4n
+.nf
+set curves [plot pick $plot 100 100 -types waveform]
+if {[llength $curves]} {
+    menu post plot -plot $plot -x 100 -y 100
+    foreach row [menu entries Properties] {
+        set label [dict get $row label]
+        if {[string match {Waveform *} $label]} {
+            menu invoke [list Properties $label]
+            break
+        }
+    }
+}
+.fi
+.RE
+.PP
 Use graph-local integer pixels for menu post plot, track identify and track separator\&. The latter returns the
 preceding track at a resize handle\&. A handle can overlap data, so both queries can return a track at one point\&. The
 actual gap has no data owner\&. Axis inversion swaps the stacking direction\&.

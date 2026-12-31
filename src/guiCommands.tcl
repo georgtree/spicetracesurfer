@@ -3437,6 +3437,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
     namespace path [namespace parent]
     Register {
         info          Info                                                         query
+        pick          Pick                                                         query
         focus         {::spicetracesurfer::gui::commands::pane::Focus plot}        mutation
         focused       {::spicetracesurfer::gui::commands::pane::Focused plot}      query
         hide          {::spicetracesurfer::gui::commands::pane::Hide plot}         mutation
@@ -3523,6 +3524,26 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
             return [$toolbar exportform accept [dict get $opts file]]
         }
         return [$toolbar exportform accept]
+    }
+    proc Pick {session args} {
+        # List inspection targets at a graph-local pixel without changing waveform selection.
+        #  plot - Visible plot title.
+        #  x - Horizontal widget pixel.
+        #  y - Vertical widget pixel.
+        #  -halo pixels - Nonnegative radius for guides and curves. Defaults to contextPickHalo.
+        #  -types list - Restrict results to cursor, pair, waveform, axis, track or plot.
+        #
+        # Synopsis: plot x y ?-halo pixels? ?-types list?
+        # Returns: Ordered dictionaries with type and id, plus applicable name, label, distance and axis ownership.
+        set opts [Parse {plot pick} {Find objects at a graph pixel} {
+            {plot -help {Visible plot title}}
+            {x -type integer -help {Horizontal widget pixel}}
+            {y -type integer -help {Vertical widget pixel}}
+            {-halo= -type integer -help {Search radius in pixels}}
+            {-types= -type list -help {Object types to include}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        return [Call $w Pick [dict get $opts x] [dict get $opts y] $opts]
     }
     proc Info {session args} {
         # Read placement, configured preferences and current RBC display values.
@@ -5502,6 +5523,7 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         #  -x pixel - Graph-local click X for plot.
         #  -y pixel - Graph-local click Y for plot.
         #
+        # Use `menu entries Properties` to inspect the targets returned by `plot pick` for this location.
         # On a Cartesian axis, `menu entries Axes` lists actions for that axis alone. Elsewhere
         # on a Cartesian plot, the same path lists the X axes and Y axes submenus.
         #

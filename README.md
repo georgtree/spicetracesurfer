@@ -85,6 +85,10 @@ Run this from an interactive Tcl shell. In a plain tclsh script, enter the event
 be loaded without starting Tk to work with data sources and calculations. The GUI accepts `-configdir directory` or
 `-noconfig` at launch.
 
+Right-click a plot and open **Properties** to inspect a nearby curve or cursor without changing the selection.
+The same targets are available to scripts through `plot pick`. Use an RBC build with `element hits`
+([rbc-tk9 f48614b](https://github.com/georgtree/rbc-tk9/commit/f48614b5239e159822fd34ba9a97500ee90d92eb) or later).
+
 The model requires argparse, RBC vectors, TclSimRawReader, TclCSV and TclMeasure. The GUI also uses Tk, RBC
 Graphtoolbar, splitlayout, TkTable, ttkmenu, tooltip from Tklib and Tcllib logger. Include Tcllib textutil for command
 help. The [dependency manifest](https://github.com/georgtree/SpiceTraceSurfer/blob/main/distribution/dependencies.txt)

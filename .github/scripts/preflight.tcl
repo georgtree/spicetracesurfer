@@ -19,6 +19,9 @@ try {
             ([dict get $hit complex] ne {0.5 0.5})} {
         error {RBC lacks trajectory evaluation. Refresh the rbc-tk9 static-cairo rolling release.}
     }
+    if {[catch {.trajectory element hits 0 0 -halo 6 -interpolate yes}]} {
+        error {RBC lacks element hits. Refresh the rbc-tk9 static-cairo rolling release.}
+    }
     destroy .trajectory
 } on error {message options} {
     puts stderr [dict get $options -errorinfo]

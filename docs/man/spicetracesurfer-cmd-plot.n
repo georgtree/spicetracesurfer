@@ -51,6 +51,8 @@ spicetracesurfer-cmd-plot \- Plot commands
 .br
 \fBplot move\fP \fIpane target ?-side side? ?-level count?\fP
 .br
+\fBplot pick\fP \fIplot x y ?-halo pixels? ?-types list?\fP
+.br
 \fBplot proportions\fP \fIpane ?-level count? ?-weights weights?\fP
 .br
 \fBplot remove\fP \fIplot ?-force?\fP
@@ -150,6 +152,9 @@ Change pane locking\&.
 .TP
 \fImove\fP
 Move a docked pane\&.
+.TP
+\fIpick\fP
+List inspection targets at a graph-local pixel without changing waveform selection\&.
 .TP
 \fIproportions\fP
 Read or set the enclosing split proportions\&.
@@ -860,6 +865,43 @@ Command kind: mutation\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBplot pick\fR
+.RE
+.PP
+List inspection targets at a graph-local pixel without changing waveform selection\&.
+.RS 4n
+\fBplot pick\fP \fIplot x y ?-halo pixels? ?-types list?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Visible plot title\&.
+.TP
+x
+Horizontal widget pixel\&.
+.TP
+y
+Vertical widget pixel\&.
+.TP
+-halo pixels
+Nonnegative radius for guides and curves\&. Defaults to contextPickHalo\&.
+.TP
+-types list
+Restrict results to cursor, pair, waveform, axis, track or plot\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+\fBReturn value\fR
+.PP
+Ordered dictionaries with type and id, plus applicable name, label, distance and axis ownership\&.
 .PP
 .RS -4n
 \fBplot proportions\fR
