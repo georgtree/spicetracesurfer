@@ -5,6 +5,28 @@ source [file join [file dirname [info script]] settingsStore.tcl]
 source [file join [file dirname [info script]] guiCommands.tcl]
 source [file join [file dirname [info script]] scriptEditor.tcl]
 
+proc ::spicetracesurfer::gui::GridScrollbar {bar {right 2} {left 0}} {
+    # Reserve outer columns for the same scrollbar so the viewport never needs to be unmapped.
+    #  bar - Gridded vertical scrollbar or its fixed heading corner.
+    #  right - Column after the content.
+    #  left - Column before the content.
+    set command [list ::spicetracesurfer::gui::PositionScrollbar $bar $right $left]
+    bind $bar <<ThemeChanged>> +$command
+    {*}$command
+}
+
+proc ::spicetracesurfer::gui::PositionScrollbar {bar right left} {
+    # A hidden control stays hidden until its owner maps it.
+    if {[winfo manager $bar] eq {grid}} {
+        grid configure $bar -column [expr {[ttk::style theme use] eq {plan9} ? $left : $right}]
+    }
+}
+
+proc ::spicetracesurfer::gui::ScrollbarSide {} {
+    # Side for packed vertical scrollbars.
+    return [expr {[ttk::style theme use] eq {plan9} ? {left} : {right}}]
+}
+
 proc ::spicetracesurfer::gui::MenuName {name {id {}} {prefix {}}} {
     # Construct literal fragments before concatenation, even for names containing parentheses.
     #  name - Display name, empty for an unnamed waveform.

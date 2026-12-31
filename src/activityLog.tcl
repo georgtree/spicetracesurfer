@@ -161,12 +161,14 @@ oo::class create ::spicetracesurfer::gui::ActivityLog {
         ttk::scrollbar $path.dy -command [list $path.details yview]
         grid $bar -sticky ew -pady 3
         grid $split -sticky nsew
-        grid $Tree $path.y -in $rows -sticky nsew
-        grid $path.x -in $rows -sticky ew
-        grid $path.details $path.dy -in $detail -sticky nsew
+        grid $Tree $path.y -in $rows -column 1 -sticky nsew
+        grid $path.x -in $rows -column 1 -sticky ew
+        grid $path.details $path.dy -in $detail -column 1 -sticky nsew
+        ::spicetracesurfer::gui::GridScrollbar $path.y
+        ::spicetracesurfer::gui::GridScrollbar $path.dy
         foreach pane [list $rows $detail] {
             grid rowconfigure $pane 0 -weight 1
-            grid columnconfigure $pane 0 -weight 1
+            grid columnconfigure $pane 1 -weight 1
         }
         grid rowconfigure $path 1 -weight 1
         grid columnconfigure $path 0 -weight 1

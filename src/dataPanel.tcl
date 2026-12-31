@@ -147,7 +147,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
                                           -command [list $Subwidgets(treeview) yview]]
         set Subwidgets(hscroll) [ttk::scrollbar $Subwidgets(treeviewFrame).hscroll -orient horizontal\
                                           -command [list $Subwidgets(treeview) xview]]
-        pack $Subwidgets(vscroll) -side right -fill y
+        pack $Subwidgets(vscroll) -side [::spicetracesurfer::gui::ScrollbarSide] -fill y
         pack $Subwidgets(hscroll) -side bottom -fill x
         pack $Subwidgets(treeview) -side left -fill both -expand true
         bind $Subwidgets(treeview) <Configure> [namespace code {my PositionEditor}]
@@ -515,7 +515,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         if {{headings} in [$tree cget -show]} {
             set offset [expr {[$tree cget -headingheight] + 1}]
         }
-        pack configure $Subwidgets(vscroll) -pady [list $offset 0]
+        pack configure $Subwidgets(vscroll) -side [::spicetracesurfer::gui::ScrollbarSide] -pady [list $offset 0]
     }
     method TreeScroll {first last} {
         # Synchronise the toolbar when the visible row range changes, including programmatic opens.

@@ -39,18 +39,19 @@ oo::class create ::spicetracesurfer::gui::FilteredList {
                           -yscrollcommand [list $w.vertical set] -xscrollcommand [list $w.horizontal set]]
         ttk::scrollbar $w.vertical -orient vertical -command [list $Tree yview]
         ttk::scrollbar $w.horizontal -orient horizontal -command [list $Tree xview]
-        grid columnconfigure $w 1 -weight 1
+        grid columnconfigure $w 2 -weight 1
         grid rowconfigure $w 1 -weight 1
         if {$filter} {
             ttk::entry $w.filter -placeholder {Filter (* and ?)} -textvariable [my varname Pattern]
-            grid $w.filter -row 0 -column 1 -columnspan 2 -sticky ew -pady {0 3}
+            grid $w.filter -row 0 -column 1 -columnspan 3 -sticky ew -pady {0 3}
             bind $w.filter <Down> [namespace code {my EnterList; break}]
             bind $w.filter <Return> [namespace code {my EnterList; break}]
             bind $w.filter <KP_Enter> [namespace code {my EnterList; break}]
         }
-        grid $Tree -row 1 -column 1 -sticky nsew
-        grid $w.vertical -row 1 -column 2 -sticky ns
-        grid $w.horizontal -row 2 -column 1 -sticky ew
+        grid $Tree -row 1 -column 2 -sticky nsew
+        grid $w.vertical -row 1 -column 3 -sticky ns
+        ::spicetracesurfer::gui::GridScrollbar $w.vertical 3 1
+        grid $w.horizontal -row 2 -column 2 -sticky ew
         my replace $choices
         trace add variable [my varname Pattern] write [namespace code {my Match}]
         rename ::$w ::$w.fr

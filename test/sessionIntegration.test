@@ -1694,6 +1694,44 @@ test session-1.3a {Plan 9 resolves defaults without overwriting fonts and restor
     set result
 } -cleanup ::app::cleanup -result {1 normal normal default default TkFixedFont 1 1 bold 1 1 1 13 11}
 
+test session-1.3b {Plan 9 limits panel and plot drags to grips and switches vertical bars in place} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set saved [::app::console configure -scrollbar]
+    ::app::console configure -scrollbar right
+    set managers [list [::app::widget topLayout] [::app::layout]]
+    set data [[::app::widget dataPanel] subwidget vscroll]
+    set tracks [[::app::plotWindow] subwidget trackScrollbar]
+    ::app::plot configure {Plot 1} -trackscroll true
+} -body {
+    set result {}
+    foreach theme {plan9 light} {
+        ::app::prefs set -theme $theme
+        update
+        foreach manager $managers {
+            set opts [$manager configure -headeropts]
+            lappend result [dict get $opts -showgrip] [dict get $opts -griponly]
+        }
+        lappend result [dict get [pack info $data] -side] [dict get [pack info $tracks] -side] \
+                [::app::console configure -scrollbar] [dict get [grid info $::tkcon::PRIV(scrolly)] -column]
+    }
+    ::app::plot configure {Plot 1} -trackscroll false
+    ::app::console configure -scrollbar left
+    ::app::prefs set -theme plan9
+    update
+    lappend result [winfo manager $tracks]
+    [::app::graph] configure -invertxy yes
+    ::app::plot configure {Plot 1} -trackscroll true
+    update
+    lappend result [dict get [pack info $tracks] -side]
+    ::app::prefs set -theme dark
+    update
+    lappend result [dict get [pack info $tracks] -side] [::app::console configure -scrollbar]
+} -cleanup {
+    ::app::console configure -scrollbar $saved
+    ::app::cleanup
+} -result {1 1 1 1 left left left 0 0 0 0 0 right right right 2 {} bottom bottom left}
+
 ### Plot creation, graph preferences and trace destinations
 
 test session-2.1 {add, rename, reorder and delete tabs and add a polar pane through the header menu} \

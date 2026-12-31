@@ -130,7 +130,9 @@ namespace eval ::ttk::theme::plan9 {
         variable colors
         set span [expr {max(5, [winfo pixels . 3.5p]) | 1}]
         set mid [expr {$span / 2}]
-        set width [expr {max(10, [winfo pixels . 8p])-2}]
+        set thickness [expr {max(10, [winfo pixels . 8p])}]
+        ttk::style configure SplitlayoutGrip.TFrame -background $colors(-focuscolor) -width $thickness
+        set width [expr {$thickness-2}]
         set length [expr {max(6, [winfo pixels . 5p])}]
         set track [tile $colors(-track) $colors(-track)]
         set thumb [tile $colors(-window) $colors(-window)]

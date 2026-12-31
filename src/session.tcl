@@ -14,7 +14,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             FileDataSources SourceRenameEnabled PreviousErrorHandler FocusAfter DragTag DragState DragThreshold\
             ToggleablePanes PaneVisibility Preferences DefaultFamilies Recording Recorded Executing Managers Previous\
             PendingAdd GraphState SelectedPage ToolbarAfter ClickSelect
-    variable PreviousConsoleFont
+    variable PreviousConsoleFont PreviousConsoleSide PreviousGrips
     variable History ActivityView FirstActivity PlotTitles InCursorScript
     self method preferenceFields {pages} {
         # Check page and field definitions and index the fields by preference name.
@@ -959,6 +959,40 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             unset PreviousConsoleFont
         }
     }
+    method ApplyPaneGrips {theme} {
+        # Keep each manager's original defaults, including values from the Tk option database.
+        #  theme - Active ttk theme name.
+        foreach manager [dict values $Managers] {
+            if {$theme eq {plan9}} {
+                set header [$manager configure -headeropts]
+                # Older splitlayout builds share the same package version.
+                if {![dict exists $header -griponly]} {continue}
+                if {![info exists PreviousGrips($manager)]} {
+                    set PreviousGrips($manager) [list -showgrip [dict get $header -showgrip] \
+                                                         -griponly [dict get $header -griponly]]
+                }
+                $manager configure -headeropts {-showgrip true -griponly true}
+            } elseif {[info exists PreviousGrips($manager)]} {
+                $manager configure -headeropts $PreviousGrips($manager)
+                unset PreviousGrips($manager)
+            }
+        }
+    }
+    method ApplyConsoleSide {theme} {
+        # Use the same live setting as the console menu, without recording a user command.
+        #  theme - Active ttk theme name.
+        if {$theme eq {plan9}} {
+            if {![info exists PreviousConsoleSide]} {
+                set PreviousConsoleSide $::tkcon::OPT(scrollypos)
+                my ConsoleSettings {scrollbar left}
+            }
+        } elseif {[info exists PreviousConsoleSide]} {
+            if {$::tkcon::OPT(scrollypos) eq {left}} {
+                my ConsoleSettings [dict create scrollbar $PreviousConsoleSide]
+            }
+            unset PreviousConsoleSide
+        }
+    }
     method ActivateTheme {} {
         # Select the session theme and match the classic Tk toplevel to the frame background.
         # This step can run before any child widgets exist.
@@ -974,6 +1008,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method setTheme {} {
         # Apply the selected theme to the existing menus, tooltips and embedded console.
         set theme [my ActivateTheme]
+        my ApplyPaneGrips $theme
+        my ApplyConsoleSide $theme
         foreach manager [list {*}[dict values $Managers] [$WidgetsPaths(editor) subwidget layoutManager]] {
             Icons layoutIcons $manager
         }

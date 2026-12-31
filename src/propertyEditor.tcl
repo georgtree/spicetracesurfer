@@ -75,13 +75,15 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         ttk::scrollbar $w.y -orient vertical -command [list $Table yview]
         ttk::scrollbar $w.x -orient horizontal -command [list $Viewport xview]
         ttk::button $w.reset -text {Reset to defaults} -command [namespace code {my ResetSheet}]
-        grid $w.title -row 0 -column 0 -columnspan 2 -sticky ew
-        grid $w.edge -row 1 -column 0 -sticky nsew
-        grid $Viewport -row 1 -column 0 -sticky nsew -padx {0 1} -pady 1
-        grid $w.corner -row 1 -column 1 -sticky new
-        grid $w.y -row 1 -column 1 -sticky ns
-        grid $w.x -row 2 -column 0 -sticky ew
-        grid columnconfigure $w 0 -weight 1
+        grid $w.title -row 0 -column 0 -columnspan 3 -sticky ew
+        grid $w.edge -row 1 -column 1 -sticky nsew
+        grid $Viewport -row 1 -column 1 -sticky nsew -padx {0 1} -pady 1
+        grid $w.corner -row 1 -column 2 -sticky new
+        grid $w.y -row 1 -column 2 -sticky ns
+        ::spicetracesurfer::gui::GridScrollbar $w.corner
+        ::spicetracesurfer::gui::GridScrollbar $w.y
+        grid $w.x -row 2 -column 1 -sticky ew
+        grid columnconfigure $w 1 -weight 1
         grid rowconfigure $w 1 -weight 1
         my refreshStyle
         bind $Table <<ThemeChanged>> [namespace code {my refreshStyle}]
@@ -307,7 +309,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         if {$Reset eq {}} {
             grid forget $Frame.reset
         } else {
-            grid $Frame.reset -row 3 -column 0 -columnspan 2 -sticky ew -padx 4 -pady 4
+            grid $Frame.reset -row 3 -column 0 -columnspan 3 -sticky ew -padx 4 -pady 4
         }
         set ColumnDrag {}
         set ManualWidths {}

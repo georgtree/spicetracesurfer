@@ -310,8 +310,13 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             $s.body configure -foreground $fg -insertbackground $fg -background $bg
         }
         ttk::scrollbar $s.scroll -command [list $s.body yview]
-        grid $s.body -row 3 -columnspan 4 -sticky nsew -pady 6
-        grid $s.scroll -row 3 -column 4 -sticky ns -pady 6
+        grid [ttk::frame $s.editor] -row 3 -columnspan 4 -sticky nsew -pady 6
+        grid columnconfigure $s.editor 1 -weight 1
+        grid rowconfigure $s.editor 0 -weight 1
+        grid $s.body $s.scroll -in $s.editor -column 1 -sticky nsew
+        raise $s.body
+        raise $s.scroll
+        ::spicetracesurfer::gui::GridScrollbar $s.scroll
         my ScriptDraft $initial
     }
     method ScriptMode {} {

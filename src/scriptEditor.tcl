@@ -689,12 +689,13 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         canvas $path.lines -width 32 -height 1 -highlightthickness 0 -borderwidth 0
         ttk::label $path.status -textvariable [namespace which -variable Status] -anchor w -width 1
         my SearchBar
-        grid $path.lines -row 1 -column 0 -sticky ns
-        grid $T -row 1 -column 1 -sticky nsew
-        grid $path.y -row 1 -column 2 -sticky ns
-        grid $path.x -row 2 -column 1 -sticky ew
-        grid $path.status -row 4 -column 0 -columnspan 3 -sticky ew
-        grid columnconfigure $path 1 -weight 1
+        grid $path.lines -row 1 -column 1 -sticky ns
+        grid $T -row 1 -column 2 -sticky nsew
+        grid $path.y -row 1 -column 3 -sticky ns
+        ::spicetracesurfer::gui::GridScrollbar $path.y 3
+        grid $path.x -row 2 -column 2 -sticky ew
+        grid $path.status -row 4 -column 0 -columnspan 4 -sticky ew
+        grid columnconfigure $path 2 -weight 1
         grid rowconfigure $path 1 -weight 1
         bind $T <<Modified>> [namespace code {my Changed}]
         foreach ev {<KeyRelease> <ButtonRelease-1> <Configure> <Map>} {
@@ -1026,7 +1027,7 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
             bind $entry <Shift-Return> [namespace code {my Search findprevious}]
         }
         bind $b.value <Return> [namespace code {my Search replace}]
-        grid $b -row 3 -column 0 -columnspan 3 -sticky ew
+        grid $b -row 3 -column 0 -columnspan 4 -sticky ew
         grid remove $b
     }
     method ShowSearch {mode} {

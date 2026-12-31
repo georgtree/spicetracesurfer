@@ -1,0 +1,109 @@
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+package require argparse
+source [file join [file dirname [info script]] .. src guiClasses.tcl]
+testConstraint displayAvailable [expr {![catch {package require Tk}]}]
+if {[testConstraint displayAvailable]} {
+    package require ttkmenu 0.2
+    package require splitlayout
+    set original [ttk::style theme use]
+    if {{plan9} ni [ttk::style theme names]} {
+        source [file join [file dirname [info script]] .. src themes plan9 plan9.tcl]
+    }
+}
+
+test plan9Layout-1.1 {vertical bars follow the theme in open and new editor tabs} \
+        -constraints displayAvailable -setup {
+    ttk::style theme use default
+    ::spicetracesurfer::gui::ScriptEditor .editor
+    pack .editor -fill both -expand true
+    set first [winfo parent [.editor subwidget text]]
+    .editor perform set {puts hello}
+} -body {
+    ttk::style theme use plan9
+    update
+    set result [list [expr {[winfo x $first.y] < [winfo x $first.lines]}]]
+    .editor perform new
+    set second [winfo parent [.editor subwidget text]]
+    .editor style {editorNumbers false editorWrap true editorTabWidth 4 editorCurrent true editorHighlight true
+            editorIndent true}
+    update
+    lappend result [dict get [grid info $second.y] -column] [winfo manager $second.lines] [winfo manager $second.x]
+    ttk::style theme use default
+    update
+    foreach f [list $first $second] {
+        lappend result [dict get [grid info $f.y] -column] [winfo manager $f.lines] [winfo manager $f.x]
+    }
+    set result
+} -cleanup {
+    destroy .editor
+    ttk::style theme use $original
+} -result {1 0 {} {} 3 {} {} 3 {} {}}
+
+test plan9Layout-1.2 {list, activity and script dialog bars switch in place and preserve their grid parents} \
+        -constraints displayAvailable -setup {
+    ttk::style theme use plan9
+    set history [::spicetracesurfer::gui::ActivityHistory new {}]
+    set log [::spicetracesurfer::gui::ActivityLog new .log $history list]
+    ::spicetracesurfer::gui::FilteredList .items -choices {a A b B} -filter false
+    pack .items .log -expand true -fill both
+    set draft {name Gain target all enabled 1 context app script {return 1}}
+    ::spicetracesurfer::gui::ModalDialog .dlg -spec [dict create type script title Script targets all initial $draft] \
+            -applycommand list
+    .dlg show
+} -body {
+    set result {}
+    foreach theme {plan9 default plan9} {
+        ttk::style theme use $theme
+        update
+        foreach bar {.items.vertical .log.y .log.dy .dlg.form.script.scroll} {
+            lappend result [dict get [grid info $bar] -column]
+        }
+        lappend result [dict get [grid info .log.dy] -in] [dict get [grid info .dlg.form.script.scroll] -in]
+    }
+    lappend result [dict get [.dlg value] script]
+} -cleanup {
+    destroy .dlg .items .log
+    $log destroy
+    $history destroy
+    ttk::style theme use $original
+} -result [list 1 0 0 0 .log.split.detail .dlg.form.script.editor \
+                3 2 2 2 .log.split.detail .dlg.form.script.editor \
+                1 0 0 0 .log.split.detail .dlg.form.script.editor {return 1}]
+
+test plan9Layout-1.3 {existing and new panes inherit grip-only dragging and restore per-manager defaults} \
+        -constraints displayAvailable -setup {
+    oo::class create LayoutSession {
+        superclass ::spicetracesurfer::gui::Session
+        constructor {managers} {
+            my variable Managers
+            set Managers $managers
+        }
+        destructor {return}
+        method apply {theme} {
+            ttk::style theme use $theme
+            my ApplyPaneGrips $theme
+        }
+    }
+    set outer [::splitlayout::splitlayout .outer -draghandles true -headeropts {-showgrip true}]
+    set plots [::splitlayout::splitlayout .plots -draghandles true]
+    set session [LayoutSession new [dict create panel $outer plot $plots]]
+    pack .outer .plots -fill both -expand true
+} -body {
+    $session apply plan9
+    lassign [$plots split [$plots root] -orient horizontal] a b
+    $session apply plan9
+    update
+    set result [list [$outer header [$outer root] -griponly] [$plots header $a -showgrip] [$plots header $b -griponly]]
+    $session apply default
+    update
+    lappend result [$outer header [$outer root] -showgrip] [$outer header [$outer root] -griponly] \
+            [$plots header $a -showgrip] [$plots header $b -griponly]
+} -cleanup {
+    LayoutSession destroy
+    destroy .outer .plots
+    ttk::style theme use $original
+} -result {1 1 1 1 0 0 0}
+
+cleanupTests

@@ -9,13 +9,19 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBForgetMenu\fP \fImenu\fP
 .br
+\fBGridScrollbar\fP \fIbar ?right? ?left?\fP
+.br
 \fBMenuLabelStyle\fP \fImenu index label\fP
 .br
 \fBMenuName\fP \fIname ?id? ?prefix?\fP
 .br
 \fBMenuText\fP \fIparts\fP
 .br
+\fBPositionScrollbar\fP \fIbar right left\fP
+.br
 \fBPresentMenu\fP \fImenu X Y ?args?\fP
+.br
+\fBScrollbarSide\fP
 .br
 \fBSortDataHeading\fP \fIns column\fP
 .br
@@ -1289,9 +1295,13 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ ApplyConsoleFont\fP \fItheme\fP
 .br
+\fBSESSIONOBJ ApplyConsoleSide\fP \fItheme\fP
+.br
 \fBSESSIONOBJ ApplyCursorScript\fP \fIwindow kind id draft\fP
 .br
 \fBSESSIONOBJ ApplyNamedFonts\fP
+.br
+\fBSESSIONOBJ ApplyPaneGrips\fP \fItheme\fP
 .br
 \fBSESSIONOBJ ApplyProperty\fP \fIreport key value\fP
 .br
@@ -1754,6 +1764,29 @@ Destroyed model\&.
 .RE
 .PP
 .RS -4n
+\fBGridScrollbar\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Reserve outer columns for the same scrollbar so the viewport never needs to be unmapped\&.
+.RS 4n
+\fBGridScrollbar\fP \fIbar ?right? ?left?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+bar
+Gridded vertical scrollbar or its fixed heading corner\&.
+.TP
+right
+Column after the content\&. Optional, default 2\&.
+.TP
+left
+Column before the content\&. Optional, default 0\&.
+.RE
+.PP
+.RS -4n
 \fBMenuLabelStyle\fR (::spicetracesurfer::gui)
 .RE
 .PP
@@ -1817,6 +1850,29 @@ List of ttkmenu label fragments\&.
 .RE
 .PP
 .RS -4n
+\fBPositionScrollbar\fR (::spicetracesurfer::gui)
+.RE
+.PP
+A hidden control stays hidden until its owner maps it\&.
+.RS 4n
+\fBPositionScrollbar\fP \fIbar right left\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+bar
+Not documented\&.
+.TP
+right
+Not documented\&.
+.TP
+left
+Not documented\&.
+.RE
+.PP
+.RS -4n
 \fBPresentMenu\fR (::spicetracesurfer::gui)
 .RE
 .PP
@@ -1840,6 +1896,16 @@ Root Y coordinate\&.
 .TP
 args
 Presenter options including the owner's dismissal callback\&.
+.RE
+.PP
+.RS -4n
+\fBScrollbarSide\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Side for packed vertical scrollbars\&.
+.RS 4n
+\fBScrollbarSide\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -15357,11 +15423,17 @@ Reject a stale dialog before using the ordinary validated property edit\&.
 ApplyConsoleFont
 Let Plan 9 follow the shared fixed font\&. Preserve a separate console font or zoom on exit\&.
 .TP
+ApplyConsoleSide
+Use the same live setting as the console menu, without recording a user command\&.
+.TP
 ApplyCursorScript
 Translate dialog acceptance into a single recordable public command\&.
 .TP
 ApplyNamedFonts
 Resolve defaults at display time so switching themes never changes saved preferences\&.
+.TP
+ApplyPaneGrips
+Keep each manager's original defaults, including values from the Tk option database\&.
 .TP
 ApplyProperty
 Route an edit through the normal command, validation and recording machinery\&.
@@ -16131,6 +16203,23 @@ Active ttk theme name\&.
 .RE
 .PP
 .RS -4n
+\fBApplyConsoleSide\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Use the same live setting as the console menu, without recording a user command\&.
+.RS 4n
+\fBSESSIONOBJ ApplyConsoleSide\fP \fItheme\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+theme
+Active ttk theme name\&.
+.RE
+.PP
+.RS -4n
 \fBApplyCursorScript\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -16169,6 +16258,23 @@ Resolve defaults at display time so switching themes never changes saved prefere
 \fBReturn value\fR
 .PP
 Interface and fixed-width families used by the plots\&.
+.PP
+.RS -4n
+\fBApplyPaneGrips\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Keep each manager's original defaults, including values from the Tk option database\&.
+.RS 4n
+\fBSESSIONOBJ ApplyPaneGrips\fP \fItheme\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+theme
+Active ttk theme name\&.
+.RE
 .PP
 .RS -4n
 \fBApplyProperty\fR (::spicetracesurfer::gui::Session)

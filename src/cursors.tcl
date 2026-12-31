@@ -1884,9 +1884,10 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         $tree column #0 -width 160 -minwidth 90 -stretch false
         ttk::scrollbar $f.x -orient horizontal -command [list $tree xview]
         ttk::scrollbar $f.y -orient vertical -command [list $tree yview]
-        grid $tree $f.y -sticky nsew
-        grid $f.x -sticky ew
-        grid columnconfigure $f 0 -weight 1
+        grid $tree $f.y -column 1 -sticky nsew
+        grid $f.x -column 1 -sticky ew
+        grid columnconfigure $f 1 -weight 1
+        ::spicetracesurfer::gui::GridScrollbar $f.y
         grid rowconfigure $f 0 -weight 1
         bind $tree <Button-3> [namespace code [list my Popup $page %x %X %Y]]
         bind $tree <<Copy>> [namespace code {

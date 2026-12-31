@@ -2733,6 +2733,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
     method SetTheme {} {
         # Refresh graph colours and then restyle automatic pens.
+        if {[info exists TrackScrollbar] && [winfo manager $TrackScrollbar] eq {pack} &&
+                [$TrackScrollbar cget -orient] eq {vertical}} {
+            pack configure $TrackScrollbar -side [::spicetracesurfer::gui::ScrollbarSide]
+        }
         my refreshCursors
         my SetGraphTheme
         my SetLineStyles
@@ -2865,7 +2869,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         my InitializeHeights
         $Graph configure -tracklayout scroll -trackscrollcommand [list $TrackScrollbar set]
-        pack $TrackScrollbar -before $Graphtoolbar -side [expr {$inverted ? {bottom} : {right}}]\
+        set side [expr {$inverted ? {bottom} : [::spicetracesurfer::gui::ScrollbarSide]}]
+        pack $TrackScrollbar -before $Graphtoolbar -side $side\
                 -fill [expr {$inverted ? {x} : {y}}]
     }
     method ScheduleHeights {} {

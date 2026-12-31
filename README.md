@@ -93,6 +93,9 @@ Context menus require a ttkmenu build with styled label fragments
 ([ttkmenu 207cec8](https://github.com/georgtree/ttkmenu/commit/207cec812b75e55588f1924accdab89aa9bcfbca) or later).
 Earlier builds also report version 0.2, so update the package if `popup` rejects `-labelcommand`.
 
+Plan 9 square pane grips need [splitlayout 259971e](https://github.com/georgtree/splitlayout/commit/259971e1517f40e0c36bb9ebb35698b7cb58d3c8)
+or later. Earlier builds retain full-header dragging.
+
 The model requires argparse, RBC vectors, TclSimRawReader, TclCSV and TclMeasure. The GUI also uses Tk, RBC
 Graphtoolbar, splitlayout, TkTable, ttkmenu, tooltip from Tklib and Tcllib logger. Include Tcllib textutil for command
 help. The [dependency manifest](https://github.com/georgtree/SpiceTraceSurfer/blob/main/distribution/dependencies.txt)

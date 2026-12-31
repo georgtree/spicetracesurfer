@@ -27,6 +27,10 @@ Boolean queries return 0 or 1. Hiding the console menubar leaves the right-click
 effect immediately and preserve the Console pane's state. Use `panel show Console` to reveal the pane, `session
 context` to switch namespaces and `prefs set` for application fonts and theme.
 
+Selecting Plan 9 moves the console scrollbar to the left. Switching away restores its previous side.
+Use `console configure -scrollbar right` to override the theme for the console. This override stays
+in effect when you leave Plan 9.
+
 Embedded close and exit shortcuts use `panel hide Console`. Restore the same input and history with `panel show
 Console`. Use `session close` to end the application session.
 
