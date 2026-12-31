@@ -607,18 +607,23 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
     }
     method removing {waves} {
-        # Detach before an element name can be reused.
+        # Resolve attached positions while the elements still exist. The plot reconciles
+        # markers and notifies measurement views once the whole batch is gone.
         #  waves - Element names about to be removed.
         dict for {id item} $Cursors {
             if {[dict get $item waveform] in $waves} {
                 if {$Chart} {
-                    my remove $id
+                    my ForgetCursor $id
                 } else {
-                    my detach $id
+                    my DetachWaveform $id
                 }
             }
         }
-        my invalidate
+        # A reused element name must not inherit a branch from its previous samples.
+        $Sampler clear
+        dict for {id hints} $Hints {
+            dict set Hints $id [dict remove $hints {*}$waves]
+        }
     }
     method StyleOverrides {overrides optionsVar coordinate} {
         # Extract and validate visual changes before committing any cursor edits.
@@ -1032,6 +1037,13 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
     method detach {id} {
         # Retain the measured coordinate when releasing an attached Cartesian waveform.
         #  id - Cursor ID.
+        my DetachWaveform $id
+        $Window refreshCursors $id
+        return $id
+    }
+    method DetachWaveform {id} {
+        # Convert an attached Cartesian cursor to a free guide without repainting.
+        #  id - Cursor ID.
         set item [my Current $id]
         if {$Chart} {
             return -code error {A trajectory cursor must stay attached to a waveform}
@@ -1040,9 +1052,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         dict set item waveform {}
         dict set item all false
         dict set Cursors $id $item
-        $Window refreshCursors $id
         dict unset Hints $id
-        return $id
     }
     method removeAll {} {
         # Clear the plot in one refresh, keeping ID counters and untargeted scripts.
@@ -1071,11 +1081,17 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         # Delete only pairs touching the removed cursor.
         #  id - Cursor ID.
         set current [my Current $id]
-        dict unset Cursors $id
+        my ForgetCursor $id
         $Window refreshCursors $id
         if {!$Chart} {
             $Window releaseCursorAxis [dict get $current axis]
         }
+        return
+    }
+    method ForgetCursor {id} {
+        # Drop an endpoint and dependent pairs before the plot reconciles their markers.
+        #  id - Cursor ID.
+        dict unset Cursors $id
         dict unset Hints $id
         dict for {key pair} $Pairs {
             if {$id in [list [dict get $pair from] [dict get $pair to]]} {

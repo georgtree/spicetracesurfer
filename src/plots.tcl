@@ -1154,6 +1154,40 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         my ScheduleCursorPaint
         my measurementsChanged
     }
+    method RetireWaveformMarkers {removed} {
+        # Drop obsolete overlays before releasing axes or reusing element names.
+        #  removed - Waveform IDs deleted in this batch.
+        set live {}
+        foreach id [concat [$Cursors ids] [$Cursors pair list]] {
+            dict set live $id 1
+        }
+        set hits {}
+        foreach wave $removed {
+            dict set hits $wave 1
+            dict set hits ${wave}:frame 1
+        }
+        set stale {}
+        foreach name [$Graph marker names stsMeasure_*] {
+            if {![regexp {^stsMeasure_(cursor[0-9]+|pair[0-9]+)_(.*)$} $name -> owner part]} {
+                continue
+            }
+            # DrawCursor names the first point, extra intersections and crossing labels separately.
+            if {![dict exists $live $owner] || ([regexp {^(?:point|extra[0-9]+_|crossing[0-9]+_)(.+)$} $part -> hit]
+                    && [dict exists $hits $hit])} {
+                lappend stale $name
+            }
+        }
+        if {[llength $stale]} {
+            $Graph marker delete {*}$stale
+        }
+    }
+    method WaveformsChanged {} {
+        # Reconcile surviving overlays at idle and invalidate the measurement table once per batch.
+        if {[info exists Cursors]} {
+            my QueueCursorLabels
+            my measurementsChanged
+        }
+    }
     method QueueCursorLabels {} {
         # Reuse guides, points and labels. Defer committed readings until any drag preview ends.
         if {![info exists Cursors]} {
@@ -3827,8 +3861,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             dict unset candidates [$Graph element cget $waveform -mapy]
         }
         foreach marker [$Graph marker names] {
-            dict unset candidates [$Graph marker cget $marker -mapx]
-            dict unset candidates [$Graph marker cget $marker -mapy]
+            foreach option {-mapx -mapy} {
+                set axis [$Graph marker cget $marker $option]
+                # A guide spans the plot using the other dimension's default axis.
+                # That slot can be reset in place. CursorManager protects the measured axis below.
+                if {[string match stsMeasure_* $marker] && [dict getdef $AxisSettings $axis kind {}] eq {default}} {
+                    continue
+                }
+                dict unset candidates $axis
+            }
         }
         foreach axis [dict keys $candidates] {
             if {([info exists Cursors]) && ([$Cursors uses $axis])} {
@@ -4768,6 +4809,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
         }
         if {[info exists Cursors]} {
+            if {$CursorDrag ne {}} {
+                set dragged [$Cursors configure [lindex $CursorDrag 0] {}]
+                if {[dict get $dragged waveform] in $waveforms} {
+                    my EndCursorDrag
+                }
+            }
             $Cursors removing $waveforms
         }
         $Graph element delete {*}$waveforms
@@ -4775,7 +4822,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             dict unset WaveformOverrides $waveform
             dict unset ManualMappings $waveform
         }
-        my refreshCursors
+        if {[info exists Cursors]} {
+            my RetireWaveformMarkers $waveforms
+        }
         my ReleaseAxes $axes
         foreach waveform [$Graph element names] {
             dict unset pens [$Graph element cget $waveform -pen]
@@ -4783,6 +4832,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         foreach pen [dict keys $pens] {
             $Graph pen delete $pen
         }
+        my WaveformsChanged
         my SelectionChanged
     }
     method clearSelection {} {
@@ -4919,7 +4969,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {!$follow} {
             dict set ManualMappings $waveform xvector 1
         }
-        my refreshCursors
+        my WaveformsChanged
         my Notify <<PlotWindowTraceAdded>> [dict create waveform $waveform trace $yTrace axis $xTrace track $track]
         return $waveform
     }

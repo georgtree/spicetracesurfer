@@ -155,9 +155,13 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBCURSORMANAGEROBJ detach\fP \fIid\fP
 .br
+\fBCURSORMANAGEROBJ DetachWaveform\fP \fIid\fP
+.br
 \fBCURSORMANAGEROBJ Differences\fP \fIa b\fP
 .br
 \fBCURSORMANAGEROBJ Evaluate\fP \fIwave location mode\fP
+.br
+\fBCURSORMANAGEROBJ ForgetCursor\fP \fIid\fP
 .br
 \fBCURSORMANAGEROBJ groupActions\fP
 .br
@@ -979,6 +983,10 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ resolveAxis\fP \fIname ?track?\fP
 .br
+\fBPLOTWINDOWOBJ RetireWaveformMarkers\fP \fIremoved\fP
+.br
+\fBPLOTWINDOWOBJ ScheduleCursorPaint\fP
+.br
 \fBPLOTWINDOWOBJ ScheduleHeights\fP
 .br
 \fBPLOTWINDOWOBJ ScrollTracks\fP \fIoperation amount ?args?\fP
@@ -1036,6 +1044,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBPLOTWINDOWOBJ waveformMenuLabel\fP \fIwaveform\fP
 .br
 \fBPLOTWINDOWOBJ WaveformProperties\fP \fIwaveform\fP
+.br
+\fBPLOTWINDOWOBJ WaveformsChanged\fP
 .br
 \fBPLOTWINDOWOBJ waveformVectors\fP \fIwaveform\fP
 .br
@@ -2887,11 +2897,17 @@ Return the effective appearance and explicit overrides alongside the definition\
 detach
 Retain the measured coordinate when releasing an attached Cartesian waveform\&.
 .TP
+DetachWaveform
+Convert an attached Cartesian cursor to a free guide without repainting\&.
+.TP
 Differences
 Calculate directed differences, leaving undefined results empty\&.
 .TP
 Evaluate
 Evaluate the plotted trajectory in RBC, including its Smith conversions\&.
+.TP
+ForgetCursor
+Drop an endpoint and dependent pairs before the plot reconciles their markers\&.
 .TP
 groupActions
 Return the next visibility and lock actions, or an empty list without cursors\&.
@@ -2948,7 +2964,7 @@ removeAll
 Clear the plot in one refresh, keeping ID counters and untargeted scripts\&.
 .TP
 removing
-Detach before an element name can be reused\&.
+Resolve attached positions while the elements still exist\&. The plot reconciles markers and notifies measurement views once the whole batch is gone\&.
 .TP
 removingTrack
 Retire guides before their track-local Y axes disappear\&.
@@ -3277,6 +3293,23 @@ Cursor ID\&.
 .RE
 .PP
 .RS -4n
+\fBDetachWaveform\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Convert an attached Cartesian cursor to a free guide without repainting\&.
+.RS 4n
+\fBCURSORMANAGEROBJ DetachWaveform\fP \fIid\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+.RS -4n
 \fBDifferences\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
@@ -3317,6 +3350,23 @@ Parameter and optional branch hint, or index and optional fraction\&.
 .TP
 mode
 Interpolate or snap to an original source sample\&.
+.RE
+.PP
+.RS -4n
+\fBForgetCursor\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Drop an endpoint and dependent pairs before the plot reconciles their markers\&.
+.RS 4n
+\fBCURSORMANAGEROBJ ForgetCursor\fP \fIid\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cursor ID\&.
 .RE
 .PP
 .RS -4n
@@ -3647,7 +3697,8 @@ Clear the plot in one refresh, keeping ID counters and untargeted scripts\&.
 \fBremoving\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
-Detach before an element name can be reused\&.
+Resolve attached positions while the elements still exist\&. The plot reconciles
+markers and notifies measurement views once the whole batch is gone\&.
 .RS 4n
 \fBCURSORMANAGEROBJ removing\fP \fIwaves\fP
 .br
@@ -9009,7 +9060,7 @@ CursorGuide
 Draw one guide, with the name and numeric value at opposite ends\&.
 .TP
 CursorMarker
-Update a native marker in place during a drag\&.
+Reuse the native marker while its track and axis mappings remain valid\&.
 .TP
 CursorNumbers\&.CursorComplex
 Inherited from \fICursorNumbers\fP\&.
@@ -9327,7 +9378,7 @@ PropertyAxes
 List editable axes in menu order, including hidden slots\&.
 .TP
 QueueCursorLabels
-Reformat or reposition labels without committing a move or interrupting a drag\&.
+Reuse guides, points and labels\&. Defer committed readings until any drag preview ends\&.
 .TP
 refreshCursors
 Retire outdated markers before RBC releases their axes\&. Coalesce redraws at idle\&.
@@ -9386,6 +9437,12 @@ Restore styling, visibility, coordinates and labels without changing selection\&
 resolveAxis
 Resolve a local name or literal RBC ID, rejecting ambiguous names\&.
 .TP
+RetireWaveformMarkers
+Drop obsolete overlays before releasing axes or reusing element names\&.
+.TP
+ScheduleCursorPaint
+Coalesce changes and leave a drag preview on screen until EndCursorDrag\&.
+.TP
 ScheduleHeights
 Wait for RBC to process the graph's initial layout, coalescing geometry changes\&.
 .TP
@@ -9399,7 +9456,7 @@ SelectionArea
 Leave legends, axes and resize handles to the graphtoolbar\&.
 .TP
 SelectionChanged
-Reconcile queued legend changes and waveform removal with the current selection\&.
+Reconcile queued legend changes and waveform removal with the current selection\&. Activation changes the highlight only\&. A hidden line can also become visible on selection\&.
 .TP
 SetClickSelect
 Reuse the Ctrl-click gesture without intercepting Shift-pan or graph controls\&.
@@ -9472,6 +9529,9 @@ Read the live legend label for a menu or property choice\&.
 .TP
 WaveformProperties
 Read current rendering values from RBC and combine them with local editing policies\&.
+.TP
+WaveformsChanged
+Reconcile surviving overlays at idle and invalidate the measurement table once per batch\&.
 .TP
 waveformVectors
 Return the logical coordinate and waveform vector names for either RBC binding\&.
@@ -10824,7 +10884,7 @@ Resolved cursor settings\&.
 \fBCursorMarker\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Update a native marker in place during a drag\&.
+Reuse the native marker while its track and axis mappings remain valid\&.
 .RS 4n
 \fBPLOTWINDOWOBJ CursorMarker\fP \fItype name track axis yaxis coords ?args?\fP
 .br
@@ -12124,7 +12184,7 @@ A dictionary mapping RBC IDs to margins\&.
 \fBQueueCursorLabels\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Reformat or reposition labels without committing a move or interrupting a drag\&.
+Reuse guides, points and labels\&. Defer committed readings until any drag preview ends\&.
 .RS 4n
 \fBPLOTWINDOWOBJ QueueCursorLabels\fP
 .br
@@ -12473,6 +12533,33 @@ Optional track scope\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
+\fBRetireWaveformMarkers\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Drop obsolete overlays before releasing axes or reusing element names\&.
+.RS 4n
+\fBPLOTWINDOWOBJ RetireWaveformMarkers\fP \fIremoved\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+removed
+Waveform IDs deleted in this batch\&.
+.RE
+.PP
+.RS -4n
+\fBScheduleCursorPaint\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Coalesce changes and leave a drag preview on screen until EndCursorDrag\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ScheduleCursorPaint\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBScheduleHeights\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -12541,6 +12628,7 @@ Graph-local vertical pixel\&.
 .RE
 .PP
 Reconcile queued legend changes and waveform removal with the current selection\&.
+Activation changes the highlight only\&. A hidden line can also become visible on selection\&.
 .RS 4n
 \fBPLOTWINDOWOBJ SelectionChanged\fP
 .br
@@ -12994,6 +13082,16 @@ Existing waveform name\&.
 \fBReturn value\fR
 .PP
 Inspector fields for this waveform and its normal automatic pen\&.
+.PP
+.RS -4n
+\fBWaveformsChanged\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Reconcile surviving overlays at idle and invalidate the measurement table once per batch\&.
+.RS 4n
+\fBPLOTWINDOWOBJ WaveformsChanged\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBwaveformVectors\fR (::spicetracesurfer::gui::PlotWindow)
