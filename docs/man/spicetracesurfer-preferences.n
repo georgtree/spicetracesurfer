@@ -12,18 +12,23 @@ saved\fP replaces both current settings and the draft\&. \fBExport\&.\&.\&.\fP a
 file\&. \fBImport\&.\&.\&.\fP reads one without changing the location used at startup\&. Cancelling a file picker preserves the
 draft\&. A failed write leaves the applied settings in the session and reports the error in the console\&.
 .PP
-Under \fBAppearance\fP, choose light, dark (the default) or plan9\&. To try the Plan 9 theme in the
-running session, enter prefs set -theme plan9\&. The Acme-inspired theme uses pale cyan headers, pale yellow
+Under \fBAppearance\fP, choose light, dark (the default), plan9 or plan9-dark\&. Use prefs set -theme plan9-dark
+to switch to charcoal plots and text areas, dark teal headers, ivory text and olive selections\&. Both Plan 9
+variants share the same fonts, control sizes, square grips, left-hand scrollbars and minimal script editor\&.
+.PP
+Use prefs set -theme plan9 to switch to pale cyan headers, pale yellow
 plots and text areas, and black selection text\&. Square checkboxes allow multiple choices\&. Diamonds mark
 mutually exclusive options\&. Controls and toolbar icons use whole pixels, independently of plot antialiasing\&.
 .PP
-Plan 9 uses compact menu rows, a black border and a cyan highlight\&. Context menus keep object names
+The light Plan 9 variant uses compact menu rows, a black border and a cyan highlight\&. Context menus keep object names
 in bold, with muted olive identifiers and shortcuts aligned on the right\&. A vertical rule separates
 the activity message from the warning and error counts\&. Click either field to open the activity log\&.
 .PP
-The first eight automatic waveforms use black (#000000), deep blue (#0000aa), dark red (#aa0000),
+In plan9, the first eight automatic waveforms use black (#000000), deep blue (#0000aa), dark red (#aa0000),
 green (#006600), purple (#880088), teal (#008888), brown (#995500) and slate blue (#444488)\&.
-Further colours are generated for contrast against the pale yellow plot\&. Automatic cursor guides use
+In plan9-dark, the corresponding colours are ivory (#ffffde), blue (#88bbff), coral (#ff8888),
+green (#99dd88), pink (#ee99dd), cyan (#66dddd), amber (#ffbb66) and lavender (#bbbbff)\&.
+Further colours are generated for contrast against the current plot background\&. Automatic cursor guides use
 a separate sequence\&. Switching themes leaves explicit waveform and cursor colours in place\&.
 .PP
 With the font families set to default, Plan 9 prefers Lucida Sans Unicode for the interface and Lucida Console

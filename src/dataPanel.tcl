@@ -724,7 +724,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             return
         }
         set color [ttk::style lookup Treeview.Heading -foreground {} [ttk::style lookup TLabel -foreground]]
-        if {[ttk::style theme use] eq {plan9}} {
+        if {[ttk::style theme use] in {plan9 plan9-dark}} {
             set direction [expr {[dict get $Sort direction] eq {ascending} ? {up} : {down}}]
             set arrow [::ttk::theme::plan9::arrow $direction $color 12 10]
             $SortIcon blank

@@ -1,12 +1,30 @@
 # Acme-inspired ttk theme. All artwork is generated locally when the theme loads.
 # Application-specific styles live in Session and PlotWindow.
 source [file join [file dirname [info script]] artwork.tcl]
+namespace eval ::ttk::theme::plan9-dark {
+    variable colors
+    array set colors {
+        -bg         #20383b
+        -window     #202120
+        -fg         #ffffde
+        -edge       #91aaa4
+        -secondary  #c6c69a
+        -disabledfg #a1aca1
+        -selectbg   #625c2d
+        -selectfg   #ffffde
+        -focuscolor #aaaadd
+        -active     #27595b
+        -track      #858558
+    }
+}
 namespace eval ::ttk::theme::plan9 {
     variable colors
     array set colors {
         -bg         #eaffff
         -window     #ffffea
         -fg         #000000
+        -edge       black
+        -secondary  #555533
         -disabledfg #656557
         -selectbg   #eeee9e
         -selectfg   #000000
@@ -48,21 +66,20 @@ namespace eval ::ttk::theme::plan9 {
         return $photo
     }
 
-    proc indicator {type state ink size} {
-        variable colors
+    proc indicator {type state ink size paper} {
         # A square for multiple selection and a diamond for exclusive selection.
         set photo [image create photo -width $size -height $size]
         set mid [expr {($size-1)/2}]
         if {$type eq {Checkbutton}} {
             $photo put $ink -to 0 0 $size $size
-            $photo put $colors(-window) -to 1 1 [expr {$size-1}] [expr {$size-1}]
+            $photo put $paper -to 1 1 [expr {$size-1}] [expr {$size-1}]
         } else {
             for {set y 0} {$y <= 2*$mid} {incr y} {
                 set dx [expr {abs($y-$mid)}]
                 set end [expr {2*$mid-$dx+1}]
                 $photo put $ink -to $dx $y $end [expr {$y+1}]
                 if {$dx < $mid} {
-                    $photo put $colors(-window) -to [expr {$dx+1}] $y [expr {$end-1}] [expr {$y+1}]
+                    $photo put $paper -to [expr {$dx+1}] $y [expr {$end-1}] [expr {$y+1}]
                 }
             }
         }
@@ -78,26 +95,26 @@ namespace eval ::ttk::theme::plan9 {
         return $photo
     }
 
-    proc controls {} {
-        variable colors
+    proc controls {theme} {
+        upvar #0 ::ttk::theme::${theme}::colors colors
         foreach {element direction height} {
             Combobox.downarrow down 11 Menubutton.indicator down 11
             Spinbox.uparrow up 8 Spinbox.downarrow down 8
         } {
-            ttk::style element create $element image [list [arrow $direction black 15 $height] \
+            ttk::style element create $element image [list [arrow $direction $colors(-fg) 15 $height] \
                     disabled [arrow $direction $colors(-disabledfg) 15 $height]] -sticky {}
         }
         # Tk 9.1 exposes open and leaf states. Older Tk keeps its native disclosure indicator.
         if {[package vcompare [package provide Tk] 9.1a0] >= 0} {
-            ttk::style element create Treeitem.indicator image [list [arrow right black 15 13] \
-                    leaf [image create photo -width 15 -height 13] open [arrow down black 15 13]] -sticky w
+            ttk::style element create Treeitem.indicator image [list [arrow right $colors(-fg) 15 13] \
+                    leaf [image create photo -width 15 -height 13] open [arrow down $colors(-fg) 15 13]] -sticky w
         }
         foreach kind {check radio arrow} {
             set images {}
-            foreach ink [list black $colors(-disabledfg)] {
+            foreach ink [list $colors(-fg) $colors(-disabledfg)] {
                 switch $kind {
-                    check {set photo [indicator Checkbutton on $ink 13]}
-                    radio {set photo [indicator Radiobutton on $ink 13]}
+                    check {set photo [indicator Checkbutton on $ink 13 $colors(-window)]}
+                    radio {set photo [indicator Radiobutton on $ink 13 $colors(-window)]}
                     arrow {set photo [arrow right $ink 13 13]}
                 }
                 lappend images $photo
@@ -125,9 +142,9 @@ namespace eval ::ttk::theme::plan9 {
         return [list $ui $fixed]
     }
 
-    proc bars {} {
+    proc bars {theme} {
         # The rule is one pixel wide. Its margins belong to the sash, including for hit testing.
-        variable colors
+        upvar #0 ::ttk::theme::${theme}::colors colors
         set span [expr {max(5, [winfo pixels . 3.5p]) | 1}]
         set mid [expr {$span / 2}]
         set thickness [expr {max(10, [winfo pixels . 8p])}]
@@ -143,9 +160,9 @@ namespace eval ::ttk::theme::plan9 {
             set sash [image create photo -width $span -height $span]
             $sash put $colors(-bg) -to 0 0 $span $span
             if {$vertical} {
-                $sash put black -to $mid 0 [expr {$mid+1}] $span
+                $sash put $colors(-edge) -to $mid 0 [expr {$mid+1}] $span
             } else {
-                $sash put black -to 0 $mid $span [expr {$mid+1}]
+                $sash put $colors(-edge) -to 0 $mid $span [expr {$mid+1}]
             }
             ttk::style element create Sash.${short}sash image $sash -border 1
             ttk::style layout $axis.Sash [list Sash.${short}sash -sticky nswe]
@@ -163,18 +180,19 @@ namespace eval ::ttk::theme::plan9 {
         }
     }
 
-    ttk::style theme create plan9 -parent default -settings {
+    proc settings {theme} {
+        upvar #0 ::ttk::theme::${theme}::colors colors
         ttk::style configure . -background $colors(-bg) -foreground $colors(-fg) -font TkDefaultFont \
                 -fieldbackground $colors(-window) -selectbackground $colors(-selectbg) \
                 -selectforeground $colors(-selectfg) -troughcolor $colors(-window) \
-                -borderwidth 1 -relief flat -focuscolor $colors(-fg)
+                -borderwidth 1 -relief flat -focuscolor $colors(-fg) -insertcolor $colors(-fg)
         ttk::style map . -foreground [list disabled $colors(-disabledfg)] \
                 -background [list active $colors(-active)]
-        set normal [tile $colors(-bg) black]
-        set hot [tile $colors(-active) black]
-        set selected [tile $colors(-selectbg) black]
+        set normal [tile $colors(-bg) $colors(-edge)]
+        set hot [tile $colors(-active) $colors(-edge)]
+        set selected [tile $colors(-selectbg) $colors(-edge)]
         set disabled [tile $colors(-bg) $colors(-disabledfg)]
-        set paper [tile $colors(-window) black]
+        set paper [tile $colors(-window) $colors(-edge)]
         set focus [tile $colors(-window) $colors(-focuscolor)]
         foreach element {Button.border Menubutton.border Heading.border Notebook.tab} {
             ttk::style element create $element image \
@@ -184,7 +202,7 @@ namespace eval ::ttk::theme::plan9 {
             ttk::style element create $element image [list $paper disabled $disabled focus $focus] -border 1
         }
         foreach style {TButton TMenubutton Toolbutton TEntry TCombobox TSpinbox Treeview.Heading} {
-            ttk::style configure $style -padding {5 3} -relief flat -shiftrelief 0 -arrowcolor black
+            ttk::style configure $style -padding {5 3} -relief flat -shiftrelief 0 -arrowcolor $colors(-fg)
         }
         ttk::style layout TButton {
             Button.border -sticky nswe -children {
@@ -205,15 +223,15 @@ namespace eval ::ttk::theme::plan9 {
         ttk::style configure Treeview.Heading -font TkHeadingFont -padding {4 1}
         ttk::style configure Treeview -indent [expr {max(14, [winfo pixels . 10p])}]
         ttk::style configure TMenubar -xpadding 4p -ypadding 1p
-        ttk::style configure TPopupMenu -xpadding 4p -ypadding 1p -secondaryforeground #555533
-        ttk::style configure TSeparator -background black
-        ttk::style configure StatusDivider.TFrame -background black
+        ttk::style configure TPopupMenu -xpadding 4p -ypadding 1p -secondaryforeground $colors(-secondary)
+        ttk::style configure TSeparator -background $colors(-edge)
+        ttk::style configure StatusDivider.TFrame -background $colors(-edge)
         ttk::style configure TLabelframe -relief solid
-        controls
+        controls $theme
         set size [expr {max(13, [winfo pixels . 10p]) | 1}]
         foreach type {Checkbutton Radiobutton} {
             ttk::style configure T$type -padding 2
-            set images [list [indicator $type off black $size]]
+            set images [list [indicator $type off $colors(-fg) $size $colors(-window)]]
             foreach {states mark ink} {
                 {disabled selected} on -disabledfg
                 {disabled alternate} mixed -disabledfg
@@ -221,11 +239,15 @@ namespace eval ::ttk::theme::plan9 {
                 selected on -fg
                 alternate mixed -fg
             } {
-                lappend images $states [indicator $type $mark $colors($ink) $size]
+                lappend images $states [indicator $type $mark $colors($ink) $size $colors(-window)]
             }
             ttk::style element create $type.indicator image $images -width [expr {$size+4}] -sticky w
         }
 
-        bars
+        bars $theme
+    }
+
+    foreach theme {plan9 plan9-dark} {
+        ttk::style theme create $theme -parent default -settings [list [namespace current]::settings $theme]
     }
 }

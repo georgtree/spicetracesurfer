@@ -1082,6 +1082,33 @@ test plotOverlay-1.3 {pen edits and a theme switch restyle existing cursor marke
     ttk::style theme use $original
 } -result {{#123456} #123456 #ffffea {}}
 
+test plotOverlay-1.3a {Plan 9 palette changes update automatic pens, plot and legend and retain overrides} \
+        -constraints displayAvailable -setup {
+    set original [ttk::style theme use]
+    if {{plan9} ni [ttk::style theme names]} {
+        source [file join [file dirname [info script]] .. src themes plan9 plan9.tcl]
+    }
+    lassign [::tracktest::setup] g menu bar
+    .plot addTrace ::tracktest::trace
+    .plot addTrace ::tracktest::trace
+    ::spicetracesurfer::gui::commands::Call .plot ConfigureWaveform line1 {color #123456}
+    [.plot cursors] add {x 1.5 waveform line1}
+} -body {
+    set result {}
+    foreach theme {plan9 plan9-dark plan9} {
+        ttk::style theme use $theme
+        update
+        lappend result [$g cget -plotbackground] [$g legend cget -activebackground] \
+                [$g pen cget auto1 -color] [$g pen cget auto2 -color] \
+                [$g marker cget stsMeasure_cursor1_tag0 -background]
+    }
+    set result
+} -cleanup {
+    ::tracktest::cleanup
+    ttk::style theme use $original
+} -result [list #ffffea #eeee9e #123456 #0000aa #ffffea #202120 #625c2d #123456 #88bbff #202120 \
+                #ffffea #eeee9e #123456 #0000aa #ffffea]
+
 test plotOverlay-1.4 {selection and a pending style change leave a drag preview intact until release} \
         -constraints displayAvailable -setup {
     lassign [::tracktest::setup] g menu bar

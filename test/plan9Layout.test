@@ -93,7 +93,7 @@ test plan9Layout-1.3 {existing and new panes inherit grip-only dragging and rest
 } -body {
     $session apply plan9
     lassign [$plots split [$plots root] -orient horizontal] a b
-    $session apply plan9
+    $session apply plan9-dark
     update
     set result [list [$outer header [$outer root] -griponly] [$plots header $a -showgrip] [$plots header $b -griponly]]
     $session apply default
@@ -174,5 +174,62 @@ test plan9Layout-1.6 {status bar changes relief while keeping counts and click t
     unset ::statusClicks
     ttk::style theme use $original
 } -result {flat flat pack sunken sunken {} 4 {Warnings 0    Errors 1}}
+
+test plan9Layout-2.1 {switching palettes preserves widget sizes and replaces only built-in pane icons} \
+        -constraints displayAvailable -setup {
+    set custom [image create photo -width 12 -height 12]
+    set manager [::splitlayout::splitlayout .panes -buttonimages [list delete $custom]]
+    ttk::frame .sample
+    foreach type {button menubutton checkbutton radiobutton entry combobox spinbox treeview notebook} {
+        ttk::$type .sample.$type
+    }
+    foreach axis {horizontal vertical} {
+        ttk::scrollbar .sample.$axis -orient $axis
+    }
+    pack .sample .panes
+} -body {
+    set result {}
+    foreach theme {plan9 plan9-dark plan9 default} {
+        ttk::style theme use $theme
+        ::spicetracesurfer::gui::Icons layoutIcons $manager
+        update
+        set images [$manager configure -buttonimages]
+        set add [dict get $images add]
+        lappend result [expr {[dict get $images delete] eq $custom}]
+        if {$theme eq {default}} {
+            lappend result $add
+            continue
+        }
+        set dims [lmap w [winfo children .sample] {list [winfo reqwidth $w] [winfo reqheight $w]}]
+        if {$theme eq {plan9}} {set baseline $dims}
+        lappend result [expr {$dims eq $baseline}] [::spicetracesurfer::gui::ScrollbarSide] \
+                [ttk::style lookup Treeview -background] [$add get 7 3]
+    }
+    set result
+} -cleanup {
+    destroy .sample .panes
+    image delete $custom
+    ttk::style theme use $original
+} -result {1 1 left #ffffea {0 0 0} 1 1 left #202120 {255 255 222} 1 1 left #ffffea {0 0 0} 1 {}}
+
+test plan9Layout-2.2 {dark waveform and guide palettes extend with bright colours and wrap independently} -body {
+    set style ::spicetracesurfer::gui::LineStyle
+    set pens {}
+    set guides {}
+    for {set i 0} {$i < 12} {incr i} {
+        lappend pens [dict get [$style generate $i -background plan9-dark] -color]
+        lappend guides [$style cursorColor $i plan9-dark]
+    }
+    foreach ink [concat $pens $guides] {
+        scan $ink "#%2x%2x%2x" r g b
+        lassign [lmap channel [list $r $g $b] {
+            set c [expr {$channel / 255.0}]
+            expr {$c <= 0.04045 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4}
+        }] x y z
+        if {0.2126*$x + 0.7152*$y + 0.0722*$z < 0.32} {error "Low contrast colour $ink"}
+    }
+    list [llength [lsort -unique $pens]] [llength [lsort -unique $guides]] \
+            [dict get [$style generate 256 -background plan9-dark] -color] [$style cursorColor 256 plan9-dark]
+} -result {12 12 #ffffde #ffaacc}
 
 cleanupTests

@@ -196,7 +196,7 @@ test preferenceSpec-2.1 {generate the pages, controls and limits from the applic
             [$nb.cursors.sections.measurements.cursorDigits cget -to]
 } -cleanup {
     destroy .prefs
-} -result {{General Appearance {Script editor} Data Plots Cursors {Activity log}} 640 480 40 {light dark plan9} TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton {linear nearest} {continuous first last nearest all} 17}
+} -result {{General Appearance {Script editor} Data Plots Cursors {Activity log}} 640 480 40 {light dark plan9 plan9-dark} TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton {linear nearest} {continuous first last nearest all} 17}
 
 test preferenceSpec-2.1a {the Plots page commits graph visibility and grid choices} \
         -constraints displayAvailable -setup {

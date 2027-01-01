@@ -167,9 +167,10 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         lassign [winfo rgb $Tree $color] r g b
         set ink [format {#%02x%02x%02x} [expr {$r >> 8}] [expr {$g >> 8}] [expr {$b >> 8}]]
         foreach mark {{} {M4 8L7 11L12 5}} {
-            if {[ttk::style theme use] eq {plan9}} {
+            if {[ttk::style theme use] in {plan9 plan9-dark}} {
                 set state [expr {$mark eq {} ? {off} : {on}}]
-                lappend CheckImages [::ttk::theme::plan9::indicator Checkbutton $state $ink 16]
+                lappend CheckImages [::ttk::theme::plan9::indicator Checkbutton $state $ink 16 \
+                        [ttk::style lookup Treeview -background]]
                 continue
             }
             set svg [format {<svg width="16" height="16"><path stroke="%s" stroke-width="1.5"

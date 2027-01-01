@@ -780,7 +780,7 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         array set c $values
         $T configure -background $c(bg) -foreground $c(stdin) -insertbackground $c(cursor)\
                 -selectbackground $selection -inactiveselectbackground $selection -selectforeground $selectionFg
-        set minimal [expr {[ttk::style theme use] eq {plan9}}]
+        set minimal [expr {[ttk::style theme use] in {plan9 plan9-dark}}]
         # Restrict syntax colours locally. Keep TkCon roles, lexer tags and preferences intact.
         if {$minimal} {
             foreach role {proc prompt stdout} {

@@ -18,13 +18,13 @@ proc ::spicetracesurfer::gui::GridScrollbar {bar {right 2} {left 0}} {
 proc ::spicetracesurfer::gui::PositionScrollbar {bar right left} {
     # A hidden control stays hidden until its owner maps it.
     if {[winfo manager $bar] eq {grid}} {
-        grid configure $bar -column [expr {[ttk::style theme use] eq {plan9} ? $left : $right}]
+        grid configure $bar -column [expr {[ttk::style theme use] in {plan9 plan9-dark} ? $left : $right}]
     }
 }
 
 proc ::spicetracesurfer::gui::ScrollbarSide {} {
     # Side for packed vertical scrollbars.
-    return [expr {[ttk::style theme use] eq {plan9} ? {left} : {right}}]
+    return [expr {[ttk::style theme use] in {plan9 plan9-dark} ? {left} : {right}}]
 }
 
 proc ::spicetracesurfer::gui::MenuName {name {id {}} {prefix {}}} {
@@ -198,6 +198,8 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
         variable colors
         set colors(light) {#0068c8 #d84000 #008850 #9828b8}
         set colors(plan9) {#000000 #0000aa #aa0000 #006600 #880088 #008888 #995500 #444488}
+        set colors(plan9-dark) {#ffffde #88bbff #ff8888 #99dd88 #ee99dd #66dddd #ffbb66 #bbbbff}
+        set colors(cursor,plan9-dark) {#ffaacc #88eeee #ccaaee #eedd88}
         set colors(cursor,plan9) {#883355 #005566 #553388 #885500}
         set colors(dark) {#50c8f8 #f8b048 #68e880 #f088e8}
         set colors(cursor,light) {#ab244e #006f73 #7146bb #996100}
@@ -228,7 +230,7 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
 
     classmethod Candidates {background} {
         # Filter the RGB sampling grid for background contrast and chroma.
-        #  background - Palette background, `light`, `dark` or `plan9`.
+        #  background - Palette background, `light`, `dark`, `plan9` or `plan9-dark`.
         #
         # Returns: Flat groups of three OKLab coordinates and a Tk colour.
         set grid [list]
@@ -236,7 +238,7 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
             lappend grid $i [my Linear $i]
         }
         set points [list]
-        set dark [expr {$background eq {dark}}]
+        set dark [expr {$background in {dark plan9-dark}}]
         foreach {r x} $grid {
             foreach {g y} $grid {
                 foreach {b z} $grid {
@@ -264,7 +266,7 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
     classmethod Color {index background {palette line}} {
         # Extend the palette lazily by maximising distance from earlier colours.
         #  index - Zero-based style index.
-        #  background - Palette background, `light`, `dark` or `plan9`.
+        #  background - Palette background, `light`, `dark`, `plan9` or `plan9-dark`.
         #  palette - Independent line or cursor seed and distance cache.
         #
         # Returns: A Tk colour from the repeating 256-entry palette.
@@ -311,7 +313,7 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
     classmethod Grey {index background} {
         # Alternate intensity extremes and fill the intervening gaps by bisection.
         #  index - Zero-based style index.
-        #  background - Palette background, `light`, `dark` or `plan9`.
+        #  background - Palette background, `light`, `dark`, `plan9` or `plan9-dark`.
         #
         # Returns: A grey Tk colour from a 129-entry cycle.
         set i [expr {$index % 129}]
@@ -326,7 +328,7 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
             }
             set v [expr {24 + (2 * $i + 1) * $step}]
         }
-        if {$background eq {dark}} {
+        if {$background in {dark plan9-dark}} {
             set v [expr {271 - $v}]
         }
         return [format "#%02x%02x%02x" $v $v $v]
@@ -337,7 +339,7 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
         #      and `-size` pairs.
         #
         # Choose `-mode` from `color`, `greyscale`, `grayscale` or `dash`. The dash cycle accepts a fixed
-        # `-color`. Choose `light`, `dark` or `plan9` for `-background`. The defaults are colour
+        # `-color`. Choose `light`, `dark`, `plan9` or `plan9-dark` for `-background`. The defaults are colour
         # mode, a light background and a line width of two. Symbols are disabled by default.
         #
         # Returns: A dictionary of pen options suitable for argument expansion.
@@ -346,7 +348,7 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
             {index -validate {[string is entier -strict $arg] && $arg >= 0}\
                      -errormsg {index must be a non-negative integer}}
             {-mode= -enum {color greyscale grayscale dash} -default color}
-            {-background= -enum {light dark plan9} -default light}
+            {-background= -enum {light dark plan9 plan9-dark} -default light}
             {-color=}
             {-linewidth= -type integer -validate {$arg >= 0 && $arg <= 2147483647} -default 2}
             {-symbol= -type boolean -default false}
@@ -364,7 +366,7 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
             }
             dash {
                 if {![info exists color]} {
-                    set color [expr {$background eq {dark} ? {white} : {black}}]
+                    set color [expr {$background in {dark plan9-dark} ? {white} : {black}}]
                 }
                 if {$color eq {}} {
                     return -code error {expected a Tk color for -color}

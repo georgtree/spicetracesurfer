@@ -56,7 +56,7 @@ oo::class create ::spicetracesurfer::gui::StatusBar {
     }
     method ApplyTheme {} {
         # Leave both existing labels in place to retain clicks, tooltips and pending notifications.
-        if {[ttk::style theme use] eq {plan9}} {
+        if {[ttk::style theme use] in {plan9 plan9-dark}} {
             foreach field [list $Status $Counts] {
                 $field configure -relief flat -padding {4 1}
             }

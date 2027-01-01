@@ -190,7 +190,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 winHeight {label {Window height} type integer default 800 min 480 step 10}
             }
             appearance Appearance {
-                theme {label Theme type enum default dark values {light dark plan9} actions {setTheme setFonts}}
+                theme {label Theme type enum default dark values {light dark plan9 plan9-dark} actions {setTheme setFonts}}
                 fontFamily {label {Interface font} type string default default actions {setFonts}
                                  valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
                 fontSize {label {Interface font size} type integer default 10 min 6 max 40 actions {setFonts}}
@@ -790,7 +790,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method InitializeThemes {} {
         # Prepare the bundled styles used by the session and its panels.
-        foreach theme {arc equilux plan9} {
+        foreach theme {arc equilux plan9 plan9-dark} {
             ttk::style theme settings $theme {
                 set bg [ttk::style lookup TFrame -background]
                 set fg [ttk::style lookup TLabel -foreground]
@@ -799,9 +799,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 set border [ColorsBlender blendColors $bg $fg 0.25]
                 set grip [ColorsBlender blendColors $bg $fg 0.35]
                 set sash [ColorsBlender blendColors $bg $fg 0.10]
-                if {$theme eq {plan9}} {
-                    set border black
-                    set grip $::ttk::theme::plan9::colors(-focuscolor)
+                if {$theme in {plan9 plan9-dark}} {
+                    upvar #0 ::ttk::theme::${theme}::colors palette
+                    set border $palette(-edge)
+                    set grip $palette(-focuscolor)
                     set sash $bg
                 }
                 set selectedFg [ttk::style lookup Treeview -foreground selected white]
@@ -826,9 +827,20 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                         -activecolor $preview
                 ttk::style configure TPanedwindow -background $sash
                 ttk::style configure Sash -background $grip -sashthickness 5 -gripsize 24
-                ttk::style configure TPopupMenu -indicatormode [expr {$theme eq {plan9} ? {canvas} : {svg}}]
+                ttk::style configure TPopupMenu -indicatormode [expr {$theme in {plan9 plan9-dark} ? {canvas} : {svg}}]
                 set errorColor [expr {$theme eq {equilux} ? {#ffb454} : {#a64400}}]
                 ttk::style configure DialogError.TLabel -foreground $errorColor
+                if {$theme in {plan9 plan9-dark}} {
+                    ttk::style configure SplitlayoutLeaf.TFrame -bordercolor $bg -focuscolor $grip
+                    ttk::style configure SplitlayoutPreview.TFrame -background $grip
+                    ttk::style configure SplitlayoutStructure.TFrame -activecolor $grip
+                    set menuFg [expr {$theme eq {plan9} ? {black} : $fg}]
+                    foreach style {TMenubar TPopupMenu} {
+                        ttk::style configure $style -activebackground $palette(-active) -activeforeground $menuFg \
+                                -bordercolor $border -separatorcolor $border
+                    }
+                    ttk::style configure DialogError.TLabel -foreground [expr {$theme eq {plan9} ? {#990000} : {#ff9393}}]
+                }
                 # preferences widget
                 set sidebar $field
                 set hover [ColorsBlender blendColors $sidebar $fg 0.12]
@@ -871,17 +883,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             ttk::style configure SplitlayoutLeaf.TFrame -bordercolor $::ttk::theme::equilux::colors(-window)\
                     -focuscolor $::ttk::theme::equilux::colors(-focuscolor)
         }
-        ttk::style theme settings plan9 {
-            set focus $::ttk::theme::plan9::colors(-focuscolor)
-            ttk::style configure SplitlayoutLeaf.TFrame -bordercolor $::ttk::theme::plan9::colors(-bg) -focuscolor $focus
-            ttk::style configure SplitlayoutPreview.TFrame -background $focus
-            ttk::style configure SplitlayoutStructure.TFrame -activecolor $focus
-            foreach style {TMenubar TPopupMenu} {
-                ttk::style configure $style -activebackground $::ttk::theme::plan9::colors(-active) \
-                        -activeforeground black -bordercolor black -separatorcolor black
-            }
-            ttk::style configure DialogError.TLabel -foreground #990000
-        }
         # Native menus still used by other packages.
         option add *Menu.borderWidth 1
         option add *Menu.activeBorderWidth 0
@@ -917,7 +918,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Resolve defaults at display time so switching themes never changes saved preferences.
         #
         # Returns: Interface and fixed-width families used by the plots.
-        set plan9 [expr {[dict get $Preferences theme] eq {plan9}}]
+        set plan9 [expr {[dict get $Preferences theme] in {plan9 plan9-dark}}]
         set prefix [expr {$plan9 ? {plan9,} : {}}]
         set fontFamily [dict get $Preferences fontFamily]
         set fixedFontFamily [dict get $Preferences fixedFontFamily]
@@ -950,7 +951,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method ApplyConsoleFont {theme} {
         # Let Plan 9 follow the shared fixed font. Preserve a separate console font or zoom on exit.
         #  theme - Active ttk theme name.
-        if {$theme eq {plan9}} {
+        if {$theme in {plan9 plan9-dark}} {
             if {![info exists PreviousConsoleFont]} {
                 set PreviousConsoleFont [::tkcon::tkcon console cget -font]
                 ::tkcon::tkcon console configure -font TkFixedFont
@@ -966,7 +967,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Keep each manager's original defaults, including values from the Tk option database.
         #  theme - Active ttk theme name.
         foreach manager [dict values $Managers] {
-            if {$theme eq {plan9}} {
+            if {$theme in {plan9 plan9-dark}} {
                 set header [$manager configure -headeropts]
                 # Older splitlayout builds share the same package version.
                 if {![dict exists $header -griponly]} {continue}
@@ -984,7 +985,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method ApplyConsoleSide {theme} {
         # Use the same live setting as the console menu, without recording a user command.
         #  theme - Active ttk theme name.
-        if {$theme eq {plan9}} {
+        if {$theme in {plan9 plan9-dark}} {
             if {![info exists PreviousConsoleSide]} {
                 set PreviousConsoleSide $::tkcon::OPT(scrollypos)
                 my ConsoleSettings {scrollbar left}
@@ -1001,7 +1002,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # This step can run before any child widgets exist.
         #
         # Returns: The active ttk theme name.
-        set theme [dict get {light arc dark equilux plan9 plan9} [dict get $Preferences theme]]
+        set theme [dict get {light arc dark equilux plan9 plan9 plan9-dark plan9-dark} [dict get $Preferences theme]]
         if {[ttk::style theme use] ne $theme} {
             ttk::style theme use $theme
         }
@@ -1025,10 +1026,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         ::tooltip::tooltip configure -background [ttk::style lookup Treeview -background]\
                 -foreground [ttk::style lookup TLabel -foreground]
         # drop-down menu options
-        set selectionFg [expr {$theme eq {plan9} ? {black} : {white}}]
+        set selectionFg white
+        if {$theme in {plan9 plan9-dark}} {
+            set selectionFg [ttk::style lookup TPopupMenu -activeforeground]
+        }
         option add *Menu.activeForeground $selectionFg
         option add *Menu.foreground [ttk::style lookup TLabel -foreground]
-        if {$theme eq {plan9}} {
+        if {$theme in {plan9 plan9-dark}} {
             option add *Menu.background [ttk::style lookup TPopupMenu -background]
             option add *Menu.activeBackground [ttk::style lookup TPopupMenu -activebackground]
         } else {
@@ -1039,7 +1043,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         option add *Menu.selectColor [ttk::style lookup TLabel -foreground]
         my SetMenusTheme .
         my ApplyConsoleFont $theme
-        set relief [expr {$theme eq {plan9} ? {flat} : {sunken}}]
+        set relief [expr {$theme in {plan9 plan9-dark} ? {flat} : {sunken}}]
         $::tkcon::PRIV(tabframe) configure -relief $relief
         $::tkcon::PRIV(statusbar).cursor configure -relief $relief
         # console theme options
@@ -1057,6 +1061,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 array set colors {stdin #dddddd prompt #e5b77b stdout #91caff stderr #ff9393 proc #9ed99c var #604461\
                                           blink #68562e}
                 set selection #315b80
+            }
+            plan9-dark {
+                array set colors {prompt #ffbb88 stdout #99ccff stderr #ff9393 proc #99dd99}
+                set colors(stdin) $palette(-fg)
+                set colors(var) $palette(-bg)
+                set colors(blink) $palette(-active)
+                set selection $palette(-selectbg)
             }
             plan9 {
                 array set colors {stdin #000000 prompt #853600 stdout #204585 stderr #990000 proc #126039 var #eaffff\

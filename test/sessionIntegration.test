@@ -748,11 +748,11 @@ test scriptEditor-1.5 {TkCon palette and live preferences preserve source, highl
     ::app::editor set {plot add -type graph
 set name $value}
     set result {}
-    foreach theme {light plan9 dark} {
+    foreach theme {light plan9 plan9-dark dark} {
         ::app::prefs set -theme $theme -editorTabWidth 2 -editorWrap true
         update
-        set commandInk [expr {$theme eq {plan9} ? $::tkcon::COLOR(stdin) : $::tkcon::COLOR(proc)}]
-        set variableBg [expr {$theme eq {plan9} ? {} : $::tkcon::COLOR(var)}]
+        set commandInk [expr {$theme in {plan9 plan9-dark} ? $::tkcon::COLOR(stdin) : $::tkcon::COLOR(proc)}]
+        set variableBg [expr {$theme in {plan9 plan9-dark} ? {} : $::tkcon::COLOR(var)}]
         lappend result [expr {[$w cget -background] eq $::tkcon::COLOR(bg)}] \
                 [expr {[$w tag cget tagCOMTK -foreground] eq $commandInk}] \
                 [expr {[$w tag cget tagVAR -background] eq $variableBg}] \
@@ -763,7 +763,7 @@ set name $value}
     lappend result [$w tag ranges tagCOMTK] [$w cget -wrap]
     ::app::editor undo
     lappend result [::app::editor get]
-} -cleanup ::app::cleanup -result {1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 {} word {}}
+} -cleanup ::app::cleanup -result {1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 {} word {}}
 
 test scriptEditor-2.1 {independent tabs, command and interactive rename, move and close} -constraints displayAvailable -setup {
     set w [::integration::scriptSetup]

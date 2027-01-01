@@ -314,7 +314,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     method SetLayoutTheme {} {
         # Match the layout background to the plot surface during live resizing.
         set theme [ttk::style theme use]
-        if {$theme in {arc equilux plan9}} {
+        if {$theme in {arc equilux plan9 plan9-dark}} {
             upvar #0 ::ttk::theme::${theme}::colors palette
             $Subwidgets(layoutManager) configure -leafopts [list -background $palette(-window)]
         }
@@ -2819,7 +2819,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     ### Graph appearance
     method PaletteBackground {} {
         # Match the cursor and waveform palettes to the active application theme.
-        return [dict getdef {equilux dark plan9 plan9} [ttk::style theme use] light]
+        return [dict getdef {equilux dark plan9 plan9 plan9-dark plan9-dark} [ttk::style theme use] light]
     }
     method GenerateLineStyle {index} {
         # Select a palette for the active ttk theme.
@@ -2869,6 +2869,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method SetGraphTheme {} {
         # Apply theme colours to the graph, axes, grid, legends and interactive markers.
         set theme [ttk::style theme use]
+        if {$theme ni {arc equilux plan9 plan9-dark}} {return}
+        upvar #0 ::ttk::theme::${theme}::colors palette
         switch $theme {
             arc {
                 set fg #414b59
@@ -2880,6 +2882,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 set active #181c24
                 set legendActiveBg #e2edfc
                 set legendActiveFg #18385e
+            }
+            plan9-dark {
+                set fg $palette(-fg)
+                set grid #404539
+                set guide $fg
+                set accent $palette(-focuscolor)
+                set separator $palette(-edge)
+                set fill $palette(-bg)
+                set active #ffffff
+                set legendActiveBg $palette(-selectbg)
+                set legendActiveFg $palette(-selectfg)
             }
             plan9 {
                 set fg #000000
@@ -2903,11 +2916,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 set legendActiveBg #354f6b
                 set legendActiveFg #ecf5ff
             }
-            default {
-                return
-            }
         }
-        upvar #0 ::ttk::theme::${theme}::colors palette
         set bg $palette(-bg)
         set plot $palette(-window)
         $Graph pen configure activeLine -symbol {} -color $active -linewidth 3

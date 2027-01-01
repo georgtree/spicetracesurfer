@@ -186,7 +186,7 @@ oo::class create ::spicetracesurfer::gui::ActivityLog {
         # Refresh the view after a preference change.
         #  prefs - Committed session preferences.
         set Follow [dict get $prefs logAutoScroll]
-        set dark [expr {[dict get $prefs theme] eq {dark}}]
+        set dark [expr {[dict get $prefs theme] in {dark plan9-dark}}]
         foreach {level light night} {debug #555555 #aaaaaa notice #135699 #8cc8ff warn #915200 #ffd479 error #ae1414\
                                              #ff9393 critical #950036 #ff87be} {
             $Tree tag configure $level -foreground [expr {$dark ? $night : $light}]

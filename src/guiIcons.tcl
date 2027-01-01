@@ -66,7 +66,7 @@ oo::abstract create ::spicetracesurfer::gui::Icons {
         #  photo - Tk photo image to refresh.
         #  name - Toolbar or Data panel icon key.
         #  color - Normal or disabled foreground colour.
-        if {[ttk::style theme use] ne {plan9}} {
+        if {[ttk::style theme use] ni {plan9 plan9-dark}} {
             $photo configure -width 0 -height 0 -format svg -data [my svg $name $color]
             return
         }
@@ -80,10 +80,12 @@ oo::abstract create ::spicetracesurfer::gui::Icons {
     classmethod layoutIcons {manager} {
         # Only replace built-in icons. Leave application overrides alone on entry and exit.
         #  manager - Splitlayout widget to update.
-        my variable PixelButtons
-        set plan9 [expr {[ttk::style theme use] eq {plan9}}]
-        if {![info exists PixelButtons]} {
-            if {!$plan9} {return}
+        my variable PixelButtonSets
+        set theme [ttk::style theme use]
+        set plan9 [expr {$theme in {plan9 plan9-dark}}]
+        if {!$plan9 && ![info exists PixelButtonSets]} {return}
+        if {$plan9 && ![info exists PixelButtonSets($theme)]} {
+            set ink [ttk::style lookup TLabel -foreground]
             set PixelButtons {}
             dict for {name rows} $::ttk::theme::plan9::buttons {
                 if {$name eq {add}} {
@@ -91,7 +93,7 @@ oo::abstract create ::spicetracesurfer::gui::Icons {
                 } else {
                     set photo [image create photo -width 12 -height 12]
                 }
-                ::ttk::theme::plan9::stamp $photo $rows black
+                ::ttk::theme::plan9::stamp $photo $rows $ink
                 dict set PixelButtons $name $photo
                 if {$name eq {delete}} {
                     set dim [image create photo -width 12 -height 12]
@@ -102,18 +104,24 @@ oo::abstract create ::spicetracesurfer::gui::Icons {
             dict set PixelButtons tabadd [dict get $PixelButtons add]
             dict set PixelButtons tabclose [dict get $PixelButtons delete]
             foreach direction {left right up down} {
-                dict set PixelButtons tabscroll$direction [::ttk::theme::plan9::arrow $direction black 12 12]
+                dict set PixelButtons tabscroll$direction [::ttk::theme::plan9::arrow $direction $ink 12 12]
             }
+            set PixelButtonSets($theme) $PixelButtons
         }
         set current [$manager configure -buttonimages]
         set changes {}
-        dict for {name photo} $PixelButtons {
-            set installed [dict get $current $name]
-            if {$plan9 && $installed eq {}} {
-                dict set changes $name $photo
-            } elseif {!$plan9 && $installed eq $photo} {
-                dict set changes $name {}
+        dict for {name installed} $current {
+            set owned 0
+            foreach key [array names PixelButtonSets] {
+                if {![dict exists $PixelButtonSets($key) $name]} {continue}
+                if {$installed eq {} || $installed eq [dict get $PixelButtonSets($key) $name]} {
+                    set owned 1
+                    break
+                }
             }
+            if {!$owned} {continue}
+            set photo [expr {$plan9 ? [dict get $PixelButtonSets($theme) $name] : {}}]
+            if {$installed ne $photo} {dict set changes $name $photo}
         }
         if {[dict size $changes]} {
             $manager configure -buttonimages $changes
