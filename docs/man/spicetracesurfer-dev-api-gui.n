@@ -1399,13 +1399,23 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ ConfirmTab\fP \fImanager page\fP
 .br
+\fBSESSIONOBJ ConsoleAction\fP \fIaction command ?args?\fP
+.br
+\fBSESSIONOBJ ConsoleChanged\fP \fIcommand code result op\fP
+.br
 \fBSESSIONOBJ ConsoleContext\fP \fItarget\fP
 .br
 \fBSESSIONOBJ ConsoleError\fP \fIcommand operation\fP
 .br
 \fBSESSIONOBJ ConsoleHasFocus\fP
 .br
+\fBSESSIONOBJ ConsoleHook\fP \fIkind name operations method ?args?\fP
+.br
+\fBSESSIONOBJ ConsoleIndex\fP \fIindex\fP
+.br
 \fBSESSIONOBJ ConsolePreference\fP \fIoption\fP
+.br
+\fBSESSIONOBJ ConsoleSearchChanged\fP \fI?args?\fP
 .br
 \fBSESSIONOBJ ConsoleSettings\fP \fI?options?\fP
 .br
@@ -1554,6 +1564,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ Observe\fP \fIkey value command\fP
 .br
 \fBSESSIONOBJ ObserveActivity\fP
+.br
+\fBSESSIONOBJ ObserveConsole\fP \fIemit\fP
 .br
 \fBSESSIONOBJ ObserveData\fP
 .br
@@ -1786,6 +1798,10 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ UpdatePickHalo\fP
 .br
 \fBSESSIONOBJ UpdateViewMenu\fP
+.br
+\fBSESSIONOBJ WatchConsole\fP \fIenabled\fP
+.br
+\fBSESSIONOBJ WatchConsoleFind\fP
 .br
 \fBSESSIONOBJ WatchDraft\fP \fIsurface entry\fP
 .br
@@ -16073,6 +16089,12 @@ Ask before removing an object from the session\&.
 ConfirmTab
 Validate both splitlayout close gestures and tab remove after constraint checks\&.
 .TP
+ConsoleAction
+Observe completed TkCon actions without calling their public setters\&.
+.TP
+ConsoleChanged
+Transcript output and colouring are not input\&. Only an explicit scroll records a viewport change, never a see issued by puts or Prompt\&.
+.TP
 ConsoleContext
 Select the TkCon namespace or inspect the active target\&.
 .TP
@@ -16082,8 +16104,17 @@ Observe only rendered errors\&. Caught script failures and ordinary stderr never
 ConsoleHasFocus
 Check the current pane identity because docking can replace its leaf ID\&.
 .TP
+ConsoleHook
+Not documented\&.
+.TP
+ConsoleIndex
+Keep draft positions stable across prompts and intervening stdout\&.
+.TP
 ConsolePreference
 Submit the absolute value already selected by a checkbutton or radiobutton\&.
+.TP
+ConsoleSearchChanged
+Not documented\&.
 .TP
 ConsoleSettings
 Read live TkCon preferences or apply parsed changes without invoking menu entries\&.
@@ -16305,6 +16336,9 @@ Observe
 Store widget identities separately from replay arguments\&. A rename must not reselect a row\&.
 .TP
 ObserveActivity
+Not documented\&.
+.TP
+ObserveConsole
 Not documented\&.
 .TP
 ObserveData
@@ -16654,6 +16688,12 @@ Update hidden and floating plots as well as the visible tab\&.
 .TP
 UpdateViewMenu
 Refresh menu checkbuttons from the layout, counting floating panes as visible\&.
+.TP
+WatchConsole
+Attach only while recording an interface\&. TkCon shares its procedures between sessions, so remove exactly this session's callbacks\&.
+.TP
+WatchConsoleFind
+Not documented\&.
 .TP
 WatchDraft
 Temporary entries can also be edited by paste, input methods or widget commands\&. The trace belongs to the entry command and disappears with it\&.
@@ -17405,6 +17445,53 @@ Stable tab identity\&.
 .RE
 .PP
 .RS -4n
+\fBConsoleAction\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Observe completed TkCon actions without calling their public setters\&.
+.RS 4n
+\fBSESSIONOBJ ConsoleAction\fP \fIaction command ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+action
+Not documented\&.
+.TP
+command
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBConsoleChanged\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Transcript output and colouring are not input\&. Only an explicit scroll
+records a viewport change, never a see issued by puts or Prompt\&.
+.RS 4n
+\fBSESSIONOBJ ConsoleChanged\fP \fIcommand code result op\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+command
+Not documented\&.
+.TP
+code
+Not documented\&.
+.TP
+result
+Not documented\&.
+.TP
+op
+Not documented\&.
+.RE
+.PP
+.RS -4n
 \fBConsoleContext\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -17456,6 +17543,47 @@ Check the current pane identity because docking can replace its leaf ID\&.
 True while the docked or floating console pane contains the keyboard focus\&.
 .PP
 .RS -4n
+\fBConsoleHook\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ ConsoleHook\fP \fIkind name operations method ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Not documented\&.
+.TP
+name
+Not documented\&.
+.TP
+operations
+Not documented\&.
+.TP
+method
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBConsoleIndex\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Keep draft positions stable across prompts and intervening stdout\&.
+.RS 4n
+\fBSESSIONOBJ ConsoleIndex\fP \fIindex\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+index
+Not documented\&.
+.RE
+.PP
+.RS -4n
 \fBConsolePreference\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -17470,6 +17598,18 @@ Submit the absolute value already selected by a checkbutton or radiobutton\&.
 .TP
 option
 Public console setting without its leading dash\&.
+.RE
+.PP
+.RS -4n
+\fBConsoleSearchChanged\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ ConsoleSearchChanged\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
 .RE
 .PP
 .RS -4n
@@ -18817,6 +18957,21 @@ Not documented\&.
 .RS 4n
 \fBSESSIONOBJ ObserveActivity\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBObserveConsole\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ ObserveConsole\fP \fIemit\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+emit
+Not documented\&.
 .RE
 .PP
 .RS -4n
@@ -20929,6 +21084,32 @@ Update hidden and floating plots as well as the visible tab\&.
 Refresh menu checkbuttons from the layout, counting floating panes as visible\&.
 .RS 4n
 \fBSESSIONOBJ UpdateViewMenu\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBWatchConsole\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Attach only while recording an interface\&. TkCon shares its procedures
+between sessions, so remove exactly this session's callbacks\&.
+.RS 4n
+\fBSESSIONOBJ WatchConsole\fP \fIenabled\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+enabled
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBWatchConsoleFind\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ WatchConsoleFind\fP
 .br
 .RE
 .PP

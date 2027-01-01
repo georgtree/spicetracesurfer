@@ -71,5 +71,19 @@ console zoom 12
 Selection uses Tk text indices and an exclusive end. Cut protects output. Paste uses TkCon's usual handling, including
 **execution of multiline clipboard input**. Find without arguments opens the search window. Use `console inspect` for
 context-sensitive viewers, `console error` for error details and `console packages` for the package manager. Console
-zoom affects the embedded fonts alone. The zoom shortcuts and direct edits are replayable. File contents, selections,
-clipboard contents and namespace changes are excluded.
+zoom affects the embedded fonts alone. Interface recording captures zoom shortcuts, edits, selection,
+scrolls, namespace choices, clearing the display and the Find controls. A chosen namespace must exist on replay.
+
+```tcl
+menu post console -section Edit
+menu invoke Find
+console finddraft -text warning -case false -regexp false
+console find warning
+console findclose
+```
+
+`console finddraft` returns the text, case and regexp fields. Supply any subset of the switches to change the
+fields without running a search, even while a pattern is incomplete. `console findclose` clears highlighting and
+dismisses the window. `menu post console` opens the standard popup. The optional `-section` selects a visible
+heading from File, Console, Edit, Interp, Prefs or History. See Action recording and replay for the treatment
+of pasted text, history and submitted scripts.

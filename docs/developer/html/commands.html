@@ -51,6 +51,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#command-registration-and-responsibilities">Command registration and responsibilities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#how-actions-reach-the-recorder">How actions reach the recorder</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#native-interface-events">Native interface events</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#embedded-console-observation">Embedded console observation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#script-editor-observation">Script editor observation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#menu-lifecycle">Menu lifecycle</a></li>
 </ul>
@@ -248,7 +249,7 @@ action together with its staged draft. Native observers, including graph and lay
 recording is active and no command is executing. Observe a completed widget change directly. Calling its public setter
 again would repeat the action.</p>
 <p>In interface mode, <code class="docutils literal notranslate"><span class="pre">DirtyInterface</span></code> marks one or more entries in a session-local dictionary.  The keys are <code class="docutils literal notranslate"><span class="pre">data</span></code>,
-<code class="docutils literal notranslate"><span class="pre">inspector</span></code>, <code class="docutils literal notranslate"><span class="pre">properties</span></code>, <code class="docutils literal notranslate"><span class="pre">preferences</span></code>, <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">dialog</span></code>, <code class="docutils literal notranslate"><span class="pre">editor</span></code> and <code class="docutils literal notranslate"><span class="pre">log</span></code>.  Repeated notifications share one
+<code class="docutils literal notranslate"><span class="pre">inspector</span></code>, <code class="docutils literal notranslate"><span class="pre">properties</span></code>, <code class="docutils literal notranslate"><span class="pre">preferences</span></code>, <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">dialog</span></code>, <code class="docutils literal notranslate"><span class="pre">editor</span></code>, <code class="docutils literal notranslate"><span class="pre">console</span></code> and <code class="docutils literal notranslate"><span class="pre">log</span></code>.  Repeated notifications share one
 flag. <code class="docutils literal notranslate"><span class="pre">NativeNavigation</span></code> drains pending flags immediately for discrete transitions, so a page switch and its reversal
 both survive. Typing and scrolling can wait until the next recordable action, read, save or stop. <code class="docutils literal notranslate"><span class="pre">WatchDraft</span></code> traces
 changes to temporary editor widgets for the lifetime of each widget. There is no polling timer.</p>
@@ -269,6 +270,22 @@ public commit with its usual validation. Elsewhere the widget continues through 
 reports a successful title change after the entry has closed. <code class="docutils literal notranslate"><span class="pre">NativeTitle</span></code> matches the previous edit target and uses
 the accepted text to finish the recording. A session-local binding tag reads the draft before Escape destroys the
 entry. All these paths leave mutation recording intact.</p>
+</section>
+<section id="embedded-console-observation">
+<span id="r-guide-commands-embedded-console-observation"></span><span id="r-3a3aguide3a3acommandsqzembedded20console20observation"></span><h3>Embedded console observation<a class="headerlink" href="#embedded-console-observation" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">WatchConsole</span></code> installs session-owned Tcl traces only during interface recording. Clear rebuilds the baseline.  Stop,
+mode changes and destruction remove the hooks. Existing GUI event handlers still perform recording guards when recording
+is off. There is no additional console polling or text trace in that state.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ConsoleChanged</span></code> marks the console dirty for text changes, movement of insert, selection and explicit scrolling.
+<code class="docutils literal notranslate"><span class="pre">ObserveConsole</span></code> reads the editable suffix, caret, selection and Find fields at a boundary. It never copies the entire
+transcript. <code class="docutils literal notranslate"><span class="pre">ConsoleAction</span></code> observes discrete TkCon operations. On entry to EvalCmd the pending suffix is treated as
+consumed. The session can then record the nested application operations. An executing History entry or multiline paste
+yields ownership to those operations. Ordinary menu invocations keep ownership.</p>
+<p>Command inventory coverage (<code class="docutils literal notranslate"><span class="pre">coverage-1.1</span></code>) checks successful calls. It cannot detect a missing GUI notification.  For
+each new gesture, drive the native binding or widget, check the emitted public commands and compare state after replay
+from the same baseline. <code class="docutils literal notranslate"><span class="pre">nativeConsole-1.10</span></code> enumerates pairs of five gestures with and without a read between
+them. This bounds the claim to those transitions and three observed fields. Test external effects and duplication
+separately, as in the submission counter test. Include a stopped-mode trace check when adding hooks.</p>
 </section>
 <section id="script-editor-observation">
 <span id="r-guide-commands-script-editor-observation"></span><span id="r-3a3aguide3a3acommandsqzscript20editor20observation"></span><h3>Script editor observation<a class="headerlink" href="#script-editor-observation" title="Link to this heading"></a></h3>

@@ -33,6 +33,10 @@ spicetracesurfer-cmd-console \- Console commands
 .br
 \fBconsole find\fP \fI?text? ?-case boolean? ?-regexp boolean?\fP
 .br
+\fBconsole findclose\fP
+.br
+\fBconsole finddraft\fP \fI?-text pattern? ?-case bool? ?-regexp bool?\fP
+.br
 \fBconsole history\fP
 .br
 \fBconsole inspect\fP \fIkind name\fP
@@ -125,6 +129,12 @@ Show the last TkCon error details\&.
 .TP
 \fIfind\fP
 Highlight matches or open the Find dialog\&.
+.TP
+\fIfindclose\fP
+Dismiss the Find window and remove its match highlighting\&.
+.TP
+\fIfinddraft\fP
+Read or change search fields without evaluating an incomplete pattern\&.
 .TP
 \fIhistory\fP
 Return retained command IDs and scripts in chronological order\&.
@@ -420,6 +430,34 @@ Case sensitive\&.
 .TP
 -regexp value
 Use a regular expression\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole findclose\fR
+.RE
+.PP
+Dismiss the Find window and remove its match highlighting\&.
+.RS 4n
+\fBconsole findclose\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBconsole finddraft\fR
+.RE
+.PP
+Read or change search fields without evaluating an incomplete pattern\&.
+.RS 4n
+\fBconsole finddraft\fP \fI?-text pattern? ?-case bool? ?-regexp bool?\fP
+.br
 .RE
 .PP
 \fBDescription\fR

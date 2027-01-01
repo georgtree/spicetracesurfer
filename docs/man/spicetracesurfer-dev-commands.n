@@ -145,7 +145,7 @@ recording is active and no command is executing\&. Observe a completed widget ch
 again would repeat the action\&.
 .PP
 In interface mode, DirtyInterface marks one or more entries in a session-local dictionary\&.  The keys are data,
-inspector, properties, preferences, name, dialog, editor and log\&.  Repeated notifications share one
+inspector, properties, preferences, name, dialog, editor, console and log\&.  Repeated notifications share one
 flag\&. NativeNavigation drains pending flags immediately for discrete transitions, so a page switch and its reversal
 both survive\&. Typing and scrolling can wait until the next recordable action, read, save or stop\&. WatchDraft traces
 changes to temporary editor widgets for the lifetime of each widget\&. There is no polling timer\&.
@@ -170,6 +170,23 @@ public commit with its usual validation\&. Elsewhere the widget continues throug
 reports a successful title change after the entry has closed\&. NativeTitle matches the previous edit target and uses
 the accepted text to finish the recording\&. A session-local binding tag reads the draft before Escape destroys the
 entry\&. All these paths leave mutation recording intact\&.
+.SS "EMBEDDED CONSOLE OBSERVATION"
+.PP
+WatchConsole installs session-owned Tcl traces only during interface recording\&. Clear rebuilds the baseline\&.  Stop,
+mode changes and destruction remove the hooks\&. Existing GUI event handlers still perform recording guards when recording
+is off\&. There is no additional console polling or text trace in that state\&.
+.PP
+ConsoleChanged marks the console dirty for text changes, movement of insert, selection and explicit scrolling\&.
+ObserveConsole reads the editable suffix, caret, selection and Find fields at a boundary\&. It never copies the entire
+transcript\&. ConsoleAction observes discrete TkCon operations\&. On entry to EvalCmd the pending suffix is treated as
+consumed\&. The session can then record the nested application operations\&. An executing History entry or multiline paste
+yields ownership to those operations\&. Ordinary menu invocations keep ownership\&.
+.PP
+Command inventory coverage (coverage-1\&.1) checks successful calls\&. It cannot detect a missing GUI notification\&.  For
+each new gesture, drive the native binding or widget, check the emitted public commands and compare state after replay
+from the same baseline\&. nativeConsole-1\&.10 enumerates pairs of five gestures with and without a read between
+them\&. This bounds the claim to those transitions and three observed fields\&. Test external effects and duplication
+separately, as in the submission counter test\&. Include a stopped-mode trace check when adding hooks\&.
 .SS "SCRIPT EDITOR OBSERVATION"
 .PP
 Session WatchEditor attaches execution traces to the selected Tk text command and variable traces to the document's

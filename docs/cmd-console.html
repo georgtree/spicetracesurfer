@@ -116,6 +116,8 @@
 <li class="toctree-l3"><a class="reference internal" href="#console-draft"><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">draft</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#console-error"><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">error</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#console-find"><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">find</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#console-findclose"><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">findclose</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#console-finddraft"><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">finddraft</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#console-history"><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">history</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#console-inspect"><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">inspect</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#console-load"><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">load</span></code></a></li>
@@ -213,6 +215,10 @@ ensemble.</p>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aconsole3a3aconsole20error"><span class="std std-ref">error</span></a></dt><dd><p>Show the last TkCon error details.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aconsole3a3aconsole20find"><span class="std std-ref">find</span></a></dt><dd><p>Highlight matches or open the Find dialog.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aconsole3a3aconsole20findclose"><span class="std std-ref">findclose</span></a></dt><dd><p>Dismiss the Find window and remove its match highlighting.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aconsole3a3aconsole20finddraft"><span class="std std-ref">finddraft</span></a></dt><dd><p>Read or change search fields without evaluating an incomplete pattern.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aconsole3a3aconsole20history"><span class="std std-ref">history</span></a></dt><dd><p>Return retained command IDs and scripts in chronological order.</p>
 </dd>
@@ -387,15 +393,29 @@ defaults.</p>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
+<section id="console-findclose">
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20findclose"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">findclose</span></code><a class="headerlink" href="#console-findclose" title="Link to this heading"></a></h3>
+<p>Dismiss the Find window and remove its match highlighting.</p>
+<pre class="literal-block"><strong>console findclose</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
+<section id="console-finddraft">
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20finddraft"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">finddraft</span></code><a class="headerlink" href="#console-finddraft" title="Link to this heading"></a></h3>
+<p>Read or change search fields without evaluating an incomplete pattern.</p>
+<pre class="literal-block"><strong>console finddraft</strong> <em>?-text pattern? ?-case bool? ?-regexp bool?</em></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
 <section id="console-history">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20history"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">history</span></code><a class="headerlink" href="#console-history" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20history"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">history</span></code><a class="headerlink" href="#console-history" title="Link to this heading"></a></h3>
 <p>Return retained command IDs and scripts in chronological order.</p>
 <pre class="literal-block"><strong>console history</strong></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
 </section>
 <section id="console-inspect">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20inspect"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">inspect</span></code><a class="headerlink" href="#console-inspect" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20inspect"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">inspect</span></code><a class="headerlink" href="#console-inspect" title="Link to this heading"></a></h3>
 <p>Open the TkCon viewer for a procedure, variable or file.</p>
 <pre class="literal-block"><strong>console inspect</strong> <em>kind name</em></pre>
 <p class="rubric">Parameters</p>
@@ -409,7 +429,7 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="console-load">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20load"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">load</span></code><a class="headerlink" href="#console-load" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20load"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">load</span></code><a class="headerlink" href="#console-load" title="Link to this heading"></a></h3>
 <p>Source a trusted Tcl script in the current console context.</p>
 <pre class="literal-block"><strong>console load</strong> <em>?file?</em></pre>
 <p class="rubric">Parameters</p>
@@ -421,7 +441,7 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
 </section>
 <section id="console-namespace">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20namespace"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">namespace</span></code><a class="headerlink" href="#console-namespace" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20namespace"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">namespace</span></code><a class="headerlink" href="#console-namespace" title="Link to this heading"></a></h3>
 <p>Read or switch to an existing absolute Tcl namespace.</p>
 <pre class="literal-block"><strong>console namespace</strong> <em>?name?</em></pre>
 <p class="rubric">Parameters</p>
@@ -433,35 +453,35 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="console-next">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20next"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">next</span></code><a class="headerlink" href="#console-next" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20next"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">next</span></code><a class="headerlink" href="#console-next" title="Link to this heading"></a></h3>
 <p>Recall the next command or restore saved input.</p>
 <pre class="literal-block"><strong>console next</strong></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="console-packages">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20packages"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">packages</span></code><a class="headerlink" href="#console-packages" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20packages"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">packages</span></code><a class="headerlink" href="#console-packages" title="Link to this heading"></a></h3>
 <p>Open the embedded package manager.</p>
 <pre class="literal-block"><strong>console packages</strong></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="console-paste">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20paste"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">paste</span></code><a class="headerlink" href="#console-paste" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20paste"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">paste</span></code><a class="headerlink" href="#console-paste" title="Link to this heading"></a></h3>
 <p>Paste clipboard text using TkCon including multiline execution.</p>
 <pre class="literal-block"><strong>console paste</strong></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="console-previous">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20previous"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">previous</span></code><a class="headerlink" href="#console-previous" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20previous"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">previous</span></code><a class="headerlink" href="#console-previous" title="Link to this heading"></a></h3>
 <p>Recall the previous command.</p>
 <pre class="literal-block"><strong>console previous</strong></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="console-recall">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20recall"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">recall</span></code><a class="headerlink" href="#console-recall" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20recall"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">recall</span></code><a class="headerlink" href="#console-recall" title="Link to this heading"></a></h3>
 <p>Recall a retained history entry into the input.</p>
 <pre class="literal-block"><strong>console recall</strong> <em>id ?-execute boolean?</em></pre>
 <p class="rubric">Parameters</p>
@@ -475,7 +495,7 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="console-save">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20save"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">save</span></code><a class="headerlink" href="#console-save" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20save"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">save</span></code><a class="headerlink" href="#console-save" title="Link to this heading"></a></h3>
 <p>Save a console transcript to a file.</p>
 <pre class="literal-block"><strong>console save</strong> <em>file ?-type part? ?-force boolean?</em></pre>
 <p class="rubric">Parameters</p>
@@ -491,7 +511,7 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
 </section>
 <section id="console-saveas">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20saveas"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">saveas</span></code><a class="headerlink" href="#console-saveas" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20saveas"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">saveas</span></code><a class="headerlink" href="#console-saveas" title="Link to this heading"></a></h3>
 <p>Choose a console transcript destination.</p>
 <pre class="literal-block"><strong>console saveas</strong> <em>?-type part?</em></pre>
 <p class="rubric">Parameters</p>
@@ -503,7 +523,7 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="console-searchhistory">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20searchhistory"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">searchhistory</span></code><a class="headerlink" href="#console-searchhistory" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20searchhistory"></span><span id="index-26"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">searchhistory</span></code><a class="headerlink" href="#console-searchhistory" title="Link to this heading"></a></h3>
 <p>Search history by literal substring and return matching input.</p>
 <pre class="literal-block"><strong>console searchhistory</strong> <em>text ?-direction previous|next?</em></pre>
 <p class="rubric">Parameters</p>
@@ -517,7 +537,7 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="console-see">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20see"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">see</span></code><a class="headerlink" href="#console-see" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20see"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">see</span></code><a class="headerlink" href="#console-see" title="Link to this heading"></a></h3>
 <p>Reveal a Tk text index without moving the insertion cursor.</p>
 <pre class="literal-block"><strong>console see</strong> <em>index</em></pre>
 <p class="rubric">Parameters</p>
@@ -529,7 +549,7 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="console-select">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20select"></span><span id="index-26"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">select</span></code><a class="headerlink" href="#console-select" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20select"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">select</span></code><a class="headerlink" href="#console-select" title="Link to this heading"></a></h3>
 <p>Query or change the console text selection.</p>
 <pre class="literal-block"><strong>console select</strong> <em>?all|none|first last?</em></pre>
 <p class="rubric">Parameters</p>
@@ -543,21 +563,21 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="console-submit">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20submit"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">submit</span></code><a class="headerlink" href="#console-submit" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20submit"></span><span id="index-29"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">submit</span></code><a class="headerlink" href="#console-submit" title="Link to this heading"></a></h3>
 <p>Submit pending input through TkCon in the active context.</p>
 <pre class="literal-block"><strong>console submit</strong></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
 </section>
 <section id="console-text">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20text"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">text</span></code><a class="headerlink" href="#console-text" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20text"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">text</span></code><a class="headerlink" href="#console-text" title="Link to this heading"></a></h3>
 <p>Return the complete transcript including pending input.</p>
 <pre class="literal-block"><strong>console text</strong></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
 </section>
 <section id="console-yview">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20yview"></span><span id="index-29"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">yview</span></code><a class="headerlink" href="#console-yview" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20yview"></span><span id="index-31"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">yview</span></code><a class="headerlink" href="#console-yview" title="Link to this heading"></a></h3>
 <p>Inspect or scroll the console viewport.</p>
 <pre class="literal-block"><strong>console yview</strong> <em>?moveto fraction|scroll count units|pages?</em></pre>
 <p class="rubric">Parameters</p>
@@ -573,7 +593,7 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="console-zoom">
-<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20zoom"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">zoom</span></code><a class="headerlink" href="#console-zoom" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aconsole3a3aconsole20zoom"></span><span id="index-32"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">zoom</span></code><a class="headerlink" href="#console-zoom" title="Link to this heading"></a></h3>
 <p>Read or adjust the local TkCon font size.</p>
 <pre class="literal-block"><strong>console zoom</strong> <em>?size?</em></pre>
 <p class="rubric">Parameters</p>

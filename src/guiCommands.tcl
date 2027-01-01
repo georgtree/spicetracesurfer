@@ -196,7 +196,7 @@ namespace eval ::spicetracesurfer::gui::commands {
             }
             {session context} - {session inspector} - {session propertydraft} - {session propertyfilter} -
             {session namedraft} - {dialog filter} - {dialog representation} - {dialog representationfilter} -
-            {dialog remember} - {dialog draft} - {prefs page} - {prefs section} - {console draft} -
+            {dialog remember} - {dialog draft} - {prefs page} - {prefs section} - {console draft} - {console finddraft} -
             {console namespace} - {console select} - {console yview} - {console cursor} - {data focus} -
             {data xview} - {data yview} - {editor cursor} - {editor searchdraft} - {log sashpos} - {log filter} - {log selection} {
                 return [expr {$count > 0}]
@@ -1703,6 +1703,8 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         cut               Cut           interface
         paste             Paste         interface
         find              Find          interface
+        finddraft         FindDraft     interface
+        findclose         FindClose     interface
         error             ShowError     interface
         packages          Packages      interface
         about             About         interface
@@ -1877,6 +1879,33 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         # Paste clipboard text using TkCon including multiline execution.
         Parse {console paste} {Paste clipboard text using TkCon including multiline execution} {} $args
         ::tkcon::Paste $::tkcon::PRIV(console)
+        return
+    }
+    proc FindState {} {
+        # Read the shared search fields without mapping a dialog.
+        return [dict create text $::tkcon::PRIV(find) case $::tkcon::PRIV(find,case) regexp $::tkcon::PRIV(find,reg)]
+    }
+    proc FindDraft {session args} {
+        # Read or change search fields without evaluating an incomplete pattern.
+        # Synopsis: ?-text pattern? ?-case bool? ?-regexp bool?
+        set opts [Parse {console finddraft} {Read or edit the console search fields} {
+            {-text= -help {Pattern draft}}
+            {-case= -type boolean -help {Case sensitive}}
+            {-regexp= -type boolean -help {Use regular expressions}}
+        } $args]
+        dict for {key value} $opts {
+            set field [dict get {text find case find,case regexp find,reg} $key]
+            set ::tkcon::PRIV($field) $value
+        }
+        return [FindState]
+    }
+    proc FindClose {session args} {
+        # Dismiss the Find window and remove its match highlighting.
+        Parse {console findclose} {Close the console search window} {} $args
+        set box $::tkcon::PRIV(base).find
+        if {[winfo exists $box]} {
+            $box.btn.dis invoke
+        }
         return
     }
     proc Find {session args} {
@@ -5572,7 +5601,7 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         # Synopsis: main -section File|View|Record
         # Synopsis: editor -section File|Edit|Evaluate
         # Synopsis: prefs
-        # Synopsis: console
+        # Synopsis: console ?-section File|Console|Edit|Interp|Prefs|History?
         # Synopsis: filter
         # Synopsis: data -path path
         # Synopsis: plot -plot title -x x -y y
@@ -5581,7 +5610,7 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         set opts [Parse {menu post} {Open a live menu at a logical target} {
             {target -enum {main console editor prefs filter data plot measurements addpane} -help {Menu source}}
             {-column= -help {Measurement column ID or empty}}
-            {-section= -enum {File View Record Edit Evaluate} -help {Main or editor heading}}
+            {-section= -enum {File View Record Edit Evaluate Console Interp Prefs History} -help {Main, editor or console heading}}
             {-path= -type list -help {Data tree path}}
             {-plot= -help {Plot title}}
             {-x= -type integer -help {Graph-local horizontal pixel}}
@@ -5589,6 +5618,12 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         } $args]
         set target [dict get $opts target]
         set required [dict get {main section editor section console {} prefs {} filter {} data path addpane plot measurements {column plot} plot {plot x y}} $target]
+        if {$target eq {console} && [dict exists $opts section]} {
+            set required section
+            if {[dict get $opts section] ni {File Console Edit Interp Prefs History}} {
+                return -code error {Unknown console heading}
+            }
+        }
         if {[lsort [dict keys [dict remove $opts target]]] ne $required} {
             if {![llength $required]} {
                 return -code error "The $target menu takes no options"
@@ -5652,6 +5687,10 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
                 } else {
                     set anchor $::tkcon::PRIV(console)
                     set root $::tkcon::PRIV(popup)
+                    if {[dict exists $opts section]} {
+                        set anchor $::tkcon::PRIV(menustrip)
+                        set root [$::tkcon::PRIV(menubar) entrycget [dict get $opts section] -menu]
+                    }
                 }
                 if {![winfo viewable $anchor]} {
                     return -code error "The $target menu is not visible"

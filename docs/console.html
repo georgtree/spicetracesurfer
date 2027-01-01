@@ -248,8 +248,20 @@ replay commands in <code class="docutils literal notranslate"><span class="pre">
 <p>Selection uses Tk text indices and an exclusive end. Cut protects output. Paste uses TkCon’s usual handling, including
 <strong>execution of multiline clipboard input</strong>. Find without arguments opens the search window. Use <code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">inspect</span></code> for
 context-sensitive viewers, <code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">error</span></code> for error details and <code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">packages</span></code> for the package manager. Console
-zoom affects the embedded fonts alone. The zoom shortcuts and direct edits are replayable. File contents, selections,
-clipboard contents and namespace changes are excluded.</p>
+zoom affects the embedded fonts alone. Interface recording captures zoom shortcuts, edits, selection,
+scrolls, namespace choices, clearing the display and the Find controls. A chosen namespace must exist on replay.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">menu</span><span class="w"> </span>post<span class="w"> </span>console<span class="w"> </span><span class="o">-</span>section<span class="w"> </span>Edit
+<span class="nv">menu</span><span class="w"> </span>invoke<span class="w"> </span>Find
+<span class="nv">console</span><span class="w"> </span>finddraft<span class="w"> </span><span class="o">-</span>text<span class="w"> </span>warning<span class="w"> </span><span class="o">-</span>case<span class="w"> </span>false<span class="w"> </span><span class="o">-</span>regexp<span class="w"> </span>false
+<span class="nv">console</span><span class="w"> </span>find<span class="w"> </span>warning
+<span class="nv">console</span><span class="w"> </span>findclose
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">finddraft</span></code> returns the text, case and regexp fields. Supply any subset of the switches to change the
+fields without running a search, even while a pattern is incomplete. <code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">findclose</span></code> clears highlighting and
+dismisses the window. <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">post</span> <span class="pre">console</span></code> opens the standard popup. The optional <code class="docutils literal notranslate"><span class="pre">-section</span></code> selects a visible
+heading from File, Console, Edit, Interp, Prefs or History. See Action recording and replay for the treatment
+of pasted text, history and submitted scripts.</p>
 <hr class="docutils" />
 <p class="centered">
 <strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">

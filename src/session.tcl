@@ -17,7 +17,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             InterfaceDirty EmitInterface TitleTag EditorText EditorEdits EditorPending EditorViews EditorNext\
             EditorClosing EditorBreak EditorRun EditorStart EditorSave MenuRoot MenuAction MenuTag RecordingOwner\
             RecordedDraft RecordedForm FormDraft PreviousConsoleFont PreviousConsoleSide PreviousGrips History\
-            ActivityView FirstActivity PlotTitles InCursorScript
+            ActivityView FirstActivity PlotTitles InCursorScript ConsoleHooks ConsoleText ConsoleBusy ConsoleScroll 
     self method preferenceFields {pages} {
         # Check page and field definitions and index the fields by preference name.
         #  pages - Ordered page triples from the session specification.
@@ -604,6 +604,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set Recording 0
         my WatchEditor {}
+        my WatchConsole 0
         ::spicetracesurfer::gui::commands::Uninstall [self]
         # Destroying the root also removes Tk's bind command.
         if {[info exists MenuTag]} {
@@ -4438,6 +4439,282 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my Observe logPosition $position [list log sashpos $position]
         }
     }
+    ### Native TkCon recording
+    method WatchConsole {enabled} {
+        # Attach only while recording an interface. TkCon shares its procedures
+        # between sessions, so remove exactly this session's callbacks.
+        if {[info exists ConsoleHooks]} {
+            foreach hook $ConsoleHooks {
+                catch {trace remove {*}$hook}
+            }
+        }
+        set ConsoleHooks [list]
+        set ConsoleBusy 0
+        set ConsoleScroll {}
+        if {!$enabled} {
+            return
+        }
+        set ConsoleText $::tkcon::PRIV(console)
+        my ConsoleHook execution $ConsoleText leave ConsoleChanged
+        foreach op {EvalCmd Event Expand Copy Cut Paste clear Context FindBox Find Load Save About InterpPkgs edit} {
+            if {[llength [info commands ::tkcon::$op]]} {
+                my ConsoleHook execution ::tkcon::$op {enter leave} ConsoleAction $op
+            }
+        }
+        foreach key {find find,case find,reg} {
+            my ConsoleHook variable ::tkcon::PRIV($key) write ConsoleSearchChanged
+        }
+        my WatchConsoleFind
+        my ObserveConsole 0
+    }
+    method ConsoleHook {kind name operations method args} {
+        set hook [list $kind $name $operations [namespace code [list my $method {*}$args]]]
+        if {$hook in $ConsoleHooks} {
+            # A destroyed Find dialog may have been recreated at the same path.
+            trace remove {*}$hook
+        } else {
+            lappend ConsoleHooks $hook
+        }
+        trace add {*}$hook
+    }
+    method WatchConsoleFind {} {
+        set box $::tkcon::PRIV(base).find
+        if {[winfo exists $box]} {
+            foreach button {clr dis} {
+                my ConsoleHook execution $box.btn.$button {enter leave} ConsoleAction $button
+            }
+        }
+    }
+    method ConsoleSearchChanged {args} {
+        my DirtyInterface console
+    }
+    method ConsoleChanged {command code result op} {
+        # Transcript output and colouring are not input. Only an explicit scroll
+        # records a viewport change, never a see issued by puts or Prompt.
+        if {$code || $ConsoleBusy} {
+            return
+        }
+        switch -- [lindex $command 1] {
+            insert -
+            delete -
+            replace {
+                if {[lindex $command 2] eq {output}} {
+                    return
+                }
+            }
+            mark {
+                if {[lrange $command 2 3] ne {set insert}} {
+                    return
+                }
+            }
+            tag {
+                if {([lindex $command 2] ni {add remove}) || ([lindex $command 3] ne {sel})} {
+                    return
+                }
+            }
+            yview -
+            scan {
+                if {([llength $command] < 3) || ([lindex $command 2] eq {mark})} {
+                    return
+                }
+                set ConsoleScroll [lindex [$ConsoleText yview] 0]
+            }
+            default {
+                return
+            }
+        }
+        my DirtyInterface console
+    }
+    method ConsoleIndex {index} {
+        # Keep draft positions stable across prompts and intervening stdout.
+        set w $ConsoleText
+        if {[$w compare $index < limit]} {
+            return [$w index $index]
+        }
+        set n [$w count -chars limit $index]
+        if {!$n} {
+            return limit
+        }
+        return limit+${n}c
+    }
+    method ObserveConsole {emit} {
+        set w $ConsoleText
+        if {![winfo exists $w]} {
+            return
+        }
+        set old [dict getdef $InterfaceState console {}]
+        set input {}
+        set point limit
+        set selection {}
+        if {!$ConsoleBusy && [$w compare limit < end]} {
+            set input [$w get limit end-1c]
+            if {[$w compare insert >= limit]} {
+                set point [my ConsoleIndex insert]
+            }
+            set selection [lmap i [$w tag ranges sel] {my ConsoleIndex $i}]
+        }
+        set find [::spicetracesurfer::gui::commands::console::FindState]
+        if {$emit && ($old ne {})} {
+            lassign $old draft cursor ranges previous
+            if {$input ne $draft} {
+                if {$input eq {}} {
+                    my RecordAction native {console cancel}
+                    set cursor limit
+                } else {
+                    my RecordValue console draft $input
+                    set cursor [my ConsoleIndex end-1c]
+                }
+            }
+            if {($point ne {}) && ($point ne $cursor)} {
+                my RecordAction native [list console cursor $point]
+            }
+            if {($selection ne $ranges) || (($selection ne {}) && ($input ne $draft))} {
+                if {$selection eq {}} {
+                    my RecordAction native {console select none}
+                } else {
+                    my RecordAction native [list console select {*}[lrange $selection 0 1]]
+                }
+            }
+            if {$ConsoleScroll ne {}} {
+                my RecordAction native [list console yview moveto $ConsoleScroll]
+            }
+            set changes [list]
+            dict for {key value} $find {
+                if {$value ne [dict get $previous $key]} {
+                    lappend changes -$key $value
+                }
+            }
+            if {[llength $changes]} {
+                my RecordAction native [list console finddraft {*}$changes]
+            }
+        }
+        set ConsoleScroll {}
+        dict set InterfaceState console [list $input $point $selection $find]
+    }
+    method ConsoleAction {action command args} {
+        # Observe completed TkCon actions without calling their public setters.
+        set enter [expr {[lindex $args end] eq {enter}}]
+        set words [lrange $command 1 end]
+        if {($action in {FindBox Find Copy Cut Paste EvalCmd Expand}) && [lindex $words 0] ne $ConsoleText} {
+            return
+        }
+        if {$action in {clr dis} && $words ne {invoke}} {
+            return
+        }
+        if {$action eq {Context} && [lindex $words 0] ne {namespace}} {
+            return
+        }
+        if {$enter && ($action in {Load Save EvalCmd Paste}) && ($RecordingOwner eq {menu invoke})} {
+            # Never replay a file picker, an executing History item or clipboard Tcl.
+            my RecordAction owner {menu close}
+            set RecordingOwner {}
+            set Executing 0
+        }
+        if {$action eq {EvalCmd}} {
+            if {$enter} {
+                if {$RecordingOwner eq {console paste}} {
+                    set RecordingOwner {}
+                    set Executing 0
+                }
+                # Eval already appended a newline. Discard the submitted suffix.
+                # Keep recording the application actions inside the script.
+                incr ConsoleBusy
+                my NativeNavigation console
+            } else {
+                if {$ConsoleBusy > 0} {
+                    incr ConsoleBusy -1
+                }
+                my DirtyInterface console
+            }
+            return
+        }
+        if {($action eq {FindBox}) && !$enter} {
+            my WatchConsoleFind
+        }
+        if {$ConsoleBusy || ![my RecordingInterface]} {
+            return
+        }
+        if {$enter} {
+            if {$action ni {Load Save}} {
+                my SampleInterface 1
+            }
+            return
+        }
+        if {[lindex $args 0] != 0} {
+            return
+        }
+        switch -- $action {
+            Event -
+            Expand -
+            Paste {
+                # Resolve history, completion and paste to the resulting literal draft.
+                my NativeNavigation console
+                return
+            }
+            Copy -
+            Cut {
+                if {[lindex [dict get $InterfaceState console] 2] eq {}} {
+                    return
+                }
+                my RecordAction native [list console [string tolower $action]]
+            }
+            clear {
+                if {[llength $words] && ([lindex $words 0] ne {100})} {
+                    return
+                }
+                my RecordAction native {console clear}
+                return
+            }
+            Context {
+                set target [my ConsoleContext {}]
+                if {$target in {app evaluator}} {
+                    my RecordAction native [list session context $target]
+                } else {
+                    my RecordAction native [list console namespace $target]
+                }
+            }
+            FindBox {
+                my RecordAction native {console find}
+            }
+            Find {
+                set flags {}
+                foreach {key value} [lrange $words 2 end] {
+                    dict set flags $key $value
+                }
+                set regexp [dict getdef $flags -reg [dict getdef $flags -regexp 0]]
+                my RecordAction native [list console find [lindex $words 1]\
+                                                -case [dict getdef $flags -case 0] -regexp $regexp]
+            }
+            clr {
+                my RecordAction native {console finddraft -text {}} {console find {}}
+            }
+            dis {
+                my RecordAction native {console findclose}
+            }
+            About {
+                my RecordAction native {console about}
+            }
+            InterpPkgs {
+                my RecordAction native {console packages}
+            }
+            edit {
+                if {([lindex $words end-3] ne {-type}) || ([lindex $words end-1] ne {--})} {
+                    return
+                }
+                set kind [lindex $words end-2]
+                if {$kind eq {error}} {
+                    my RecordAction native {console error}
+                    return
+                }
+                if {$kind ni {proc var file}} {
+                    return
+                }
+                my RecordAction native [list console inspect $kind [lindex $words end]]
+            }
+            default {return}
+        }
+        my ObserveConsole 0
+    }
     ### Native script editor recording
     method WatchEditor {text} {
         # Only the active document has traces, and only during interface recording.
@@ -4454,7 +4731,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set EditorStart {}
         set EditorRun {}
         set EditorSave {}
-        if {$text eq {}} {return}
+        if {$text eq {}} {
+            return
+        }
         trace add execution $text {enter leave} [namespace code {my EditorCommand}]
         ::spicetracesurfer::gui::commands::Call [winfo parent $text] WatchSearch [namespace code {my SearchChanged}]
         my ObserveEditor 0
@@ -4780,6 +5059,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 name {
                     my ObserveName
                 }
+                console {my ObserveConsole $emit}
                 editor {
                     if {!$emit && [$WidgetsPaths(editor) subwidget text] ne $EditorText} {
                         my WatchEditor [$WidgetsPaths(editor) subwidget text]
@@ -4798,10 +5078,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set InterfaceDirty {}
         set InterfaceState {}
         my WatchEditor {}
+        my WatchConsole 0
         if {![my RecordingInterface]} {
             return
         }
         my WatchEditor [$WidgetsPaths(editor) subwidget text]
+        my WatchConsole 1
         my RememberInterface
         my DirtyInterface inspector data log preferences properties name
         my SampleInterface 0
@@ -4898,7 +5180,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         if {[info exists ::tkcon::PRIV(popup)] && $root eq $::tkcon::PRIV(popup)} {return console}
         foreach {target model} [list main [$WidgetsPaths(menubarPath) cget -menu]\
-                                        editor [$WidgetsPaths(editor) subwidget menu]] {
+                                        editor [$WidgetsPaths(editor) subwidget menu] console $::tkcon::PRIV(menubar)] {
             if {[winfo parent $root] ne $model} {
                 continue
             }
@@ -5291,6 +5573,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             stop {
                 my WatchEditor {}
+                my WatchConsole 0
                 set Recording 0
                 set InterfaceDirty {}
                 my Log notice record "Stopped recording — [llength $Recorded] commands"\

@@ -124,7 +124,7 @@ The menu action opens the editor\&. Return commits the rename\&. Mutation mode k
 outside clicks record menu close\&.
 .PP
 The supported targets are the data tree, data filter, plots, measurement tables, plot Add pane button, main and script
-editor menus, Preferences File menu and the standard embedded console popup\&.  Switching headings closes the old menu and
+editor menus, Preferences File menu and the embedded console headings and standard popup\&.  Switching headings closes the old menu and
 posts the new one\&. The Record menu is excluded\&.  A file picker managed by the application records dismissal followed by
 the resolved action if accepted\&.  A cancelled picker leaves only the post and close\&. Start recording before opening the
 menu\&.
@@ -132,6 +132,31 @@ menu\&.
 For replay, reveal the same row or measurement sheet first\&. Graph menu coordinates refer to the graph widget, so keep
 the plot geometry and zoom consistent\&. Menu labels are literal Tcl list elements\&.  For duplicate labels, replay uses the
 Tk entry index, which requires the same menu order\&.
+.SS "RECORDING THE EMBEDDED CONSOLE"
+.PP
+In interface mode, type plot li at the prompt, select the last two letters and stop recording from the GUI\&.  The
+resulting commands can look like this\&.
+.PP
+.RS 4n
+.nf
+console draft {plot li}
+console select limit+5c limit+7c
+.fi
+.RE
+.PP
+limit is the beginning of editable input\&. Positions relative to it survive new prompts and intervening output\&.
+Selecting older output uses absolute text indices\&. Reproduce the transcript and window size for those selections and for
+explicit scrolling\&. Output, syntax colouring and automatic scrolling to the prompt are omitted\&.
+.PP
+History navigation, completion and ordinary native paste record the resulting draft\&. Copy and cut can write to the
+clipboard on replay\&. A submitted line runs once during capture\&. For example, typing data column name -width 164 and
+pressing Return in one uninterrupted edit records the column operation\&.  It does not add a second command to evaluate
+the line\&. This also applies to scripts executed from history and multiline paste\&. Arbitrary Tcl effects, including
+output and changes to variables, are not reconstructed\&.
+.PP
+\fBCheck recordings before sharing them\&.\fP An unfinished command, recalled script, pasted text or search pattern can
+appear literally in the file\&. Reading or saving before submission can preserve a draft even if a later console cancel
+clears it\&. Mutation mode omits drafts and retains recordable changes made by the script\&.
 .SS "RECORDING THE SCRIPT EDITOR"
 .PP
 With record start -mode interface, the editor records typed text, deletions, selection, caret movement, manual
@@ -172,7 +197,7 @@ browsing still records the resolved file\&.
 .PP
 Replay needs the same starting objects\&. Scroll positions depend on the viewport, and log selections require the same
 visible entry IDs\&. A recorded tree focus identifies a row, independently of which widget has keyboard focus\&. The recorder
-omits raw key events, TkCon input and specialized TkCon popups for tagged text\&.
+omits raw key events and specialized TkCon popups for tagged text\&.
 
 
 .SH SEE ALSO

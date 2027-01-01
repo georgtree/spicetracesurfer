@@ -52,6 +52,8 @@ set rows [menu entries]
 menu close
 menu post console
 menu close
+menu post console -section Edit
+menu close
 set source [lindex [data list] 0]
 data see [list $source]
 menu post data -path [list $source]

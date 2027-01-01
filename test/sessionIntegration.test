@@ -4804,7 +4804,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session pickcolor} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog answer} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs pickcolor} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor splice} {editor separator} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor searchdraft} {editor view} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy} {cursor table}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session pickcolor} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog answer} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs pickcolor} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console finddraft} {console findclose} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor splice} {editor separator} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor searchdraft} {editor view} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy} {cursor table}} \
         {add rename reset remove} {info pick focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs} {cursor configure} {cursor pair} {cursor row} {cursor callback}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel inserttrace} 1 1]
 
@@ -5183,6 +5183,300 @@ proc ::integration::recordEditor {} {
     ::app::record start -mode interface
     return $t
 }
+
+proc ::integration::recordConsole {} {
+    ::app::setup
+    set w $::tkcon::PRIV(console)
+    focus -force $w
+    update
+    ::app::record start -mode interface
+    return $w
+}
+
+proc ::integration::consoleState {w} {
+    set selection [lmap index [$w tag ranges sel] {$w count -chars limit $index}]
+    return [list [$w get limit end-1c] [$w count -chars limit insert] $selection]
+}
+
+proc ::integration::replayConsole {commands} {
+    foreach cmd $commands {::app::[lindex $cmd 0] {*}[lrange $cmd 1 end]}
+}
+
+test nativeConsole-1.1 {typing, backspace, selection, output and caret replay relative to the prompt} \
+        -constraints displayAvailable -setup {
+    set w [::integration::recordConsole]
+} -body {
+    foreach key {a b c BackSpace} {event generate $w <KeyPress-$key>}
+    $w mark set insert limit+1c
+    $w tag add sel limit limit+1c
+    set state [::integration::consoleState $w]
+    set commands [::app::record commands]
+    puts "different output\nmore lines"
+    update
+    set final [::app::record stop]
+    ::app::console select none
+    ::app::console cancel
+    ::integration::replayConsole $final
+    list $commands [expr {$commands eq $final}] [expr {$state eq [::integration::consoleState $w]}]
+} -cleanup ::app::cleanup -result {{{console draft ab} {console cursor limit+1c} {console select limit limit+1c}} 1 1}
+
+test nativeConsole-1.2 {Return records application operations once and omits the submitted script and transcript} \
+        -constraints displayAvailable -setup {
+    set w [::integration::recordConsole]
+    set ::consoleCounter 0
+} -body {
+    ::tkcon::Insert $w {incr ::consoleCounter; data column name -width 147; puts private}
+    event generate $w <<TkCon_Eval>>
+    update
+    set commands [::app::record stop]
+    ::integration::replayConsole $commands
+    list $commands $::consoleCounter [::app::console draft]
+} -cleanup {
+    unset ::consoleCounter
+    ::app::cleanup
+} -result {{{data column name -width 147}} 1 {}}
+
+test nativeConsole-1.3 {history steps resolve to drafts that do not need replay history} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set w $::tkcon::PRIV(console)
+    ::app::console draft {plot list}
+    ::app::console submit
+    ::app::record start -mode interface
+} -body {
+    ::tkcon::Insert $w partial
+    event generate $w <<TkCon_Previous>>
+    event generate $w <<TkCon_Next>>
+    event generate $w <<TkCon_ClearLine>>
+    set commands [::app::record stop]
+    ::integration::replayConsole $commands
+    list $commands [::app::console draft]
+} -cleanup ::app::cleanup -result {{{console draft partial} {console draft {plot list}} {console draft partial} {console cancel}} {}}
+
+test nativeConsole-1.4 {console output, tags and read operations stay silent, explicit scroll coalesces} \
+        -constraints displayAvailable -setup {
+    set w [::integration::recordConsole]
+} -body {
+    puts [string repeat "output\n" 200]
+    update
+    $w tag add proc 1.0 1.2
+    ::app::console cursor
+    ::app::console draft
+    ::app::console yview
+    set first [::app::record commands]
+    $w yview moveto 0.2
+    $w yview moveto 0.5
+    set view [$w yview]
+    set commands [::app::record stop]
+    $w yview moveto 0
+    ::integration::replayConsole $commands
+    list $first [llength $commands] [lrange [lindex $commands 0] 0 2] [expr {$view eq [$w yview]}]
+} -cleanup ::app::cleanup -result {{} 1 {console yview moveto} 1}
+
+test nativeConsole-1.5 {Find window drafts, submit, clear and dismissal replay using application commands} \
+        -constraints displayAvailable -setup {
+    set w [::integration::recordConsole]
+    set box $::tkcon::PRIV(base).find
+} -body {
+    ::tkcon::FindBox $w
+    update
+    $box.e delete 0 end
+    $box.e insert 0 app
+    $box.case invoke
+    $box.btn.fnd invoke
+    set state [::app::console finddraft]
+    $box.btn.clr invoke
+    $box.btn.dis invoke
+    set commands [::app::record stop]
+    ::integration::replayConsole $commands
+    list [lmap cmd $commands {lindex $cmd 1}] [dict get $state text] [dict get [::app::console finddraft] text] [wm state $box]
+} -cleanup ::app::cleanup -result {{find finddraft find finddraft find findclose} app {} withdrawn}
+
+test nativeConsole-1.6 {direct clear and namespace choice preserve the active draft} \
+        -constraints displayAvailable -setup {
+    set w [::integration::recordConsole]
+    namespace eval ::consoleSample {}
+} -body {
+    ::tkcon::Insert $w {hello $x}
+    event generate $w <<TkCon_Clear>>
+    ::tkcon::AttachNamespace ::consoleSample
+    update
+    list [::app::record stop] [::app::console draft]
+} -cleanup {
+    namespace delete ::consoleSample
+    ::app::cleanup
+} -result {{{console draft {hello $x}} {console clear} {console namespace ::consoleSample}} {hello $x}}
+
+test nativeConsole-1.7 {clear, transition to mutation mode and stop remove all new observers} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set w $::tkcon::PRIV(console)
+    set baseline [list [trace info execution $w] [trace info execution ::tkcon::EvalCmd] [trace info variable ::tkcon::PRIV(find)]]
+} -body {
+    set results {}
+    foreach mode {interface mutation interface} {
+        ::app::record start -mode $mode
+        ::tkcon::Insert $w discarded
+        ::app::record clear
+        lappend results [llength [trace info execution $w]] [::app::record stop]
+        lappend results [expr {$baseline eq [list [trace info execution $w] [trace info execution ::tkcon::EvalCmd] [trace info variable ::tkcon::PRIV(find)]]}]
+    }
+    set results
+} -cleanup ::app::cleanup -result {1 {} 1 0 {} 1 1 {} 1}
+
+test nativeConsole-1.8 {console heading and keyboard invocation have a single recording owner} \
+        -constraints displayAvailable -setup {
+    set w [::integration::recordConsole]
+} -body {
+    $::tkcon::PRIV(menustrip) post Edit
+    ::integration::menuKey End Return
+    set commands [::app::record stop]
+    ::app::console findclose
+    ::integration::replayConsole $commands
+    list $commands [winfo exists $::tkcon::PRIV(base).find]
+} -cleanup ::app::cleanup -result {{{menu post console -section Edit} {menu invoke Find}} 1}
+
+test nativeConsole-1.9 {executing history from a menu delegates to the resolved application action} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::console draft {data column name -width 164}
+    ::app::console submit
+    ::app::record start -mode interface
+} -body {
+    $::tkcon::PRIV(menustrip) post History
+    ::integration::menuKey Home Return
+    ::app::record stop
+} -cleanup ::app::cleanup -result {{menu post console -section History} {menu close} {data column name -width 164}}
+
+test nativeConsole-1.10 {all pairs of five input gestures replay with and without an intermediate flush} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set w $::tkcon::PRIV(console)
+    focus -force $w
+    update
+} -body {
+    set count 0
+    set actions {type erase home select cancel}
+    foreach first $actions {
+        foreach second $actions {
+            foreach flush {0 1} {
+                ::app::console select none
+                ::app::console draft ab
+                ::app::record start -mode interface
+                ::app::record clear
+                foreach step [list $first $second] {
+                    switch $step {
+                        type {event generate $w <KeyPress-z>}
+                        erase {event generate $w <KeyPress-BackSpace>}
+                        home {$w mark set insert limit}
+                        select {$w tag add sel limit end-1c}
+                        cancel {event generate $w <<TkCon_ClearLine>>}
+                    }
+                    if {$flush} {::app::record commands}
+                }
+                set expected [::integration::consoleState $w]
+                set commands [::app::record stop]
+                ::app::console select none
+                ::app::console draft ab
+                ::integration::replayConsole $commands
+                set actual [::integration::consoleState $w]
+                if {$expected ne $actual} {
+                    error "$first $second flush=$flush replayed $commands as $actual, expected $expected"
+                }
+                incr count
+            }
+        }
+    }
+    set count
+} -cleanup ::app::cleanup -result 50
+
+test nativeConsole-1.11 {multiline paste preserves only the nested application operation} \
+        -constraints displayAvailable -setup {
+    set w [::integration::recordConsole]
+    rename ::tkcon::GetSelection ::tkcon::OriginalGetSelection
+    proc ::tkcon::GetSelection w {return "data column name -width 164\nputs private\n"}
+} -body {
+    ::app::console paste
+    ::app::record stop
+} -cleanup {
+    rename ::tkcon::GetSelection {}
+    rename ::tkcon::OriginalGetSelection ::tkcon::GetSelection
+    ::app::cleanup
+} -result {{data column name -width 164}}
+
+test nativeConsole-1.12 {copy and cut retain their selection and run once} \
+        -constraints displayAvailable -setup {
+    set w [::integration::recordConsole]
+} -body {
+    ::tkcon::Insert $w abc
+    $w tag add sel limit limit+1c
+    ::tkcon::Copy $w
+    ::tkcon::Cut $w
+    set commands [::app::record stop]
+    ::app::console cancel
+    ::integration::replayConsole $commands
+    list $commands [::app::console draft]
+} -cleanup ::app::cleanup -result {{{console draft abc} {console select limit limit+1c} {console copy} {console cut}} bc}
+
+test nativeConsole-1.13 {stop typed in the console does not capture itself} \
+        -constraints displayAvailable -setup {
+    set w [::integration::recordConsole]
+} -body {
+    ::tkcon::Insert $w {record stop}
+    event generate $w <<TkCon_Eval>>
+    list [::app::record commands] [trace info execution $w]
+} -cleanup ::app::cleanup -result {{} {}}
+
+test nativeConsole-1.14 {completion records the resolved text and an explicit setter has one owner} \
+        -constraints displayAvailable -setup {
+    set w [::integration::recordConsole]
+} -body {
+    ::app::console draft ::app::sessio
+    event generate $w <<TkCon_ExpandProc>>
+    set commands [::app::record stop]
+    ::app::console cancel
+    ::integration::replayConsole $commands
+    list $commands [::app::console draft]
+} -cleanup ::app::cleanup -result {{{console draft ::app::sessio} {console draft ::app::session}} ::app::session}
+
+test nativeConsole-1.15 {reads and ordinary output need no console snapshot, typing needs only one} \
+        -constraints displayAvailable -setup {
+    set w [::integration::recordConsole]
+    set ::consoleSamples 0
+    oo::objdefine $::app::session ::oo::objdefine::method ObserveConsole {emit} {
+        incr ::consoleSamples
+        next $emit
+    }
+} -body {
+    puts hello
+    ::app::console draft
+    ::app::record commands
+    set before $::consoleSamples
+    foreach key {a b c} {event generate $w <KeyPress-$key>}
+    ::app::record commands
+    ::app::record commands
+    list $before $::consoleSamples
+} -cleanup {
+    ::app::cleanup
+    unset ::consoleSamples
+} -result {0 1}
+
+test nativeConsole-1.16 {start from TkCon and submit after flushing a draft} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set w $::tkcon::PRIV(console)
+} -body {
+    ::tkcon::Insert $w {record start -mode interface}
+    event generate $w <<TkCon_Eval>>
+    update
+    set first [::app::record commands]
+    ::tkcon::Insert $w {data column name -width 154}
+    ::app::record commands
+    event generate $w <<TkCon_Eval>>
+    set commands [::app::record stop]
+    ::integration::replayConsole $commands
+    list $first $commands [::app::console draft]
+} -cleanup ::app::cleanup -result {{} {{console draft {data column name -width 154}} {console cancel} {data column name -width 154}} {}}
 
 test nativeEditor-1.1 {real typing and backspace coalesce, navigation precedes an owned shortcut} \
         -constraints displayAvailable -setup {
