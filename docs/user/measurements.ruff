@@ -299,8 +299,9 @@ pointer motion resumes the configured mode after release or Escape. This leaves 
 
 With an RBC build that supports `-transient`, the guide you drag, its labels, crossing points and affected pair
 boxes temporarily appear above stationary markers. This lets RBC reuse the stationary part of the plot.
-Release the mouse to commit the move or press Escape to cancel. After the plot repaints, surviving markers
-return to their previous stacking order. Locked cursors stay in place. Older RBC builds use ordinary drawing.
+Release the mouse to commit the move or press Escape to cancel. The guide stays visible until the plot
+updates it with the committed reading. Surviving markers return to their previous stacking order.
+Locked cursors stay in place. Older RBC builds use ordinary drawing.
 
 Start a drag inside a name, coordinate or crossing label on any selected track. The guide keeps its horizontal offset from the
 pointer, even when grabbed near the end of a long name. Hiding the label removes its hit area. You can still drag

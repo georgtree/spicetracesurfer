@@ -1282,9 +1282,71 @@ test plotDrag-1.6 {horizontal guide and readings follow vertical pointer motion}
     set result [list [$g marker cget stsMeasure_cursor1_line0 -transient] \
             [$g marker cget stsMeasure_cursor1_pointline1 -transient]]
     event generate $g <ButtonRelease-1> -x $x -y $to
+    lappend result [$g marker exists stsMeasure_cursor1_line0] [$g marker exists stsMeasure_cursor1_pointline1]
     update
     lappend result [::tracktest::moving $g] [expr {abs([dict get [$m values $id] y]-2.3) < 0.02}]
-} -cleanup ::tracktest::cleanup -result {1 1 {} 1}
+} -cleanup ::tracktest::cleanup -result {1 1 1 1 {} 1}
+
+foreach finish {release escape} {
+    test plotDrag-1.7-$finish {no missing cursor or pair markers between ending a drag and idle paint} \
+            -constraints {displayAvailable transientMarkers} -setup {
+        lassign [::tracktest::dragSetup] g m x y to
+        focus -force $g
+        update
+        set order [$g marker names]
+        event generate $g <ButtonPress-1> -x $x -y $y
+        event generate $g <B1-Motion> -x [expr {$to-5}] -y $y
+        update
+        set ::tracktest::removed {}
+        trace add execution $g enter ::tracktest::markerChanges
+    } -body {
+        if {$finish eq {release}} {
+            event generate $g <ButtonRelease-1> -x $to -y $y
+            set expected 1.5
+        } else {
+            event generate $g <Escape>
+            set expected 1.3
+        }
+        # RBC can paint before the queued PlotWindow callback runs.
+        set result [list [$g marker exists stsMeasure_cursor1_line0] [$g marker exists stsMeasure_cursor1_tag0] \
+                [$g marker exists stsMeasure_cursor1_pointline1] [$g marker exists stsMeasure_pair1_box]]
+        update
+        set position [lindex [$g marker cget stsMeasure_cursor1_line0 -coords] 0]
+        lappend result [expr {abs($position-$expected) < 0.01}] [expr {[$g marker names] eq $order}] \
+                [::tracktest::moving $g] $::tracktest::removed
+    } -cleanup {
+        trace remove execution $g enter ::tracktest::markerChanges
+        unset ::tracktest::removed
+        ::tracktest::cleanup
+    } -result {1 1 1 1 1 1 {} {}}
+}
+
+foreach chart {polar smith} {
+    test plotDrag-1.8-$chart {moving a trajectory retains both arms until the next paint} \
+            -constraints displayAvailable -setup {
+        set g [::pwtest::make -type $chart]
+        .plot addTrace ::pwtest::waveform
+        set m [.plot cursors]
+        set id [$m add {waveform line1 index 0}]
+        update
+        set ::tracktest::removed {}
+        trace add execution $g enter ::tracktest::markerChanges
+    } -body {
+        $m configure $id {index 1 fraction 0.0}
+        set result [list [$g marker exists stsMeasure_cursor1_line0] [$g marker exists stsMeasure_cursor1_line1]]
+        update
+        set reading [$m values $id]
+        foreach {arm key} {0 x 1 y} {
+            set coords [$g marker cget stsMeasure_cursor1_line$arm -coords]
+            lappend result [expr {[lindex $coords $arm] == [dict get $reading $key]}]
+        }
+        lappend result $::tracktest::removed
+    } -cleanup {
+        trace remove execution $g enter ::tracktest::markerChanges
+        unset ::tracktest::removed
+        ::pwtest::cleanup
+    } -result {1 1 1 1 {}}
+}
 
 test plotOverlay-2.1 {adding a line extends all-waveform readings without blanking guides or pairs} \
         -constraints displayAvailable -setup {

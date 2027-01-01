@@ -1022,7 +1022,11 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             dict set Hints $id $wave $index
         }
         dict set Cursors $id $item
-        $Window refreshCursors $id
+        # A move retains the guide mappings. Structural edits must still retire
+        # their old markers synchronously before releasing any axes.
+        set positionOnly [expr {![dict size [dict remove $options x y branches index fraction param hint]] &&
+                [dict get $current axis] eq [dict get $item axis]}]
+        $Window refreshCursors $id $positionOnly
         if {[dict get $current axis] ne [dict get $item axis]} {
             $Window releaseCursorAxis [dict get $current axis]
         }

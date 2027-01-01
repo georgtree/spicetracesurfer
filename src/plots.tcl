@@ -1156,7 +1156,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
     }
     method RestoreCursorOrder {} {
-        # Release and Escape recreate guides and pair boxes at idle. Restore their original slots
+        # Release and Escape reconcile guides and pair boxes at idle. Restore their original slots
         # relative to surviving neighbours without moving application or toolbar markers.
         set next {}
         foreach name [lreverse $DragOrder] {
@@ -1193,9 +1193,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         my Notify <<PlotWindowMeasurementsChanged>> [dict create preview $preview]
     }
-    method refreshCursors {{id {}}} {
+    method refreshCursors {{id {}} {positionOnly false}} {
         # Retire outdated markers before RBC releases their axes. Coalesce redraws at idle.
         #  id - Changed cursor or empty for a structural change.
+        #  positionOnly - Retain the preview until DrawCursor and DrawPairs update it in place.
         if {![info exists Cursors]} {
             return
         }
@@ -1205,6 +1206,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {$id eq {}} {
             set ids [$Cursors ids]
             set markers [$Graph marker names stsMeasure_*]
+        } elseif {$positionOnly} {
+            # RBC may already have a redraw queued ahead of PaintCursors.
+            set ids [list $id]
+            set markers {}
         } else {
             set ids [list $id]
             set markers [concat [$Graph marker names stsMeasure_${id}_*] [$Graph marker names stsMeasure_pair*]]
@@ -1670,6 +1675,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set horizontal [expr {[string match *left $position] ? {w} : {e}}]
         if {[my configure -type] ne {graph}} {
             if {[dict get $item status] ne {valid}} {
+                # A trajectory can become unavailable between preview and paint.
+                set stale [$Graph marker names ${prefix}*]
+                if {[llength $stale]} {$Graph marker delete {*}$stale}
                 return
             }
             set dimension {}
@@ -1952,7 +1960,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method CancelCursor {} {
         # Discard a preview on Escape, unmap or release.
         if {$CursorDrag ne {}} {
-            my refreshCursors [lindex $CursorDrag 0]
+            my refreshCursors [lindex $CursorDrag 0] true
         }
     }
     ### Contextual property inspection
