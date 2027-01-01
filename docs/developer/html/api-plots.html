@@ -1341,7 +1341,7 @@ the graphtoolbar are observed via <code class="docutils literal notranslate"><sp
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aqueuecursorlabels"><span class="std std-ref">QueueCursorLabels</span></a></dt><dd><p>Reuse guides, points and labels. Defer committed readings until any drag preview ends.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3arefreshcursors"><span class="std std-ref">refreshCursors</span></a></dt><dd><p>Retire outdated markers before RBC releases their axes. Coalesce redraws at idle.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3arefreshcursors"><span class="std std-ref">refreshCursors</span></a></dt><dd><p>Coalesce edits at idle. Only retire hidden, removed or remapped owners immediately.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3arefreshsourcewaveforms"><span class="std std-ref">refreshSourceWaveforms</span></a></dt><dd><p>Keep compatible waveforms in place and release unusable ones through the normal pen cleanup.</p>
 </dd>
@@ -1379,7 +1379,7 @@ the graphtoolbar are observed via <code class="docutils literal notranslate"><sp
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aresolveaxis"><span class="std std-ref">resolveAxis</span></a></dt><dd><p>Resolve a local name or literal RBC ID, rejecting ambiguous names.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3arestorecursororder"><span class="std std-ref">RestoreCursorOrder</span></a></dt><dd><p>Release and Escape recreate guides and pair boxes at idle. Restore their original slots relative to surviving neighbours without moving application or toolbar markers.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3arestorecursororder"><span class="std std-ref">RestoreCursorOrder</span></a></dt><dd><p>Release and Escape reconcile guides and pair boxes at idle. Restore their original slots relative to surviving neighbours without moving application or toolbar markers.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aretirewaveformmarkers"><span class="std std-ref">RetireWaveformMarkers</span></a></dt><dd><p>Drop obsolete overlays before releasing axes or reusing element names.</p>
 </dd>
@@ -3031,11 +3031,13 @@ have usable track rectangles on first layout. Preserve explicit edits made befor
 </section>
 <section id="refreshcursors">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3arefreshcursors"></span><span id="index-318"></span><span id="index-317"></span><h3><code class="docutils literal notranslate"><span class="pre">refreshCursors</span></code><a class="headerlink" href="#refreshcursors" title="Link to this heading"></a></h3>
-<p>Retire outdated markers before RBC releases their axes. Coalesce redraws at idle.</p>
-<pre class="literal-block"><strong>PLOTWINDOWOBJ refreshCursors</strong> <em>?id?</em></pre>
+<p>Coalesce edits at idle. Only retire hidden, removed or remapped owners immediately.</p>
+<pre class="literal-block"><strong>PLOTWINDOWOBJ refreshCursors</strong> <em>?ids? ?reuse?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Changed cursor or empty for a structural change. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">ids</span></code></dt><dd><p>Changed cursor or pair IDs, or empty for the entire plot. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">reuse</span></code></dt><dd><p>Keep existing markers until the new readings are ready. Optional, default <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
 </dd>
 </dl>
 </section>
@@ -3228,7 +3230,7 @@ lists of tracks with visible grids and legends for a Cartesian graph.</p>
 </section>
 <section id="restorecursororder">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3arestorecursororder"></span><span id="index-354"></span><span id="index-353"></span><h3><code class="docutils literal notranslate"><span class="pre">RestoreCursorOrder</span></code><a class="headerlink" href="#restorecursororder" title="Link to this heading"></a></h3>
-<p>Release and Escape recreate guides and pair boxes at idle. Restore their original slots
+<p>Release and Escape reconcile guides and pair boxes at idle. Restore their original slots
 relative to surviving neighbours without moving application or toolbar markers.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ RestoreCursorOrder</strong></pre>
 </section>

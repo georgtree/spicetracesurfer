@@ -476,6 +476,9 @@ Both directions use physical coordinates. Several X crossings leave ΔX and slop
 available for comparable levels. Adding an existing ordered pair returns its ID. The opposite direction can coexist. Reversing into an existing
 pair is rejected. Removing a cursor deletes only pairs using it. Removing a pair preserves both cursors.
 
+Editing a cursor or pair updates its labels in place. Hiding or removing a cursor leaves unrelated
+guides and pair boxes visible. Boxes can shift to avoid overlapping when their text or placement changes.
+
 Each visible pair has a box showing its name and the defined signed differences, destination minus origin.
 ΔX and ΔY use the same precision and number format as the table. On polar and Smith charts these are the real
 and imaginary differences, with Δparameter for the sweep when available. Drag either cursor to preview the

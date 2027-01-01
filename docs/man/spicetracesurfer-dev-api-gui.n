@@ -949,7 +949,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ QueueCursorLabels\fP
 .br
-\fBPLOTWINDOWOBJ refreshCursors\fP \fI?id?\fP
+\fBPLOTWINDOWOBJ refreshCursors\fP \fI?ids? ?reuse?\fP
 .br
 \fBPLOTWINDOWOBJ refreshSourceWaveforms\fP \fIwaveforms\fP
 .br
@@ -3374,6 +3374,10 @@ Drop an endpoint and dependent pairs before the plot reconciles their markers\&.
 id
 Cursor ID\&.
 .RE
+.PP
+\fBReturn value\fR
+.PP
+IDs of all retired marker owners\&.
 .PP
 .RS -4n
 \fBgroupActions\fR (::spicetracesurfer::gui::CursorManager)
@@ -9414,7 +9418,7 @@ QueueCursorLabels
 Reuse guides, points and labels\&. Defer committed readings until any drag preview ends\&.
 .TP
 refreshCursors
-Retire outdated markers before RBC releases their axes\&. Coalesce redraws at idle\&.
+Coalesce edits at idle\&. Only retire hidden, removed or remapped owners immediately\&.
 .TP
 refreshSourceWaveforms
 Keep compatible waveforms in place and release unusable ones through the normal pen cleanup\&.
@@ -9471,7 +9475,7 @@ resolveAxis
 Resolve a local name or literal RBC ID, rejecting ambiguous names\&.
 .TP
 RestoreCursorOrder
-Release and Escape recreate guides and pair boxes at idle\&. Restore their original slots relative to surviving neighbours without moving application or toolbar markers\&.
+Release and Escape reconcile guides and pair boxes at idle\&. Restore their original slots relative to surviving neighbours without moving application or toolbar markers\&.
 .TP
 RetireWaveformMarkers
 Drop obsolete overlays before releasing axes or reusing element names\&.
@@ -12247,17 +12251,20 @@ Reuse guides, points and labels\&. Defer committed readings until any drag previ
 \fBrefreshCursors\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Retire outdated markers before RBC releases their axes\&. Coalesce redraws at idle\&.
+Coalesce edits at idle\&. Only retire hidden, removed or remapped owners immediately\&.
 .RS 4n
-\fBPLOTWINDOWOBJ refreshCursors\fP \fI?id?\fP
+\fBPLOTWINDOWOBJ refreshCursors\fP \fI?ids? ?reuse?\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-id
-Changed cursor or empty for a structural change\&. Optional, default ""\&.
+ids
+Changed cursor or pair IDs, or empty for the entire plot\&. Optional, default ""\&.
+.TP
+reuse
+Keep existing markers until the new readings are ready\&. Optional, default false\&.
 .RE
 .PP
 .RS -4n
@@ -12589,7 +12596,7 @@ Optional track scope\&. Optional, default ""\&.
 \fBRestoreCursorOrder\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Release and Escape recreate guides and pair boxes at idle\&. Restore their original slots
+Release and Escape reconcile guides and pair boxes at idle\&. Restore their original slots
 relative to surviving neighbours without moving application or toolbar markers\&.
 .RS 4n
 \fBPLOTWINDOWOBJ RestoreCursorOrder\fP

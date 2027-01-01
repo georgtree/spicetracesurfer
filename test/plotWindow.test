@@ -1503,6 +1503,164 @@ test plotOverlay-2.6 {retire repeated crossings and their frames for line1 witho
     ::tracktest::cleanup
 } -result {1 0 0 6 1 {}}
 
+# Watch actual deletion, including markers that would be back by the next idle paint.
+proc ::tracktest::watchMarkers {g} {
+    variable removed
+    set removed {}
+    ::trace add execution $g enter ::tracktest::markerChanges
+}
+
+test plotOverlay-3.1 {automatic pairing, styling, locking, summon and sample stepping retain guides and boxes} \
+        -constraints displayAvailable -setup {
+    lassign [::tracktest::setup] g
+    .plot addTrace ::tracktest::trace
+    set m [.plot cursors]
+    $m add {x 1.3 waveform line1}
+    update
+    ::tracktest::watchMarkers $g
+} -body {
+    $m add {x 1.7 waveform line1}
+    update
+    $m add {x 2.2 waveform line1}
+    update
+    $m configure cursor1 {name Start color blue linewidth 3}
+    update
+    $m lock cursor1 true
+    update
+    set result [list [$g marker cget stsMeasure_cursor1_tag0 -text] \
+            [$g marker cget stsMeasure_cursor1_line0 -outline] [$g marker cget stsMeasure_cursor1_line0 -linewidth]]
+    foreach locked {true false} {
+        $m lock -all $locked
+        update
+    }
+    $m summon cursor1
+    update
+    $m step cursor1 1
+    update
+    .plot renameAxis x Sweep
+    update
+    lappend result [$g marker cget stsMeasure_cursor1_tag0 -text] \
+            [string match {Sweep(h)=*} [$g marker cget stsMeasure_cursor1_coordinate0 -text]] \
+            [expr {[lindex [$g marker cget stsMeasure_cursor1_line0 -coords] 0] == [dict get [$m values cursor1] x]}] \
+            [$g marker exists stsMeasure_pair1_box] $::tracktest::removed
+} -cleanup {
+    trace remove execution $g enter ::tracktest::markerChanges
+    unset ::tracktest::removed
+    ::tracktest::cleanup
+} -result {{Start [L]} blue 3 Start 1 1 1 {}}
+
+test plotOverlay-3.2 {pair edits update text and placement in place, including removal of the last box} \
+        -constraints displayAvailable -setup {
+    lassign [::tracktest::dragSetup] g m
+    set other [.plot addTrack]
+    update
+    ::tracktest::watchMarkers $g
+} -body {
+    $m pair rename pair1 Gap
+    update
+    $m pair reverse pair1
+    update
+    $m pair configure pair1 bottom
+    update
+    set box stsMeasure_pair1_box
+    set result [list [string match "Gap\nΔX=-*" [$g marker cget $box -text]] [$g marker cget $box -anchor] \
+            [expr {[$g marker cget $box -track] eq $other && [$g marker cget ${box}:frame -track] eq $other}]]
+    $m pair reset pair1
+    update
+    lappend result [$g marker cget $box -anchor] [$g marker cget $box -track] $::tracktest::removed
+    $m pair configure pair1 hidden
+    update
+    lappend result [lsort $::tracktest::removed] [$g marker exists stsMeasure_pair2_box]
+    $m pair remove pair1
+    $m pair remove pair2
+    update
+    lappend result [$g marker names stsMeasure_pair*] [lsort $::tracktest::removed]
+} -cleanup {
+    trace remove execution $g enter ::tracktest::markerChanges
+    unset ::tracktest::removed
+    ::tracktest::cleanup
+} -result [list 1 s 1 n track1 {} {stsMeasure_pair1_box stsMeasure_pair1_box:frame} 1 {} \
+        {stsMeasure_pair1_box stsMeasure_pair1_box:frame stsMeasure_pair2_box stsMeasure_pair2_box:frame}]
+
+test plotOverlay-3.3 {hiding and removing an endpoint only retire that cursor and its dependent pairs} \
+        -constraints displayAvailable -setup {
+    lassign [::tracktest::dragSetup] g m
+    ::tracktest::watchMarkers $g
+} -body {
+    $m pair add cursor1 cursor3
+    update
+    set result [list $::tracktest::removed]
+    set affected [lsort [$g marker names stsMeasure_cursor1_* stsMeasure_pair1_* stsMeasure_pair3_*]]
+    foreach operation {hide remove} {
+        set ::tracktest::removed {}
+        if {$operation eq {hide}} {
+            $m visibility cursor1 false
+        } else {
+            $m remove cursor1
+        }
+        lappend result [expr {[lsort $::tracktest::removed] eq $affected}]
+        update
+        if {$operation eq {hide}} {
+            $m visibility cursor1 true
+            update
+            lappend result [expr {[lsort [$g marker names stsMeasure_cursor1_* stsMeasure_pair1_* stsMeasure_pair3_*]] eq $affected}]
+        }
+        lappend result [expr {[lsort $::tracktest::removed] eq $affected}] [$g marker exists stsMeasure_pair2_box]
+    }
+    lappend result [$m pair list]
+} -cleanup {
+    trace remove execution $g enter ::tracktest::markerChanges
+    unset ::tracktest::removed
+    ::tracktest::cleanup
+} -result {{} 1 1 1 1 1 1 1 pair2}
+
+test plotOverlay-3.4 {global and local style changes remove only disabled parts, including frames} \
+        -constraints displayAvailable -setup {
+    lassign [::tracktest::dragSetup] g m
+    set spec ::spicetracesurfer::gui::Session
+    set fields [$spec preferenceFields [$spec preferenceSpec]]
+    set prefs [dict map {key field} $fields {dict get $field default}]
+    ::tracktest::watchMarkers $g
+} -body {
+    set parts [lsort [$g marker names stsMeasure_cursor1_*]]
+    $m configure cursor1 {showlabel false showcoordinate false showpoints false showcrossings false}
+    update
+    set result [list [$g marker names stsMeasure_cursor1_*] \
+            [expr {[lsort $::tracktest::removed] eq [lsearch -all -inline -not -exact $parts stsMeasure_cursor1_line0]}]]
+    set ::tracktest::removed {}
+    $m reset cursor1
+    update
+    lappend result [expr {[lsort [$g marker names stsMeasure_cursor1_*]] eq $parts}]
+    .plot cursorStyle [dict replace $prefs cursorLineWidth 4]
+    update
+    lappend result [$g marker cget stsMeasure_cursor1_line0 -linewidth] $::tracktest::removed
+} -cleanup {
+    trace remove execution $g enter ::tracktest::markerChanges
+    unset ::tracktest::removed
+    ::tracktest::cleanup
+} -result {stsMeasure_cursor1_line0 1 1 4 {}}
+
+foreach chart {polar smith} {
+    test plotOverlay-3.5-$chart {chart title, grid and legend changes keep both arms visible} \
+            -constraints displayAvailable -setup {
+        set g [::pwtest::make -type $chart]
+        .plot addTrace ::pwtest::waveform
+        [.plot cursors] add {waveform line1 index 0}
+        update
+        ::tracktest::watchMarkers $g
+    } -body {
+        foreach {key value} {-title Changed -showplotlegend false -plotgrid on} {
+            .plot configure $key $value
+            update
+        }
+        list [$g marker exists stsMeasure_cursor1_line0] [$g marker exists stsMeasure_cursor1_line1] $::tracktest::removed
+    } -cleanup {
+        trace remove execution $g enter ::tracktest::markerChanges
+        unset ::tracktest::removed
+        ::pwtest::cleanup
+    } -result {1 1 {}}
+}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

@@ -381,8 +381,9 @@ pointer motion resumes the configured mode after release or Escape\&. This leave
 .PP
 With an RBC build that supports -transient, the guide you drag, its labels, crossing points and affected pair
 boxes temporarily appear above stationary markers\&. This lets RBC reuse the stationary part of the plot\&.
-Release the mouse to commit the move or press Escape to cancel\&. After the plot repaints, surviving markers
-return to their previous stacking order\&. Locked cursors stay in place\&. Older RBC builds use ordinary drawing\&.
+Release the mouse to commit the move or press Escape to cancel\&. The guide stays visible until the plot
+updates it with the committed reading\&. Surviving markers return to their previous stacking order\&.
+Locked cursors stay in place\&. Older RBC builds use ordinary drawing\&.
 .PP
 Start a drag inside a name, coordinate or crossing label on any selected track\&. The guide keeps its horizontal offset from the
 pointer, even when grabbed near the end of a long name\&. Hiding the label removes its hit area\&. You can still drag
@@ -569,6 +570,9 @@ and two horizontal cursors gets two independent pairs\&. The \fBPair with\fP men
 Both directions use physical coordinates\&. Several X crossings leave ΔX and slope empty while ΔY remains
 available for comparable levels\&. Adding an existing ordered pair returns its ID\&. The opposite direction can coexist\&. Reversing into an existing
 pair is rejected\&. Removing a cursor deletes only pairs using it\&. Removing a pair preserves both cursors\&.
+.PP
+Editing a cursor or pair updates its labels in place\&. Hiding or removing a cursor leaves unrelated
+guides and pair boxes visible\&. Boxes can shift to avoid overlapping when their text or placement changes\&.
 .PP
 Each visible pair has a box showing its name and the defined signed differences, destination minus origin\&.
 ΔX and ΔY use the same precision and number format as the table\&. On polar and Smith charts these are the real

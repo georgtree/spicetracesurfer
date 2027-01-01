@@ -679,8 +679,9 @@ the guide stays at the requested X, so snapped dots can lie on either side of it
 pointer motion resumes the configured mode after release or Escape. This leaves plot settings and recordings unchanged.</p>
 <p>With an RBC build that supports <code class="docutils literal notranslate"><span class="pre">-transient</span></code>, the guide you drag, its labels, crossing points and affected pair
 boxes temporarily appear above stationary markers. This lets RBC reuse the stationary part of the plot.
-Release the mouse to commit the move or press Escape to cancel. After the plot repaints, surviving markers
-return to their previous stacking order. Locked cursors stay in place. Older RBC builds use ordinary drawing.</p>
+Release the mouse to commit the move or press Escape to cancel. The guide stays visible until the plot
+updates it with the committed reading. Surviving markers return to their previous stacking order.
+Locked cursors stay in place. Older RBC builds use ordinary drawing.</p>
 <p>Start a drag inside a name, coordinate or crossing label on any selected track. The guide keeps its horizontal offset from the
 pointer, even when grabbed near the end of a long name. Hiding the label removes its hit area. You can still drag
 within five pixels of the vertical guide by default. When guides overlap, the newest visible guide wins. Use the
@@ -881,6 +882,8 @@ and two horizontal cursors gets two independent pairs. The <strong>Pair with</st
 Both directions use physical coordinates. Several X crossings leave ΔX and slope empty while ΔY remains
 available for comparable levels. Adding an existing ordered pair returns its ID. The opposite direction can coexist. Reversing into an existing
 pair is rejected. Removing a cursor deletes only pairs using it. Removing a pair preserves both cursors.</p>
+<p>Editing a cursor or pair updates its labels in place. Hiding or removing a cursor leaves unrelated
+guides and pair boxes visible. Boxes can shift to avoid overlapping when their text or placement changes.</p>
 <p>Each visible pair has a box showing its name and the defined signed differences, destination minus origin.
 ΔX and ΔY use the same precision and number format as the table. On polar and Smith charts these are the real
 and imaginary differences, with Δparameter for the sweep when available. Drag either cursor to preview the

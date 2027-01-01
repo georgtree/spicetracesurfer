@@ -949,7 +949,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         set item [my Options $defaults [dict remove $options autopair]]
         set Serial $number
         dict set Cursors $id $item
-        $Window refreshCursors $id
+        $Window refreshCursors $id true
         if {$autopair} {
             set peers [my partners $id]
             if {[llength $peers] == 1} {
@@ -1022,11 +1022,16 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             dict set Hints $id $wave $index
         }
         dict set Cursors $id $item
-        # A move retains the guide mappings. Structural edits must still retire
-        # their old markers synchronously before releasing any axes.
-        set positionOnly [expr {![dict size [dict remove $options x y branches index fraction param hint]] &&
-                [dict get $current axis] eq [dict get $item axis]}]
-        $Window refreshCursors $id $positionOnly
+        # Keep markers for appearance and sampling edits, including step and summon.
+        # Hidden guides and obsolete mappings must be retired before releasing axes.
+        set reuse [dict get $item visible]
+        foreach field {axis tracks waveform all} {
+            if {[dict getdef $current $field {}] ne [dict getdef $item $field {}]} {
+                set reuse false
+                break
+            }
+        }
+        $Window refreshCursors $id $reuse
         if {[dict get $current axis] ne [dict get $item axis]} {
             $Window releaseCursorAxis [dict get $current axis]
         }
@@ -1085,8 +1090,8 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         # Delete only pairs touching the removed cursor.
         #  id - Cursor ID.
         set current [my Current $id]
-        my ForgetCursor $id
-        $Window refreshCursors $id
+        set retired [my ForgetCursor $id]
+        $Window refreshCursors $retired
         if {!$Chart} {
             $Window releaseCursorAxis [dict get $current axis]
         }
@@ -1095,17 +1100,20 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
     method ForgetCursor {id} {
         # Drop an endpoint and dependent pairs before the plot reconciles their markers.
         #  id - Cursor ID.
+        # Returns: IDs of all retired marker owners.
+        set retired [list $id]
         dict unset Cursors $id
         dict unset Hints $id
         dict for {key pair} $Pairs {
             if {$id in [list [dict get $pair from] [dict get $pair to]]} {
+                lappend retired $key
                 dict unset Pairs $key
             }
         }
         if {[info exists Scripts]} {
             $Scripts prune
         }
-        return
+        return $retired
     }
     method SwapCoordinates {reading} {
         # Restore physical coordinates after sampling against the Y vector.
@@ -1305,7 +1313,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             }
         }
         if {[llength $changed]} {
-            $Window refreshCursors
+            $Window refreshCursors $changed [expr {$key eq {locked} || $value}]
         }
         return $changed
     }
@@ -1584,7 +1592,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 }
                 set id pair[incr PairSerial]
                 dict set Pairs $id [dict create id $id name P$PairSerial from $key to $value overrides $overrides]
-                $Window refreshCursors
+                $Window refreshCursors $id true
                 return $id
             }
         }
@@ -1602,8 +1610,9 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                     set overrides [my PairOverrides [dict get $pair from] $value]
                 }
                 dict set Pairs $key overrides $overrides
-                $Window refreshCursors
-                return [my PairDefinition [dict get $Pairs $key]]
+                set definition [my PairDefinition [dict get $Pairs $key]]
+                $Window refreshCursors $key [expr {[dict get $definition labelposition] ne {hidden}}]
+                return $definition
             }
             values {
                 return [my Compare $pair]
@@ -1633,14 +1642,14 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 if {[info exists Scripts]} {
                     $Scripts prune
                 }
-                $Window refreshCursors
+                $Window refreshCursors $key
                 return
             }
             default {
                 return -code error "Unknown pair operation '$operation'"
             }
         }
-        $Window refreshCursors
+        $Window refreshCursors $key true
         return $key
     }
 }

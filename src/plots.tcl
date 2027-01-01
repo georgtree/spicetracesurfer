@@ -1067,7 +1067,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {($style ne $CursorStyle) || ($sides ne $PairSides)} {
             set PairSides $sides
             set CursorStyle $style
-            my refreshCursors
+            my refreshCursors {} true
         } elseif {$changed} {
             my QueueCursorLabels
         }
@@ -1193,30 +1193,37 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         my Notify <<PlotWindowMeasurementsChanged>> [dict create preview $preview]
     }
-    method refreshCursors {{id {}} {positionOnly false}} {
-        # Retire outdated markers before RBC releases their axes. Coalesce redraws at idle.
-        #  id - Changed cursor or empty for a structural change.
-        #  positionOnly - Retain the preview until DrawCursor and DrawPairs update it in place.
+    method refreshCursors {{ids {}} {reuse false}} {
+        # Coalesce edits at idle. Only retire hidden, removed or remapped owners immediately.
+        #  ids - Changed cursor or pair IDs, or empty for the entire plot.
+        #  reuse - Keep existing markers until the new readings are ready.
         if {![info exists Cursors]} {
             return
         }
-        if {($CursorDrag ne {}) && (($id eq {}) || ([lindex $CursorDrag 0] eq $id))} {
+        if {($CursorDrag ne {}) && (($ids eq {}) || ([lindex $CursorDrag 0] in $ids))} {
             my EndCursorDrag
         }
-        if {$id eq {}} {
-            set ids [$Cursors ids]
-            set markers [$Graph marker names stsMeasure_*]
-        } elseif {$positionOnly} {
-            # RBC may already have a redraw queued ahead of PaintCursors.
-            set ids [list $id]
-            set markers {}
-        } else {
-            set ids [list $id]
-            set markers [concat [$Graph marker names stsMeasure_${id}_*] [$Graph marker names stsMeasure_pair*]]
+        if {!$reuse} {
+            if {$ids eq {}} {
+                set markers [$Graph marker names stsMeasure_*]
+            } else {
+                # Removed pairs are already included in ids. Live pairs can still
+                # reference an endpoint's old axis when it is hidden or remapped.
+                set patterns [lmap id $ids {format {stsMeasure_%s_*} $id}]
+                foreach pair [$Cursors pair list] {
+                    set info [$Cursors pair info $pair]
+                    if {([dict get $info from] in $ids) || ([dict get $info to] in $ids)} {
+                        lappend patterns stsMeasure_${pair}_*
+                    }
+                }
+                set markers [$Graph marker names {*}$patterns]
+            }
+            if {[llength $markers]} {
+                $Graph marker delete {*}$markers
+            }
         }
-        if {[llength $markers]} {
-            $Graph marker delete {*}$markers
-        }
+        if {$ids eq {}} {set ids [$Cursors ids]}
+        # A pair ID schedules a layout pass without repainting either endpoint.
         foreach key $ids {
             dict set CursorDirty $key 1
         }
@@ -1350,20 +1357,25 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 # Even an unrelated pair can shift when two boxes start or stop overlapping.
                 # Keep its layout slot but avoid invalidating the stationary cache on every motion.
                 set signature [list $placement $text $options]
+                set previous [dict getdef $PairDrawn $id {}]
                 dict set drawn $id $signature
+                if {($previous eq $signature) && [dict exists $stale $name] &&
+                        [dict exists $stale ${name}:frame]} {
+                    dict unset stale $name
+                    dict unset stale ${name}:frame
+                    continue
+                }
                 if {[dict size $DragOwners] && ![dict exists $DragOwners $id]} {
-                    if {[dict getdef $PairDrawn $id {}] eq $signature && [dict exists $stale $name] &&
-                            [dict exists $stale ${name}:frame]} {
-                        dict unset stale $name
-                        dict unset stale ${name}:frame
-                        continue
-                    }
                     my LiftCursorMarkers [list $id]
                 }
                 lassign $placement track mapx mapy coords anchor dx dy
-                # A horizontal midpoint can move to a different track during a drag.
-                if {([dict exists $stale $name]) && ($track ne {}) && ([$Graph marker cget $name -track] ne $track)} {
-                    $Graph marker delete $name ${name}:frame
+                # Reversing a pair can change its axis even on the same track.
+                if {($track ne {}) && ([lrange [lindex $previous 0] 0 2] ne [list $track $mapx $mapy])} {
+                    foreach part [list $name ${name}:frame] {
+                        if {[dict exists $stale $part]} {
+                            $Graph marker configure $part -track $track -mapx $mapx -mapy $mapy
+                        }
+                    }
                 }
                 my CursorTag $name $track $mapx $mapy $coords $anchor $text $options $dx $dy
                 dict unset stale $name
@@ -1700,15 +1712,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         set dots [dict get $style showpoints]
         set values [dict get $style showcrossings]
-        if {(!$dots) && (!$values)} {
-            return
-        }
-        # Reuse markers during drag and retire only hits that have disappeared.
+        # Collect obsolete label frames as well as their text. A style change
+        # can turn off both kinds of hit marker in a single edit.
+        set patterns [list ${prefix}point* ${prefix}extra* ${prefix}crossing*]
+        if {![dict get $style showlabel]} {lappend patterns ${prefix}tag*}
+        if {![dict get $style showcoordinate]} {lappend patterns ${prefix}coordinate*}
         set stale {}
-        foreach pattern {point* extra* crossing*} {
-            foreach marker [$Graph marker names $prefix$pattern] {
-                dict set stale $marker 1
-            }
+        foreach marker [$Graph marker names {*}$patterns] {
+            dict set stale $marker 1
+        }
+        if {!$dots && !$values} {
+            if {[dict size $stale]} {$Graph marker delete {*}[dict keys $stale]}
+            return
         }
         if {$dots} {
             set pointFont [list [font actual TkDefaultFont -family] [dict get $style pointsize]]
@@ -1734,7 +1749,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 set valueName ${prefix}crossing${i}_$wave
                 if {($values) && ([my CursorCrossing $valueName $wave $dimension $reading $hit $options $tagOptions])} {
                     dict unset stale $valueName
-                dict unset stale ${valueName}:frame
+                    dict unset stale ${valueName}:frame
                 }
                 set name ${prefix}extra[incr i]_$wave
             }
@@ -2613,6 +2628,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {([my configure -type] eq {smith}) && [dict exists $options -smithgrid]} {
             $Graphtoolbar configure -smithgrid [dict get $settings -smithgrid]
         }
+        set remapped false
         if {([my configure -type] in {polar smith}) &&\
                     ([dict exists $options -datacoordinates] || [dict exists $options -angleunits] ||\
                              [dict exists $options -cdataformat] || [dict exists $options -z0])} {
@@ -2626,11 +2642,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 }
                 if {[dict size $edits]} {
                     $Graph element configure $waveform {*}$edits
+                    set remapped true
                 }
             }
         }
         if {[my configure -type] ne {graph}} {
-            my refreshCursors
+            my refreshCursors {} [expr {!$remapped}]
         }
         set Title $name
         set GraphPreferences $settings
@@ -3555,7 +3572,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         dict set AxisSettings $axis name $name
         dict set AxisSettings $axis edited true
-        my refreshCursors
+        my refreshCursors {} true
         my Notify <<PlotWindowAxisRenamed>> [dict create axis $axis track $track old $old name $name]
         return $name
     }
