@@ -250,6 +250,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         switch -- [dict get $change operation] {
             tabtitle {
                 [dict get $Documents [dict get $change page]] perform title [dict get $change title]
+                event generate $Path <<ScriptTitleCommitted>> -data [list [dict get $change oldtitle] [dict get $change title]]
             }
             deletetab {
                 dict unset Documents [dict get $change page]

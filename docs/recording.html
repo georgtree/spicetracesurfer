@@ -68,6 +68,7 @@
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Recording and replay</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#action-recording-and-replay">Action recording and replay</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#choosing-what-to-record">Choosing what to record</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#recording-widget-interactions">Recording widget interactions</a></li>
 </ul>
 </li>
 </ul>
@@ -180,10 +181,10 @@ one block in TkCon.</p>
 <span class="nv">record</span><span class="w"> </span>save<span class="w"> </span>appearance.tcl
 </pre></div>
 </div>
-<p>Here the buffer contains four commands. Replaying <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">accept</span></code> applies the draft, so the recorder omits
-the <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code> invoked by that action. A separate <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code> still records normally. Two deliberate calls
-with identical arguments remain separate. Likewise, <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">invoke</span></code> owns its callback and <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">sashpos</span></code>
-owns the resulting change in track sizes. Reading the sash position adds nothing.</p>
+<p>Here the buffer contains four commands. Replaying <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">accept</span></code> applies the draft, so the recorder omits the <code class="docutils literal notranslate"><span class="pre">prefs</span>
+<span class="pre">set</span></code> invoked by that action. A separate <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code> still records normally. Two deliberate calls with identical
+arguments remain separate. Likewise, <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">invoke</span></code> owns its callback and <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">sashpos</span></code> owns the resulting change in
+track sizes. Reading the sash position adds nothing.</p>
 <table class="docutils align-default">
 <colgroup>
 <col style="width: 50.0%" />
@@ -212,14 +213,78 @@ owns the resulting change in track sizes. Reading the sash position adds nothing
 </tr>
 </tbody>
 </table>
-<p>Both modes skip queries, help, failed commands and recorder controls. File browsing records the resolved
-<code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">open</span></code> after a successful choice. Plot export dialogs and evaluation commands are excluded. Actions
-submitted by evaluated scripts can still be recorded.</p>
-<p>Interface mode follows application commands and supported widget callbacks. It does not capture every
-keystroke or mouse event. A native gesture that submits only a mutation still records that mutation.
-For reproducible input use commands such as <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">set</span></code> and <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span></code>. Keep the initial windows,
-selection, clipboard and viewport consistent when the recorded actions depend on them. Review scripts
-before sharing or sourcing them. They can contain draft text, paths and commands that write files.</p>
+<p>Both modes skip queries, help, failed commands and recorder controls. File browsing records the resolved <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">open</span></code>
+after a successful choice. Plot export dialogs and evaluation commands are excluded. Actions submitted by evaluated
+scripts can still be recorded.</p>
+<p>Interface mode follows application commands and supported widget callbacks. It does not capture every keystroke or mouse
+event. A native gesture that submits only a mutation still records that mutation.  For reproducible input use commands
+such as <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">set</span></code> and <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span></code>. Keep the initial windows, selection, clipboard and viewport consistent when the
+recorded actions depend on them. Review scripts before sharing or sourcing them. They can contain draft text, paths and
+commands that write files.</p>
+</section>
+<section id="recording-widget-interactions">
+<span id="r-guide-recording-recording-widget-interactions"></span><span id="r-3a3aguide3a3arecordingqzrecording20widget20interactions"></span><h3>Recording widget interactions<a class="headerlink" href="#recording-widget-interactions" title="Link to this heading"></a></h3>
+<p>Start an interface recording before working in the GUI. The recorder uses public commands for these gestures.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Gesture</p></th>
+<th class="head"><p>What appears in the script</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Select rows, move item focus or scroll Data</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">select</span></code> with the final paths, <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">clear</span></code>, <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">focus</span></code>, <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">xview</span></code> or <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">yview</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Switch Inspector pages</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">inspector</span> <span class="pre">data</span></code> or <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">inspector</span> <span class="pre">properties</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Change Preferences pages, sections or search filters</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">page</span></code>, <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">section</span></code> or <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">filter</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Restore defaults or choose a preference colour</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">defaults</span></code> or <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">pickcolor</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Select activity rows or move the details divider</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">log</span> <span class="pre">selection</span></code> or <code class="docutils literal notranslate"><span class="pre">log</span> <span class="pre">sashpos</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Navigate the property sheet, resize columns or scroll</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyactivate</span></code>, <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertycolumn</span></code> or <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyview</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Edit a property</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">editproperty</span></code>, filter or draft edits, then <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commitproperty</span></code> or <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">cancelproperty</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Rename a source, calculated trace, tab, plot or scratch document</p></td>
+<td><p>The corresponding <code class="docutils literal notranslate"><span class="pre">editname</span></code> command, then <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">namedraft</span></code> and <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commitname</span></code> or <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">cancelname</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Edit an application form</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">filter</span></code>, <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span></code>, representation, remember and list navigation commands, then <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">accept</span></code> or <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">cancel</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>For example, open the source menu, choose <strong>Rename source…</strong>, type a new name and press Return.  With <code class="docutils literal notranslate"><span class="pre">sample.csv</span></code>
+already loaded, the interface recording can contain these three lines.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">data</span><span class="w"> </span>editname<span class="w"> </span>sample.csv
+<span class="nv">session</span><span class="w"> </span>namedraft<span class="w"> </span><span class="o">{</span><span class="nv">Run</span><span class="w"> </span><span class="mi">2</span><span class="o">}</span>
+<span class="nv">session</span><span class="w"> </span>commitname
+</pre></div>
+</div>
+<p>The commit performs the rename. Mutation mode keeps just <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">rename</span> <span class="pre">sample.csv</span> <span class="pre">{Run</span> <span class="pre">2}</span></code>.</p>
+<p>The recorder keeps discrete actions such as switching to another page and back. It combines successive edits or scrolls
+in the same widget until the next recorded action or recording read. For example, typing <code class="docutils literal notranslate"><span class="pre">2</span></code> followed by <code class="docutils literal notranslate"><span class="pre">3</span></code> into an
+empty property field before pressing Return records one <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertydraft</span> <span class="pre">23</span></code> before the commit. Pausing between
+keystrokes does not split the draft.</p>
+<p>Reading, stopping or saving captures pending changes. Clearing the recording discards pending changes and takes the
+current widgets as the new starting point. These rules apply in interface mode only.</p>
+<p>A failed commit can leave an editable draft in the recording. Cancellation discards it on replay, but the draft text
+remains visible in the saved script. Preferences field values are captured on successful submission. Native file
+browsing still records the resolved file.</p>
+<p>Replay needs the same starting objects. Scroll positions depend on the viewport, and log selections require the same
+visible entry IDs. A recorded tree focus identifies a row, independently of which widget has keyboard focus. Native menu
+navigation, individual editor keystrokes and TkCon input are outside this set of gestures.</p>
 <hr class="docutils" />
 <p class="centered">
 <strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">

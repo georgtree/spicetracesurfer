@@ -106,6 +106,21 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
             focus $PreviousFocus
         }
     }
+    method Navigation {} {
+        # Compare each notebook with its own previous section, including across page changes.
+        set state {}
+        foreach index [lsort [array names Subwidgets choice,*]] {
+            set key [string range $index 7 end]
+            dict set state [list filter -$key] [$Subwidgets($index) filter]
+        }
+        dict set state page [my Page {}]
+        foreach page [$Subwidgets(notebook) tabs] {
+            if {[winfo exists $page.sections] && ([winfo class $page.sections] eq {TNotebook})} {
+                dict set state [list section [winfo name $page]] [winfo name [$page.sections select]]
+            }
+        }
+        return $state
+    }
     method Page {name} {
         # Select a validated page or read the live notebook selection.
         #  name - Page name or empty for a query.
@@ -190,6 +205,16 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         }
         return $preferences
     }
+    method Request {operation args} {
+        if {$ActionCommand ne {}} {
+            return [uplevel #0 [list {*}$ActionCommand $operation {*}$args]]
+        }
+        if {$operation eq {defaults}} {
+            my LoadDraft {}
+        } else {
+            my pickColor [string range [lindex $args 0] 1 end]
+        }
+    }
     method Dismiss {} {
         if {$ActionCommand eq {}} {
             my hide
@@ -227,6 +252,8 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         # Section identifiers belong to each page. Field names belong to the entire draft.
         set w $Subwidgets(container)
         set Subwidgets(notebook) [ttk::notebook $w.notebook -style Preferences.TNotebook]
+        set changed [list event generate $Subwidgets(window) <<PreferencePageChanged>>]
+        bind $Subwidgets(notebook) <<NotebookTabChanged>> $changed
         foreach {name title options} $pages {
             if {![dict size $options]} {
                 continue
@@ -235,6 +262,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
             $Subwidgets(notebook) add $frame -text $title -sticky nsew
             if {[dict exists $options sections]} {
                 set book [ttk::notebook $frame.sections]
+                bind $book <<NotebookTabChanged>> $changed
                 pack $book -fill both -expand yes
                 foreach {section label fields} [dict get $options sections] {
                     set tab [ttk::frame $book.$section -padding 10]
@@ -308,12 +336,16 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
                 return -code error "Unknown preference type for '$key'"
             }
         }
+        if {[info exists Subwidgets(choice,$key)]} {
+            bind $w <<FilterChanged>> [list event generate $Subwidgets(window) <<PreferenceFilterChanged>>]
+            bind $w <<FilterClearing>> [list event generate $Subwidgets(window) <<PreferencePageChanged>>]
+        }
         ttk::label $frame.${key}Label -text $label
         grid $frame.${key}Label -row $row -column 0 -sticky w -pady 5 -padx {0 15}
         grid $w -row $row -column 1 -sticky ew -pady 5
         if {[dict exists $field colors]} {
             set Subwidgets(swatch,$key) [canvas $frame.${key}Swatch -width 20 -height 14 -highlightthickness 1]
-            ttk::button $frame.${key}Pick -text {Choose…} -command [namespace code [list my pickColor $key]]
+            ttk::button $frame.${key}Pick -text {Choose…} -command [namespace code [list my Request pickcolor -$key]]
             grid $frame.${key}Pick -row $row -column 3 -padx {5 0}
             grid $frame.${key}Swatch -row $row -column 2 -padx {5 0}
             ::trace add variable $var write [namespace code [list my Swatch $key]]
@@ -386,7 +418,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         #  enabled - Whether the session has a global file.
         set w $Subwidgets(container)
         set frame [ttk::frame $w.buttons]
-        ttk::button $frame.defaults -text {Restore defaults} -command [namespace code {my LoadDraft {}}]
+        ttk::button $frame.defaults -text {Restore defaults} -command [namespace code {my Request defaults}]
         pack $frame.defaults -side left -padx 4
         if {$storage ne {}} {
             set Subwidgets(file) [ttk::button $frame.file -text {File ▾} -width 7 -command [namespace code {my PostFileMenu}]]

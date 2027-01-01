@@ -217,6 +217,19 @@ oo::class create ::spicetracesurfer::gui::ActivityLog {
             my sashpos [$Path.split sashpos 0]
         }
     }
+    method WatchSelection {script} {
+        bind $Tree <<TreeviewSelect>> +$script
+        bind $Path.split <ButtonPress-1> +$script
+        bind $Path.split <ButtonRelease-1> +$script
+    }
+    method RecordingState {} {
+        # Avoid selection's implicit refresh while sampling the hidden pane.
+        set position {}
+        if {[winfo ismapped $Path.split]} {
+            set position [my sashpos]
+        }
+        return [list [$Tree selection] $position]
+    }
     method sashpos {{position {}}} {
         # Read or move the divider between the list and the selected entry.
         #  position - Optional pixel offset from the top of the list.

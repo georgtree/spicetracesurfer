@@ -107,16 +107,50 @@ command discovery and recording in `sessionIntegration.test`.
 
 The `Session` class owns the recording buffer and execution guard. GUI callbacks resolve objects to literal names, then
 pass the same arguments as the console to `Execute`. The outer recordable command owns synchronous callbacks until it
-returns. The session appends it on success and refreshes the graph and layout baselines in `finally`.
-This prevents delayed notifications of the same change from producing a second command. No text comparison
-or timeout suppresses later actions.
+returns. The session appends it on success and refreshes the graph and layout baselines in `finally`.  This prevents
+delayed notifications of the same change from producing a second command. No text comparison or timeout suppresses later
+actions.
 
 In interface mode, `RecordInterface` excludes read forms and interactive operations that require a resolved
-result. Extend it when adding a dual-purpose interface command. `OwnInterface` checks the current popup or
-form. A native file chooser delegates to the resolved operation. A menu that would launch one records
-`menu close` before delegating. Nonblocking forms release the guard when shown. Their eventual acceptance
-owns its own callback. `RememberInterface` tracks draft values so a native submission can supply missing
-edits before the recorded acceptance. A rejected submission leaves the last recorded draft intact.
+result. Extend it when adding a dual-purpose interface command. `OwnInterface` checks the current popup or form. A
+native file chooser delegates to the resolved operation. A menu that would launch one records `menu close` before
+delegating. Nonblocking forms release the guard when shown. Their eventual acceptance owns its own
+callback. `RememberInterface` tracks the open form and the preference draft. A rejected submission leaves the widget
+open and adds no commit.
+
+### Native interface events
+
+All paths append complete Tcl command lists through `Session RecordAction`. The command owner can publish an accepted
+action together with its staged draft. Native observers, including graph and layout callbacks, can publish only while
+recording is active and no command is executing. Observe a completed widget change directly. Calling its public setter
+again would repeat the action.
+
+In interface mode, `DirtyInterface` marks one or more entries in a session-local dictionary.  The keys are `data`,
+`inspector`, `properties`, `preferences`, `name`, `dialog` and `log`.  Repeated notifications share one
+flag. `NativeNavigation` drains pending flags immediately for discrete transitions, so a page switch and its reversal
+both survive. Typing and scrolling can wait until the next recordable action, read, save or stop. `WatchDraft` traces
+changes to temporary editor widgets for the lifetime of each widget. There is no polling timer.
+
+`SampleInterface` visits flagged observers in first-notification order. It removes the pending batch before sampling,
+leaving new flags for the next boundary. During a command, notifications still set flags. `CommandSurfaces` also marks
+the affected widgets for setters that emit no event or queue one for later, including nested setters. The outer command
+refreshes those baselines silently on exit. A delayed event with unchanged state therefore produces no duplicate.
+`ResetInterface` takes a full silent snapshot on start and clear. Graph and layout baselines retain their own update
+rules.
+
+When adding a widget interaction, connect its change notification to the relevant flag, check whether its setter needs a
+`CommandSurfaces` entry and test the emitted command and observer counts. The `recordingDirty` tests demonstrate how to
+count snapshots in one session.
+
+The recorder compares tree IDs inside the session and resolves public paths only for changed selections and focus. The
+log view exposes a read that leaves scheduled refreshes alone. Filters are sampled before a choice clears the search
+text. Each Preferences notebook retains its own previous section.
+
+The Data panel and property editor offer native submissions to the session. In interface mode the session runs the
+public commit with its usual validation. Elsewhere the widget continues through its original callback. Splitlayout
+reports a successful title change after the entry has closed. `NativeTitle` matches the previous edit target and uses
+the accepted text to finish the recording. A session-local binding tag reads the draft before Escape destroys the
+entry. All these paths leave mutation recording intact.
 
 ## Application actions and widget notifications
 

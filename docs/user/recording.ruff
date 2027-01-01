@@ -36,25 +36,68 @@ set actions [record stop]
 record save appearance.tcl
 ```
 
-Here the buffer contains four commands. Replaying `prefs accept` applies the draft, so the recorder omits
-the `prefs set` invoked by that action. A separate `prefs set` still records normally. Two deliberate calls
-with identical arguments remain separate. Likewise, `menu invoke` owns its callback and `track sashpos`
-owns the resulting change in track sizes. Reading the sash position adds nothing.
+Here the buffer contains four commands. Replaying `prefs accept` applies the draft, so the recorder omits the `prefs
+set` invoked by that action. A separate `prefs set` still records normally. Two deliberate calls with identical
+arguments remain separate. Likewise, `menu invoke` owns its callback and `track sashpos` owns the resulting change in
+track sizes. Reading the sash position adds nothing.
 
-| Command | Effect |
-|---|---|
-| `record mode` | Return `mutation` or `interface`, including after Stop. Initially `mutation`. |
-| `record status` | Return 1 while recording or 0 when stopped. |
-| `record commands` | Inspect the current list without stopping. |
-| `record clear` | Empty the list without changing the mode or recording status. |
-| `record start` | Start a fresh mutation recording, even after an interface recording. |
+| Command           | Effect                                                                        |
+|-------------------|-------------------------------------------------------------------------------|
+| `record mode`     | Return `mutation` or `interface`, including after Stop. Initially `mutation`. |
+| `record status`   | Return 1 while recording or 0 when stopped.                                   |
+| `record commands` | Inspect the current list without stopping.                                    |
+| `record clear`    | Empty the list without changing the mode or recording status.                 |
+| `record start`    | Start a fresh mutation recording, even after an interface recording.          |
 
-Both modes skip queries, help, failed commands and recorder controls. File browsing records the resolved
-`data open` after a successful choice. Plot export dialogs and evaluation commands are excluded. Actions
-submitted by evaluated scripts can still be recorded.
+Both modes skip queries, help, failed commands and recorder controls. File browsing records the resolved `data open`
+after a successful choice. Plot export dialogs and evaluation commands are excluded. Actions submitted by evaluated
+scripts can still be recorded.
 
-Interface mode follows application commands and supported widget callbacks. It does not capture every
-keystroke or mouse event. A native gesture that submits only a mutation still records that mutation.
-For reproducible input use commands such as `editor set` and `dialog draft`. Keep the initial windows,
-selection, clipboard and viewport consistent when the recorded actions depend on them. Review scripts
-before sharing or sourcing them. They can contain draft text, paths and commands that write files.
+Interface mode follows application commands and supported widget callbacks. It does not capture every keystroke or mouse
+event. A native gesture that submits only a mutation still records that mutation.  For reproducible input use commands
+such as `editor set` and `dialog draft`. Keep the initial windows, selection, clipboard and viewport consistent when the
+recorded actions depend on them. Review scripts before sharing or sourcing them. They can contain draft text, paths and
+commands that write files.
+
+### Recording widget interactions
+
+Start an interface recording before working in the GUI. The recorder uses public commands for these gestures.
+
+| Gesture                                                          | What appears in the script                                                                                                      |
+|------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| Select rows, move item focus or scroll Data                      | `data select` with the final paths, `data clear`, `data focus`, `data xview` or `data yview`                                    |
+| Switch Inspector pages                                           | `session inspector data` or `session inspector properties`                                                                      |
+| Change Preferences pages, sections or search filters             | `prefs page`, `prefs section` or `prefs filter`                                                                                 |
+| Restore defaults or choose a preference colour                   | `prefs defaults` or `prefs pickcolor`                                                                                           |
+| Select activity rows or move the details divider                 | `log selection` or `log sashpos`                                                                                                |
+| Navigate the property sheet, resize columns or scroll            | `session propertyactivate`, `session propertycolumn` or `session propertyview`                                                  |
+| Edit a property                                                  | `session editproperty`, filter or draft edits, then `session commitproperty` or `session cancelproperty`                        |
+| Rename a source, calculated trace, tab, plot or scratch document | The corresponding `editname` command, then `session namedraft` and `session commitname` or `session cancelname`                 |
+| Edit an application form                                         | `dialog filter`, `dialog draft`, representation, remember and list navigation commands, then `dialog accept` or `dialog cancel` |
+
+For example, open the source menu, choose **Rename source...**, type a new name and press Return.  With `sample.csv`
+already loaded, the interface recording can contain these three lines.
+
+```tcl
+data editname sample.csv
+session namedraft {Run 2}
+session commitname
+```
+
+The commit performs the rename. Mutation mode keeps just `data rename sample.csv {Run 2}`.
+
+The recorder keeps discrete actions such as switching to another page and back. It combines successive edits or scrolls
+in the same widget until the next recorded action or recording read. For example, typing `2` followed by `3` into an
+empty property field before pressing Return records one `session propertydraft 23` before the commit. Pausing between
+keystrokes does not split the draft.
+
+Reading, stopping or saving captures pending changes. Clearing the recording discards pending changes and takes the
+current widgets as the new starting point. These rules apply in interface mode only.
+
+A failed commit can leave an editable draft in the recording. Cancellation discards it on replay, but the draft text
+remains visible in the saved script. Preferences field values are captured on successful submission. Native file
+browsing still records the resolved file.
+
+Replay needs the same starting objects. Scroll positions depend on the viewport, and log selections require the same
+visible entry IDs. A recorded tree focus identifies a row, independently of which widget has keyboard focus. Native menu
+navigation, individual editor keystrokes and TkCon input are outside this set of gestures.

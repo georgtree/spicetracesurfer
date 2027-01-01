@@ -14,6 +14,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             FileDataSources SourceRenameEnabled PreviousErrorHandler FocusAfter DragTag DragState DragThreshold\
             ToggleablePanes PaneVisibility Preferences DefaultFamilies Recording Recorded RecordingMode Executing Managers Previous\
             PendingAdd GraphState SelectedPage ToolbarAfter ClickSelect
+    variable InterfaceState InterfaceDirty EmitInterface TitleTag
     variable RecordingOwner RecordedDraft RecordedForm FormDraft
     variable PreviousConsoleFont PreviousConsoleSide PreviousGrips
     variable History ActivityView FirstActivity PlotTitles InCursorScript
@@ -604,6 +605,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set Recording 0
         ::spicetracesurfer::gui::commands::Uninstall [self]
         # Destroying the root also removes Tk's bind command.
+        if {[info exists TitleTag]} {
+            bind $TitleTag <Escape> {}
+        }
         if {[info exists DragTag]} {
             foreach event [bind $DragTag] {
                 bind $DragTag $event {}
@@ -1215,9 +1219,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set bg [ttk::style lookup TFrame -background]
         set view [::frame $book.body -background $bg -borderwidth 0 -highlightthickness 0]
         set WidgetsPaths(dataPanel) [DataPanel $view.dataPanel -actioncommand [namespace code {my GuiAction data}]\
-                                             {*}$options]
+                                             -submitnamecommand [namespace code {my NativeTreeCommit}] {*}$options]
         bind $WidgetsPaths(dataPanel) <<ValidationFailed>> [namespace code {my Log warn source %d}]
-        set WidgetsPaths(properties) [PropertyEditor $view.properties [namespace code {my GuiAction session pickcolor}]]
+        set WidgetsPaths(properties) [PropertyEditor $view.properties [namespace code {my GuiAction session pickcolor}]\
+                                              [namespace code {my NativeProperty}]]
         foreach {key label} {dataPanel Data properties Properties} {
             set page [::frame $book.$key -background $bg -borderwidth 0 -highlightthickness 0]
             foreach event {<Map> <Configure>} {
@@ -1746,6 +1751,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     -applycommand [namespace code {my Execute prefs set}]\
                     -storagecommand [namespace code {my PreferenceFileAction}] -globalenabled [expr {$PreferenceFile ne {}}]]
         }
+        bind $WidgetsPaths(preferences) <<PreferenceFilterChanged>> [namespace code {my DirtyInterface preferences}]
+        bind $WidgetsPaths(preferences) <<PreferencePageChanged>> [namespace code {my NativeNavigation preferences}]
         bind $WidgetsPaths(preferences) <<ValidationFailed>> [namespace code {my Log warn preferences %d}]
         $WidgetsPaths(preferences) show [my preferences]
     }
@@ -4058,6 +4065,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  menu - Record submenu whose entries reflect the current session.
         #
         # Collect pending graph changes before deciding whether Clear and Save are available.
+        my SampleInterface 1
         my SampleGraphs 1
         foreach label {Start {Start interface}} {
             $menu entryconfigure $label -state [expr {$Recording ? {disabled} : {normal}}]
@@ -4086,6 +4094,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #
         # Install overrides for actions the session can execute directly. Observe completed layout edits
         # and changes in both the initial plot windows and windows created later.
+        set InterfaceState {}
+        set InterfaceDirty {}
         set Recording 0
         set RecordingOwner {}
         set RecordingMode mutation
@@ -4107,6 +4117,22 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set data $WidgetsPaths(dataPanel)
         set tree [$data subwidget treeview]
+        bind $tree <<TreeviewSelect>> +[namespace code {my NativeNavigation data}]
+        foreach event {<KeyRelease> <ButtonRelease-1> <<DataViewportChanged>>} {
+            bind $tree $event +[namespace code {my DirtyInterface data}]
+        }
+        bind $WidgetsPaths(properties) <<PropertyOpened>> [namespace code {my WatchDraft properties %d}]
+        bind $WidgetsPaths(properties) <<PropertyNavigation>> [namespace code {my DirtyInterface properties}]
+        bind $WidgetsPaths(dataPanel) <<NameOpened>> [namespace code {my WatchDraft name %d}]
+        bind $WidgetsPaths(dataPanel) <<NameClosed>> [namespace code {my NativeNavigation name}]
+        bind $WidgetsPaths(dataBook) <<NotebookTabChanged>> +[namespace code {my NativeNavigation inspector}]
+        set TitleTag [self namespace]::inlineTitle
+        bind $TitleTag <Escape> [namespace code {my CancelNativeTitle}]
+        my WatchTitleEditors $WidgetsPaths(topWinPath)
+        ::spicetracesurfer::gui::commands::Call $ActivityView WatchSelection [namespace code {my NativeNavigation log}]
+        bind $WidgetsPaths(properties) <<PropertyEditChanged>> [namespace code {my NativeNavigation properties}]
+        bind $WidgetsPaths(dataPanel) <<NameClosing>> [namespace code {my NativeNavigation name}]
+        bind $WidgetsPaths(editor) <<ScriptTitleCommitted>> [namespace code {my NativeTitle editor {*}%d}]
         set modifier [expr {[tk windowingsystem] eq {aqua} ? {Option} : {Alt}}]
         # Reserve the first heading press for the fit-all gesture, before Tk queues a sort.
         bind $tree <$modifier-Button-1> {if {[%W identify region %x %y] eq {heading}} {break}}
@@ -4114,6 +4140,401 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         bind $tree <asterisk> [namespace code {my ExpandSubtree; break}]
         bind $tree <<TreeviewOpen>> +[namespace code {my BranchChanged expand}]
         bind $tree <<TreeviewClose>> +[namespace code {my BranchChanged collapse}]
+    }
+
+    ### Native interface recording
+    method RecordingInterface {} {
+        return [expr {[info exists Recording] && $Recording && !$Executing && ($RecordingMode eq {interface})}]
+    }
+    method RecordAction {source args} {
+        # Sole writer for complete public command lists. Only the current owner may publish
+        # while Execute is running. A staged draft and its acceptance are appended together.
+        if {!$Recording || ($Executing && ($source ne {owner}))} {
+            return
+        }
+        lappend Recorded {*}$args
+    }
+    method RecordValue {group operation value} {
+        # The single-word help switch is also a valid name or draft.
+        if {$value eq {-help}} {
+            my RecordAction native [list $group $operation -- -help]
+        } else {
+            my RecordAction native [list $group $operation $value]
+        }
+    }
+    method Observe {key value command} {
+        # Store widget identities separately from replay arguments. A rename must not reselect a row.
+        if {$EmitInterface && [dict exists $InterfaceState $key] && ([dict get $InterfaceState $key] ne $value)} {
+            my RecordAction native $command
+        }
+        dict set InterfaceState $key $value
+    }
+    method ObserveData {} {
+        set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+        set rows [$tree selection]
+        set focus [$tree focus]
+        if {$EmitInterface && ($rows ne [dict getdef $InterfaceState rows {}])} {
+            if {[llength $rows]} {
+                my RecordValue data select [::spicetracesurfer::gui::commands::data::Selection $tree]
+            } else {
+                my RecordAction native {data clear}
+            }
+        }
+        if {$EmitInterface && ($focus ne {}) && ($focus ne [dict getdef $InterfaceState focus {}])} {
+            my RecordValue data focus [::spicetracesurfer::gui::commands::data::ItemPath $tree $focus]
+        }
+        dict set InterfaceState rows $rows
+        dict set InterfaceState focus $focus
+        foreach axis {x y} {
+            set first [lindex [$tree ${axis}view] 0]
+            my Observe data$axis $first [list data ${axis}view moveto $first]
+        }
+    }
+    method ObservePreferences {} {
+        set window [my OpenPreferencesWindow]
+        if {$window eq {}} {
+            dict unset InterfaceState preferences
+            return
+        }
+        set state [::spicetracesurfer::gui::commands::Call $window Navigation]
+        set old [dict getdef $InterfaceState preferences {}]
+        if {$EmitInterface && [dict size $old]} {
+            dict for {op value} $state {
+                if {$value eq [dict getdef $old $op {}]} {
+                    continue
+                }
+                if {[lindex $op 0] eq {section}} {
+                    if {[lindex $op 1] ne [dict get $state page]} {
+                        continue
+                    }
+                    set op section
+                }
+                my RecordAction native [list prefs {*}$op $value]
+            }
+        }
+        dict set InterfaceState preferences $state
+    }
+    method ObserveForm {} {
+        if {($RecordedForm eq {}) || ![winfo exists $RecordedForm] || ([my ActiveDialog] ne $RecordedForm)} {
+            return
+        }
+        set current [::spicetracesurfer::gui::commands::Call $RecordedForm RecordingState]
+        if {$EmitInterface} {
+            dict for {op value} $current {
+                if {$value eq [dict getdef $FormDraft $op {}]} {
+                    continue
+                }
+                if {$op eq {activate}} {
+                    # Replacing the selection focuses the first visible selected row already.
+                    if {$value eq {}} {
+                        continue
+                    }
+                    if {([dict get $current draft] ne [dict get $FormDraft draft]) &&\
+                                ($value eq [lindex [dict get $current draft] 0])} {
+                        continue
+                    }
+                }
+                if {[lindex $op 0] eq {view}} {
+                    if {![dict exists $FormDraft $op]} {
+                        continue
+                    }
+                    my RecordAction native [list dialog {*}$op moveto $value]
+                } else {
+                    my RecordValue dialog $op $value
+                }
+            }
+        }
+        set FormDraft $current
+    }
+    method ObserveProperties {} {
+        set state [::spicetracesurfer::gui::commands::Call $WidgetsPaths(properties) RecordingState]
+        set old [dict getdef $InterfaceState properties {}]
+        dict set InterfaceState properties $state
+        if {!$EmitInterface || ![dict size $old]} {
+            return
+        }
+        set key [dict get $state key]
+        set previous [dict get $old key]
+        if {$previous ne $key} {
+            if {$previous ne {}} {
+                my RecordAction native {session cancelproperty}
+            }
+            if {$key ne {}} {
+                my RecordAction native [list session editproperty $key]
+            }
+        }
+        if {($key eq {}) && ([dict get $state active] ne {}) && ([dict get $state active] ne [dict get $old active])} {
+            my RecordAction native [list session propertyactivate [dict get $state active]]
+        }
+        foreach op {propertyfilter propertydraft} {
+            if {[dict exists $state $op] && ($previous eq $key) &&\
+                        ([dict get $state $op] ne [dict getdef $old $op {}])} {
+                my RecordValue session $op [dict get $state $op]
+            }
+        }
+        foreach column {property value} {
+            set width [dict getdef $state widths $column auto]
+            if {$width ne [dict getdef $old widths $column auto]} {
+                my RecordAction native [list session propertycolumn $column -width $width]
+            }
+        }
+        foreach axis {x y} {
+            if {($previous eq $key) && ([dict get $state $axis] ne [dict get $old $axis])} {
+                my RecordAction native [list session propertyview $axis moveto [dict get $state $axis]]
+            }
+        }
+    }
+    method ObserveName {} {
+        set edit [my NameEdit]
+        set old [dict getdef $InterfaceState name {}]
+        dict set InterfaceState name $edit
+        if {!$EmitInterface} {
+            return
+        }
+        if {[dict remove $old draft] ne [dict remove $edit draft]} {
+            if {$old ne {}} {
+                my RecordAction native {session cancelname}
+            }
+            if {$edit eq {}} {
+                return
+            }
+            set kind [dict get $edit kind]
+            if {$kind eq {source}} {
+                set kind data
+            }
+            set target [dict get $edit target]
+            my RecordValue $kind editname $target
+            set old [dict create draft $target]
+            if {$kind eq {trace}} {
+                dict set old draft [lindex $target end]
+            }
+        }
+        if {$edit ne {}} {
+            my RecordNameDraft $old [dict get $edit draft]
+        }
+    }
+    method RecordNameDraft {edit draft} {
+        if {$draft ne [dict get $edit draft]} {
+            my RecordValue session namedraft $draft
+        }
+    }
+    method NativeTitle {kind old title} {
+        # Splitlayout has already destroyed the entry when it reports a committed rename.
+        set edit [dict getdef $InterfaceState name {}]
+        if {![my RecordingInterface] || ([dict getdef $edit kind {}] ne $kind) || ([dict get $edit target] ne $old)} {
+            return false
+        }
+        my RecordNameDraft $edit $title
+        my RecordAction native {session commitname}
+        dict set InterfaceState name {}
+        return true
+    }
+    method DirtyInterface {args} {
+        # Notifications during an owned action also matter. They refresh its silent baseline.
+        if {![info exists Recording] || !$Recording || ($RecordingMode ne {interface})} {
+            return
+        }
+        foreach surface $args {
+            dict set InterfaceDirty $surface 1
+        }
+    }
+    method NativeNavigation {surface} {
+        # Preserve discrete transitions, such as switching to a page and immediately back.
+        my DirtyInterface $surface
+        if {[my RecordingInterface]} {
+            my SampleInterface 1
+        }
+    }
+    method CommandSurfaces {group operation} {
+        # Some setters have no event, or queue one after Execute returns. Include nested
+        # setters so menu and dialog callbacks refresh just the state they changed.
+        switch -- $group {
+            data - trace {
+                my DirtyInterface data
+                if {$operation in {editname editaxis}} {
+                    my DirtyInterface inspector name
+                }
+            }
+            prefs {
+                my DirtyInterface preferences
+            }
+            log {
+                my DirtyInterface log
+            }
+            session {
+                switch -- $operation {
+                    inspector {
+                        my DirtyInterface inspector
+                    }
+                    namedraft -
+                    commitname -
+                    cancelname {
+                        my DirtyInterface name
+                    }
+                }
+                if {[string match *propert* $operation] || ($operation eq {pickcolor})} {
+                    my DirtyInterface properties
+                    if {$operation in {properties editproperty propertyactivate propertysee pickcolor}} {
+                        my DirtyInterface inspector
+                    }
+                }
+            }
+            tab -
+            plot -
+            editor {
+                if {$operation in {editname rename}} {
+                    my DirtyInterface name
+                }
+            }
+            dialog {
+                my DirtyInterface dialog
+            }
+            dropdown {
+                if {$RecordedForm ne {}} {
+                    my DirtyInterface dialog
+                } elseif {[my OpenPreferencesWindow] ne {}} {
+                    my DirtyInterface preferences
+                } else {
+                    my DirtyInterface properties
+                }
+            }
+        }
+    }
+    method ObserveInspector {} {
+        set page [my InspectorPage {}]
+        my Observe inspector $page [list session inspector $page]
+    }
+    method ObserveActivity {} {
+        lassign [::spicetracesurfer::gui::commands::Call $ActivityView RecordingState] ids position
+        my Observe logSelection $ids [list log selection $ids]
+        if {$position eq {}} {
+            dict unset InterfaceState logPosition
+        } else {
+            my Observe logPosition $position [list log sashpos $position]
+        }
+    }
+    method SampleInterface {emit} {
+        # Consume each pending surface once in notification order. Any new notification
+        # generated by sampling remains pending for the next boundary.
+        if {![my RecordingInterface] || ![dict size $InterfaceDirty]} {
+            return
+        }
+        set pending $InterfaceDirty
+        set InterfaceDirty {}
+        set EmitInterface $emit
+        dict for {surface flag} $pending {
+            switch -- $surface {
+                inspector {
+                    my ObserveInspector
+                }
+                data {
+                    my ObserveData
+                }
+                log {
+                    my ObserveActivity
+                }
+                preferences {
+                    my ObservePreferences
+                }
+                properties {
+                    my ObserveProperties
+                }
+                name {
+                    my ObserveName
+                }
+                dialog {
+                    my ObserveForm
+                }
+            }
+        }
+    }
+    method ResetInterface {} {
+        # Start and Clear are the only complete interface snapshots.
+        set InterfaceDirty {}
+        set InterfaceState {}
+        if {![my RecordingInterface]} {
+            return
+        }
+        my RememberInterface
+        my DirtyInterface inspector data log preferences properties name
+        my SampleInterface 0
+    }
+
+    method NativeTreeCommit {} {
+        if {![my RecordingInterface]} {
+            return false
+        }
+        my DirtyInterface name
+        my Execute session commitname
+        return true
+    }
+    method NativeProperty {selected} {
+        # Use the public commit so the validated mutation belongs to the editor action.
+        if {![my RecordingInterface]} {
+            return false
+        }
+        my DirtyInterface properties
+        try {
+            if {$selected} {
+                set value [::spicetracesurfer::gui::commands::Call $WidgetsPaths(properties) Draft {}]
+                if {$value eq [dict getdef $InterfaceState properties propertydraft {}]} {
+                    # Explicitly selecting an inherited axis pins its effective value.
+                    if {$value eq {-help}} {
+                        my Execute session commitproperty -- -help
+                    } else {
+                        my Execute session commitproperty $value
+                    }
+                    return true
+                }
+            }
+            my Execute session commitproperty
+        } on error {message options} {
+            my ReportError $message $options preferences warn
+        }
+        return true
+    }
+    method WatchDraft {surface entry} {
+        # Temporary entries can also be edited by paste, input methods or widget commands.
+        # The trace belongs to the entry command and disappears with it.
+        set prefix [namespace code [list my DraftChanged $surface]]
+        if {[list leave $prefix] ni [trace info execution $entry]} {
+            trace add execution $entry leave $prefix
+        }
+    }
+    method DraftChanged {surface command code result op} {
+        if {($code == 0) && ([lindex $command 1] in {insert delete replace set current}) &&\
+                    ([llength $command] > 2)} {
+            my DirtyInterface $surface
+        }
+    }
+    method WatchTitleEditors {top} {
+        # Splitlayout promotes existing frames to toplevels. Install the binding once per frame.
+        set script [namespace code {my TitleMapped %W}]
+        if {$script ni [split [bind $top <Map>] \n]} {
+            bind $top <Map> +$script
+        }
+    }
+    method TitleMapped {entry} {
+        if {![winfo exists $entry] || ([winfo name $entry] ni {tabEditor titleEditor})} {
+            return
+        }
+        my NativeNavigation name
+        my WatchDraft name $entry
+        # Splitlayout installs its own Escape binding after mapping the entry.
+        set tags [bindtags $entry]
+        if {$TitleTag ni $tags} {
+            bindtags $entry [linsert $tags 0 $TitleTag]
+        }
+    }
+    method CancelNativeTitle {} {
+        if {![my RecordingInterface]} {
+            return
+        }
+        my NativeNavigation name
+        if {[dict getdef $InterfaceState name kind {}] in {tab plot editor}} {
+            my RecordAction native {session cancelname}
+            dict set InterfaceState name {}
+        }
     }
 
     method OwnInterface {group operation argv} {
@@ -4129,7 +4550,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return [::spicetracesurfer::gui::commands::RecordInterface $group $operation $argv]
     }
-
     method Execute {group operation args} {
         # Run the same public operation for a GUI callback, a console command or a replay script.
         #  group - Registered ensemble name without its namespace, such as trace.
@@ -4147,7 +4567,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[info exists InCursorScript]} {
             set writingLog [expr {($group eq {log}) && ($operation in {debug info notice warn error critical})}]
             if {(($kind ne {query}) && (!$writingLog)) || (($group eq {cursor}) && ($operation eq {table}))} {
-                error {Cursor scripts may query measurements and write logs but cannot edit the session or read the table}
+                return -code error {Cursor scripts may query measurements and write logs but cannot edit the session\
+                                            or read the table}
             }
         }
         if {$kind eq {mutation}} {
@@ -4156,13 +4577,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {!$Recording} {
             tailcall $ensemble [self] $operation {*}$args
         }
-        if {$Executing && ($RecordingOwner eq {menu invoke}) &&
-                (($kind eq {control}) || ([list $group $operation] in {{data browse} {editor open} {editor save} {editor saveas} {editor close}
-                    {plot exportdialog} {console saveas}}) ||
-                 (($operation eq {remove}) && ($group in {data trace plot tab cursor})))} {
+        if {$Executing && ($RecordingMode eq {interface}) && ($kind in {mutation interface})} {
+            my CommandSurfaces $group $operation
+        }
+        if {$Executing && ($RecordingOwner eq {menu invoke}) &&\
+                    (($kind eq {control}) ||\
+                             ([list $group $operation] in {{data browse} {editor open} {editor save} {editor saveas}\
+                                                                   {editor close} {plot exportdialog}\
+                                                                   {console saveas}}) ||\
+                             (($operation eq {remove}) && ($group in {data trace plot tab cursor})))} {
             # An interactive chooser or destructive confirmation would block a sourced script.
             # Replay dismissal and let the resolved child supply its path or approved -force.
-            lappend Recorded {menu close}
+            my RecordAction owner {menu close}
             set RecordingOwner {}
             set Executing 0
             try {
@@ -4177,10 +4603,21 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {($kind eq {interface}) && (($RecordingMode ne {interface}) || ![my OwnInterface $group $operation $args])} {
             tailcall $ensemble [self] $operation {*}$args
         }
+        if {($group eq {dialog}) && ($operation in {accept cancel})} {
+            my DirtyInterface dialog
+        }
+        if {($group eq {session}) && ($operation in {commitname cancelname})} {
+            my DirtyInterface name
+        }
+        if {($group eq {session}) && ($operation in {commitproperty cancelproperty})} {
+            my DirtyInterface properties
+        }
+        my SampleInterface 1
         my TabSelected
         my SampleGraphs 1
         set Executing 1
         set RecordingOwner [list $group $operation]
+        if {$RecordingMode eq {interface}} {my CommandSurfaces $group $operation}
         set previousPreferences $Preferences
         try {
             if {$kind eq {interface}} {
@@ -4252,17 +4689,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             if {($group eq {cursor}) && ($operation eq {add})} {
                 set opts [::spicetracesurfer::gui::commands::cursor::CreationOptions [self] $args]
                 set args [list [dict get $opts plot] {*}[::spicetracesurfer::gui::commands::Switches\
-                        [dict remove $opts plot all]]]
+                                                                 [dict remove $opts plot all]]]
                 if {[dict get $opts all]} {
                     lappend args -all
                 }
             }
-            lappend Recorded [list $group $operation {*}$args]
+            my RecordAction owner [list $group $operation {*}$args]
             return $result
         } finally {
             set RecordingOwner {}
             set Executing 0
             my Baseline
+            my SampleInterface 0
         }
     }
 
@@ -4270,7 +4708,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Stage native edits until validation succeeds. A failed Apply leaves the draft editable.
         set pending {}
         set before {}
-        if {[my OpenPreferencesWindow] ne {}} {
+        set syncDraft [expr {($group in {prefs dialog dropdown menu}) &&\
+                                     !(($group eq {prefs}) && ($operation in {page section filter}))}]
+        if {$syncDraft && ([my OpenPreferencesWindow] ne {})} {
             set before [::spicetracesurfer::gui::commands::Call $WidgetsPaths(preferences) Draft]
         }
         if {($group eq {prefs}) && ($operation in {accept apply})} {
@@ -4282,13 +4722,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             if {[llength $changes]} {
                 lappend pending [list prefs draft {*}$changes]
-            }
-        } elseif {($group eq {dialog}) && ($operation eq {accept})} {
-            set current [$ensemble [self] info]
-            foreach key {draft representation remember} {
-                if {[dict exists $current $key] && ([dict get $current $key] ne [dict getdef $FormDraft $key {}])} {
-                    lappend pending [list dialog $key [dict get $current $key]]
-                }
             }
         }
         set result [$ensemble [self] $operation {*}$argv]
@@ -4312,8 +4745,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 lappend argv -force
             }
         }
-        lappend Recorded {*}$pending [list $group $operation {*}$argv]
-        my RememberInterface $group $operation $before
+        my RecordAction owner {*}$pending [list $group $operation {*}$argv]
+        if {$syncDraft || ($operation in {editaxis adddialog pickcolor}) ||\
+                    (($group eq {axis}) && ($operation eq {editname})) ||\
+                    (($group eq {cursor}) && ($operation in {row callback}))} {
+            my RememberInterface $group $operation $before
+        }
         return $result
     }
 
@@ -4341,8 +4778,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set FormDraft {}
         } elseif {($group eq {}) || ($form ne $RecordedForm) || ($group in {dialog dropdown})} {
             set RecordedForm $form
-            set FormDraft [$form describe]
-            ::spicetracesurfer::gui::commands::Call $form ActionCommand [namespace code {my Execute dialog}]
+            my DirtyInterface dialog
+            ::spicetracesurfer::gui::commands::Call $form ActionCommand [namespace code {my Execute dialog}]\
+                    [namespace code {my NativeNavigation dialog}] [namespace code {my DirtyInterface dialog}]\
+                    [namespace code {my WatchDraft dialog}]
         }
     }
 
@@ -4369,6 +4808,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Returns: The selected mode for mode, the recording flag for status, command lists for commands or stop, the path for save,
         # or an empty string for start or clear.
         if {$Recording && $operation in {stop commands save}} {
+            my SampleInterface 1
             my TabSelected
             my SampleGraphs 1
         }
@@ -4376,21 +4816,22 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             mode {return $RecordingMode}
             start {
                 set RecordingMode [lindex $args 0]
-                if {$RecordingMode eq {interface}} {my RememberInterface}
                 my Baseline
                 set Recorded {}
                 set Recording 1
+                my ResetInterface
                 my Log notice record {Started command recording}
             }
             stop {
                 set Recording 0
+                set InterfaceDirty {}
                 my Log notice record "Stopped recording — [llength $Recorded] commands" [dict create count [llength $Recorded]]
                 return $Recorded
             }
             clear {
                 if {$Recording} {
-                    if {$RecordingMode eq {interface}} {my RememberInterface}
                     my Baseline
+                    my ResetInterface
                 }
                 set Recorded {}
                 my Log info record {Cleared recording}
@@ -4512,7 +4953,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return
         }
         set path [::spicetracesurfer::gui::commands::data::ItemPath $tree $row]
-        lappend Recorded [list data $operation -path $path]
+        my RecordAction native [list data $operation -path $path]
     }
 
     method RecordTitle {group operation title} {
@@ -4521,11 +4962,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  operation - Subcommand accepting a single title.
         #  title - Tab or pane title as it should appear during replay.
         if {($operation eq {remove}) && ($group in {tab plot})} {
-            lappend Recorded [list $group $operation $title -force]
+            my RecordAction native [list $group $operation $title -force]
         } elseif {$title eq {-help}} {
-            lappend Recorded [list $group $operation -- $title]
+            my RecordAction native [list $group $operation -- $title]
         } else {
-            lappend Recorded [list $group $operation $title]
+            my RecordAction native [list $group $operation $title]
         }
     }
 
@@ -4576,6 +5017,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Defer an added pane until GraphAdded supplies its graph type. Refresh the layout index after
         # processing the event so the next edit sees the new identities.
         my QueueProperties
+        if {[dict get $change operation] eq {undock}} {
+            my WatchTitleEditors [dict get $change frame]
+        }
         if {($kind eq {panel}) && ([dict get $change operation] in {undock show})} {
             # A tear-off gesture calls splitlayout's undock directly with its default close policy.
             set frame [dict get $ToggleablePanes activity frame]
@@ -4627,7 +5071,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set operation [dict get $change operation]
         switch -- $operation {
             tabtitle {
-                lappend Recorded [list tab rename [dict get $change oldtitle] [dict get $change title]]
+                if {![my NativeTitle tab [dict get $change oldtitle] [dict get $change title]]} {
+                    my RecordAction native [list tab rename [dict get $change oldtitle] [dict get $change title]]
+                }
             }
             deletetab {
                 my RecordTitle tab remove [dict get $change title]
@@ -4637,13 +5083,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 set index [dict get $change index]
                 set tabs [$manager tabs]
                 set other [lindex $tabs [expr {$index ? $index - 1 : 1}]]
-                lappend Recorded [list tab move [$manager tabtitle [dict get $change page]]\
+                my RecordAction native [list tab move [$manager tabtitle [dict get $change page]]\
                                           [$manager tabtitle $other] -side [expr {$index ? {after} : {before}}]]
             }
             panetitle {
                 set old [dict get $change oldtitle]
                 if {($old ne {}) && ([dict getdef $before frames [dict get $change frame] {}] eq $old)} {
-                    lappend Recorded [list plot rename $old [dict get $change title]]
+                    if {![my NativeTitle plot $old [dict get $change title]]} {
+                        my RecordAction native [list plot rename $old [dict get $change title]]
+                    }
                 }
             }
             add -
@@ -4656,7 +5104,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     dict set PendingAdd $leaf [list plot add -relative $title {*}$placement]
                 } else {
                     set name [dict get $before frames [dict get $change frame]]
-                    lappend Recorded [list $kind move $name $title {*}$placement]
+                    my RecordAction native [list $kind move $name $title {*}$placement]
                 }
             }
             remove {
@@ -4668,7 +5116,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             swap {
                 lassign [dict get $change frames] a b
-                lappend Recorded [list $kind swap [dict get $before frames $a] [dict get $before frames $b]]
+                my RecordAction native [list $kind swap [dict get $before frames $a] [dict get $before frames $b]]
             }
             hide -
             show -
@@ -4677,7 +5125,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 set name [dict get $before frames [dict get $change frame]]
                 if {$operation eq {undock}} {
                     set geometry [dict get [$manager floating [dict get $change token]] geometry]
-                    lappend Recorded [list $kind undock $name -geometry $geometry]
+                    my RecordAction native [list $kind undock $name -geometry $geometry]
                 } elseif {$operation eq {dock}} {
                     my RecordDock $kind $manager $name [dict get $change leaf]
                 } else {
@@ -4686,7 +5134,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             proportions {
                 lassign [dict get $before targets [dict get $change node]] title level
-                lappend Recorded [list $kind proportions $title -level [expr {$level - 1}]\
+                my RecordAction native [list $kind proportions $title -level [expr {$level - 1}]\
                                           -weights [dict get $change proportions]]
             }
         }
@@ -4720,8 +5168,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         } else {
             set edge [expr {$index ? {bottom} : {top}}]
         }
-        lappend Recorded [list $kind dock $name -relative [$manager header $target -title] -level $level -side $edge]
-        lappend Recorded [list $kind proportions $name -weights [dict get $split proportions]]
+        my RecordAction native [list $kind dock $name -relative [$manager header $target -title] -level $level -side $edge]
+        my RecordAction native [list $kind proportions $name -weights [dict get $split proportions]]
     }
 
     ### Plot actions, notifications and state sampling
@@ -5094,7 +5542,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return
         }
         if {[dict exists $PendingAdd $leaf]} {
-            lappend Recorded [list {*}[dict get $PendingAdd $leaf] -type [$w configure -type]]
+            my RecordAction native [list {*}[dict get $PendingAdd $leaf] -type [$w configure -type]]
             dict unset PendingAdd $leaf
         }
         my RememberLayout plot
@@ -5139,10 +5587,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set name
         }]
         if {[llength $hide]} {
-            lappend Recorded [list waveform hide $title -waveforms $hide]
+            my RecordAction native [list waveform hide $title -waveforms $hide]
         }
         if {[llength $show]} {
-            lappend Recorded [list waveform show $title -waveforms $show]
+            my RecordAction native [list waveform show $title -waveforms $show]
         }
         set remaining [lmap name [dict get $previous selection] {
             if {$name in $hide} {
@@ -5151,7 +5599,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set name
         }]
         if {$remaining ne $selected} {
-            lappend Recorded [list waveform select $title $selected]
+            my RecordAction native [list waveform select $title $selected]
         }
     }
 
@@ -5198,7 +5646,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                             }
                         }
                         if {[llength $changes]} {
-                            lappend Recorded [list track configure $title $track {*}$changes]
+                            my RecordAction native [list track configure $title $track {*}$changes]
                         }
                     }
                 }
@@ -5206,7 +5654,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     my RecordLegend $title [dict get $previous legend] $value
                 }
                 view {
-                    lappend Recorded [list view set $title [$w namedView $value]]
+                    my RecordAction native [list view set $title [$w namedView $value]]
                 }
                 crosshairs {
                     set command [list view crosshairs $title]
@@ -5215,7 +5663,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                             lappend command -$field $setting
                         }
                     }
-                    lappend Recorded $command
+                    my RecordAction native $command
                 }
             }
         }

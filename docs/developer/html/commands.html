@@ -49,7 +49,10 @@
 <li class="toctree-l1"><a class="reference internal" href="model.html">Data model and ownership</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Command dispatch</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#command-registration-and-responsibilities">Command registration and responsibilities</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#how-actions-reach-the-recorder">How actions reach the recorder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#how-actions-reach-the-recorder">How actions reach the recorder</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#native-interface-events">Native interface events</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="#application-actions-and-widget-notifications">Application actions and widget notifications</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#contextual-property-inspection">Contextual property inspection</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#styling-context-menus">Styling context menus</a></li>
@@ -227,15 +230,44 @@ command discovery and recording in <code class="docutils literal notranslate"><s
 </figure>
 <p>The <code class="docutils literal notranslate"><span class="pre">Session</span></code> class owns the recording buffer and execution guard. GUI callbacks resolve objects to literal names, then
 pass the same arguments as the console to <code class="docutils literal notranslate"><span class="pre">Execute</span></code>. The outer recordable command owns synchronous callbacks until it
-returns. The session appends it on success and refreshes the graph and layout baselines in <code class="docutils literal notranslate"><span class="pre">finally</span></code>.
-This prevents delayed notifications of the same change from producing a second command. No text comparison
-or timeout suppresses later actions.</p>
+returns. The session appends it on success and refreshes the graph and layout baselines in <code class="docutils literal notranslate"><span class="pre">finally</span></code>.  This prevents
+delayed notifications of the same change from producing a second command. No text comparison or timeout suppresses later
+actions.</p>
 <p>In interface mode, <code class="docutils literal notranslate"><span class="pre">RecordInterface</span></code> excludes read forms and interactive operations that require a resolved
-result. Extend it when adding a dual-purpose interface command. <code class="docutils literal notranslate"><span class="pre">OwnInterface</span></code> checks the current popup or
-form. A native file chooser delegates to the resolved operation. A menu that would launch one records
-<code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">close</span></code> before delegating. Nonblocking forms release the guard when shown. Their eventual acceptance
-owns its own callback. <code class="docutils literal notranslate"><span class="pre">RememberInterface</span></code> tracks draft values so a native submission can supply missing
-edits before the recorded acceptance. A rejected submission leaves the last recorded draft intact.</p>
+result. Extend it when adding a dual-purpose interface command. <code class="docutils literal notranslate"><span class="pre">OwnInterface</span></code> checks the current popup or form. A
+native file chooser delegates to the resolved operation. A menu that would launch one records <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">close</span></code> before
+delegating. Nonblocking forms release the guard when shown. Their eventual acceptance owns its own
+callback. <code class="docutils literal notranslate"><span class="pre">RememberInterface</span></code> tracks the open form and the preference draft. A rejected submission leaves the widget
+open and adds no commit.</p>
+<section id="native-interface-events">
+<span id="r-guide-commands-native-interface-events"></span><span id="r-3a3aguide3a3acommandsqznative20interface20events"></span><h3>Native interface events<a class="headerlink" href="#native-interface-events" title="Link to this heading"></a></h3>
+<p>All paths append complete Tcl command lists through <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">RecordAction</span></code>. The command owner can publish an accepted
+action together with its staged draft. Native observers, including graph and layout callbacks, can publish only while
+recording is active and no command is executing. Observe a completed widget change directly. Calling its public setter
+again would repeat the action.</p>
+<p>In interface mode, <code class="docutils literal notranslate"><span class="pre">DirtyInterface</span></code> marks one or more entries in a session-local dictionary.  The keys are <code class="docutils literal notranslate"><span class="pre">data</span></code>,
+<code class="docutils literal notranslate"><span class="pre">inspector</span></code>, <code class="docutils literal notranslate"><span class="pre">properties</span></code>, <code class="docutils literal notranslate"><span class="pre">preferences</span></code>, <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">dialog</span></code> and <code class="docutils literal notranslate"><span class="pre">log</span></code>.  Repeated notifications share one
+flag. <code class="docutils literal notranslate"><span class="pre">NativeNavigation</span></code> drains pending flags immediately for discrete transitions, so a page switch and its reversal
+both survive. Typing and scrolling can wait until the next recordable action, read, save or stop. <code class="docutils literal notranslate"><span class="pre">WatchDraft</span></code> traces
+changes to temporary editor widgets for the lifetime of each widget. There is no polling timer.</p>
+<p><code class="docutils literal notranslate"><span class="pre">SampleInterface</span></code> visits flagged observers in first-notification order. It removes the pending batch before sampling,
+leaving new flags for the next boundary. During a command, notifications still set flags. <code class="docutils literal notranslate"><span class="pre">CommandSurfaces</span></code> also marks
+the affected widgets for setters that emit no event or queue one for later, including nested setters. The outer command
+refreshes those baselines silently on exit. A delayed event with unchanged state therefore produces no duplicate.
+<code class="docutils literal notranslate"><span class="pre">ResetInterface</span></code> takes a full silent snapshot on start and clear. Graph and layout baselines retain their own update
+rules.</p>
+<p>When adding a widget interaction, connect its change notification to the relevant flag, check whether its setter needs a
+<code class="docutils literal notranslate"><span class="pre">CommandSurfaces</span></code> entry and test the emitted command and observer counts. The <code class="docutils literal notranslate"><span class="pre">recordingDirty</span></code> tests demonstrate how to
+count snapshots in one session.</p>
+<p>The recorder compares tree IDs inside the session and resolves public paths only for changed selections and focus. The
+log view exposes a read that leaves scheduled refreshes alone. Filters are sampled before a choice clears the search
+text. Each Preferences notebook retains its own previous section.</p>
+<p>The Data panel and property editor offer native submissions to the session. In interface mode the session runs the
+public commit with its usual validation. Elsewhere the widget continues through its original callback. Splitlayout
+reports a successful title change after the entry has closed. <code class="docutils literal notranslate"><span class="pre">NativeTitle</span></code> matches the previous edit target and uses
+the accepted text to finish the recording. A session-local binding tag reads the draft before Escape destroys the
+entry. All these paths leave mutation recording intact.</p>
+</section>
 </section>
 <section id="application-actions-and-widget-notifications">
 <span id="r-guide-commands-application-actions-and-widget-notifications"></span><span id="r-3a3aguide3a3acommandsqzapplication20actions20and20widget20notifications"></span><h2>Application actions and widget notifications<a class="headerlink" href="#application-actions-and-widget-notifications" title="Link to this heading"></a></h2>

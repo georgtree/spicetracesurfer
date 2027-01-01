@@ -325,6 +325,9 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         #  operation - Native set or current command.
         #  value - Display text or original index.
         #  publish - Write the new selection to the external draft variable.
+        if {[$List filter] ne {}} {
+            event generate $Input <<FilterClearing>>
+        }
         set Updating true
         try {
             $Input.combo $operation $value
@@ -360,6 +363,7 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         }
         set Searching true
         $List filter $Text
+        event generate $Input <<FilterChanged>>
         if {!$Posted} {
             my post
         }
@@ -437,6 +441,7 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
                 set Updating false
             }
         }
+        if {[llength $args]} {event generate $Input <<FilterChanged>>}
         return $pattern
     }
     method visible {} {

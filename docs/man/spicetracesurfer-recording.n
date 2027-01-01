@@ -45,10 +45,10 @@ record save appearance\&.tcl
 .fi
 .RE
 .PP
-Here the buffer contains four commands\&. Replaying prefs accept applies the draft, so the recorder omits
-the prefs set invoked by that action\&. A separate prefs set still records normally\&. Two deliberate calls
-with identical arguments remain separate\&. Likewise, menu invoke owns its callback and track sashpos
-owns the resulting change in track sizes\&. Reading the sash position adds nothing\&.
+Here the buffer contains four commands\&. Replaying prefs accept applies the draft, so the recorder omits the prefs
+set invoked by that action\&. A separate prefs set still records normally\&. Two deliberate calls with identical
+arguments remain separate\&. Likewise, menu invoke owns its callback and track sashpos owns the resulting change in
+track sizes\&. Reading the sash position adds nothing\&.
 .PP
 .RS 4n
 .nf
@@ -64,15 +64,74 @@ owns the resulting change in track sizes\&. Reading the sash position adds nothi
 .fi
 .RE
 .PP
-Both modes skip queries, help, failed commands and recorder controls\&. File browsing records the resolved
-data open after a successful choice\&. Plot export dialogs and evaluation commands are excluded\&. Actions
-submitted by evaluated scripts can still be recorded\&.
+Both modes skip queries, help, failed commands and recorder controls\&. File browsing records the resolved data open
+after a successful choice\&. Plot export dialogs and evaluation commands are excluded\&. Actions submitted by evaluated
+scripts can still be recorded\&.
 .PP
-Interface mode follows application commands and supported widget callbacks\&. It does not capture every
-keystroke or mouse event\&. A native gesture that submits only a mutation still records that mutation\&.
-For reproducible input use commands such as editor set and dialog draft\&. Keep the initial windows,
-selection, clipboard and viewport consistent when the recorded actions depend on them\&. Review scripts
-before sharing or sourcing them\&. They can contain draft text, paths and commands that write files\&.
+Interface mode follows application commands and supported widget callbacks\&. It does not capture every keystroke or mouse
+event\&. A native gesture that submits only a mutation still records that mutation\&.  For reproducible input use commands
+such as editor set and dialog draft\&. Keep the initial windows, selection, clipboard and viewport consistent when the
+recorded actions depend on them\&. Review scripts before sharing or sourcing them\&. They can contain draft text, paths and
+commands that write files\&.
+.SS "RECORDING WIDGET INTERACTIONS"
+.PP
+Start an interface recording before working in the GUI\&. The recorder uses public commands for these gestures\&.
+.PP
+.RS 4n
+.nf
+┌───────────────────────────────┬──────────────────────────────────────────────────────────────────────────────────────┐
+│ Gesture                       │ What appears in the script                                                           │
+├───────────────────────────────┼──────────────────────────────────────────────────────────────────────────────────────┤
+│ Select rows, move item focus  │ data select with the final paths, data clear, data focus, data xview or data yview   │
+│ or scroll Data                │                                                                                      │
+│ Switch Inspector pages        │ session inspector data or session inspector properties                               │
+│ Change Preferences pages,     │ prefs page, prefs section or prefs filter                                            │
+│ sections or search filters    │                                                                                      │
+│ Restore defaults or choose a  │ prefs defaults or prefs pickcolor                                                    │
+│ preference colour             │                                                                                      │
+│ Select activity rows or move  │ log selection or log sashpos                                                         │
+│ the details divider           │                                                                                      │
+│ Navigate the property sheet,  │ session propertyactivate, session propertycolumn or session propertyview             │
+│ resize columns or scroll      │                                                                                      │
+│ Edit a property               │ session editproperty, filter or draft edits, then session commitproperty or session  │
+│                               │ cancelproperty                                                                       │
+│ Rename a source, calculated   │ The corresponding editname command, then session namedraft and session commitname or │
+│ trace, tab, plot or scratch   │ session cancelname                                                                   │
+│ document                      │                                                                                      │
+│ Edit an application form      │ dialog filter, dialog draft, representation, remember and list navigation commands,  │
+│                               │ then dialog accept or dialog cancel                                                  │
+└───────────────────────────────┴──────────────────────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+For example, open the source menu, choose \fBRename source\&.\&.\&.\fP, type a new name and press Return\&.  With sample\&.csv
+already loaded, the interface recording can contain these three lines\&.
+.PP
+.RS 4n
+.nf
+data editname sample\&.csv
+session namedraft {Run 2}
+session commitname
+.fi
+.RE
+.PP
+The commit performs the rename\&. Mutation mode keeps just data rename sample\&.csv {Run 2}\&.
+.PP
+The recorder keeps discrete actions such as switching to another page and back\&. It combines successive edits or scrolls
+in the same widget until the next recorded action or recording read\&. For example, typing 2 followed by 3 into an
+empty property field before pressing Return records one session propertydraft 23 before the commit\&. Pausing between
+keystrokes does not split the draft\&.
+.PP
+Reading, stopping or saving captures pending changes\&. Clearing the recording discards pending changes and takes the
+current widgets as the new starting point\&. These rules apply in interface mode only\&.
+.PP
+A failed commit can leave an editable draft in the recording\&. Cancellation discards it on replay, but the draft text
+remains visible in the saved script\&. Preferences field values are captured on successful submission\&. Native file
+browsing still records the resolved file\&.
+.PP
+Replay needs the same starting objects\&. Scroll positions depend on the viewport, and log selections require the same
+visible entry IDs\&. A recorded tree focus identifies a row, independently of which widget has keyboard focus\&. Native menu
+navigation, individual editor keystrokes and TkCon input are outside this set of gestures\&.
 
 
 .SH SEE ALSO

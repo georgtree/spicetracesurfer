@@ -386,6 +386,24 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             dict get $RowIds $row
         }]
     }
+    method RecordingState {} {
+        # Keep public choice keys and scroll origins, without materializing the full choice list.
+        set state {}
+        if {[info exists RowIds] || [info exists Choice]} {dict set state filter [my filter]}
+        dict set state draft [my value]
+        if {[info exists Remember]} {dict set state remember $Remember}
+        if {[info exists Representation] && [my representation] ne {}} {
+            dict set state representationfilter [my representationfilter]
+            dict set state representation [my representation]
+        }
+        if {[info exists RowIds]} {
+            dict set state activate [my NavigateList active]
+            foreach axis {x y} {
+                dict set state [list view $axis] [lindex [$Input ${axis}view] 0]
+            }
+        }
+        return $state
+    }
     method describe {} {
         # Return public form metadata and the current draft without changing focus.
         # Returns: A dictionary of captions, draft, feedback and selection settings.
@@ -725,8 +743,27 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         my Submit false
         return
     }
-    method ActionCommand {prefix} {
+    method ActionCommand {prefix observe dirty watch} {
         # Route native form buttons through the same session commands as a scripted submission.
+        if {![info exists ActionCommand]} {
+            foreach event {<KeyRelease> <ButtonRelease-1> <MouseWheel> <<Paste>> <<Cut>>} {
+                bind $Window $event +$dirty
+            }
+            if {[info exists RowIds]} {
+                bind $Input <<TreeviewSelect>> +$observe
+                bind $Window.form.list <<ListChanged>> +$dirty
+            } else {
+                {*}$watch $Input
+            }
+            foreach key {Choice Representation} {
+                if {[info exists $key]} {
+                    set w [set $key]
+                    bind $w <<FilterClearing>> +$observe
+                    bind $w <<FilterChanged>> +$dirty
+                    bind $w <<ComboboxSelected>> +$dirty
+                }
+            }
+        }
         set ActionCommand $prefix
     }
     method Dismiss {} {

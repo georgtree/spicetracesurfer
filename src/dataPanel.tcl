@@ -87,7 +87,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         next $w {*}$args
     }
     variable Subwidgets CollapseIcon FoldAction AutoAxisWidth ColumnGesture EditItem EditCommand EditOwner RejectedName\
-            CheckingName ActionCommand GroupByType GroupFont
+            CheckingName NameCommand ActionCommand GroupByType GroupFont
     variable Filter FilterPattern FilterEnabled FilterMode FilterAfter
     variable Sort SortIcon
     initialize {
@@ -98,12 +98,14 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         # Build the source tree, its scrollbars and the data panel controls.
         #  frameName - New panel widget pathname.
         #  args - Panel properties and an optional -actioncommand prefix receiving data tree operations.
+        #    The optional -submitnamecommand prefix returns true when the host handled an inline submission.
         classvariable ColumnsNames
         if {[llength $args] % 2} {
             return -code error {Expected option/value pairs}
         }
         set ActionCommand [dict getdef $args -actioncommand {}]
-        set args [dict remove $args -actioncommand]
+        set NameCommand [dict getdef $args -submitnamecommand {}]
+        set args [dict remove $args -actioncommand -submitnamecommand]
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set Subwidgets(frame) [ttk::frame $frameName]
         ttk::style configure Treeview -indent 12
@@ -338,6 +340,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         $tree see $item
         $tree xview moveto 0
         set entry [ttk::entry $tree.rename]
+        event generate $Subwidgets(frame) <<NameOpened>> -data $entry
         set EditItem $item
         set EditCommand $command
         set CheckingName 0
@@ -428,8 +431,12 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             my CloseEditor
             return
         }
-        set CheckingName 1
         try {
+            # An interactive host may resubmit via session commitname. The inner call uses report=false.
+            if {$report && ($NameCommand ne {}) && [{*}$NameCommand]} {
+                return
+            }
+            set CheckingName 1
             {*}$EditCommand $name
         } on error {message options} {
             if {!$report} {
@@ -453,6 +460,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         if {![info exists EditItem]} {
             return
         }
+        event generate $Subwidgets(frame) <<NameClosing>>
         unset EditItem EditCommand
         unset -nocomplain RejectedName
         if {[winfo exists $EditOwner]} {
@@ -467,6 +475,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             }
             destroy $tree.rename
         }
+        event generate $Subwidgets(frame) <<NameClosed>>
     }
     method collapseAll {} {
         # Close all branches, including plots below already closed sources.
@@ -506,6 +515,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         #  first - First visible fraction.
         #  last - Last visible fraction.
         $Subwidgets(hscroll) set $first $last
+        event generate $Subwidgets(treeview) <<DataViewportChanged>>
         my PositionEditor
     }
     method AlignScrollbar {} {
@@ -522,6 +532,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         #  first - First visible fraction reported by the tree.
         #  last - Last visible fraction reported by the tree.
         $Subwidgets(vscroll) set $first $last
+        event generate $Subwidgets(treeview) <<DataViewportChanged>>
         my PositionEditor
         my SyncFoldButton
     }

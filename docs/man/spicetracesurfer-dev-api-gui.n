@@ -77,6 +77,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBACTIVITYLOGOBJ QueueResize\fP
 .br
+\fBACTIVITYLOGOBJ RecordingState\fP
+.br
 \fBACTIVITYLOGOBJ Refresh\fP
 .br
 \fBACTIVITYLOGOBJ Resize\fP
@@ -86,6 +88,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBACTIVITYLOGOBJ selection\fP \fI?options?\fP
 .br
 \fBACTIVITYLOGOBJ Values\fP \fIentry\fP
+.br
+\fBACTIVITYLOGOBJ WatchSelection\fP \fIscript\fP
 .br
 \fBColorPicker create OBJNAME\fP \fIframe initial policies\fP
 .br
@@ -547,7 +551,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBMODALDIALOGOBJ accept\fP
 .br
-\fBMODALDIALOGOBJ ActionCommand\fP \fIprefix\fP
+\fBMODALDIALOGOBJ ActionCommand\fP \fIprefix observe dirty watch\fP
 .br
 \fBMODALDIALOGOBJ answer\fP \fIresponse\fP
 .br
@@ -574,6 +578,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBMODALDIALOGOBJ filter\fP \fI?args?\fP
 .br
 \fBMODALDIALOGOBJ NavigateList\fP \fIoperation ?args?\fP
+.br
+\fBMODALDIALOGOBJ RecordingState\fP
 .br
 \fBMODALDIALOGOBJ remember\fP \fI?args?\fP
 .br
@@ -1087,6 +1093,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPREFERENCESWINDOWOBJ LoadDraft\fP \fIpreferences\fP
 .br
+\fBPREFERENCESWINDOWOBJ Navigation\fP
+.br
 \fBPREFERENCESWINDOWOBJ Page\fP \fIname\fP
 .br
 \fBPREFERENCESWINDOWOBJ pickColor\fP \fIkey\fP
@@ -1094,6 +1102,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBPREFERENCESWINDOWOBJ PostFileMenu\fP
 .br
 \fBPREFERENCESWINDOWOBJ RefreshChoices\fP
+.br
+\fBPREFERENCESWINDOWOBJ Request\fP \fIoperation ?args?\fP
 .br
 \fBPREFERENCESWINDOWOBJ Section\fP \fIname\fP
 .br
@@ -1103,9 +1113,9 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPREFERENCESWINDOWOBJ WindowDestroyed\fP \fIw\fP
 .br
-\fBPropertyEditor create OBJNAME\fP \fIw ?pickCommand?\fP
+\fBPropertyEditor create OBJNAME\fP \fIw ?pickCommand? ?commitCommand?\fP
 .br
-\fBPropertyEditor new\fP \fIw ?pickCommand?\fP
+\fBPropertyEditor new\fP \fIw ?pickCommand? ?commitCommand?\fP
 .br
 \fBPROPERTYEDITOROBJ destroy\fP
 .br
@@ -1155,11 +1165,15 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPROPERTYEDITOROBJ NavigateRow\fP \fIfield action\fP
 .br
+\fBPROPERTYEDITOROBJ RecordingState\fP
+.br
 \fBPROPERTYEDITOROBJ refreshStyle\fP
 .br
 \fBPROPERTYEDITOROBJ ResetSheet\fP
 .br
 \fBPROPERTYEDITOROBJ ResizeColumn\fP \fIrootX\fP
+.br
+\fBPROPERTYEDITOROBJ ScrollChanged\fP \fIaxis first last\fP
 .br
 \fBPROPERTYEDITOROBJ SetChecks\fP \fIeditor value\fP
 .br
@@ -1343,6 +1357,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ BuildTraceMenu\fP \fItrace\fP
 .br
+\fBSESSIONOBJ CancelNativeTitle\fP
+.br
 \fBSESSIONOBJ ChangeAxis\fP \fItrace axis ?operation?\fP
 .br
 \fBSESSIONOBJ CheckAxes\fP \fIbefore\fP
@@ -1358,6 +1374,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ Close\fP \fI?force?\fP
 .br
 \fBSESSIONOBJ CloseConsole\fP \fIwidget\fP
+.br
+\fBSESSIONOBJ CommandSurfaces\fP \fIgroup operation\fP
 .br
 \fBSESSIONOBJ CommitProperty\fP \fIopts\fP
 .br
@@ -1403,7 +1421,11 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ destroy\fP
 .br
+\fBSESSIONOBJ DirtyInterface\fP \fI?args?\fP
+.br
 \fBSESSIONOBJ DisableConfirmation\fP \fIkey\fP
+.br
+\fBSESSIONOBJ DraftChanged\fP \fIsurface command code result op\fP
 .br
 \fBSESSIONOBJ DragInfo\fP
 .br
@@ -1489,11 +1511,35 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ NameEdit\fP
 .br
+\fBSESSIONOBJ NativeNavigation\fP \fIsurface\fP
+.br
+\fBSESSIONOBJ NativeProperty\fP \fIselected\fP
+.br
+\fBSESSIONOBJ NativeTitle\fP \fIkind old title\fP
+.br
+\fBSESSIONOBJ NativeTreeCommit\fP
+.br
 \fBSESSIONOBJ NavigateProperty\fP \fIfield action\fP
 .br
 \fBSESSIONOBJ NewTab\fP \fIbook\fP
 .br
 \fBSESSIONOBJ NotifyActivity\fP \fIentry\fP
+.br
+\fBSESSIONOBJ Observe\fP \fIkey value command\fP
+.br
+\fBSESSIONOBJ ObserveActivity\fP
+.br
+\fBSESSIONOBJ ObserveData\fP
+.br
+\fBSESSIONOBJ ObserveForm\fP
+.br
+\fBSESSIONOBJ ObserveInspector\fP
+.br
+\fBSESSIONOBJ ObserveName\fP
+.br
+\fBSESSIONOBJ ObservePreferences\fP
+.br
+\fBSESSIONOBJ ObserveProperties\fP
 .br
 \fBSESSIONOBJ OpenFileDialog\fP \fIfiletype ?dialect?\fP
 .br
@@ -1553,15 +1599,23 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ ReadPropertyValues\fP \fIkind path\fP
 .br
+\fBSESSIONOBJ RecordAction\fP \fIsource ?args?\fP
+.br
 \fBSESSIONOBJ RecordDock\fP \fIkind manager name leaf\fP
 .br
 \fBSESSIONOBJ RecordingControl\fP \fIoperation ?args?\fP
+.br
+\fBSESSIONOBJ RecordingInterface\fP
 .br
 \fBSESSIONOBJ RecordingMenuState\fP \fImenu\fP
 .br
 \fBSESSIONOBJ RecordLegend\fP \fItitle previous current\fP
 .br
+\fBSESSIONOBJ RecordNameDraft\fP \fIedit draft\fP
+.br
 \fBSESSIONOBJ RecordTitle\fP \fIgroup operation title\fP
+.br
+\fBSESSIONOBJ RecordValue\fP \fIgroup operation value\fP
 .br
 \fBSESSIONOBJ RefreshCalculations\fP \fIbindings inherited\fP
 .br
@@ -1599,6 +1653,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ RequestTreeEdit\fP \fIgroup operation item\fP
 .br
+\fBSESSIONOBJ ResetInterface\fP
+.br
 \fBSESSIONOBJ resetPreferences\fP
 .br
 \fBSESSIONOBJ ResetProperties\fP
@@ -1616,6 +1672,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ RunEditor\fP \fItarget selection\fP
 .br
 \fBSESSIONOBJ SampleGraphs\fP \fIemit\fP
+.br
+\fBSESSIONOBJ SampleInterface\fP \fIemit\fP
 .br
 \fBSESSIONOBJ SampleWindow\fP \fIw emit\fP
 .br
@@ -1669,6 +1727,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ TabSelected\fP
 .br
+\fBSESSIONOBJ TitleMapped\fP \fIentry\fP
+.br
 \fBSESSIONOBJ TogglePane\fP \fIframe\fP
 .br
 \fBSESSIONOBJ ToolbarTarget\fP
@@ -1695,7 +1755,11 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ UpdateViewMenu\fP
 .br
+\fBSESSIONOBJ WatchDraft\fP \fIsurface entry\fP
+.br
 \fBSESSIONOBJ WatchGraph\fP \fIw\fP
+.br
+\fBSESSIONOBJ WatchTitleEditors\fP \fItop\fP
 .br
 \fBSESSIONOBJ WatchToolbarFocus\fP \fIframe\fP
 .br
@@ -2291,6 +2355,9 @@ Coalesce bursts and defer work for a hidden pane\&.
 QueueResize
 Wait for Tk to finish applying the drag or the new docked geometry\&.
 .TP
+RecordingState
+Avoid selection's implicit refresh while sampling the hidden pane\&.
+.TP
 Refresh
 Append new rows, retiring entries evicted by the bounded history\&.
 .TP
@@ -2305,6 +2372,9 @@ Select rows by stable entry ID or read the current selection\&.
 .TP
 Values
 Format the four display fields in local time\&.
+.TP
+WatchSelection
+Not documented\&.
 .RE
 .PP
 .RS -4n
@@ -2461,6 +2531,16 @@ Wait for Tk to finish applying the drag or the new docked geometry\&.
 .RE
 .PP
 .RS -4n
+\fBRecordingState\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Avoid selection's implicit refresh while sampling the hidden pane\&.
+.RS 4n
+\fBACTIVITYLOGOBJ RecordingState\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBRefresh\fR (::spicetracesurfer::gui::ActivityLog)
 .RE
 .PP
@@ -2533,6 +2613,21 @@ Format the four display fields in local time\&.
 .TP
 entry
 Activity dictionary\&.
+.RE
+.PP
+.RS -4n
+\fBWatchSelection\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.RS 4n
+\fBACTIVITYLOGOBJ WatchSelection\fP \fIscript\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+script
+Not documented\&.
 .RE
 .PP
 .RS -4n
@@ -5223,7 +5318,7 @@ frameName
 New panel widget pathname\&.
 .TP
 args
-Panel properties and an optional -actioncommand prefix receiving data tree operations\&.
+Panel properties and an optional -actioncommand prefix receiving data tree operations\&. The optional -submitnamecommand prefix returns true when the host handled an inline submission\&.
 .RE
 .PP
 .RS -4n
@@ -7137,6 +7232,9 @@ Read or change a selection filter without changing the draft\&.
 NavigateList
 Move within visible choices without changing the selected keys\&.
 .TP
+RecordingState
+Keep public choice keys and scroll origins, without materializing the full choice list\&.
+.TP
 remember
 Inspect or toggle the optional checkbox independently of the selected value\&.
 .TP
@@ -7226,7 +7324,7 @@ True if accepted or false if the callback rejected the draft\&.
 .PP
 Route native form buttons through the same session commands as a scripted submission\&.
 .RS 4n
-\fBMODALDIALOGOBJ ActionCommand\fP \fIprefix\fP
+\fBMODALDIALOGOBJ ActionCommand\fP \fIprefix observe dirty watch\fP
 .br
 .RE
 .PP
@@ -7234,6 +7332,15 @@ Route native form buttons through the same session commands as a scripted submis
 .RS 4n
 .TP
 prefix
+Not documented\&.
+.TP
+observe
+Not documented\&.
+.TP
+dirty
+Not documented\&.
+.TP
+watch
 Not documented\&.
 .RE
 .PP
@@ -7476,6 +7583,16 @@ Active, activate, see or view\&.
 .TP
 args
 Public key or validated viewport arguments\&.
+.RE
+.PP
+.RS -4n
+\fBRecordingState\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Keep public choice keys and scroll origins, without materializing the full choice list\&.
+.RS 4n
+\fBMODALDIALOGOBJ RecordingState\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -13280,6 +13397,9 @@ Release the dialog grab, withdraw the window and restore focus if possible\&.
 LoadDraft
 Populate draft values, using field defaults for missing keys\&.
 .TP
+Navigation
+Compare each notebook with its own previous section, including across page changes\&.
+.TP
 Page
 Select a validated page or read the live notebook selection\&.
 .TP
@@ -13291,6 +13411,9 @@ Use the shared themed presenter and let it restore the Preferences grab on dismi
 .TP
 RefreshChoices
 Call each distinct provider once and share its choices among the associated controls\&.
+.TP
+Request
+Not documented\&.
 .TP
 Section
 Query or select a top tab on the current page\&.
@@ -13543,6 +13666,16 @@ Dictionary of preference keys and values\&.
 .RE
 .PP
 .RS -4n
+\fBNavigation\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Compare each notebook with its own previous section, including across page changes\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ Navigation\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBPage\fR (::spicetracesurfer::gui::PreferencesWindow)
 .RE
 .PP
@@ -13594,6 +13727,21 @@ Call each distinct provider once and share its choices among the associated cont
 .RS 4n
 \fBPREFERENCESWINDOWOBJ RefreshChoices\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBRequest\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.RS 4n
+\fBPREFERENCESWINDOWOBJ Request\fP \fIoperation ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Not documented\&.
 .RE
 .PP
 .RS -4n
@@ -13758,6 +13906,9 @@ Size each column for its widest literal value, including padding and the heading
 NavigateRow
 Make a row visible\&. Explicit activation discards an existing draft like a click\&.
 .TP
+RecordingState
+Not documented\&.
+.TP
 refreshStyle
 Match the classic table and its selection tags to the current ttk palette and fonts\&.
 .TP
@@ -13766,6 +13917,9 @@ Discard any draft before restoring the inspected object\&.
 .TP
 ResizeColumn
 Use screen coordinates so scrolling the canvas cannot change the drag distance\&.
+.TP
+ScrollChanged
+Not documented\&.
 .TP
 SetChecks
 Stage a list of stable keys, retaining the filter and the order supplied by a script\&.
@@ -13801,9 +13955,9 @@ Read a committed value\&.
 .PP
 Build a two-column property sheet independent of the inspected objects\&.
 .RS 4n
-\fBPropertyEditor create OBJNAME\fP \fIw ?pickCommand?\fP
+\fBPropertyEditor create OBJNAME\fP \fIw ?pickCommand? ?commitCommand?\fP
 .br
-\fBPropertyEditor new\fP \fIw ?pickCommand?\fP
+\fBPropertyEditor new\fP \fIw ?pickCommand? ?commitCommand?\fP
 .br
 .RE
 .PP
@@ -13815,6 +13969,9 @@ Frame pathname\&.
 .TP
 pickCommand
 Optional prefix receiving a colour property key when its swatch is clicked\&. Optional, default ""\&.
+.TP
+commitCommand
+Optional host callback returning true when it handled the submission\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -14202,6 +14359,14 @@ Activate or see\&.
 .RE
 .PP
 .RS -4n
+\fBRecordingState\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.RS 4n
+\fBPROPERTYEDITOROBJ RecordingState\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBrefreshStyle\fR (::spicetracesurfer::gui::PropertyEditor)
 .RE
 .PP
@@ -14236,6 +14401,27 @@ Use screen coordinates so scrolling the canvas cannot change the drag distance\&
 .TP
 rootX
 Current pointer position on screen\&.
+.RE
+.PP
+.RS -4n
+\fBScrollChanged\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.RS 4n
+\fBPROPERTYEDITOROBJ ScrollChanged\fP \fIaxis first last\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+Not documented\&.
+.TP
+first
+Not documented\&.
+.TP
+last
+Not documented\&.
 .RE
 .PP
 .RS -4n
@@ -15687,6 +15873,9 @@ Build actions for the clicked source independently of the current selection\&.
 BuildTraceMenu
 Rebuild the destination menu from live docked, floating and hidden plots\&.
 .TP
+CancelNativeTitle
+Not documented\&.
+.TP
 ChangeAxis
 Update direct plots and the inherited coordinate of generated samples\&.
 .TP
@@ -15710,6 +15899,9 @@ Give unsaved documents priority over the general close question\&.
 .TP
 CloseConsole
 Hide the pane when TkCon requests closure\&. Keep its interpreter and input alive\&.
+.TP
+CommandSurfaces
+Some setters have no event, or queue one after Execute returns\&. Include nested setters so menu and dialog callbacks refresh just the state they changed\&.
 .TP
 CommitProperty
 Use the same editor submission as Return, propagating errors to the caller\&.
@@ -15777,8 +15969,14 @@ Limit a forced deletion to the requested page\&.
 destroy
 Keep the evaluator and its result source alive until the running script returns\&.
 .TP
+DirtyInterface
+Notifications during an owned action also matter\&. They refresh its silent baseline\&.
+.TP
 DisableConfirmation
 Apply an explicit opt-out without recording it or saving unrelated session edits\&.
+.TP
+DraftChanged
+Not documented\&.
 .TP
 DragInfo
 Describe the current tree drag using replayable names instead of object paths\&.
@@ -15906,6 +16104,18 @@ Operate on the same live entry for draft changes and direct submissions\&.
 NameEdit
 Resolve the live inline editor to a public target without consulting keyboard focus\&.
 .TP
+NativeNavigation
+Preserve discrete transitions, such as switching to a page and immediately back\&.
+.TP
+NativeProperty
+Use the public commit so the validated mutation belongs to the editor action\&.
+.TP
+NativeTitle
+Splitlayout has already destroyed the entry when it reports a committed rename\&.
+.TP
+NativeTreeCommit
+Not documented\&.
+.TP
 NavigateProperty
 Validate before revealing the sheet and dispatching a row action\&.
 .TP
@@ -15914,6 +16124,30 @@ Handle the plot notebook's add button through the tab ensemble\&.
 .TP
 NotifyActivity
 Update the view once it exists\&.
+.TP
+Observe
+Store widget identities separately from replay arguments\&. A rename must not reselect a row\&.
+.TP
+ObserveActivity
+Not documented\&.
+.TP
+ObserveData
+Not documented\&.
+.TP
+ObserveForm
+Not documented\&.
+.TP
+ObserveInspector
+Not documented\&.
+.TP
+ObserveName
+Not documented\&.
+.TP
+ObservePreferences
+Not documented\&.
+.TP
+ObserveProperties
+Not documented\&.
 .TP
 OpenFileDialog
 Prompt for a file and populate the data panel unless the chooser is cancelled\&.
@@ -16002,11 +16236,17 @@ Wait until Tk finishes transferring focus between pane descendants\&.
 ReadPropertyValues
 Read metadata through the public command without loading samples\&.
 .TP
+RecordAction
+Sole writer for complete public command lists\&. Only the current owner may publish while Execute is running\&. A staged draft and its acceptance are appended together\&.
+.TP
 RecordDock
 Recover a dock destination from the resulting sibling order and split orientation\&.
 .TP
 RecordingControl
 Control the session buffer or write its commands as a UTF-8 Tcl script\&.
+.TP
+RecordingInterface
+Not documented\&.
 .TP
 RecordingMenuState
 Refresh the Record menu just before posting it\&.
@@ -16014,8 +16254,14 @@ Refresh the Record menu just before posting it\&.
 RecordLegend
 Record the net changes from native legend clicks, including coalesced events\&.
 .TP
+RecordNameDraft
+Not documented\&.
+.TP
 RecordTitle
 Append a command that takes one literal title, escaping the help switch if necessary\&.
+.TP
+RecordValue
+The single-word help switch is also a valid name or draft\&.
 .TP
 RefreshCalculations
 Reconnect surviving plots and remove unusable bindings without discarding stale samples\&.
@@ -16071,6 +16317,9 @@ Resolve the clicked object at invocation time so an old menu cannot delete a rep
 RequestTreeEdit
 Resolve the clicked row at invocation time, ignoring a removed object\&.
 .TP
+ResetInterface
+Start and Clear are the only complete interface snapshots\&.
+.TP
 resetPreferences
 Submit the complete set of defaults through the normal preference update path\&.
 .TP
@@ -16097,6 +16346,9 @@ Keep the original Tcl error stack for the console and the editor's line marker\&
 .TP
 SampleGraphs
 Synchronize all plot windows at a command or recording boundary\&.
+.TP
+SampleInterface
+Consume each pending surface once in notification order\&. Any new notification generated by sampling remains pending for the next boundary\&.
 .TP
 SampleWindow
 Compare a plot's selection, visibility, track sizes, axis ranges and crosshair settings\&.
@@ -16176,6 +16428,9 @@ Apply editor options after the named fixed-width font has been updated\&.
 TabSelected
 Record the selected tab by title when its page differs from the remembered page\&.
 .TP
+TitleMapped
+Not documented\&.
+.TP
 TogglePane
 Resolve the menu entry by its stable frame, including an undocked console\&.
 .TP
@@ -16215,8 +16470,14 @@ Update hidden and floating plots as well as the visible tab\&.
 UpdateViewMenu
 Refresh menu checkbuttons from the layout, counting floating panes as visible\&.
 .TP
+WatchDraft
+Temporary entries can also be edited by paste, input methods or widget commands\&. The trace belongs to the entry command and disappears with it\&.
+.TP
 WatchGraph
 Connect property requests, committed edits and graphtoolbar notifications to the session\&.
+.TP
+WatchTitleEditors
+Splitlayout promotes existing frames to toplevels\&. Install the binding once per frame\&.
 .TP
 WatchToolbarFocus
 A pane frame becomes a toplevel when floated\&.
@@ -16679,6 +16940,14 @@ Trace object command\&.
 The pathname of the trace popup menu\&.
 .PP
 .RS -4n
+\fBCancelNativeTitle\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ CancelNativeTitle\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBChangeAxis\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -16807,6 +17076,27 @@ Hide the pane when TkCon requests closure\&. Keep its interpreter and input aliv
 .TP
 widget
 Embedded console root passed by TkCon\&.
+.RE
+.PP
+.RS -4n
+\fBCommandSurfaces\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Some setters have no event, or queue one after Execute returns\&. Include nested
+setters so menu and dialog callbacks refresh just the state they changed\&.
+.RS 4n
+\fBSESSIONOBJ CommandSurfaces\fP \fIgroup operation\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+group
+Not documented\&.
+.TP
+operation
+Not documented\&.
 .RE
 .PP
 .RS -4n
@@ -17190,6 +17480,20 @@ Keep the evaluator and its result source alive until the running script returns\
 .RE
 .PP
 .RS -4n
+\fBDirtyInterface\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Notifications during an owned action also matter\&. They refresh its silent baseline\&.
+.RS 4n
+\fBSESSIONOBJ DirtyInterface\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.RE
+.PP
+.RS -4n
 \fBDisableConfirmation\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -17204,6 +17508,33 @@ Apply an explicit opt-out without recording it or saving unrelated session edits
 .TP
 key
 Confirmation preference selected by the owning action\&.
+.RE
+.PP
+.RS -4n
+\fBDraftChanged\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ DraftChanged\fP \fIsurface command code result op\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+surface
+Not documented\&.
+.TP
+command
+Not documented\&.
+.TP
+code
+Not documented\&.
+.TP
+result
+Not documented\&.
+.TP
+op
+Not documented\&.
 .RE
 .PP
 .RS -4n
@@ -18021,6 +18352,71 @@ Resolve the live inline editor to a public target without consulting keyboard fo
 Kind, committed target and draft, or empty when idle\&.
 .PP
 .RS -4n
+\fBNativeNavigation\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Preserve discrete transitions, such as switching to a page and immediately back\&.
+.RS 4n
+\fBSESSIONOBJ NativeNavigation\fP \fIsurface\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+surface
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBNativeProperty\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Use the public commit so the validated mutation belongs to the editor action\&.
+.RS 4n
+\fBSESSIONOBJ NativeProperty\fP \fIselected\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+selected
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBNativeTitle\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Splitlayout has already destroyed the entry when it reports a committed rename\&.
+.RS 4n
+\fBSESSIONOBJ NativeTitle\fP \fIkind old title\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Not documented\&.
+.TP
+old
+Not documented\&.
+.TP
+title
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBNativeTreeCommit\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ NativeTreeCommit\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBNavigateProperty\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -18076,6 +18472,85 @@ Update the view once it exists\&.
 .TP
 entry
 Accepted activity dictionary or empty on clear\&.
+.RE
+.PP
+.RS -4n
+\fBObserve\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Store widget identities separately from replay arguments\&. A rename must not reselect a row\&.
+.RS 4n
+\fBSESSIONOBJ Observe\fP \fIkey value command\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Not documented\&.
+.TP
+value
+Not documented\&.
+.TP
+command
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBObserveActivity\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ ObserveActivity\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBObserveData\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ ObserveData\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBObserveForm\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ ObserveForm\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBObserveInspector\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ ObserveInspector\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBObserveName\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ ObserveName\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBObservePreferences\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ ObservePreferences\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBObserveProperties\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ ObserveProperties\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -18701,6 +19176,24 @@ Current public address\&.
 .RE
 .PP
 .RS -4n
+\fBRecordAction\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Sole writer for complete public command lists\&. Only the current owner may publish
+while Execute is running\&. A staged draft and its acceptance are appended together\&.
+.RS 4n
+\fBSESSIONOBJ RecordAction\fP \fIsource ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Not documented\&.
+.RE
+.PP
+.RS -4n
 \fBRecordDock\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -18761,6 +19254,14 @@ The selected mode for mode, the recording flag for status, command lists for com
 or an empty string for start or clear\&.
 .PP
 .RS -4n
+\fBRecordingInterface\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ RecordingInterface\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBRecordingMenuState\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -18810,6 +19311,24 @@ Hiding deselects the affected waveforms\&. Selecting a hidden waveform makes it 
 Account for both effects before emitting any additional selection or show commands\&.
 .PP
 .RS -4n
+\fBRecordNameDraft\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ RecordNameDraft\fP \fIedit draft\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+edit
+Not documented\&.
+.TP
+draft
+Not documented\&.
+.RE
+.PP
+.RS -4n
 \fBRecordTitle\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -18830,6 +19349,29 @@ Subcommand accepting a single title\&.
 .TP
 title
 Tab or pane title as it should appear during replay\&.
+.RE
+.PP
+.RS -4n
+\fBRecordValue\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+The single-word help switch is also a valid name or draft\&.
+.RS 4n
+\fBSESSIONOBJ RecordValue\fP \fIgroup operation value\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+group
+Not documented\&.
+.TP
+operation
+Not documented\&.
+.TP
+value
+Not documented\&.
 .RE
 .PP
 .RS -4n
@@ -19182,6 +19724,16 @@ Source or trace captured by the menu\&.
 .RE
 .PP
 .RS -4n
+\fBResetInterface\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Start and Clear are the only complete interface snapshots\&.
+.RS 4n
+\fBSESSIONOBJ ResetInterface\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBresetPreferences\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -19337,6 +19889,24 @@ Synchronize all plot windows at a command or recording boundary\&.
 .TP
 emit
 True to record differences during recording, false to rebuild the graph baseline\&.
+.RE
+.PP
+.RS -4n
+\fBSampleInterface\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Consume each pending surface once in notification order\&. Any new notification
+generated by sampling remains pending for the next boundary\&.
+.RS 4n
+\fBSESSIONOBJ SampleInterface\fP \fIemit\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+emit
+Not documented\&.
 .RE
 .PP
 .RS -4n
@@ -19752,6 +20322,21 @@ Record the selected tab by title when its page differs from the remembered page\
 Check the live page so delayed notifications for a command already recorded are harmless\&.
 .PP
 .RS -4n
+\fBTitleMapped\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ TitleMapped\fP \fIentry\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+entry
+Not documented\&.
+.RE
+.PP
+.RS -4n
 \fBTogglePane\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -19986,6 +20571,27 @@ Refresh menu checkbuttons from the layout, counting floating panes as visible\&.
 .RE
 .PP
 .RS -4n
+\fBWatchDraft\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Temporary entries can also be edited by paste, input methods or widget commands\&.
+The trace belongs to the entry command and disappears with it\&.
+.RS 4n
+\fBSESSIONOBJ WatchDraft\fP \fIsurface entry\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+surface
+Not documented\&.
+.TP
+entry
+Not documented\&.
+.RE
+.PP
+.RS -4n
 \fBWatchGraph\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -20000,6 +20606,23 @@ Connect property requests, committed edits and graphtoolbar notifications to the
 .TP
 w
 PlotWindow widget to observe for the rest of its lifetime\&.
+.RE
+.PP
+.RS -4n
+\fBWatchTitleEditors\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Splitlayout promotes existing frames to toplevels\&. Install the binding once per frame\&.
+.RS 4n
+\fBSESSIONOBJ WatchTitleEditors\fP \fItop\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+top
+Not documented\&.
 .RE
 .PP
 .RS -4n

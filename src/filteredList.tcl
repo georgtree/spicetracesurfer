@@ -121,6 +121,7 @@ oo::class create ::spicetracesurfer::gui::FilteredList {
             }
         }
         set Visible $next
+        event generate $Frame <<ListChanged>>
         if {![dict exists $Visible [$Tree focus]]} {
             $Tree focus [lindex [dict keys $Visible] 0]
         }

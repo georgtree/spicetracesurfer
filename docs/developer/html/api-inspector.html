@@ -153,9 +153,11 @@
 <li class="toctree-l3"><a class="reference internal" href="#inputvalue"><code class="docutils literal notranslate"><span class="pre">InputValue</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#measuretable"><code class="docutils literal notranslate"><span class="pre">MeasureTable</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#navigaterow"><code class="docutils literal notranslate"><span class="pre">NavigateRow</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#recordingstate"><code class="docutils literal notranslate"><span class="pre">RecordingState</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#refreshstyle"><code class="docutils literal notranslate"><span class="pre">refreshStyle</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#resetsheet"><code class="docutils literal notranslate"><span class="pre">ResetSheet</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#resizecolumn"><code class="docutils literal notranslate"><span class="pre">ResizeColumn</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#scrollchanged"><code class="docutils literal notranslate"><span class="pre">ScrollChanged</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#setchecks"><code class="docutils literal notranslate"><span class="pre">SetChecks</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#sheetcolumn"><code class="docutils literal notranslate"><span class="pre">SheetColumn</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#sheetview"><code class="docutils literal notranslate"><span class="pre">SheetView</span></code></a></li>
@@ -181,10 +183,12 @@
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3afilterchoices"><code class="docutils literal notranslate"><span class="pre">FilterChoices</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#hide"><code class="docutils literal notranslate"><span class="pre">hide</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#loaddraft"><code class="docutils literal notranslate"><span class="pre">LoadDraft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#navigation"><code class="docutils literal notranslate"><span class="pre">Navigation</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#page"><code class="docutils literal notranslate"><span class="pre">Page</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#pickcolor"><code class="docutils literal notranslate"><span class="pre">pickColor</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#postfilemenu"><code class="docutils literal notranslate"><span class="pre">PostFileMenu</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#refreshchoices"><code class="docutils literal notranslate"><span class="pre">RefreshChoices</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#request"><code class="docutils literal notranslate"><span class="pre">Request</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#section"><code class="docutils literal notranslate"><span class="pre">Section</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#show"><code class="docutils literal notranslate"><span class="pre">show</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aswatch"><code class="docutils literal notranslate"><span class="pre">Swatch</span></code></a></li>
@@ -371,7 +375,7 @@ follows the icon. Both <a class="reference internal" href="#r-symbolqz3a3aspicet
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">frameName</span></code></dt><dd><p>New panel widget pathname.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Panel properties and an optional -actioncommand prefix receiving data tree operations.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Panel properties and an optional -actioncommand prefix receiving data tree operations. The optional -submitnamecommand prefix returns true when the host handled an inline submission.</p>
 </dd>
 </dl>
 </section>
@@ -890,11 +894,15 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3anavigaterow"><span class="std std-ref">NavigateRow</span></a></dt><dd><p>Make a row visible. Explicit activation discards an existing draft like a click.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3arecordingstate"><span class="std std-ref">RecordingState</span></a></dt><dd><p>Not documented.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3arefreshstyle"><span class="std std-ref">refreshStyle</span></a></dt><dd><p>Match the classic table and its selection tags to the current ttk palette and fonts.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aresetsheet"><span class="std std-ref">ResetSheet</span></a></dt><dd><p>Discard any draft before restoring the inspected object.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aresizecolumn"><span class="std std-ref">ResizeColumn</span></a></dt><dd><p>Use screen coordinates so scrolling the canvas cannot change the drag distance.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3ascrollchanged"><span class="std std-ref">ScrollChanged</span></a></dt><dd><p>Not documented.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asetchecks"><span class="std std-ref">SetChecks</span></a></dt><dd><p>Stage a list of stable keys, retaining the filter and the order supplied by a script.</p>
 </dd>
@@ -918,13 +926,15 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aconstructor">
 <span id="index-102"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aconstructor" title="Link to this heading"></a></h3>
 <p>Build a two-column property sheet independent of the inspected objects.</p>
-<pre class="literal-block"><strong>PropertyEditor create OBJNAME</strong> <em>w ?pickCommand?</em>
-<strong>PropertyEditor new</strong> <em>w ?pickCommand?</em></pre>
+<pre class="literal-block"><strong>PropertyEditor create OBJNAME</strong> <em>w ?pickCommand? ?commitCommand?</em>
+<strong>PropertyEditor new</strong> <em>w ?pickCommand? ?commitCommand?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>Frame pathname.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">pickCommand</span></code></dt><dd><p>Optional prefix receiving a colour property key when its swatch is clicked. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">commitCommand</span></code></dt><dd><p>Optional host callback returning true when it handled the submission. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 </dl>
 </section>
@@ -1147,18 +1157,22 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 </dd>
 </dl>
 </section>
+<section id="recordingstate">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3arecordingstate"></span><span id="index-146"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordingState</span></code><a class="headerlink" href="#recordingstate" title="Link to this heading"></a></h3>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ RecordingState</strong></pre>
+</section>
 <section id="refreshstyle">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3arefreshstyle"></span><span id="index-147"></span><span id="index-146"></span><h3><code class="docutils literal notranslate"><span class="pre">refreshStyle</span></code><a class="headerlink" href="#refreshstyle" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3arefreshstyle"></span><span id="index-148"></span><span id="index-147"></span><h3><code class="docutils literal notranslate"><span class="pre">refreshStyle</span></code><a class="headerlink" href="#refreshstyle" title="Link to this heading"></a></h3>
 <p>Match the classic table and its selection tags to the current ttk palette and fonts.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ refreshStyle</strong></pre>
 </section>
 <section id="resetsheet">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aresetsheet"></span><span id="index-149"></span><span id="index-148"></span><h3><code class="docutils literal notranslate"><span class="pre">ResetSheet</span></code><a class="headerlink" href="#resetsheet" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aresetsheet"></span><span id="index-150"></span><span id="index-149"></span><h3><code class="docutils literal notranslate"><span class="pre">ResetSheet</span></code><a class="headerlink" href="#resetsheet" title="Link to this heading"></a></h3>
 <p>Discard any draft before restoring the inspected object.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ ResetSheet</strong></pre>
 </section>
 <section id="resizecolumn">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aresizecolumn"></span><span id="index-151"></span><span id="index-150"></span><h3><code class="docutils literal notranslate"><span class="pre">ResizeColumn</span></code><a class="headerlink" href="#resizecolumn" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aresizecolumn"></span><span id="index-152"></span><span id="index-151"></span><h3><code class="docutils literal notranslate"><span class="pre">ResizeColumn</span></code><a class="headerlink" href="#resizecolumn" title="Link to this heading"></a></h3>
 <p>Use screen coordinates so scrolling the canvas cannot change the drag distance.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ ResizeColumn</strong> <em>rootX</em></pre>
 <p class="rubric">Parameters</p>
@@ -1167,8 +1181,21 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 </dd>
 </dl>
 </section>
+<section id="scrollchanged">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3ascrollchanged"></span><span id="index-154"></span><span id="index-153"></span><h3><code class="docutils literal notranslate"><span class="pre">ScrollChanged</span></code><a class="headerlink" href="#scrollchanged" title="Link to this heading"></a></h3>
+<pre class="literal-block"><strong>PROPERTYEDITOROBJ ScrollChanged</strong> <em>axis first last</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">first</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">last</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
 <section id="setchecks">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asetchecks"></span><span id="index-153"></span><span id="index-152"></span><h3><code class="docutils literal notranslate"><span class="pre">SetChecks</span></code><a class="headerlink" href="#setchecks" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asetchecks"></span><span id="index-156"></span><span id="index-155"></span><h3><code class="docutils literal notranslate"><span class="pre">SetChecks</span></code><a class="headerlink" href="#setchecks" title="Link to this heading"></a></h3>
 <p>Stage a list of stable keys, retaining the filter and the order supplied by a script.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ SetChecks</strong> <em>editor value</em></pre>
 <p class="rubric">Parameters</p>
@@ -1180,7 +1207,7 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 </dl>
 </section>
 <section id="sheetcolumn">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asheetcolumn"></span><span id="index-155"></span><span id="index-154"></span><h3><code class="docutils literal notranslate"><span class="pre">SheetColumn</span></code><a class="headerlink" href="#sheetcolumn" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asheetcolumn"></span><span id="index-158"></span><span id="index-157"></span><h3><code class="docutils literal notranslate"><span class="pre">SheetColumn</span></code><a class="headerlink" href="#sheetcolumn" title="Link to this heading"></a></h3>
 <p>Read or set a TkTable pixel width and keep the canvas scroll region in sync.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ SheetColumn</strong> <em>opts</em></pre>
 <p class="rubric">Parameters</p>
@@ -1190,7 +1217,7 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 </dl>
 </section>
 <section id="sheetview">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asheetview"></span><span id="index-157"></span><span id="index-156"></span><h3><code class="docutils literal notranslate"><span class="pre">SheetView</span></code><a class="headerlink" href="#sheetview" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asheetview"></span><span id="index-160"></span><span id="index-159"></span><h3><code class="docutils literal notranslate"><span class="pre">SheetView</span></code><a class="headerlink" href="#sheetview" title="Link to this heading"></a></h3>
 <p>Return viewport fractions after an optional movement.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ SheetView</strong> <em>axis request</em></pre>
 <p class="rubric">Parameters</p>
@@ -1202,7 +1229,7 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 </dl>
 </section>
 <section id="styleswatch">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3astyleswatch"></span><span id="index-159"></span><span id="index-158"></span><h3><code class="docutils literal notranslate"><span class="pre">StyleSwatch</span></code><a class="headerlink" href="#styleswatch" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3astyleswatch"></span><span id="index-162"></span><span id="index-161"></span><h3><code class="docutils literal notranslate"><span class="pre">StyleSwatch</span></code><a class="headerlink" href="#styleswatch" title="Link to this heading"></a></h3>
 <p>Refresh the displayed chip and literal value after a theme or font change.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ StyleSwatch</strong> <em>key</em></pre>
 <p class="rubric">Parameters</p>
@@ -1212,7 +1239,7 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 </dl>
 </section>
 <section id="submit">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asubmit"></span><span id="index-160"></span><h3><code class="docutils literal notranslate"><span class="pre">Submit</span></code><a class="headerlink" href="#submit" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asubmit"></span><span id="index-163"></span><h3><code class="docutils literal notranslate"><span class="pre">Submit</span></code><a class="headerlink" href="#submit" title="Link to this heading"></a></h3>
 <p>Compare against the stored or displayed value and close only after acceptance.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ Submit</strong> <em>selected callback</em></pre>
 <p class="rubric">Parameters</p>
@@ -1224,7 +1251,7 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 </dl>
 </section>
 <section id="submitdraft">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asubmitdraft"></span><span id="index-162"></span><span id="index-161"></span><h3><code class="docutils literal notranslate"><span class="pre">SubmitDraft</span></code><a class="headerlink" href="#submitdraft" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asubmitdraft"></span><span id="index-165"></span><span id="index-164"></span><h3><code class="docutils literal notranslate"><span class="pre">SubmitDraft</span></code><a class="headerlink" href="#submitdraft" title="Link to this heading"></a></h3>
 <p>Apply optional console input through the same path as a deferred commit.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ SubmitDraft</strong> <em>opts callback</em></pre>
 <p class="rubric">Parameters</p>
@@ -1236,7 +1263,7 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 </dl>
 </section>
 <section id="swatch">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aswatch"></span><span id="index-163"></span><h3><code class="docutils literal notranslate"><span class="pre">Swatch</span></code><a class="headerlink" href="#swatch" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aswatch"></span><span id="index-166"></span><h3><code class="docutils literal notranslate"><span class="pre">Swatch</span></code><a class="headerlink" href="#swatch" title="Link to this heading"></a></h3>
 <p>Let TkTable scroll the clickable sample and its text as one value cell.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ Swatch</strong> <em>key</em></pre>
 <p class="rubric">Parameters</p>
@@ -1246,7 +1273,7 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 </dl>
 </section>
 <section id="togglecheck">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3atogglecheck"></span><span id="index-165"></span><span id="index-164"></span><h3><code class="docutils literal notranslate"><span class="pre">ToggleCheck</span></code><a class="headerlink" href="#togglecheck" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3atogglecheck"></span><span id="index-168"></span><span id="index-167"></span><h3><code class="docutils literal notranslate"><span class="pre">ToggleCheck</span></code><a class="headerlink" href="#togglecheck" title="Link to this heading"></a></h3>
 <p>Toggle a filtered row using its index in the unfiltered choices.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ ToggleCheck</strong> <em>index</em></pre>
 <p class="rubric">Parameters</p>
@@ -1256,7 +1283,7 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 </dl>
 </section>
 <section id="value">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3avalue"></span><span id="index-166"></span><h3><code class="docutils literal notranslate"><span class="pre">value</span></code><a class="headerlink" href="#value" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3avalue"></span><span id="index-169"></span><h3><code class="docutils literal notranslate"><span class="pre">value</span></code><a class="headerlink" href="#value" title="Link to this heading"></a></h3>
 <p>Read a committed value.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ value</strong> <em>key</em></pre>
 <p class="rubric">Parameters</p>
@@ -1267,7 +1294,7 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 </section>
 </section>
 <section id="preferenceswindow">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow"></span><span id="index-168"></span><span id="index-167"></span><h2><code class="docutils literal notranslate"><span class="pre">PreferencesWindow</span></code><a class="headerlink" href="#preferenceswindow" title="Link to this heading"></a></h2>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow"></span><span id="index-171"></span><span id="index-170"></span><h2><code class="docutils literal notranslate"><span class="pre">PreferencesWindow</span></code><a class="headerlink" href="#preferenceswindow" title="Link to this heading"></a></h2>
 <p>A reusable modal editor generated from the session preference specification. The apply callback
 receives option/value pairs and must return the committed dictionary.  Pages may contain a top notebook
 of sections. Navigation never reloads the draft.  Choice controls bind <a class="reference internal" href="api-widgets.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox"><span class="std std-ref">FilterCombobox</span></a> to the draft
@@ -1302,6 +1329,8 @@ array. On reopening, refresh each distinct values provider once before loading t
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aloaddraft"><span class="std std-ref">LoadDraft</span></a></dt><dd><p>Populate draft values, using field defaults for missing keys.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3anavigation"><span class="std std-ref">Navigation</span></a></dt><dd><p>Compare each notebook with its own previous section, including across page changes.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apage"><span class="std std-ref">Page</span></a></dt><dd><p>Select a validated page or read the live notebook selection.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apickcolor"><span class="std std-ref">pickColor</span></a></dt><dd><p>Edit the draft with the same themed picker as the Inspector.</p>
@@ -1309,6 +1338,8 @@ array. On reopening, refresh each distinct values provider once before loading t
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apostfilemenu"><span class="std std-ref">PostFileMenu</span></a></dt><dd><p>Use the shared themed presenter and let it restore the Preferences grab on dismissal.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3arefreshchoices"><span class="std std-ref">RefreshChoices</span></a></dt><dd><p>Call each distinct provider once and share its choices among the associated controls.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3arequest"><span class="std std-ref">Request</span></a></dt><dd><p>Not documented.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3asection"><span class="std std-ref">Section</span></a></dt><dd><p>Query or select a top tab on the current page.</p>
 </dd>
@@ -1320,7 +1351,7 @@ array. On reopening, refresh each distinct values provider once before loading t
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aconstructor">
-<span id="index-169"></span><span id="id5"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aconstructor" title="Link to this heading"></a></h3>
+<span id="index-172"></span><span id="id5"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aconstructor" title="Link to this heading"></a></h3>
 <p>Build a withdrawn preferences window and bind its controls to the draft.</p>
 <pre class="literal-block"><strong>PreferencesWindow create OBJNAME</strong> <em>?args?</em>
 <strong>PreferencesWindow new</strong> <em>?args?</em></pre>
@@ -1331,12 +1362,12 @@ array. On reopening, refresh each distinct values provider once before loading t
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adestructor">
-<span id="index-170"></span><span id="id6"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adestructor" title="Link to this heading"></a></h3>
+<span id="index-173"></span><span id="id6"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adestructor" title="Link to this heading"></a></h3>
 <p>Remove the destruction binding and dispose of the toplevel if it still exists.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ destroy</strong></pre>
 </section>
 <section id="apply">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aapply"></span><span id="index-172"></span><span id="index-171"></span><h3><code class="docutils literal notranslate"><span class="pre">Apply</span></code><a class="headerlink" href="#apply" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aapply"></span><span id="index-175"></span><span id="index-174"></span><h3><code class="docutils literal notranslate"><span class="pre">Apply</span></code><a class="headerlink" href="#apply" title="Link to this heading"></a></h3>
 <p>Report button errors in the console while keeping rejected input editable.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Apply</strong> <em>close</em></pre>
 <p class="rubric">Parameters</p>
@@ -1346,7 +1377,7 @@ array. On reopening, refresh each distinct values provider once before loading t
 </dl>
 </section>
 <section id="commitdraft">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acommitdraft"></span><span id="index-174"></span><span id="index-173"></span><h3><code class="docutils literal notranslate"><span class="pre">CommitDraft</span></code><a class="headerlink" href="#commitdraft" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acommitdraft"></span><span id="index-177"></span><span id="index-176"></span><h3><code class="docutils literal notranslate"><span class="pre">CommitDraft</span></code><a class="headerlink" href="#commitdraft" title="Link to this heading"></a></h3>
 <p>Submit the full draft and refresh it with the values accepted by the session.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ CommitDraft</strong> <em>close</em></pre>
 <p class="rubric">Parameters</p>
@@ -1358,7 +1389,7 @@ array. On reopening, refresh each distinct values provider once before loading t
 <p>Committed preferences. Errors propagate before the window or draft changes.</p>
 </section>
 <section id="createbuttons">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatebuttons"></span><span id="index-176"></span><span id="index-175"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateButtons</span></code><a class="headerlink" href="#createbuttons" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatebuttons"></span><span id="index-179"></span><span id="index-178"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateButtons</span></code><a class="headerlink" href="#createbuttons" title="Link to this heading"></a></h3>
 <p>Build the dialog actions for accepting, cancelling and applying changes.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ CreateButtons</strong> <em>storage enabled</em></pre>
 <p class="rubric">Parameters</p>
@@ -1370,7 +1401,7 @@ array. On reopening, refresh each distinct values provider once before loading t
 </dl>
 </section>
 <section id="createcontrol">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatecontrol"></span><span id="index-178"></span><span id="index-177"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateControl</span></code><a class="headerlink" href="#createcontrol" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatecontrol"></span><span id="index-181"></span><span id="index-180"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateControl</span></code><a class="headerlink" href="#createcontrol" title="Link to this heading"></a></h3>
 <p>Place a field editor and bind it to the corresponding draft entry.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ CreateControl</strong> <em>frame row key field</em></pre>
 <p class="rubric">Parameters</p>
@@ -1390,7 +1421,7 @@ provider use a combobox. Other strings and doubles use entries so partial input 
 validation.</p>
 </section>
 <section id="createfields">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatefields"></span><span id="index-180"></span><span id="index-179"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateFields</span></code><a class="headerlink" href="#createfields" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatefields"></span><span id="index-183"></span><span id="index-182"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateFields</span></code><a class="headerlink" href="#createfields" title="Link to this heading"></a></h3>
 <p>Populate a page or section with controls sharing one draft.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ CreateFields</strong> <em>frame options</em></pre>
 <p class="rubric">Parameters</p>
@@ -1402,7 +1433,7 @@ validation.</p>
 </dl>
 </section>
 <section id="createnotebook">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatenotebook"></span><span id="index-182"></span><span id="index-181"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateNotebook</span></code><a class="headerlink" href="#createnotebook" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatenotebook"></span><span id="index-185"></span><span id="index-184"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateNotebook</span></code><a class="headerlink" href="#createnotebook" title="Link to this heading"></a></h3>
 <p>Create a notebook tab for each nonempty page in specification order.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ CreateNotebook</strong> <em>pages</em></pre>
 <p class="rubric">Parameters</p>
@@ -1414,11 +1445,11 @@ validation.</p>
 <p>Section identifiers belong to each page. Field names belong to the entire draft.</p>
 </section>
 <section id="dismiss">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adismiss"></span><span id="index-183"></span><h3><code class="docutils literal notranslate"><span class="pre">Dismiss</span></code><a class="headerlink" href="#dismiss" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adismiss"></span><span id="index-186"></span><h3><code class="docutils literal notranslate"><span class="pre">Dismiss</span></code><a class="headerlink" href="#dismiss" title="Link to this heading"></a></h3>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Dismiss</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adraft">
-<span id="index-184"></span><span id="id7"></span><h3><code class="docutils literal notranslate"><span class="pre">Draft</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adraft" title="Link to this heading"></a></h3>
+<span id="index-187"></span><span id="id7"></span><h3><code class="docutils literal notranslate"><span class="pre">Draft</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adraft" title="Link to this heading"></a></h3>
 <p>Update only validated fields and read the same variables as the controls.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Draft</strong> <em>?changes?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1430,7 +1461,7 @@ validation.</p>
 <p>The draft in specification order, including unfinished text.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3afilterchoices">
-<span id="index-185"></span><span id="id8"></span><h3><code class="docutils literal notranslate"><span class="pre">FilterChoices</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3afilterchoices" title="Link to this heading"></a></h3>
+<span id="index-188"></span><span id="id8"></span><h3><code class="docutils literal notranslate"><span class="pre">FilterChoices</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3afilterchoices" title="Link to this heading"></a></h3>
 <p>Access the live search for an enum or provider-backed preference on any page.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ FilterChoices</strong> <em>opts</em></pre>
 <p class="rubric">Parameters</p>
@@ -1442,12 +1473,12 @@ validation.</p>
 <p>The filter text or matching values in the original order.</p>
 </section>
 <section id="hide">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ahide"></span><span id="index-187"></span><span id="index-186"></span><h3><code class="docutils literal notranslate"><span class="pre">hide</span></code><a class="headerlink" href="#hide" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ahide"></span><span id="index-190"></span><span id="index-189"></span><h3><code class="docutils literal notranslate"><span class="pre">hide</span></code><a class="headerlink" href="#hide" title="Link to this heading"></a></h3>
 <p>Release the dialog grab, withdraw the window and restore focus if possible.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ hide</strong></pre>
 </section>
 <section id="loaddraft">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aloaddraft"></span><span id="index-189"></span><span id="index-188"></span><h3><code class="docutils literal notranslate"><span class="pre">LoadDraft</span></code><a class="headerlink" href="#loaddraft" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aloaddraft"></span><span id="index-192"></span><span id="index-191"></span><h3><code class="docutils literal notranslate"><span class="pre">LoadDraft</span></code><a class="headerlink" href="#loaddraft" title="Link to this heading"></a></h3>
 <p>Populate draft values, using field defaults for missing keys.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ LoadDraft</strong> <em>preferences</em></pre>
 <p class="rubric">Parameters</p>
@@ -1456,8 +1487,13 @@ validation.</p>
 </dd>
 </dl>
 </section>
+<section id="navigation">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3anavigation"></span><span id="index-194"></span><span id="index-193"></span><h3><code class="docutils literal notranslate"><span class="pre">Navigation</span></code><a class="headerlink" href="#navigation" title="Link to this heading"></a></h3>
+<p>Compare each notebook with its own previous section, including across page changes.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Navigation</strong></pre>
+</section>
 <section id="page">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apage"></span><span id="index-190"></span><h3><code class="docutils literal notranslate"><span class="pre">Page</span></code><a class="headerlink" href="#page" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apage"></span><span id="index-195"></span><h3><code class="docutils literal notranslate"><span class="pre">Page</span></code><a class="headerlink" href="#page" title="Link to this heading"></a></h3>
 <p>Select a validated page or read the live notebook selection.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Page</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -1467,7 +1503,7 @@ validation.</p>
 </dl>
 </section>
 <section id="pickcolor">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apickcolor"></span><span id="index-192"></span><span id="index-191"></span><h3><code class="docutils literal notranslate"><span class="pre">pickColor</span></code><a class="headerlink" href="#pickcolor" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apickcolor"></span><span id="index-197"></span><span id="index-196"></span><h3><code class="docutils literal notranslate"><span class="pre">pickColor</span></code><a class="headerlink" href="#pickcolor" title="Link to this heading"></a></h3>
 <p>Edit the draft with the same themed picker as the Inspector.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ pickColor</strong> <em>key</em></pre>
 <p class="rubric">Parameters</p>
@@ -1477,17 +1513,26 @@ validation.</p>
 </dl>
 </section>
 <section id="postfilemenu">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apostfilemenu"></span><span id="index-194"></span><span id="index-193"></span><h3><code class="docutils literal notranslate"><span class="pre">PostFileMenu</span></code><a class="headerlink" href="#postfilemenu" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apostfilemenu"></span><span id="index-199"></span><span id="index-198"></span><h3><code class="docutils literal notranslate"><span class="pre">PostFileMenu</span></code><a class="headerlink" href="#postfilemenu" title="Link to this heading"></a></h3>
 <p>Use the shared themed presenter and let it restore the Preferences grab on dismissal.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ PostFileMenu</strong></pre>
 </section>
 <section id="refreshchoices">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3arefreshchoices"></span><span id="index-196"></span><span id="index-195"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshChoices</span></code><a class="headerlink" href="#refreshchoices" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3arefreshchoices"></span><span id="index-201"></span><span id="index-200"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshChoices</span></code><a class="headerlink" href="#refreshchoices" title="Link to this heading"></a></h3>
 <p>Call each distinct provider once and share its choices among the associated controls.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ RefreshChoices</strong></pre>
 </section>
+<section id="request">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3arequest"></span><span id="index-203"></span><span id="index-202"></span><h3><code class="docutils literal notranslate"><span class="pre">Request</span></code><a class="headerlink" href="#request" title="Link to this heading"></a></h3>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Request</strong> <em>operation ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
 <section id="section">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3asection"></span><span id="index-198"></span><span id="index-197"></span><h3><code class="docutils literal notranslate"><span class="pre">Section</span></code><a class="headerlink" href="#section" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3asection"></span><span id="index-205"></span><span id="index-204"></span><h3><code class="docutils literal notranslate"><span class="pre">Section</span></code><a class="headerlink" href="#section" title="Link to this heading"></a></h3>
 <p>Query or select a top tab on the current page.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Section</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -1497,7 +1542,7 @@ validation.</p>
 </dl>
 </section>
 <section id="show">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ashow"></span><span id="index-199"></span><h3><code class="docutils literal notranslate"><span class="pre">show</span></code><a class="headerlink" href="#show" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ashow"></span><span id="index-206"></span><h3><code class="docutils literal notranslate"><span class="pre">show</span></code><a class="headerlink" href="#show" title="Link to this heading"></a></h3>
 <p>Raise the window and take a local grab when opening it.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ show</strong> <em>preferences</em></pre>
 <p class="rubric">Parameters</p>
@@ -1510,7 +1555,7 @@ validation.</p>
 window preserves pending edits.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aswatch">
-<span id="index-200"></span><span id="id9"></span><h3><code class="docutils literal notranslate"><span class="pre">Swatch</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aswatch" title="Link to this heading"></a></h3>
+<span id="index-207"></span><span id="id9"></span><h3><code class="docutils literal notranslate"><span class="pre">Swatch</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aswatch" title="Link to this heading"></a></h3>
 <p>Refresh a colour sample on edits, loads, defaults and picker acceptance.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Swatch</strong> <em>key ?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1522,7 +1567,7 @@ window preserves pending edits.</p>
 </dl>
 </section>
 <section id="windowdestroyed">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3awindowdestroyed"></span><span id="index-201"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowDestroyed</span></code><a class="headerlink" href="#windowdestroyed" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3awindowdestroyed"></span><span id="index-208"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowDestroyed</span></code><a class="headerlink" href="#windowdestroyed" title="Link to this heading"></a></h3>
 <p>Destroy the object when the toplevel itself receives a destruction event.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ WindowDestroyed</strong> <em>w</em></pre>
 <p class="rubric">Parameters</p>

@@ -12,7 +12,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         }
     }
     variable Frame Table Cells Rows Apply Reset Key Index Viewport NaturalWidth Initial ChoiceKeys ExplicitChoice
-    variable ColumnDrag ManualWidths PickCommand CheckDraft
+    variable CommitCommand ColumnDrag ManualWidths PickCommand CheckDraft
     self method unknown {w args} {
         # Construct an editor at a widget path.
         #  w - Frame pathname or class method.
@@ -23,10 +23,12 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         }
         next $w {*}$args
     }
-    constructor {w {pickCommand {}}} {
+    constructor {w {pickCommand {}} {commitCommand {}}} {
         # Build a two-column property sheet independent of the inspected objects.
         #  w - Frame pathname.
         #  pickCommand - Optional prefix receiving a colour property key when its swatch is clicked.
+        #  commitCommand - Optional host callback returning true when it handled the submission.
+        set CommitCommand $commitCommand
         set PickCommand $pickCommand
         package require Tktable 2.12
         set Frame [ttk::frame $w -style InspectorProperties.TFrame -padding {1 0 0 0}]
@@ -41,12 +43,12 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         # Leave the tree field's right and bottom edges visible next to the scrollbars.
         ttk::frame $w.edge -style InspectorProperties.TFrame
         set Viewport [canvas $w.viewport -width 1 -height 1 -highlightthickness 0 -borderwidth 0\
-                              -xscrollcommand [list $w.x set]]
+                              -xscrollcommand [namespace code {my ScrollChanged x}]]
         set Table [::table $w.table -variable [my varname Cells] -cols 2 -rows 2 -titlerows 1\
                            -width 2 -height 8 -colstretchmode last -selectmode browse -selecttype row\
                            -state disabled -relief flat -borderwidth 0 -highlightthickness 0 -anchor w\
                            -padx 0 -pady 0 -ipadx 4 -resizeborders none -multiline 0 -drawmode slow\
-                           -yscrollcommand [list $w.y set]]
+                           -yscrollcommand [namespace code {my ScrollChanged y}]]
         ttk::label $w.title -anchor w -padding 4 -text {Choose Properties... from a menu}
         $Viewport create window 0 0 -anchor nw -window $Table -tags sheet
         # Let TkTable position the themed headings just like any other embedded cell.
@@ -87,6 +89,9 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         grid rowconfigure $w 1 -weight 1
         my refreshStyle
         bind $Table <<ThemeChanged>> [namespace code {my refreshStyle}]
+        foreach event {<KeyRelease> <ButtonRelease-1>} {
+            bind $Table $event +[list event generate $Frame <<PropertyNavigation>>]
+        }
         bind $Table <Button-1> [namespace code {my cancel}]
         bind $Table <Double-Button-1> [namespace code {
             set cell [%W index @%x,%y]
@@ -206,6 +211,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         # Returns: Requested pixel widths before Value stretches into spare space.
         set ColumnDrag {}
         set ManualWidths {}
+        event generate $Frame <<PropertyNavigation>>
         my MeasureTable
         return [dict create property [my SheetColumn {column property}] value [my SheetColumn {column value}]]
     }
@@ -373,6 +379,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         set column [dict get $opts column]
         set id [expr {$column eq {value}}]
         if {[dict exists $opts width]} {
+            event generate $Frame <<PropertyNavigation>>
             set width [dict get $opts width]
             if {$width eq {auto}} {
                 dict unset ManualWidths $column
@@ -388,6 +395,10 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             }
         }
         return [expr {abs([$Table width $id])}]
+    }
+    method ScrollChanged {axis first last} {
+        $Frame.$axis set $first $last
+        event generate $Frame <<PropertyNavigation>>
     }
     method SheetView {axis request} {
         # Return viewport fractions after an optional movement.
@@ -550,6 +561,8 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             } else {
                 $input set $value
             }
+            bind $input <<FilterChanged>> [list event generate $Frame <<PropertyNavigation>>]
+            bind $input <<FilterClearing>> [list event generate $Frame <<PropertyEditChanged>>]
             bind $input <<ComboboxSelected>> [namespace code {my commit true}]
         }
         foreach keysym {Return KP_Enter} {
@@ -573,6 +586,8 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         }
         $Table window configure $cell -window $input -sticky $sticky -padx 0 -pady 0
         focus $input
+        event generate $Frame <<PropertyOpened>> -data $input
+        event generate $Frame <<PropertyEditChanged>>
         return $input
     }
     method SetChecks {editor value} {
@@ -591,6 +606,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             lappend labels [dict get $choices $key]
         }
         set CheckDraft $value
+        event generate $Frame <<PropertyNavigation>>
         $Table.input checked $indices [join $labels {, }]
     }
     method ToggleCheck {index} {
@@ -658,6 +674,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         # Submit changed values only. Keep the field open when validation fails.
         #  selected - True for a deliberate list selection. Compare it with the stored setting.
         #    Return preserves any explicit draft choice, otherwise it compares with the opening value.
+        if {($Key ne {}) && ($CommitCommand ne {}) && [{*}$CommitCommand $selected]} {return}
         my Submit $selected $Apply
     }
     method Submit {selected callback} {
@@ -706,9 +723,23 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         my cancel
         focus $Table
     }
+    method RecordingState {} {
+        set state [dict create active [my ActiveField] key $Key widths $ManualWidths]
+        foreach axis {x y} {
+            dict set state $axis [lindex [my SheetView $axis {}] 0]
+        }
+        if {$Key ne {} && [winfo exists $Table.input]} {
+            if {[lindex [my Field $Key] 2] ne {text}} {
+                dict set state propertyfilter [my FilterChoices {}]
+            }
+            dict set state propertydraft [my Draft {}]
+        }
+        return $state
+    }
     method cancel {} {
         # Removing the embedded window also destroys the temporary ttk editor.
         if {$Key ne {}} {
+            event generate $Frame <<PropertyEditChanged>>
             set previous $Key
             set cell [dict get $Index $Key],1
             set ChoiceKeys {}
@@ -716,6 +747,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             if {[winfo exists $Table]} {
                 $Table window delete $cell
                 my Swatch $previous
+                event generate $Frame <<PropertyEditChanged>>
             }
         }
     }
