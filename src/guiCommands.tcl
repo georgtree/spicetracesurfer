@@ -5557,10 +5557,11 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
     }
     proc Post {session args} {
         # Open an application menu without waiting for dismissal.
-        #  target - main, console, editor, prefs, filter, data, plot or addpane.
+        #  target - main, console, editor, prefs, filter, data, plot, measurements or addpane.
         #  -section name - File, View or Record for main. File, Edit or Evaluate for editor.
         #  -path list - Public data path for data.
-        #  -plot title - Plot name for plot or addpane.
+        #  -plot title - Plot name for plot, measurements or addpane.
+        #  -column id - Measurement cursor or pair ID, or empty for the whole table.
         #  -x pixel - Graph-local click X for plot.
         #  -y pixel - Graph-local click Y for plot.
         #
@@ -5575,9 +5576,11 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         # Synopsis: filter
         # Synopsis: data -path path
         # Synopsis: plot -plot title -x x -y y
+        # Synopsis: measurements -plot title -column id
         # Synopsis: addpane -plot title
         set opts [Parse {menu post} {Open a live menu at a logical target} {
-            {target -enum {main console editor prefs filter data plot addpane} -help {Menu source}}
+            {target -enum {main console editor prefs filter data plot measurements addpane} -help {Menu source}}
+            {-column= -help {Measurement column ID or empty}}
             {-section= -enum {File View Record Edit Evaluate} -help {Main or editor heading}}
             {-path= -type list -help {Data tree path}}
             {-plot= -help {Plot title}}
@@ -5585,7 +5588,7 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
             {-y= -type integer -help {Graph-local vertical pixel}}
         } $args]
         set target [dict get $opts target]
-        set required [dict get {main section editor section console {} prefs {} filter {} data path addpane plot plot {plot x y}} $target]
+        set required [dict get {main section editor section console {} prefs {} filter {} data path addpane plot measurements {column plot} plot {plot x y}} $target]
         if {[lsort [dict keys [dict remove $opts target]]] ne $required} {
             if {![llength $required]} {
                 return -code error "The $target menu takes no options"
@@ -5603,6 +5606,9 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         switch -- $target {
             filter {
                 Call [Widget $session dataPanel] PostFilterMenu
+            }
+            measurements {
+                Call [Widget $session cursorTable] PostColumn [dict get $opts plot] [dict get $opts column]
             }
             addpane {
                 set record [Graph $session $opts]
@@ -5684,6 +5690,19 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
             return -code error "Unknown menu entry '$key'"
         }
         return $found
+    }
+    proc ActionPath {model indices} {
+        # Read just the activated branch. Reuse the command selector rules for ambiguous labels.
+        set path {}
+        foreach i $indices {
+            set key [$model entrycget $i -label]
+            if {[regexp {^#[0-9]+$} $key] || [catch {Index $model $key} resolved] || $resolved != $i} {
+                set key #$i
+            }
+            lappend path $key
+            if {[$model type $i] eq {cascade}} {set model [$model entrycget $i -menu]}
+        }
+        return $path
     }
     proc Resolve {session path} {
         # Follow an exact cascade path and run lazy menu builders in posting order.

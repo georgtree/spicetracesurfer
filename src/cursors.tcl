@@ -2120,6 +2120,20 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         #  Y - Screen Y.
         set tree [dict get $Trees $page]
         set column [$tree identify column $x 0]
+        set id {}
+        if {$column ni {{} #0}} {set id [$tree column $column -id]}
+        my ShowColumn $page $id $X $Y
+    }
+    method PostColumn {title id} {
+        my Sync
+        set page [my Page $title]
+        set tree [dict get $Trees $page]
+        if {![winfo viewable $tree]} {return -code error {Reveal the measurement sheet first}}
+        if {$id ne {} && $id ni [$tree cget -columns]} {return -code error "Unknown measurement column '$id'"}
+        my ShowColumn $page $id [winfo rootx $tree] [winfo rooty $tree]
+    }
+    method ShowColumn {page id X Y} {
+        set tree [dict get $Trees $page]
         set title [$Layout tabtitle $page]
         set menu $tree.popup
         destroy $menu
@@ -2139,8 +2153,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
             }
             my ScriptMenus $menu $title $manager
         }
-        if {($Host ne {}) && ($column ni {{} #0})} {
-            set id [$tree column $column -id]
+        if {($Host ne {}) && ($id ne {})} {
             $menu add separator
             if {$id in [$manager ids]} {
                 set state [$manager configure $id {}]
@@ -2177,7 +2190,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                 $menu add command -label {Remove pair} -command [list {*}$Host pair remove $title $id]
             }
         }
-        ::spicetracesurfer::gui::PresentMenu $menu $X $Y
+        ::spicetracesurfer::gui::PresentTarget [list measurements -plot $title -column $id] $menu $X $Y
     }
     method ScriptMenus {menu title manager} {
         # Build script actions even on an empty sheet, before any cursor is created.

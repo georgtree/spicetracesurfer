@@ -409,7 +409,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         if {![winfo viewable $button] || [grab current $button] ne $Subwidgets(window)} {
             return -code error {The Preferences window must be active}
         }
-        ::spicetracesurfer::gui::PresentMenu $button.menu [winfo rootx $button]\
+        ::spicetracesurfer::gui::PresentTarget prefs $button.menu [winfo rootx $button]\
                 [expr {[winfo rooty $button] + [winfo height $button]}]
     }
     method CreateButtons {storage enabled} {

@@ -131,6 +131,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#dropdown-require"><code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">Require</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#log-filters"><code class="docutils literal notranslate"><span class="pre">log</span> <span class="pre">Filters</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#log-normalize"><code class="docutils literal notranslate"><span class="pre">log</span> <span class="pre">Normalize</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#menu-actionpath"><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">ActionPath</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#menu-index"><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">Index</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#menu-resolve"><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">Resolve</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#menu-root"><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">Root</span></code></a></li>
@@ -774,8 +775,20 @@ Validate every row before installing the ensemble. Registration precedes the pro
 </dd>
 </dl>
 </section>
+<section id="menu-actionpath">
+<span id="r-symbolqz3a3adispatch3a3amenu20actionpath"></span><span id="index-105"></span><span id="index-104"></span><h3><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">ActionPath</span></code><a class="headerlink" href="#menu-actionpath" title="Link to this heading"></a></h3>
+<p>Read just the activated branch. Reuse the command selector rules for ambiguous labels.</p>
+<pre class="literal-block"><strong>menu ActionPath</strong> <em>model indices</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">model</span></code></dt><dd><p>Not documented.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">indices</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
 <section id="menu-index">
-<span id="r-symbolqz3a3adispatch3a3amenu20index"></span><span id="index-105"></span><span id="index-104"></span><h3><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">Index</span></code><a class="headerlink" href="#menu-index" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3adispatch3a3amenu20index"></span><span id="index-107"></span><span id="index-106"></span><h3><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">Index</span></code><a class="headerlink" href="#menu-index" title="Link to this heading"></a></h3>
 <p>Resolve an exact label or a numeric selector such as #2 without Tk glob matching.</p>
 <pre class="literal-block"><strong>menu Index</strong> <em>model key</em></pre>
 <p class="rubric">Parameters</p>
@@ -787,7 +800,7 @@ Validate every row before installing the ensemble. Registration precedes the pro
 </dl>
 </section>
 <section id="menu-resolve">
-<span id="r-symbolqz3a3adispatch3a3amenu20resolve"></span><span id="index-107"></span><span id="index-106"></span><h3><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">Resolve</span></code><a class="headerlink" href="#menu-resolve" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3adispatch3a3amenu20resolve"></span><span id="index-109"></span><span id="index-108"></span><h3><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">Resolve</span></code><a class="headerlink" href="#menu-resolve" title="Link to this heading"></a></h3>
 <p>Follow an exact cascade path and run lazy menu builders in posting order.</p>
 <pre class="literal-block"><strong>menu Resolve</strong> <em>session path</em></pre>
 <p class="rubric">Parameters</p>
@@ -799,7 +812,7 @@ Validate every row before installing the ensemble. Registration precedes the pro
 </dl>
 </section>
 <section id="menu-root">
-<span id="r-symbolqz3a3adispatch3a3amenu20root"></span><span id="index-109"></span><span id="index-108"></span><h3><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">Root</span></code><a class="headerlink" href="#menu-root" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3adispatch3a3amenu20root"></span><span id="index-111"></span><span id="index-110"></span><h3><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">Root</span></code><a class="headerlink" href="#menu-root" title="Link to this heading"></a></h3>
 <p>Restrict menu operations to models owned by the session.</p>
 <pre class="literal-block"><strong>menu Root</strong> <em>session</em></pre>
 <p class="rubric">Parameters</p>
@@ -809,7 +822,7 @@ Validate every row before installing the ensemble. Registration precedes the pro
 </dl>
 </section>
 <section id="pane-floatingwindow">
-<span id="r-symbolqz3a3adispatch3a3apane20floatingwindow"></span><span id="index-111"></span><span id="index-110"></span><h3><code class="docutils literal notranslate"><span class="pre">pane</span> <span class="pre">FloatingWindow</span></code><a class="headerlink" href="#pane-floatingwindow" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3adispatch3a3apane20floatingwindow"></span><span id="index-113"></span><span id="index-112"></span><h3><code class="docutils literal notranslate"><span class="pre">pane</span> <span class="pre">FloatingWindow</span></code><a class="headerlink" href="#pane-floatingwindow" title="Link to this heading"></a></h3>
 <p>Resolve a fresh floating token and guard against targeting a docked pane’s parent.</p>
 <pre class="literal-block"><strong>pane FloatingWindow</strong> <em>session group opts</em></pre>
 <p class="rubric">Parameters</p>
@@ -823,7 +836,7 @@ Validate every row before installing the ensemble. Registration precedes the pro
 </dl>
 </section>
 <section id="pane-resolve">
-<span id="r-symbolqz3a3adispatch3a3apane20resolve"></span><span id="index-113"></span><span id="index-112"></span><h3><code class="docutils literal notranslate"><span class="pre">pane</span> <span class="pre">Resolve</span></code><a class="headerlink" href="#pane-resolve" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3adispatch3a3apane20resolve"></span><span id="index-115"></span><span id="index-114"></span><h3><code class="docutils literal notranslate"><span class="pre">pane</span> <span class="pre">Resolve</span></code><a class="headerlink" href="#pane-resolve" title="Link to this heading"></a></h3>
 <p>Resolve both the reference pane and the set of possible destinations.</p>
 <pre class="literal-block"><strong>pane Resolve</strong> <em>session group opts</em></pre>
 <p class="rubric">Parameters</p>
@@ -837,7 +850,7 @@ Validate every row before installing the ensemble. Registration precedes the pro
 </dl>
 </section>
 <section id="pane-subject">
-<span id="r-symbolqz3a3adispatch3a3apane20subject"></span><span id="index-115"></span><span id="index-114"></span><h3><code class="docutils literal notranslate"><span class="pre">pane</span> <span class="pre">Subject</span></code><a class="headerlink" href="#pane-subject" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3adispatch3a3apane20subject"></span><span id="index-117"></span><span id="index-116"></span><h3><code class="docutils literal notranslate"><span class="pre">pane</span> <span class="pre">Subject</span></code><a class="headerlink" href="#pane-subject" title="Link to this heading"></a></h3>
 <p>Use the public group name for the leading title argument.</p>
 <pre class="literal-block"><strong>pane Subject</strong> <em>group ?options?</em></pre>
 <p class="rubric">Parameters</p>
@@ -849,12 +862,12 @@ Validate every row before installing the ensemble. Registration precedes the pro
 </dl>
 </section>
 <section id="prefs-options">
-<span id="r-symbolqz3a3adispatch3a3aprefs20options"></span><span id="index-117"></span><span id="index-116"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">Options</span></code><a class="headerlink" href="#prefs-options" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3adispatch3a3aprefs20options"></span><span id="index-119"></span><span id="index-118"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">Options</span></code><a class="headerlink" href="#prefs-options" title="Link to this heading"></a></h3>
 <p>Derive identical switches, validators and help for committed and draft edits.</p>
 <pre class="literal-block"><strong>prefs Options</strong></pre>
 </section>
 <section id="prefs-window">
-<span id="r-symbolqz3a3adispatch3a3aprefs20window"></span><span id="index-119"></span><span id="index-118"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">Window</span></code><a class="headerlink" href="#prefs-window" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3adispatch3a3aprefs20window"></span><span id="index-121"></span><span id="index-120"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">Window</span></code><a class="headerlink" href="#prefs-window" title="Link to this heading"></a></h3>
 <p>Require an open dialog so a command cannot access a discarded draft.</p>
 <pre class="literal-block"><strong>prefs Window</strong> <em>session</em></pre>
 <p class="rubric">Parameters</p>
@@ -864,7 +877,7 @@ Validate every row before installing the ensemble. Registration precedes the pro
 </dl>
 </section>
 <section id="track-order">
-<span id="r-symbolqz3a3adispatch3a3atrack20order"></span><span id="index-121"></span><span id="index-120"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">Order</span></code><a class="headerlink" href="#track-order" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3adispatch3a3atrack20order"></span><span id="index-123"></span><span id="index-122"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">Order</span></code><a class="headerlink" href="#track-order" title="Link to this heading"></a></h3>
 <p>Require a Cartesian graph before using any track operations.</p>
 <pre class="literal-block"><strong>track Order</strong> <em>w</em></pre>
 <p class="rubric">Parameters</p>
@@ -874,7 +887,7 @@ Validate every row before installing the ensemble. Registration precedes the pro
 </dl>
 </section>
 <section id="view-navigate">
-<span id="r-symbolqz3a3adispatch3a3aview20navigate"></span><span id="index-123"></span><span id="index-122"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">Navigate</span></code><a class="headerlink" href="#view-navigate" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3adispatch3a3aview20navigate"></span><span id="index-125"></span><span id="index-124"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">Navigate</span></code><a class="headerlink" href="#view-navigate" title="Link to this heading"></a></h3>
 <p>Translate public axis references at the navigation boundary and keep RBC history ID-based.</p>
 <pre class="literal-block"><strong>view Navigate</strong> <em>session operation opts</em></pre>
 <p class="rubric">Parameters</p>
@@ -888,7 +901,7 @@ Validate every row before installing the ensemble. Registration precedes the pro
 </dl>
 </section>
 <section id="waveform-destination">
-<span id="r-symbolqz3a3adispatch3a3awaveform20destination"></span><span id="index-125"></span><span id="index-124"></span><h3><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">Destination</span></code><a class="headerlink" href="#waveform-destination" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3adispatch3a3awaveform20destination"></span><span id="index-127"></span><span id="index-126"></span><h3><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">Destination</span></code><a class="headerlink" href="#waveform-destination" title="Link to this heading"></a></h3>
 <p>Validate all Y traces and resolve the current plot and track for both insertion paths.</p>
 <pre class="literal-block"><strong>waveform Destination</strong> <em>session opts</em></pre>
 <p class="rubric">Parameters</p>
@@ -900,7 +913,7 @@ Validate every row before installing the ensemble. Registration precedes the pro
 </dl>
 </section>
 <section id="waveform-waveforms">
-<span id="r-symbolqz3a3adispatch3a3awaveform20waveforms"></span><span id="index-127"></span><span id="index-126"></span><h3><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">Waveforms</span></code><a class="headerlink" href="#waveform-waveforms" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3adispatch3a3awaveform20waveforms"></span><span id="index-129"></span><span id="index-128"></span><h3><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">Waveforms</span></code><a class="headerlink" href="#waveform-waveforms" title="Link to this heading"></a></h3>
 <p>Validate all names before changing selection, visibility or waveform membership.</p>
 <pre class="literal-block"><strong>waveform Waveforms</strong> <em>w opts ?default?</em></pre>
 <p class="rubric">Parameters</p>

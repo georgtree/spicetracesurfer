@@ -2174,8 +2174,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  X - Root X pixel.
         #  Y - Root Y pixel.
         #  args - Additional posting options.
-        my PopulateProperties [expr {$X - [winfo rootx $Graph]}] [expr {$Y - [winfo rooty $Graph]}]
-        ::spicetracesurfer::gui::PresentMenu $menu $X $Y {*}$args
+        set x [expr {$X - [winfo rootx $Graph]}]
+        set y [expr {$Y - [winfo rooty $Graph]}]
+        my PopulateProperties $x $y
+        ::spicetracesurfer::gui::PresentTarget [list plot -plot $Title -x $x -y $y] $menu $X $Y {*}$args
     }
     method PairFragments {name from to id {prefix {}} {arrow ->}} {
         # Preserve the pair name and both endpoints independently of the arrow text.
@@ -3298,7 +3300,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 -state [expr {[my CanRemoveTrack $track] ? {normal} : {disabled}}]
         $tracks add cascade -label {Legend position} -menu $tracks.position\
                 -state [expr {$track eq {} ? {disabled} : {normal}}]
-        ::spicetracesurfer::gui::PresentMenu $menu $X $Y {*}$args
+        ::spicetracesurfer::gui::PresentTarget [list plot -plot $Title -x $x -y $y] $menu $X $Y {*}$args
     }
     ### Axis property inspection
     method PropertyAxes {dimension track} {

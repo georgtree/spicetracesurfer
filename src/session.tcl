@@ -15,6 +15,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             ToggleablePanes PaneVisibility Preferences DefaultFamilies Recording Recorded RecordingMode Executing Managers Previous\
             PendingAdd GraphState SelectedPage ToolbarAfter ClickSelect
     variable InterfaceState InterfaceDirty EmitInterface TitleTag
+    variable MenuRoot MenuAction MenuTag
     variable RecordingOwner RecordedDraft RecordedForm FormDraft
     variable PreviousConsoleFont PreviousConsoleSide PreviousGrips
     variable History ActivityView FirstActivity PlotTitles InCursorScript
@@ -605,6 +606,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set Recording 0
         ::spicetracesurfer::gui::commands::Uninstall [self]
         # Destroying the root also removes Tk's bind command.
+        if {[info exists MenuTag]} {
+            bind $MenuTag <<TtkmenuActivity>> {}
+            if {[winfo exists .]} {bindtags . [lsearch -all -inline -not -exact [bindtags .] $MenuTag]}
+        }
         if {[info exists TitleTag]} {
             bind $TitleTag <Escape> {}
         }
@@ -632,6 +637,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method Close {{force false}} {
         # Give unsaved documents priority over the general close question.
         #  force - Skip both prompts without bypassing busy checks.
+        if {$Executing && $RecordingOwner eq {menu invoke}} {
+            return [my DelegateMenu Close $force]
+        }
         if {$Evaluating} {
             error {Cannot close the session during evaluation}
         }
@@ -1709,6 +1717,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method PreferenceFileAction {action} {
         # Route the Preferences window file menu through the public command handlers.
         #  action - Save, reload, import or export.
+        if {$Executing && $RecordingOwner eq {menu invoke}} {
+            # File operations need resolved paths and any pending preferences draft.
+            return [my DelegateMenu PreferenceFileAction $action]
+        }
         set arguments {}
         if {$action in {import export}} {
             set window [my OpenPreferencesWindow]
@@ -2519,16 +2531,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  data - Event dictionary with `item`, `tags`, `X` and `Y` fields.
         dict with data {}
         if {{source} in $tags} {
-            ::spicetracesurfer::gui::PresentMenu [my BuildSourceMenu $item] $X $Y
+            set menu [my BuildSourceMenu $item]
         } elseif {{trace} in $tags} {
-            ::spicetracesurfer::gui::PresentMenu [my BuildTraceMenu $item] $X $Y
+            set menu [my BuildTraceMenu $item]
         } elseif {{rawplot} in $tags} {
             set menu $WidgetsPaths(dataPanel).rawMenu
             destroy $menu
             menu $menu -tearoff 0
             $menu add command -label Properties... -command [namespace code [list my RequestProperties rawplot $item]]
-            ::spicetracesurfer::gui::PresentMenu $menu $X $Y
+        } else {
+            return
         }
+        ::spicetracesurfer::gui::PresentTarget [list row $item] $menu $X $Y
     }
     method sourceRenameEnabled {args} {
         # Query or change whether this session allows a source to be renamed from the tree.
@@ -4126,6 +4140,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         bind $WidgetsPaths(dataPanel) <<NameOpened>> [namespace code {my WatchDraft name %d}]
         bind $WidgetsPaths(dataPanel) <<NameClosed>> [namespace code {my NativeNavigation name}]
         bind $WidgetsPaths(dataBook) <<NotebookTabChanged>> +[namespace code {my NativeNavigation inspector}]
+        set MenuRoot {}
+        set MenuAction {}
+        set MenuTag [self namespace]::menuActivity
+        bind $MenuTag <<TtkmenuActivity>> [namespace code {my MenuActivity %d}]
+        bindtags . [linsert [bindtags .] 0 $MenuTag]
         set TitleTag [self namespace]::inlineTitle
         bind $TitleTag <Escape> [namespace code {my CancelNativeTitle}]
         my WatchTitleEditors $WidgetsPaths(topWinPath)
@@ -4154,12 +4173,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         lappend Recorded {*}$args
     }
-    method RecordValue {group operation value} {
+    method RecordValue {group operation value {source native}} {
         # The single-word help switch is also a valid name or draft.
         if {$value eq {-help}} {
-            my RecordAction native [list $group $operation -- -help]
+            my RecordAction $source [list $group $operation -- -help]
         } else {
-            my RecordAction native [list $group $operation $value]
+            my RecordAction $source [list $group $operation $value]
         }
     }
     method Observe {key value command} {
@@ -4537,6 +4556,115 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
 
+    ### Native menu recording
+    method MenuTarget {root} {
+        # Resolve only the posted model. Do not run lazy builders.
+        namespace upvar ::spicetracesurfer::gui Posting posting
+        if {[info exists posting($root)]} {
+            set target $posting($root)
+            if {[lindex $target 0] eq {row}} {
+                set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+                set path [::spicetracesurfer::gui::commands::data::ItemPath $tree [lindex $target 1]]
+                return [list data -path $path]
+            }
+            return $target
+        }
+        if {[info exists ::tkcon::PRIV(popup)] && $root eq $::tkcon::PRIV(popup)} {return console}
+        foreach {target model} [list main [$WidgetsPaths(menubarPath) cget -menu] editor [$WidgetsPaths(editor) subwidget menu]] {
+            if {[winfo parent $root] ne $model} {continue}
+            for {set i 0} {$i <= [$model index end]} {incr i} {
+                if {[$model type $i] eq {cascade} && [$model entrycget $i -menu] eq $root} {
+                    set section [$model entrycget $i -label]
+                    if {$target eq {main} && $section eq {Record}} {return}
+                    return [list $target -section $section]
+                }
+            }
+        }
+        if {[winfo name [winfo parent $root]] eq {add}} {
+            set book [dict get $Managers plot]
+            foreach id [$book panes -state docked -tab [$book selecttab]] {
+                set grip [::spicetracesurfer::gui::commands::Call $book HeaderGrip $id]
+                if {$root eq "$grip.add.menu"} {return [list addpane -plot [$book header $id -title]]}
+            }
+        }
+        return
+    }
+    method MenuActivity {event} {
+        # Only a known posting may own a native invocation. A callback can destroy the model.
+        lassign $event phase root detail
+        if {$phase ne {finish} && (!$Recording || $RecordingMode ne {interface})} {return}
+        switch -- $phase {
+            post {
+                if {$Executing && $RecordingOwner ne {menu post}} {return}
+                if {[::spicetracesurfer::gui::commands::menu::Root [self]] ne $root} {return}
+                set target [my MenuTarget $root]
+                if {$target eq {}} {return}
+                set MenuRoot $root
+                if {!$Executing} {
+                    my SampleInterface 1
+                    my RecordAction native [list menu post {*}$target]
+                }
+            }
+            close {
+                if {$root ne $MenuRoot} {return}
+                set MenuRoot {}
+                if {!$Executing} {
+                    my SampleInterface 1
+                    my RecordAction native {menu close}
+                }
+            }
+            begin {
+                if {$Executing || $root ne $MenuRoot} {return}
+                set path [::spicetracesurfer::gui::commands::menu::ActionPath $root $detail]
+                my SampleInterface 1
+                my TabSelected
+                my SampleGraphs 1
+                set before {}
+                if {[my OpenPreferencesWindow] ne {}} {
+                    set before [::spicetracesurfer::gui::commands::Call $WidgetsPaths(preferences) Draft]
+                }
+                set MenuAction [list $root $path $before]
+                set RecordingOwner {menu invoke}
+                set Executing 1
+            }
+            finish {
+                if {$root ne [lindex $MenuAction 0]} {return}
+                lassign $MenuAction model path before
+                set MenuAction {}
+                try {
+                    if {$RecordingOwner eq {menu invoke}} {
+                        if {$detail eq {0}} {
+                            my RecordValue menu invoke $path owner
+                            my RememberInterface menu invoke $before
+                        } else {
+                            my RecordAction owner {menu close}
+                        }
+                    }
+                } finally {
+                    my FinishRecordingAction
+                }
+            }
+        }
+    }
+    method DelegateMenu {method args} {
+        # Release the menu owner while a resolved action (or a cancellation) is handled.
+        my RecordAction owner {menu close}
+        set RecordingOwner {}
+        set Executing 0
+        try {
+            return [my $method {*}$args]
+        } finally {
+            set Executing 1
+        }
+    }
+    method FinishRecordingAction {} {
+        # Native activation and explicit execution share the same suppression boundary.
+        set RecordingOwner {}
+        set Executing 0
+        my Baseline
+        my SampleInterface 0
+    }
+
     method OwnInterface {group operation argv} {
         # An unresolved RAW choice has no replayable opener. Keep its final data open instead.
         if {($group in {dialog dropdown}) && ([my ActiveDialog] eq "$WidgetsPaths(dataPanel).rawDialect")} {
@@ -4588,14 +4716,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                              (($operation eq {remove}) && ($group in {data trace plot tab cursor})))} {
             # An interactive chooser or destructive confirmation would block a sourced script.
             # Replay dismissal and let the resolved child supply its path or approved -force.
-            my RecordAction owner {menu close}
-            set RecordingOwner {}
-            set Executing 0
-            try {
-                return [my Execute $group $operation {*}$args]
-            } finally {
-                set Executing 1
-            }
+            return [my DelegateMenu Execute $group $operation {*}$args]
         }
         if {$Executing || ($kind ni {mutation interface})} {
             tailcall $ensemble [self] $operation {*}$args
@@ -4697,10 +4818,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my RecordAction owner [list $group $operation {*}$args]
             return $result
         } finally {
-            set RecordingOwner {}
-            set Executing 0
-            my Baseline
-            my SampleInterface 0
+            my FinishRecordingAction
         }
     }
 
@@ -4812,6 +4930,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my TabSelected
             my SampleGraphs 1
         }
+        if {$operation in {start clear stop}} {set MenuRoot {}}
         switch -- $operation {
             mode {return $RecordingMode}
             start {

@@ -255,6 +255,16 @@ waveform under the pointer, the following invokes its Properties entry.</p>
 <span class="o">}</span>
 </pre></div>
 </div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">post</span> <span class="pre">measurements</span> <span class="pre">-plot</span> <span class="pre">$plot</span> <span class="pre">-column</span> <span class="pre">$id</span></code> to open the menu for a cursor or a directed pair
+on the visible measurement sheet. Supply <code class="docutils literal notranslate"><span class="pre">-column</span> <span class="pre">{}</span></code> for the table-wide menu. The ID remains valid
+when the table scrolls or a column caption changes.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">panel</span><span class="w"> </span>show<span class="w"> </span><span class="o">{</span><span class="nv">Cursor</span><span class="w"> </span>measurements<span class="o">}</span>
+<span class="nv">cursor</span><span class="w"> </span>table<span class="w"> </span>select<span class="w"> </span><span class="nv">$plot</span>
+<span class="k">update</span><span class="w"> </span>idletasks
+<span class="nv">menu</span><span class="w"> </span>post<span class="w"> </span>measurements<span class="w"> </span><span class="o">-</span>plot<span class="w"> </span><span class="nv">$plot</span><span class="w"> </span><span class="o">-</span>column<span class="w"> </span><span class="o">{}</span>
+<span class="nv">menu</span><span class="w"> </span>invoke<span class="w"> </span><span class="o">{{</span><span class="nv">Copy</span><span class="w"> </span>table<span class="o">}}</span>
+</pre></div>
+</div>
 <p>Use graph-local integer pixels for <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">post</span> <span class="pre">plot</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">identify</span></code> and <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">separator</span></code>. The latter returns the
 preceding track at a resize handle. A handle can overlap data, so both queries can return a track at one point. The
 actual gap has no data owner. Axis inversion swaps the stacking direction.</p>

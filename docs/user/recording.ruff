@@ -75,16 +75,35 @@ Start an interface recording before working in the GUI. The recorder uses public
 | Rename a source, calculated trace, tab, plot or scratch document | The corresponding `editname` command, then `session namedraft` and `session commitname` or `session cancelname`                 |
 | Edit an application form                                         | `dialog filter`, `dialog draft`, representation, remember and list navigation commands, then `dialog accept` or `dialog cancel` |
 
-For example, open the source menu, choose **Rename source...**, type a new name and press Return.  With `sample.csv`
-already loaded, the interface recording can contain these three lines.
+### Recording context menus
+
+In interface mode, right-click a visible data row or plot, then choose an action with the mouse or keyboard.
+The recorder keeps the target and the complete path to the chosen entry. For example, right-click
+`sample.csv`, choose **Rename source...**, type `Run 2` and press Return.
 
 ```tcl
-data editname sample.csv
+menu post data -path sample.csv
+menu invoke {{Rename source...}}
 session namedraft {Run 2}
 session commitname
 ```
 
-The commit performs the rename. Mutation mode keeps just `data rename sample.csv {Run 2}`.
+The menu action opens the editor. Return commits the rename. Mutation mode keeps just
+`data rename sample.csv {Run 2}`. When you choose a command inside a cascade, one invocation includes
+each parent label, for example `menu invoke {Cursors {Hide all cursors}}`. Moving across rows or opening
+a submenu for a preview adds no commands. Escape and outside clicks record `menu close`.
+
+The supported targets are the data tree, data filter, plots, measurement tables, plot Add pane button,
+main and script editor menus, Preferences File menu and the standard embedded console popup.
+Switching headings closes the old menu and posts the new one. The Record menu is excluded.
+A file picker managed by the application records dismissal followed by the resolved action if accepted.
+A cancelled picker leaves only the post and close. Start recording before opening the menu.
+
+For replay, reveal the same row or measurement sheet first. Graph menu coordinates refer to the graph
+widget, so keep the plot geometry and zoom consistent. Menu labels are literal Tcl list elements.
+For duplicate labels, replay uses the Tk entry index, which requires the same menu order.
+
+### Recording edits and scrolling
 
 The recorder keeps discrete actions such as switching to another page and back. It combines successive edits or scrolls
 in the same widget until the next recorded action or recording read. For example, typing `2` followed by `3` into an
@@ -99,5 +118,5 @@ remains visible in the saved script. Preferences field values are captured on su
 browsing still records the resolved file.
 
 Replay needs the same starting objects. Scroll positions depend on the viewport, and log selections require the same
-visible entry IDs. A recorded tree focus identifies a row, independently of which widget has keyboard focus. Native menu
-navigation, individual editor keystrokes and TkCon input are outside this set of gestures.
+visible entry IDs. A recorded tree focus identifies a row, independently of which widget has keyboard focus. Individual
+editor keystrokes, TkCon input and specialized TkCon popups for tagged text are outside this set of gestures.

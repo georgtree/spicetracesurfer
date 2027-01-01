@@ -32,9 +32,9 @@ proc ::spicetracesurfer::launchGui {args} {
     # Pass -configdir directory or -noconfig to the new session.
     package require Tk
     # Keep the root hidden even if a dependency processes idle events during loading.
-wm withdraw .
-wm attributes . -alpha 0.0
-    package require ttkmenu 0.2
+    wm withdraw .
+    wm attributes . -alpha 0.0
+    package require ttkmenu 0.3
     foreach theme {arc equilux plan9} {
         source [file join $::spicetracesurfer::sourceDir themes $theme $theme.tcl]
     }

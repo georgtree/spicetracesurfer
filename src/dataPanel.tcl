@@ -218,7 +218,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         if {![winfo viewable $button]} {
             return -code error {The data filter is not visible}
         }
-        ::spicetracesurfer::gui::PresentMenu $button.menu [winfo rootx $button]\
+        ::spicetracesurfer::gui::PresentTarget filter $button.menu [winfo rootx $button]\
                 [expr {[winfo rooty $button] + [winfo height $button]}]
     }
     method QueueFilter {args} {

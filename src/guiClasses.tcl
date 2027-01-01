@@ -111,6 +111,18 @@ proc ::spicetracesurfer::gui::MenuLabelStyle {menu index label} {
     return {}
 }
 
+proc ::spicetracesurfer::gui::PresentTarget {target menu X Y args} {
+    # Retain only the logical address during the synchronous post notification.
+    # A new posting can replace another popup before the presenter returns.
+    variable Posting
+    set Posting($menu) $target
+    try {
+        return [PresentMenu $menu $X $Y {*}$args]
+    } finally {
+        unset -nocomplain Posting($menu)
+    }
+}
+
 proc ::spicetracesurfer::gui::PresentMenu {menu X Y args} {
     # Present an application menu without blocking the calling script on Windows.
     #  menu - Tk menu model.

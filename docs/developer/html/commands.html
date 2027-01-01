@@ -51,6 +51,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#command-registration-and-responsibilities">Command registration and responsibilities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#how-actions-reach-the-recorder">How actions reach the recorder</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#native-interface-events">Native interface events</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#menu-lifecycle">Menu lifecycle</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#application-actions-and-widget-notifications">Application actions and widget notifications</a></li>
@@ -267,6 +268,20 @@ public commit with its usual validation. Elsewhere the widget continues through 
 reports a successful title change after the entry has closed. <code class="docutils literal notranslate"><span class="pre">NativeTitle</span></code> matches the previous edit target and uses
 the accepted text to finish the recording. A session-local binding tag reads the draft before Escape destroys the
 entry. All these paths leave mutation recording intact.</p>
+</section>
+<section id="menu-lifecycle">
+<span id="r-guide-commands-menu-lifecycle"></span><span id="r-3a3aguide3a3acommandsqzmenu20lifecycle"></span><h3>Menu lifecycle<a class="headerlink" href="#menu-lifecycle" title="Link to this heading"></a></h3>
+<p>ttkmenu 0.3 sends <code class="docutils literal notranslate"><span class="pre">&lt;&lt;TtkmenuActivity&gt;&gt;</span></code> to the application root. Each Session installs a private binding tag
+and removes it on destruction. <code class="docutils literal notranslate"><span class="pre">MenuActivity</span></code> checks the session owning the posted model and the current
+recording mode. A popup is discrete, so it needs no periodic snapshot or extra dirty flag.</p>
+<ul class="simple">
+<li><p>On <code class="docutils literal notranslate"><span class="pre">post</span></code>, <code class="docutils literal notranslate"><span class="pre">PresentTarget</span></code> supplies the logical address during the synchronous notification. Resolve data row IDs to names here. Plot menus already have graph-local coordinates. For menubars, the console and plot placement menus, <code class="docutils literal notranslate"><span class="pre">MenuTarget</span></code> identifies the source model. Public posts already have a command owner, so only remember the model for a subsequent native invocation.</p></li>
+<li><p>On <code class="docutils literal notranslate"><span class="pre">begin</span></code>, <code class="docutils literal notranslate"><span class="pre">ActionPath</span></code> converts the live index path to literal labels, retaining numeric selectors for ambiguous or index-like labels. Never call <code class="docutils literal notranslate"><span class="pre">Resolve</span></code> here. It would rerun lazy postcommands. Flush pending changes and claim the same <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">invoke</span></code> owner used by the command dispatcher.</p></li>
+<li><p>The presenter releases its grab and sends <code class="docutils literal notranslate"><span class="pre">close</span></code> before calling the Tk entry. A standalone dismissal records <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">close</span></code>. During activation, the owner suppresses this intermediate event.</p></li>
+<li><p>On <code class="docutils literal notranslate"><span class="pre">finish</span></code>, record one successful invocation or a dismissal for a failed or skipped callback. <code class="docutils literal notranslate"><span class="pre">DelegateMenu</span></code> transfers ownership to resolved file or confirmation actions. <code class="docutils literal notranslate"><span class="pre">FinishRecordingAction</span></code> releases the guard and refreshes the affected baselines even if the model has disappeared.</p></li>
+</ul>
+<p>The presenter still invokes Tk directly. Calling a model’s <code class="docutils literal notranslate"><span class="pre">invoke</span></code> subcommand outside the presenter
+bypasses its lifecycle. Use <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">invoke</span></code> for scripted interactions and real presenter events for GUI tests.</p>
 </section>
 </section>
 <section id="application-actions-and-widget-notifications">

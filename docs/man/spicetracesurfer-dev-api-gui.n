@@ -21,6 +21,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPresentMenu\fP \fImenu X Y ?args?\fP
 .br
+\fBPresentTarget\fP \fItarget menu X Y ?args?\fP
+.br
 \fBScrollbarSide\fP
 .br
 \fBSortDataHeading\fP \fIns column\fP
@@ -313,6 +315,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBCURSORTABLEOBJ Popup\fP \fIpage x X Y\fP
 .br
+\fBCURSORTABLEOBJ PostColumn\fP \fItitle id\fP
+.br
 \fBCURSORTABLEOBJ Queue\fP
 .br
 \fBCURSORTABLEOBJ reconcile\fP
@@ -322,6 +326,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBCURSORTABLEOBJ ScriptMenus\fP \fImenu title manager\fP
 .br
 \fBCURSORTABLEOBJ Sheet\fP \fIpage ?live? ?format?\fP
+.br
+\fBCURSORTABLEOBJ ShowColumn\fP \fIpage id X Y\fP
 .br
 \fBCURSORTABLEOBJ subwidget\fP \fIname\fP
 .br
@@ -1417,6 +1423,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ DataContextMenu\fP \fIdata\fP
 .br
+\fBSESSIONOBJ DelegateMenu\fP \fImethod ?args?\fP
+.br
 \fBSESSIONOBJ DeleteTab\fP \fImanager page force\fP
 .br
 \fBSESSIONOBJ destroy\fP
@@ -1463,6 +1471,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ FindDropTarget\fP \fIX Y\fP
 .br
+\fBSESSIONOBJ FinishRecordingAction\fP
+.br
 \fBSESSIONOBJ FitInspector\fP \fIpage\fP
 .br
 \fBSESSIONOBJ FocusWidget\fP \fIwidget\fP
@@ -1506,6 +1516,10 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ MeasurementPlots\fP
 .br
 \fBSESSIONOBJ MeasurementsChanged\fP \fIdata\fP
+.br
+\fBSESSIONOBJ MenuActivity\fP \fIevent\fP
+.br
+\fBSESSIONOBJ MenuTarget\fP \fIroot\fP
 .br
 \fBSESSIONOBJ NameDraft\fP \fIopts ?submit?\fP
 .br
@@ -1615,7 +1629,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ RecordTitle\fP \fIgroup operation title\fP
 .br
-\fBSESSIONOBJ RecordValue\fP \fIgroup operation value\fP
+\fBSESSIONOBJ RecordValue\fP \fIgroup operation value ?source?\fP
 .br
 \fBSESSIONOBJ RefreshCalculations\fP \fIbindings inherited\fP
 .br
@@ -1990,6 +2004,33 @@ Root Y coordinate\&.
 .TP
 args
 Presenter options including the owner's dismissal callback\&.
+.RE
+.PP
+.RS -4n
+\fBPresentTarget\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Retain only the logical address during the synchronous post notification\&.
+A new posting can replace another popup before the presenter returns\&.
+.RS 4n
+\fBPresentTarget\fP \fItarget menu X Y ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+target
+Not documented\&.
+.TP
+menu
+Not documented\&.
+.TP
+X
+Not documented\&.
+.TP
+Y
+Not documented\&.
 .RE
 .PP
 .RS -4n
@@ -4744,6 +4785,9 @@ Query or control pages using the same operations as the cursor table command\&.
 Popup
 Resolve the clicked column by ID and route edits to the cursor commands\&.
 .TP
+PostColumn
+Not documented\&.
+.TP
 Queue
 Coalesce mouse motion and batch operations while the sheet is visible\&.
 .TP
@@ -4758,6 +4802,9 @@ Build script actions even on an empty sheet, before any cursor is created\&.
 .TP
 Sheet
 Build the full-precision matrix shared by display, clipboard and commands\&.
+.TP
+ShowColumn
+Not documented\&.
 .TP
 subwidget
 Resolve a child for integration and tests\&.
@@ -4973,6 +5020,24 @@ Screen Y\&.
 .RE
 .PP
 .RS -4n
+\fBPostColumn\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.RS 4n
+\fBCURSORTABLEOBJ PostColumn\fP \fItitle id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+title
+Not documented\&.
+.TP
+id
+Not documented\&.
+.RE
+.PP
+.RS -4n
 \fBQueue\fR (::spicetracesurfer::gui::CursorTable)
 .RE
 .PP
@@ -5053,6 +5118,30 @@ Include uncommitted pointer feedback for display only\&. Optional, default false
 .TP
 format
 Numeric list or signed text for plotted complex values\&. Optional, default string\&.
+.RE
+.PP
+.RS -4n
+\fBShowColumn\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.RS 4n
+\fBCURSORTABLEOBJ ShowColumn\fP \fIpage id X Y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+page
+Not documented\&.
+.TP
+id
+Not documented\&.
+.TP
+X
+Not documented\&.
+.TP
+Y
+Not documented\&.
 .RE
 .PP
 .RS -4n
@@ -15963,6 +16052,9 @@ Map attachment keys to the labels shown in this plot's menus\&.
 DataContextMenu
 Post the menu for the source, RAW plot or trace under the pointer\&.
 .TP
+DelegateMenu
+Release the menu owner while a resolved action (or a cancellation) is handled\&.
+.TP
 DeleteTab
 Limit a forced deletion to the requested page\&.
 .TP
@@ -16032,6 +16124,9 @@ Choose a stable display name without renaming existing sources\&.
 FindDropTarget
 Hit-test the active document, editable console draft or a managed plot\&.
 .TP
+FinishRecordingAction
+Native activation and explicit execution share the same suppression boundary\&.
+.TP
 FitInspector
 Track the selected page rectangle through resizing, theme changes and redocking\&.
 .TP
@@ -16097,6 +16192,12 @@ Return plot windows keyed by stable widget path, including hidden and floating p
 .TP
 MeasurementsChanged
 Follow committed cursor edits without updating toolbar controls during drag previews\&.
+.TP
+MenuActivity
+Only a known posting may own a native invocation\&. A callback can destroy the model\&.
+.TP
+MenuTarget
+Resolve only the posted model\&. Do not run lazy builders\&.
 .TP
 NameDraft
 Operate on the same live entry for draft changes and direct submissions\&.
@@ -17447,6 +17548,23 @@ Event dictionary with item, tags, X and Y fields\&.
 .RE
 .PP
 .RS -4n
+\fBDelegateMenu\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Release the menu owner while a resolved action (or a cancellation) is handled\&.
+.RS 4n
+\fBSESSIONOBJ DelegateMenu\fP \fImethod ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+method
+Not documented\&.
+.RE
+.PP
+.RS -4n
 \fBDeleteTab\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -17922,6 +18040,16 @@ Vertical screen coordinate\&.
 A text destination and index, a graph and optional track, or empty outside a valid destination\&.
 .PP
 .RS -4n
+\fBFinishRecordingAction\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Native activation and explicit execution share the same suppression boundary\&.
+.RS 4n
+\fBSESSIONOBJ FinishRecordingAction\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBFitInspector\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -18311,6 +18439,40 @@ Follow committed cursor edits without updating toolbar controls during drag prev
 .TP
 data
 Measurement event from a plot window\&.
+.RE
+.PP
+.RS -4n
+\fBMenuActivity\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Only a known posting may own a native invocation\&. A callback can destroy the model\&.
+.RS 4n
+\fBSESSIONOBJ MenuActivity\fP \fIevent\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+event
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBMenuTarget\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve only the posted model\&. Do not run lazy builders\&.
+.RS 4n
+\fBSESSIONOBJ MenuTarget\fP \fIroot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+root
+Not documented\&.
 .RE
 .PP
 .RS -4n
@@ -19357,7 +19519,7 @@ Tab or pane title as it should appear during replay\&.
 .PP
 The single-word help switch is also a valid name or draft\&.
 .RS 4n
-\fBSESSIONOBJ RecordValue\fP \fIgroup operation value\fP
+\fBSESSIONOBJ RecordValue\fP \fIgroup operation value ?source?\fP
 .br
 .RE
 .PP
@@ -19372,6 +19534,9 @@ Not documented\&.
 .TP
 value
 Not documented\&.
+.TP
+source
+Not documented\&. Optional, default native\&.
 .RE
 .PP
 .RS -4n

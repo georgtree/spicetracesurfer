@@ -29,6 +29,8 @@ spicetracesurfer-cmd-menu \- Menu commands
 .br
 \fBmenu post\fP \fIplot -plot title -x x -y y\fP
 .br
+\fBmenu post\fP \fImeasurements -plot title -column id\fP
+.br
 \fBmenu post\fP \fIaddpane -plot title\fP
 .br
 \fBmenu posted\fP
@@ -172,6 +174,8 @@ Open an application menu without waiting for dismissal\&.
 .br
 \fBmenu post\fP \fIplot -plot title -x x -y y\fP
 .br
+\fBmenu post\fP \fImeasurements -plot title -column id\fP
+.br
 \fBmenu post\fP \fIaddpane -plot title\fP
 .br
 .RE
@@ -180,13 +184,16 @@ Open an application menu without waiting for dismissal\&.
 .RS 4n
 .TP
 target
-Main, console, editor, prefs, filter, data, plot or addpane\&.
+Main, console, editor, prefs, filter, data, plot, measurements or addpane\&.
+.TP
+-column id
+Measurement cursor or pair ID, or empty for the whole table\&.
 .TP
 -path list
 Public data path for data\&.
 .TP
 -plot title
-Plot name for plot or addpane\&.
+Plot name for plot, measurements or addpane\&.
 .TP
 -section name
 File, View or Record for main\&. File, Edit or Evaluate for editor\&.

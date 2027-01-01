@@ -84,6 +84,20 @@ if {[llength $curves]} {
 .fi
 .RE
 .PP
+Use menu post measurements -plot $plot -column $id to open the menu for a cursor or a directed pair
+on the visible measurement sheet\&. Supply -column {} for the table-wide menu\&. The ID remains valid
+when the table scrolls or a column caption changes\&.
+.PP
+.RS 4n
+.nf
+panel show {Cursor measurements}
+cursor table select $plot
+update idletasks
+menu post measurements -plot $plot -column {}
+menu invoke {{Copy table}}
+.fi
+.RE
+.PP
 Use graph-local integer pixels for menu post plot, track identify and track separator\&. The latter returns the
 preceding track at a resize handle\&. A handle can overlap data, so both queries can return a track at one point\&. The
 actual gap has no data owner\&. Axis inversion swaps the stacking direction\&.

@@ -7,7 +7,7 @@ package require spicetracesurfer
 testConstraint displayAvailable [expr {![catch {package require Tk}]}]
 if {[testConstraint displayAvailable]} {
     wm withdraw .
-    package require ttkmenu 0.2
+    package require ttkmenu 0.3
     source [file join [file dirname [info script]] popup.tcl]
     package require rbc::graphtoolbar
     package require splitlayout
@@ -5010,6 +5010,7 @@ test nativeRecording-1.3 {native tree rename commits once, escapes and replays i
     update
     ::app::record start -mode interface
 } -body {
+    # The helper opens and dismisses the popup before invoking the Tk model directly.
     set input [::app::edit $source]
     $input delete 0 end
     $input insert 0 {a [1] $x}
@@ -5025,7 +5026,9 @@ test nativeRecording-1.3 {native tree rename commits once, escapes and replays i
     ::app::openSample
     foreach cmd $commands {::app::[lindex $cmd 0] {*}[lrange $cmd 1 end]}
     list $commands [::app::data list] [::app::session nameedit]
-} -cleanup ::app::cleanup -result {{{data editname sample.csv} {session namedraft {a [1] $x}} {session commitname} {data editname {a [1] $x}} {session namedraft {a [1] $xb}} {session cancelname}} {calculation {a [1] $x}} {}}
+} -cleanup ::app::cleanup -result [list [list {menu post data -path sample.csv} {menu close} {data editname sample.csv}\
+        {session namedraft {a [1] $x}} {session commitname} {menu post data -path {{a [1] $x}}} {menu close}\
+        {data editname {a [1] $x}} {session namedraft {a [1] $xb}} {session cancelname}] {calculation {a [1] $x}} {}]
 
 test nativeRecording-1.4 {splitlayout title gestures submit one interface command instead of an additional rename} \
         -constraints displayAvailable -setup {
@@ -5161,6 +5164,228 @@ test nativeRecording-1.10 {native title cancellation and scratch tab commit pres
     update
     list [::app::record stop] [::app::editor current]
 } -cleanup ::app::cleanup -result {{{editor editname {Untitled 1}} {session namedraft {Untitled 1X}} {session cancelname} {editor editname {Untitled 1}} {session namedraft {draft [1]}} {session commitname}} {draft [1]}}
+
+proc ::integration::menuKey {args} {
+    update
+    foreach key $args {
+        event generate [focus] <KeyPress-$key>
+        update
+    }
+}
+
+test nativeMenu-1.1 {native filter choice records once, replays and keeps deliberate repeats} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set button [[::app::widget dataPanel] subwidget filterMode]
+    ::app::record start -mode interface
+} -body {
+    foreach n {1 2} {
+        $button invoke
+        ::integration::menuKey End Return
+    }
+    set commands [::app::record stop]
+    $button invoke
+    ::integration::menuKey Home Return
+    foreach command $commands {::app::[lindex $command 0] {*}[lrange $command 1 end]}
+    list $commands [$button cget -text] [::app::menu posted]
+} -cleanup ::app::cleanup -result {{{menu post filter} {menu invoke Regexp} {menu post filter} {menu invoke Regexp}} Regexp 0}
+
+test nativeMenu-1.2 {keyboard dismissal, command invocation and clear during a popup} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set button [[::app::widget dataPanel] subwidget filterMode]
+    ::app::record start -mode interface
+} -body {
+    $button invoke
+    ::app::record clear
+    ::integration::menuKey Escape
+    $button invoke
+    ::integration::menuKey Escape
+    $button invoke
+    ::app::menu invoke Regexp
+    ::app::menu post filter
+    ::integration::menuKey Home Return
+    ::app::record stop
+} -cleanup ::app::cleanup -result {{menu post filter} {menu close} {menu post filter} {menu invoke Regexp} {menu post filter} {menu invoke Glob}}
+
+test nativeMenu-1.3 {data tree context uses clicked row and a real pointer invocation} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::data see sample.csv
+    update
+    set tree [::app::tree]
+    lassign [$tree bbox [::app::sourceObject sample.csv]] x y w h
+    ::app::record start -mode interface
+} -body {
+    event generate $tree <ButtonPress-3> -x [expr {$x+8}] -y [expr {$y+$h/2}]
+    update
+    set c [grab current .].c
+    lassign [$c bbox row4] left top right bottom
+    foreach event {<ButtonPress-1> <ButtonRelease-1>} {
+        event generate $c $event -x 12 -y [expr {($top+$bottom)/2}]
+        update
+    }
+    ::app::record stop
+} -cleanup ::app::cleanup -result {{menu post data -path sample.csv} {menu invoke Properties...}}
+
+test nativeMenu-1.4 {graph right click and keyboard cascade suppress the nested cursor mutation} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set graph [::app::graph]
+    set id [::app::cursor add {Plot 1} -x 1]
+    update
+    ::app::record start -mode interface
+} -body {
+    event generate $graph <ButtonPress-3> -x 100 -y 100
+    update
+    foreach key {Cursors {Hide all cursors}} {
+        set model [expr {$key eq "Cursors" ? [ttkmenu::posted] : [[ttkmenu::posted] entrycget Cursors -menu]}]
+        ::integration::menuKey Home
+        set count 0
+        while {[$model index active] ne [$model index $key]} {
+            if {[incr count] > [$model index end]+1} {error "Could not select $key"}
+            ::integration::menuKey Down
+        }
+        ::integration::menuKey [expr {$key eq "Cursors" ? "Right" : "Return"}]
+    }
+    list [::app::record stop] [::app::cursor value {Plot 1} $id visible]
+} -cleanup ::app::cleanup -result {{{menu post plot -plot {Plot 1} -x 100 -y 100} {menu invoke {Cursors {Hide all cursors}}}} false}
+
+test nativeMenu-1.5 {measurement menu uses a stable column ID and replays on its sheet} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set id [::app::cursor add {Plot 1} -x 1]
+    ::app::panel show {Cursor measurements}
+    update
+    set tree [[::app::widget cursorTable] subwidget tree]
+    lassign [$tree bbox x $id] x y
+    ::app::record start -mode interface
+} -body {
+    event generate $tree <ButtonPress-3> -x [expr {$x+15}] -y $y
+    ::integration::menuKey Escape
+    set commands [::app::record stop]
+    ::app::menu post measurements -plot {Plot 1} -column $id
+    ::app::menu invoke Hide
+    list [expr {$commands eq [list [list menu post measurements -plot {Plot 1} -column $id] {menu close}]}] \
+            [::app::cursor value {Plot 1} $id visible] [catch {::app::menu post measurements -plot {Plot 1} -column missing}]
+} -cleanup ::app::cleanup -result {1 false 1}
+
+test nativeMenu-1.6 {heading switches, Record exclusion and chooser delegation} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set ::app::picker [makeFile "x,y\n1,2\n3,4" nativepicker.csv]
+    set bar [::app::widget menubarPath]
+    ::app::record start -mode interface
+} -body {
+    $bar post View
+    $bar post Record
+    ::integration::menuKey Escape
+    $bar post File
+    ::integration::menuKey Home Down Return
+    set commands [::app::record stop]
+    list [lrange $commands 0 3] [expr {[lrange $commands 4 end] eq [list [list data open [file normalize $::app::picker] -type csv]]}]
+} -cleanup {
+    ::app::cleanup
+    removeFile nativepicker.csv
+} -result {{{menu post main -section View} {menu close} {menu post main -section File} {menu close}} 1}
+
+test nativeMenu-1.7 {unrelated popups ignored, duplicate labels resolve to indices, mutation remains semantic} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set button [[::app::widget dataPanel] subwidget filterMode]
+    menu .foreign -tearoff 0
+    .foreign add command -label Test
+    ::app::record start -mode interface
+} -body {
+    ttkmenu::popup .foreign 40 40 -wait false
+    ::integration::menuKey Home Return
+    $button.menu add command -label Glob
+    $button invoke
+    ::integration::menuKey End Return
+    set result [list [::app::record stop]]
+    ::app::record start
+    [::app::widget menubarPath] post View
+    ::integration::menuKey Home Return
+    lappend result [lmap cmd [::app::record stop] {lindex $cmd 0}]
+} -cleanup {
+    destroy .foreign
+    ::app::cleanup
+} -result {{{menu post filter} {menu invoke {{#2}}}} panel}
+
+test nativeMenu-1.8 {plot placement, editor and console popup models resolve to public targets} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup]
+    ::app::panel show {Script editor}
+    update
+    set book [::spicetracesurfer::gui::commands::PlotLayout $session]
+    set pane [lindex [$book panes -state docked -tab [$book selecttab]] 0]
+    ::app::record start -mode interface
+} -body {
+    ::spicetracesurfer::gui::commands::Call $book PostAddMenu $pane
+    ::integration::menuKey Escape
+    set text [[::app::widget editor] subwidget text]
+    event generate $text <ButtonPress-3> -x 10 -y 10
+    ::integration::menuKey Escape
+    ::tkcon::PostPopup $::tkcon::PRIV(popup) 100 100
+    ::integration::menuKey Escape
+    ::app::record stop
+} -cleanup ::app::cleanup -result {{menu post addpane -plot {Plot 1}} {menu close} {menu post editor -section Edit} {menu close} {menu post console} {menu close}}
+
+test nativeMenu-1.9 {preferences file picker cancellation restores the grab and recording owner} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::prefs show
+    update
+    set ::app::picker {}
+    ::app::record start -mode interface
+} -body {
+    .app.preferences.container.buttons.file invoke
+    ::integration::menuKey End Return
+    set grab [grab current .app]
+    ::app::prefs hide
+    list $grab [::app::record stop]
+} -cleanup ::app::cleanup -result {.app.preferences {{menu post prefs} {menu close} {prefs hide}}}
+
+test nativeMenu-1.10 {failed native invocation records dismissal and releases suppression} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set button [[::app::widget dataPanel] subwidget filterMode]
+    $button.menu add command -label Failure -command {error deliberate}
+    ::app::record start -mode interface
+} -body {
+    $button invoke
+    ::integration::menuKey End Return
+    set errors $::app::errors
+    set ::app::errors {}
+    ::app::editor set ok
+    list [llength $errors] [string match *deliberate* $errors] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 1 {{menu post filter} {menu close} {editor set ok}}}
+
+test nativeMenu-1.11 {native rename owns only the opener and its following draft replays independently} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::data see sample.csv
+    update
+    set tree [::app::tree]
+    lassign [$tree bbox [::app::sourceObject sample.csv]] x y w h
+    ::app::record start -mode interface
+} -body {
+    event generate $tree <ButtonPress-3> -x [expr {$x+8}] -y [expr {$y+$h/2}]
+    ::integration::menuKey Home Return
+    ::app::session namedraft {Run 2}
+    ::app::session commitname
+    update
+    set commands [::app::record stop]
+    ::app::cleanup
+    ::app::setup
+    ::app::openSample
+    ::app::data see sample.csv
+    update
+    foreach cmd $commands {::app::[lindex $cmd 0] {*}[lrange $cmd 1 end]}
+    list $commands [::app::data list]
+} -cleanup ::app::cleanup -result {{{menu post data -path sample.csv} {menu invoke {{Rename source...}}} {session namedraft {Run 2}} {session commitname}} {calculation {Run 2}}}
 
 test recordingModes-1.1 {mode lifecycle, rejected starts and Record menu controls} \
         -constraints displayAvailable -setup {

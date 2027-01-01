@@ -69,6 +69,8 @@
 <li class="toctree-l2"><a class="reference internal" href="#action-recording-and-replay">Action recording and replay</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#choosing-what-to-record">Choosing what to record</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#recording-widget-interactions">Recording widget interactions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#recording-context-menus">Recording context menus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#recording-edits-and-scrolling">Recording edits and scrolling</a></li>
 </ul>
 </li>
 </ul>
@@ -265,14 +267,33 @@ commands that write files.</p>
 </tr>
 </tbody>
 </table>
-<p>For example, open the source menu, choose <strong>Rename source…</strong>, type a new name and press Return.  With <code class="docutils literal notranslate"><span class="pre">sample.csv</span></code>
-already loaded, the interface recording can contain these three lines.</p>
-<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">data</span><span class="w"> </span>editname<span class="w"> </span>sample.csv
+</section>
+<section id="recording-context-menus">
+<span id="r-guide-recording-recording-context-menus"></span><span id="r-3a3aguide3a3arecordingqzrecording20context20menus"></span><h3>Recording context menus<a class="headerlink" href="#recording-context-menus" title="Link to this heading"></a></h3>
+<p>In interface mode, right-click a visible data row or plot, then choose an action with the mouse or keyboard.
+The recorder keeps the target and the complete path to the chosen entry. For example, right-click
+<code class="docutils literal notranslate"><span class="pre">sample.csv</span></code>, choose <strong>Rename source…</strong>, type <code class="docutils literal notranslate"><span class="pre">Run</span> <span class="pre">2</span></code> and press Return.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">menu</span><span class="w"> </span>post<span class="w"> </span>data<span class="w"> </span><span class="o">-</span>path<span class="w"> </span>sample.csv
+<span class="nv">menu</span><span class="w"> </span>invoke<span class="w"> </span><span class="o">{{</span><span class="nv">Rename</span><span class="w"> </span>source...<span class="o">}}</span>
 <span class="nv">session</span><span class="w"> </span>namedraft<span class="w"> </span><span class="o">{</span><span class="nv">Run</span><span class="w"> </span><span class="mi">2</span><span class="o">}</span>
 <span class="nv">session</span><span class="w"> </span>commitname
 </pre></div>
 </div>
-<p>The commit performs the rename. Mutation mode keeps just <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">rename</span> <span class="pre">sample.csv</span> <span class="pre">{Run</span> <span class="pre">2}</span></code>.</p>
+<p>The menu action opens the editor. Return commits the rename. Mutation mode keeps just
+<code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">rename</span> <span class="pre">sample.csv</span> <span class="pre">{Run</span> <span class="pre">2}</span></code>. When you choose a command inside a cascade, one invocation includes
+each parent label, for example <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">invoke</span> <span class="pre">{Cursors</span> <span class="pre">{Hide</span> <span class="pre">all</span> <span class="pre">cursors}}</span></code>. Moving across rows or opening
+a submenu for a preview adds no commands. Escape and outside clicks record <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">close</span></code>.</p>
+<p>The supported targets are the data tree, data filter, plots, measurement tables, plot Add pane button,
+main and script editor menus, Preferences File menu and the standard embedded console popup.
+Switching headings closes the old menu and posts the new one. The Record menu is excluded.
+A file picker managed by the application records dismissal followed by the resolved action if accepted.
+A cancelled picker leaves only the post and close. Start recording before opening the menu.</p>
+<p>For replay, reveal the same row or measurement sheet first. Graph menu coordinates refer to the graph
+widget, so keep the plot geometry and zoom consistent. Menu labels are literal Tcl list elements.
+For duplicate labels, replay uses the Tk entry index, which requires the same menu order.</p>
+</section>
+<section id="recording-edits-and-scrolling">
+<span id="r-guide-recording-recording-edits-and-scrolling"></span><span id="r-3a3aguide3a3arecordingqzrecording20edits20and20scrolling"></span><h3>Recording edits and scrolling<a class="headerlink" href="#recording-edits-and-scrolling" title="Link to this heading"></a></h3>
 <p>The recorder keeps discrete actions such as switching to another page and back. It combines successive edits or scrolls
 in the same widget until the next recorded action or recording read. For example, typing <code class="docutils literal notranslate"><span class="pre">2</span></code> followed by <code class="docutils literal notranslate"><span class="pre">3</span></code> into an
 empty property field before pressing Return records one <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertydraft</span> <span class="pre">23</span></code> before the commit. Pausing between
@@ -283,8 +304,8 @@ current widgets as the new starting point. These rules apply in interface mode o
 remains visible in the saved script. Preferences field values are captured on successful submission. Native file
 browsing still records the resolved file.</p>
 <p>Replay needs the same starting objects. Scroll positions depend on the viewport, and log selections require the same
-visible entry IDs. A recorded tree focus identifies a row, independently of which widget has keyboard focus. Native menu
-navigation, individual editor keystrokes and TkCon input are outside this set of gestures.</p>
+visible entry IDs. A recorded tree focus identifies a row, independently of which widget has keyboard focus. Individual
+editor keystrokes, TkCon input and specialized TkCon popups for tagged text are outside this set of gestures.</p>
 <hr class="docutils" />
 <p class="centered">
 <strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">

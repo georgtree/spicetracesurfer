@@ -170,6 +170,26 @@ public commit with its usual validation\&. Elsewhere the widget continues throug
 reports a successful title change after the entry has closed\&. NativeTitle matches the previous edit target and uses
 the accepted text to finish the recording\&. A session-local binding tag reads the draft before Escape destroys the
 entry\&. All these paths leave mutation recording intact\&.
+.SS "MENU LIFECYCLE"
+.PP
+ttkmenu 0\&.3 sends <<TtkmenuActivity>> to the application root\&. Each Session installs a private binding tag
+and removes it on destruction\&. MenuActivity checks the session owning the posted model and the current
+recording mode\&. A popup is discrete, so it needs no periodic snapshot or extra dirty flag\&.
+.TP
+\(bu
+On post, PresentTarget supplies the logical address during the synchronous notification\&. Resolve data row IDs to names here\&. Plot menus already have graph-local coordinates\&. For menubars, the console and plot placement menus, MenuTarget identifies the source model\&. Public posts already have a command owner, so only remember the model for a subsequent native invocation\&.
+.TP
+\(bu
+On begin, ActionPath converts the live index path to literal labels, retaining numeric selectors for ambiguous or index-like labels\&. Never call Resolve here\&. It would rerun lazy postcommands\&. Flush pending changes and claim the same menu invoke owner used by the command dispatcher\&.
+.TP
+\(bu
+The presenter releases its grab and sends close before calling the Tk entry\&. A standalone dismissal records menu close\&. During activation, the owner suppresses this intermediate event\&.
+.TP
+\(bu
+On finish, record one successful invocation or a dismissal for a failed or skipped callback\&. DelegateMenu transfers ownership to resolved file or confirmation actions\&. FinishRecordingAction releases the guard and refreshes the affected baselines even if the model has disappeared\&.
+.PP
+The presenter still invokes Tk directly\&. Calling a model's invoke subcommand outside the presenter
+bypasses its lifecycle\&. Use menu invoke for scripted interactions and real presenter events for GUI tests\&.
 .SH "APPLICATION ACTIONS AND WIDGET NOTIFICATIONS"
 .PP
 A menu callback can submit an edit before it happens\&. The session supplies the constructor prefix -actioncommand to
