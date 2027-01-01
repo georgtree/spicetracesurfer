@@ -389,6 +389,10 @@ preserve the plot’s preference inheritance. Opening the sheet and changing an 
 </section>
 <section id="track-sizes-and-scrolling">
 <span id="r-guide-plots-track-sizes-and-scrolling"></span><span id="r-3a3aguide3a3aplotsqztrack20sizes20and20scrolling"></span><h2>Track sizes and scrolling<a class="headerlink" href="#track-sizes-and-scrolling" title="Link to this heading"></a></h2>
+<p>Under <strong>General</strong>, clear <strong>Resize panes and tracks continuously</strong> or run <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-opaqueResize</span> <span class="pre">false</span></code>
+to move a guide while dragging. Release to resize once, or press Escape to cancel. This applies to all
+current and future Cartesian plots, including plots with local preferences. Use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-opaqueResize</span> <span class="pre">true</span></code>
+to restore live resizing. Older RBC builds without <code class="docutils literal notranslate"><span class="pre">-trackopaqueresize</span></code> continue to resize tracks live.</p>
 <p>Cartesian plots start with draggable separators and fit all tracks into the plot. Change <code class="docutils literal notranslate"><span class="pre">trackResize</span></code> and
 <code class="docutils literal notranslate"><span class="pre">trackScroll</span></code> under Preferences · Plots · Graph for new and following plots. Use <strong>Graph preferences</strong> in the context
 menu or the plot properties in the Inspector for a local edit. Either edit suspends preference inheritance for the whole

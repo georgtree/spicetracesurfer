@@ -34,7 +34,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                     keyboard focus stay in the current pane.
                 }
                 -opaqueresize {
-                    Forward live resizing to the nested splitlayout.
+                    Resize panes and Cartesian tracks continuously when true, or on release when false.
                 }
                 -tooltips {
                     Enable the nested layout tooltips.
@@ -88,6 +88,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return [$Subwidgets(layoutManager) configure -opaqueresize]
     } -set {
         $Subwidgets(layoutManager) configure -opaqueresize $value
+        foreach w [my plotWindows] {
+            my ApplyTrackResizeMode $w
+        }
     }
     property tooltips -get {
         return [$Subwidgets(layoutManager) configure -tooltips]
@@ -459,6 +462,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             }
         }
     }
+    method ApplyTrackResizeMode {w} {
+        # Resize timing is global, even for plots with local graph preferences.
+        #  w - Plot window owned by this panel.
+        # Older RBC builds with the same package version only support live resizing.
+        if {([$w configure -type] eq {graph}) && ![catch {$w graph cget -trackopaqueresize} current]} {
+            set opaque [my configure -opaqueresize]
+            if {$current != $opaque} {
+                $w graph configure -trackopaqueresize $opaque
+            }
+        }
+    }
     method AddGraph {type layout leaf frame} {
         # Create a plot window and connect the panel callbacks.
         #  type - Application plot type, including smith.
@@ -471,6 +485,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         PlotWindow $w -type $type -title $title {*}[my GetGraphPreferences $type]\
                 -preferencescommand [namespace code [list my GetGraphPreferences $type]]\
                 -actioncommand $ActionCommand -destinationscommand [namespace code {my getGraphs}]
+        my ApplyTrackResizeMode $w
         # A caller can replace its own event binding without disabling panel navigation.
         set tag [namespace current]::plotEvents
         bindtags $w [linsert [bindtags $w] 0 $tag]

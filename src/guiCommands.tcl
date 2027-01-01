@@ -1345,7 +1345,7 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
     }
     proc Set {session args} {
         # Apply one or more session preferences.
-        #  -opaqueResize boolean - Resize pane contents continuously while dragging a sash.
+        #  -opaqueResize boolean - Resize panes and Cartesian tracks continuously while dragging, or on release if false.
         #  -winMaximized boolean - Start the main window maximized.
         #  -winWidth pixels - Initial window width, at least 640 pixels.
         #  -winHeight pixels - Initial window height, at least 480 pixels.

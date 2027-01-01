@@ -41,6 +41,48 @@ namespace eval ::graphprefs {
     }
 }
 
+test graphPreferences-1.0 {global resize timing covers existing and future plots independently of drag enablement} \
+        -constraints displayAvailable -setup {
+    set a [::graphprefs::setup -opaqueresize false]
+} -body {
+    set result [list [$a graph cget -trackopaqueresize]]
+    $a configure -trackresize false
+    .plots inheritPreferences $a false
+    .plots add polar
+    .plots add smith
+    set b [.plots add graph]
+    lappend result [$b graph cget -trackopaqueresize]
+    foreach value {true false} {
+        .plots configure -opaqueresize $value
+        lappend result [$a graph cget -trackopaqueresize] [$b graph cget -trackopaqueresize] \
+                [$a graph cget -trackresize] [.plots inheritPreferences $a]
+    }
+    set result
+} -cleanup {
+    destroy .plots
+} -result {0 0 1 1 0 0 0 0 0 0}
+
+test graphPreferences-1.0a {deferred resize reaches the embedded trackgraph through toolbar bindings} \
+        -constraints displayAvailable -setup {
+    set a [::graphprefs::setup -opaqueresize false -trackresize true]
+    $a addTrack
+    set g [$a subwidget graph]
+    update
+} -body {
+    lassign [$g track bbox track1] left top right bottom
+    set x [expr {($left+$right)/2}]
+    set y [$g track sashpos track1]
+    event generate $g <ButtonPress-1> -x $x -y $y
+    event generate $g <B1-Motion> -x $x -y [expr {$y+15}]
+    update
+    set result [list [expr {[$g track sashpos track1] == $y}]]
+    event generate $g <ButtonRelease-1> -x $x -y [expr {$y+15}]
+    update
+    lappend result [expr {[$g track sashpos track1] > $y}]
+} -cleanup {
+    destroy .plots
+} -result {1 1}
+
 test graphPreferences-1.1 {panel changes skip opted-out graphs and initialize new graphs} \
         -constraints displayAvailable -setup {
     set a [::graphprefs::setup]

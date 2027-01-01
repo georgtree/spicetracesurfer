@@ -183,7 +183,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         const PreferenceSpec {
             general General {
                 confirmSessionClose {label {Confirm session close} type boolean default true}
-                opaqueResize {label {Resize panes continuously} type boolean default true\
+                opaqueResize {label {Resize panes and tracks continuously} type boolean default true\
                                       targets {topLayout -opaqueresize plotsPanel -opaqueresize}}
                 winMaximized {label {Start maximized} type boolean default true}
                 winWidth {label {Window width} type integer default 1200 min 640 step 10}

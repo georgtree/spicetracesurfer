@@ -629,6 +629,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTSPANELOBJ addWaveform\fP \fIlabel xTrace yTrace target ?track?\fP
 .br
+\fBPLOTSPANELOBJ ApplyTrackResizeMode\fP \fIw\fP
+.br
 \fBPLOTSPANELOBJ axisWaveforms\fP \fItrace\fP
 .br
 \fBPLOTSPANELOBJ CheckTitle\fP \fIkind title\fP
@@ -7832,6 +7834,9 @@ Plot a trace against its associated axis and optionally follow its docked destin
 addWaveform
 Delegate explicit vector pairing to the destination window\&.
 .TP
+ApplyTrackResizeMode
+Resize timing is global, even for plots with local graph preferences\&.
+.TP
 axisWaveforms
 Find every plotted copy using this Y trace and its associated X vector\&.
 .TP
@@ -8038,7 +8043,7 @@ Readable, writable\&. Inherited\&. Global legend margin or inside anchor for pol
 Readable, writable\&. Inherited\&. Rows in the top or bottom margin\&. Zero requests automatic layout\&.
 .TP
 -opaqueresize
-Readable, writable\&. Forward live resizing to the nested splitlayout\&.
+Readable, writable\&. Resize panes and Cartesian tracks continuously when true, or on release when false\&.
 .TP
 -plotgrid
 Readable, writable\&. Inherited\&. Use default, on or off for graph grid visibility\&.
@@ -8250,6 +8255,27 @@ Optional destination track\&. Optional, default ""\&.
 \fBReturn value\fR
 .PP
 The created waveform name\&.
+.PP
+.RS -4n
+\fBApplyTrackResizeMode\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Resize timing is global, even for plots with local graph preferences\&.
+.RS 4n
+\fBPLOTSPANELOBJ ApplyTrackResizeMode\fP \fIw\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Plot window owned by this panel\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Older RBC builds with the same package version only support live resizing\&.
 .PP
 .RS -4n
 \fBaxisWaveforms\fR (::spicetracesurfer::gui::PlotsPanel)

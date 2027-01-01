@@ -171,6 +171,11 @@ preserve the plot's preference inheritance. Opening the sheet and changing an un
 
 ## Track sizes and scrolling
 
+Under **General**, clear **Resize panes and tracks continuously** or run `prefs set -opaqueResize false`
+to move a guide while dragging. Release to resize once, or press Escape to cancel. This applies to all
+current and future Cartesian plots, including plots with local preferences. Use `prefs set -opaqueResize true`
+to restore live resizing. Older RBC builds without `-trackopaqueresize` continue to resize tracks live.
+
 Cartesian plots start with draggable separators and fit all tracks into the plot. Change `trackResize` and
 `trackScroll` under Preferences · Plots · Graph for new and following plots. Use **Graph preferences** in the context
 menu or the plot properties in the Inspector for a local edit. Either edit suspends preference inheritance for the whole
