@@ -13,6 +13,8 @@ spicetracesurfer-cmd-record \- Record commands
 .br
 \fBrecord commands\fP
 .br
+\fBrecord mode\fP
+.br
 \fBrecord save\fP \fIfile ?-force boolean?\fP
 .br
 \fBrecord saveas\fP
@@ -52,6 +54,9 @@ Discard recorded commands without changing the recording state\&.
 .TP
 \fIcommands\fP
 Inspect the recording without stopping it\&.
+.TP
+\fImode\fP
+Return the mode of the current or most recent recording\&.
 .TP
 \fIsave\fP
 Write a replay script using fully qualified application commands\&.
@@ -129,6 +134,20 @@ Command kind: query\&.
 A list of Tcl command lists using the short names available in the application console\&.
 .PP
 .RS -4n
+\fBrecord mode\fR
+.RE
+.PP
+Return the mode of the current or most recent recording\&.
+.RS 4n
+\fBrecord mode\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: query\&.
+.PP
+.RS -4n
 \fBrecord save\fR
 .RE
 .PP
@@ -187,6 +206,13 @@ Start a fresh recording from the current application state\&.
 .RS 4n
 \fBrecord start\fP
 .br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-mode mode
+Record mutations (default) or include interface actions with interface\&.
 .RE
 .PP
 \fBDescription\fR

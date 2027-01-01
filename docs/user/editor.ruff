@@ -58,8 +58,9 @@ Tcl reports a script line, the editor marks it relative to the start of the eval
 | Ctrl+Shift+Enter | Evaluator, selection       | `editor evaluate evaluator -selection` |
 
 The application target runs in `::app`. The evaluator target shares the namespace used by `session evaluate`, including
-`trace`, `derive` and `publish`. Editing is excluded from recordings. Public application mutations performed by scripts
-use the normal recorder once.
+`trace`, `derive` and `publish`. Interface mode includes editor commands. Mutation mode skips editing.
+Both modes record public application mutations performed by scripts. A successful `editor close` in interface
+mode replays with `-force`. Review any `editor saveas` paths before running a recording.
 
 ```tcl
 panel show {Script editor}

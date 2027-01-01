@@ -153,8 +153,8 @@
 <section id="inspecting-and-operating-the-interface">
 <span id="r-guide-automation-inspecting-and-operating-the-interface"></span><span id="r-3a3aguide3a3aautomationqzinspecting20and20operating20the20interface"></span><h2>Inspecting and operating the interface<a class="headerlink" href="#inspecting-and-operating-the-interface" title="Link to this heading"></a></h2>
 <p>Use the public commands to exercise a workflow without generating pointer events. Tests of actual bindings should still
-send the event. A menu or dropdown command is transient. When its callback makes a change, the normal action records
-that change once. For example, invoking <strong>Hide</strong> records <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">hide</span></code> and omits menu navigation. Within <code class="docutils literal notranslate"><span class="pre">::app</span></code>,
+send the event. In mutation mode, invoking <strong>Hide</strong> records <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">hide</span></code> and omits menu navigation.
+Interface mode keeps the menu commands and omits the nested edit. Within <code class="docutils literal notranslate"><span class="pre">::app</span></code>,
 use <code class="docutils literal notranslate"><span class="pre">::menu</span></code> to create a native Tk menu.</p>
 <table class="docutils align-default">
 <colgroup>
@@ -403,7 +403,7 @@ in scripts that already know the intended value.</p>
 </tbody>
 </table>
 <p>Tree name editors reveal Data and scroll to the row. For a plot on another tab, select its tab first. Specify a track
-when several Y axes share a name. Opening or cancelling an editor produces no recording. Accepting a changed name
+when several Y axes share a name. Mutation mode skips opening or cancelling an editor. Accepting a changed name
 records the corresponding rename operation.</p>
 <section id="inline-names">
 <span id="r-guide-automation-inline-names"></span><span id="r-3a3aguide3a3aautomationqzinline20names"></span><h3>Inline names<a class="headerlink" href="#inline-names" title="Link to this heading"></a></h3>
@@ -451,7 +451,7 @@ for correction. Normal keyboard and focus-loss behaviour still applies.</p>
 </div>
 <p>DataPanel owns the tree entry and submits through the live object’s rename callback. Splitlayout owns the title entry
 and its validation. Read both through their editor APIs so keyboard focus, widget paths and copied draft state are
-unnecessary. Only a changed, accepted name is recorded. Use the corresponding <code class="docutils literal notranslate"><span class="pre">rename</span></code> command for direct automation.</p>
+unnecessary. Mutation mode records only a changed, accepted name. Use the corresponding <code class="docutils literal notranslate"><span class="pre">rename</span></code> command for direct automation.</p>
 </section>
 </section>
 <section id="inspecting-and-operating-a-form">
@@ -530,7 +530,7 @@ repeat. A selection draft is always a list of keys in display order, even for on
 choices leave the previous selection intact.</p>
 <p>The two representation search commands require an enabled selector. They work even with the dropdown closed. Searches
 ignore case and match substrings, or the whole value when the pattern contains <code class="docutils literal notranslate"><span class="pre">*</span></code> or <code class="docutils literal notranslate"><span class="pre">?</span></code>. Filtering leaves the selected
-vector, its staged representation and the main list filter unchanged. Searches never enter the recording. For example,
+vector, its staged representation and the main list filter unchanged. Mutation mode skips searches. For example,
 after selecting a complex axis with the default representations,</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">dialog</span><span class="w"> </span>representationfilter<span class="w"> </span><span class="o">*</span>ag
 <span class="nv">dialog</span><span class="w"> </span>representationchoices
@@ -559,7 +559,7 @@ its name cannot redirect the edit.</p>
 </pre></div>
 </div>
 <p>A failed callback leaves the draft and grab intact. The OK button reports the error to TkCon. The command raises it to
-the caller. Both display the same inline message. Only successful underlying operations such as <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code> and <code class="docutils literal notranslate"><span class="pre">axis</span>
+the caller. Both display the same inline message. In mutation mode only successful underlying operations such as <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code> and <code class="docutils literal notranslate"><span class="pre">axis</span>
 <span class="pre">rename</span></code> enter the recording. For new selection forms, supply public keys and keep object references in the callback. The
 dialog owns the live draft and the session needs no copy.</p>
 <hr class="docutils" />

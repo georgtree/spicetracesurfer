@@ -115,7 +115,7 @@ Item focus is the tree's keyboard navigation position. Setting it leaves keyboar
 reveal a row. Clearing selection preserves this position. `data see` reveals Data, opens the ancestors and scrolls to
 the requested row. It preserves item focus and selection. `data expanded` reads the row's own open flag (0 or 1).
 
-Navigation, including automatic pane reveal and ancestor opening, stays out of recordings. Use explicit `panel show`,
+Navigation, including automatic pane reveal and ancestor opening, stays out of mutation recordings. Use explicit `panel show`,
 `data expand` and `data collapse` commands for replayable changes.
 
 ## Sorting traces
@@ -218,7 +218,7 @@ The Inspector uses a plain **Axis** row and a separate **X representation** row.
 `real` immediately. The second row is editable only for explicit complex axes. Each accepted edit records one complete
 command. In the modal dialog, the representation field has its own inline filter. Filtering it leaves the vector list
 and the current `dialog representation` draft unchanged. Return selects a representation and returns control to the
-dialog. OK submits the axis change. Filter changes and navigation stay out of the recording.
+dialog. OK submits the axis change. Mutation mode skips filter changes and navigation.
 
 ```tcl
 trace editaxis {ac.raw plot0 v(1)}

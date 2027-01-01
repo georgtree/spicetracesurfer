@@ -138,7 +138,7 @@ dialog accept
 
 Use `session pickcolor outline` for the symbol outline. For a cursor, run `session properties cursor $p cursor1`
 followed by `session pickcolor color`. The picker uses the normal `waveform configure` or `cursor configure` command on
-acceptance. Only a successful change enters the recording. Opening the picker, previewing a colour and cancelling it
+acceptance. Mutation mode records only a successful change. Opening the picker, previewing a colour and cancelling it
 leave the plot unchanged.
 
 ### Driving the property editor
@@ -174,9 +174,8 @@ committing it unchanged preserves inheritance. Setting the draft to the effectiv
 choice, even if the label stays the same. Committing that choice pins the axis. Use `default` to restore
 inheritance. The editor remembers the explicit choice only for the current edit.
 
-Draft operations belong to the interface and never enter the recording. The existing commit commands still accept a
-replacement directly. Both routes submit through the same callback, so replay needs only the successful underlying
-mutation.
+Interface mode includes draft operations. The existing commit commands still accept a
+replacement directly. Mutation mode records the successful edit from either route.
 
 ```tcl
 session properties plot {Plot 1}
@@ -193,7 +192,7 @@ session cancelproperty
 session properties {*}$target
 ```
 
-Invalid edits raise a Tcl error and leave the editor open for correction. The recorder captures only the underlying
+Invalid edits raise a Tcl error and leave the editor open for correction. Mutation mode captures only the underlying
 mutation, such as `plot configure` or `waveform reset`. Use those commands directly for scripts that should run
 independently of the Inspector.
 
@@ -259,7 +258,7 @@ changes. Displaying a new sheet remeasures both columns. Double-click the shared
 edge of Value to fit Value. This restores automatic sizing for that column only, just like `-width auto`. The width
 query returns the measured pixels before Value stretches into spare space. Alt+double-click (Option on Aqua) either
 heading or the table body to fit both columns at once, just like `session propertyautofit`. Navigation and table sizing
-are transient and excluded from recordings.
+are excluded from mutation recordings.
 
 ```tcl
 session properties plot {Plot 1}

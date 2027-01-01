@@ -4243,7 +4243,7 @@ test prefsWindow-1.3 {command writes are atomic and invalid widget text stays av
     lappend result [::app::prefs visible] [::app::prefs get -key fontSize] [::app::record stop]
 } -cleanup ::app::cleanup -result {1 1 1 0 1 1 1 .app.preferences 0 {} 12 0 12 {{prefs set -fontSize 12 -fixedFontSize 11}}}
 
-test prefsWindow-1.4 {preference searches are independent, transient and never recorded} \
+test prefsWindow-1.4 {preference searches are independent and excluded from mutation recordings} \
         -constraints displayAvailable -setup {
     ::app::setup
 } -body {
@@ -4269,7 +4269,7 @@ test prefsWindow-1.4 {preference searches are independent, transient and never r
     ::app::prefs hide
     ::app::prefs show
     lappend result [::app::prefs filter -theme] [::app::record stop]
-} -cleanup ::app::cleanup -result [list 1 1 0 DEFAUL? default {} AR dark DEFAUL? 1 1 .app.preferences 1 1 1 1 {} {} {} {}]
+} -cleanup ::app::cleanup -result [list 1 1 0 DEFAUL? default {} AR {dark plan9-dark} DEFAUL? 1 1 .app.preferences 1 1 1 1 {} {} {} {}]
 
 test window-1.1 {main window uses live geometry and state independently of startup preferences} \
         -constraints displayAvailable -setup {
@@ -4859,6 +4859,170 @@ test commands-kind-1.3 {only successful mutations reach the recording across all
     ::app::record stop
 } -cleanup ::app::cleanup -result [list {panel proportions Console -weights {2 1}} \
         {plot configure {Plot 1} -plotgrid on} {plot reset {Plot 1}}]
+
+test recordingModes-1.1 {mode lifecycle, rejected starts and Record menu controls} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    set result [list [::app::record mode]]
+    .app.mainMenu.record invoke {Start interface}
+    ::app::prefs show
+    lappend result [catch {::app::record start -mode invalid}] [::app::record mode] [::app::record commands]
+    ::app::record clear
+    ::app::prefs hide
+    ::app::menu post main -section Record
+    ::app::menu invoke Stop
+    lappend result [::app::record status] [::app::record mode] [::app::record commands]
+    ::app::record start
+    ::app::prefs show
+    ::app::prefs hide
+    lappend result [::app::record mode] [::app::record stop]
+} -cleanup ::app::cleanup -result {mutation 1 interface {{prefs show}} 0 interface {{prefs hide}} mutation {}}
+
+test recordingModes-1.2 {outer actions own nested mutations, preserve repeats and replay once} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory interfaceRecording]
+    set path [file join $dir actions.tcl]
+    ::app::setup
+    ::app::record start -mode interface
+} -body {
+    ::app::prefs show
+    ::app::prefs page
+    ::app::prefs draft
+    ::app::prefs draft -fontSize
+    catch {::app::prefs draft -fontSize 0}
+    ::app::prefs draft -fontSize 15
+    ::app::prefs draft -fontSize 15
+    ::app::prefs accept
+    ::app::menu post main -section View
+    ::app::menu invoke Console
+    ::app::tab add
+    update
+    set result [list [::app::record stop]]
+    ::app::record save $path
+    ::app::cleanup
+    ::app::setup
+    source -encoding utf-8 $path
+    update
+    lappend result [::app::prefs get -key fontSize] [::app::prefs visible] [dict get [::app::panel info Console] state] [llength [::app::tab list]]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory interfaceRecording
+} -result {{{prefs show} {prefs draft -fontSize 15} {prefs draft -fontSize 15} {prefs accept} {menu post main -section View} {menu invoke Console} {tab add}} 15 0 hidden 2}
+
+test recordingModes-1.3 {a later dialog action owns its callback and leaves subsequent changes independent} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::record start -mode interface
+} -body {
+    ::app::waveform adddialog {Plot 1} {sample.csv signal}
+    ::app::dialog info
+    ::app::dialog accept
+    after idle {::app::prefs set -fontSize 15}
+    update
+    list [::app::record stop] [::app::waveform list {Plot 1}]
+} -cleanup ::app::cleanup -result {{{waveform adddialog {Plot 1} {sample.csv signal}} {dialog accept} {prefs set -fontSize 15}} line1}
+
+test recordingModes-1.4 {sash reads are silent and queued graph changes do not duplicate writes} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::track add $p
+    update
+    ::app::record start -mode interface
+} -body {
+    set y [expr {[::app::track sashpos $p track1]+20}]
+    ::app::track sashpos $p track1 $y
+    update
+    expr {[::app::record stop] eq [list [list track sashpos $p track1 $y]]}
+} -cleanup ::app::cleanup -result 1
+
+test recordingModes-1.5 {file selection records a resolved path and no native chooser or dialect form} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set ::app::picker $::app::fixture
+    ::app::record start -mode interface
+} -body {
+    ::app::data browse
+    update
+    ::app::dialog filter gen*
+    ::app::dropdown post dialog
+    ::app::dropdown accept
+    ::app::dialog select generic
+    ::app::dialog accept
+    expr {[::app::record stop] eq [list [list data open $::app::fixture -type raw -dialect generic]]}
+} -cleanup ::app::cleanup -result 1
+
+test recordingModes-1.6 {native menu picker resolves without replaying a file dialog} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set ::app::picker [makeFile "x,y\n1,2\n3,4" picker.csv]
+    ::app::record start -mode interface
+} -body {
+    ::app::menu post main -section File
+    ::app::menu invoke [list {Open CSV...}]
+    expr {[::app::record stop] eq [list {menu post main -section File} {menu close} \
+            [list data open [file normalize $::app::picker] -type csv]]}
+} -cleanup {
+    ::app::cleanup
+    removeFile picker.csv
+} -result 1
+
+test recordingModes-1.7 {native edits are staged only on successful submission} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::record start -mode interface
+} -body {
+    ::app::menu post main -section File
+    ::app::menu invoke Preferences...
+    set field .app.preferences.container.notebook.appearance.fontSize
+    $field set 0
+    catch {::app::prefs apply}
+    $field set 15
+    ::app::prefs page appearance
+    .app.preferences.container.buttons.ok invoke
+    ::app::waveform adddialog {Plot 1} {sample.csv signal}
+    set form [grab current .app]
+    $form.form.cancel invoke
+    ::app::waveform adddialog {Plot 1} {sample.csv signal}
+    set form [grab current .app]
+    $form.form.ok invoke
+    ::app::record stop
+} -cleanup ::app::cleanup -result {{menu post main -section File} {menu invoke Preferences...} {prefs page appearance} {prefs draft -fontSize 15} {prefs accept} {waveform adddialog {Plot 1} {sample.csv signal}} {dialog cancel} {waveform adddialog {Plot 1} {sample.csv signal}} {dialog accept}}
+
+test recordingModes-1.8 {editor reads, cancelled closes and nested confirmation answers are omitted} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::record start -mode interface
+} -body {
+    ::app::editor set {puts $value}
+    ::app::editor cursor
+    after 80 {::app::dialog answer cancel}
+    ::app::editor close
+    after 80 {::app::dialog answer no}
+    ::app::editor close
+    ::app::record stop
+} -cleanup ::app::cleanup -result {{editor set {puts $value}} {editor close -force}}
+
+test recordingModes-1.9 {a completed drag suppresses its move but a later standalone move survives} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set p {Plot 1}
+    ::app::track add $p
+    ::app::waveform add $p {sample.csv signal} -track track1
+    update
+    ::app::record start -mode interface
+} -body {
+    ::app::waveform dragstart $p line1
+    ::app::waveform dragto $p track2
+    ::app::waveform drop $p
+    update
+    ::app::waveform move $p -track track1 -waveforms line1
+    lmap action [::app::record stop] {lrange $action 0 1}
+} -cleanup ::app::cleanup -result {{waveform dragstart} {waveform dragto} {waveform drop} {waveform move}}
 
 test recording-1.1 {menu and TkCon share a buffer, exclude queries, errors, help and queued echoes} \
         -constraints displayAvailable -setup {

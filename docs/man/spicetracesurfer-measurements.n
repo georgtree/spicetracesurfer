@@ -934,10 +934,10 @@ are supported\&. Avoid running the event loop from a script\&.
 .PP
 \fBCommand and recording examples\&.\fP Both groups support list, info, add, configure, edit and remove\&. Names
 must be unique within each group and plot\&. The edit action opens the same form as the popup\&. Omit the ID to create a
-new definition\&. Use dialog info, dialog draft, dialog accept and dialog cancel to drive it\&. Applying records a
+new definition\&. Use dialog info, dialog draft, dialog accept and dialog cancel to drive it\&. In mutation mode, applying records a
 single add or configure command, including the literal Tcl body or command prefix\&. Recording includes definition changes
-and committed moves\&. Replay invokes callbacks from those moves\&. Dialog drafts, queries, previews and manual
-recalculation are excluded\&.
+and committed moves\&. Replay invokes callbacks from those moves\&. Mutation mode excludes drafts, queries, previews and manual
+recalculation\&. Interface mode includes draft edits and manual refresh commands\&.
 .PP
 .RS 4n
 .nf

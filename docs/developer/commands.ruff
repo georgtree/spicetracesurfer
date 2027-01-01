@@ -38,7 +38,7 @@ handlers, and the integration suite uses them to check coverage. Closing a sessi
 |-----------------|-----------------------------|-------------------------------------|------------|
 | `query`         | Read existing state         | `plot info`, `record status`        | Never      |
 | `mutation`      | Change replayable state     | `waveform add`, `prefs set`         | On success |
-| `interface`     | Operate the user interface  | `prefs show`, `session properties`  | Never      |
+| `interface`     | Operate the user interface  | `prefs show`, `session properties`  | Interface  |
 | `configuration` | Read or edit by argument    | `axis configure`, `view crosshairs` | Edits only |
 | `control`       | Control execution or output | `record start`, `plot export`       | Never      |
 
@@ -64,7 +64,7 @@ distinguishes an address and optional switch from an edit. For panel and plot pr
 an edit. Window geometry and state operations take an optional final value after the window address. Only a supplied
 value requests an edit. The handler still owns argparse validation, name resolution and widget calls.
 
-Only mutations enter the recording guard. For example, `prefs show` opens the dialog without holding the guard. Apply
+In mutation mode the guard covers mutations. For example, `prefs show` opens the dialog without holding the guard. Apply
 submits `prefs set`, and the recorder keeps just the changed preferences. Cancel alone leaves no entry. Likewise, `view
 cancel` ends a pending gesture. Pane focus remains a mutation because focusing a plot can select its tab. Evaluator
 scripts, exports and recorder controls run outside the replay script.
@@ -106,9 +106,17 @@ command discovery and recording in `sessionIntegration.test`.
 ```
 
 The `Session` class owns the recording buffer and execution guard. GUI callbacks resolve objects to literal names, then
-pass the same arguments as the console to `Execute`. Only a successful outer mutation appends a command. Queries, help,
-recorder controls, session closure, opening the preferences dialog and file exports stay out of the buffer. A submitted
-preference change is a mutation.
+pass the same arguments as the console to `Execute`. The outer recordable command owns synchronous callbacks until it
+returns. The session appends it on success and refreshes the graph and layout baselines in `finally`.
+This prevents delayed notifications of the same change from producing a second command. No text comparison
+or timeout suppresses later actions.
+
+In interface mode, `RecordInterface` excludes read forms and interactive operations that require a resolved
+result. Extend it when adding a dual-purpose interface command. `OwnInterface` checks the current popup or
+form. A native file chooser delegates to the resolved operation. A menu that would launch one records
+`menu close` before delegating. Nonblocking forms release the guard when shown. Their eventual acceptance
+owns its own callback. `RememberInterface` tracks draft values so a native submission can supply missing
+edits before the recorded acceptance. A rejected submission leaves the last recorded draft intact.
 
 ## Application actions and widget notifications
 
@@ -130,6 +138,8 @@ The ensemble validates the option and calls the window setter directly. Calling 
 re-enter the command. The resulting plot notification refreshes the inspector. Only `Execute` appends the command. For
 scripted changes use the public ensembles. Direct widget setters can emit notifications without producing a replay
 command.
+
+The following table describes mutation mode.
 
 | Gesture                         | Submission route                      | Recorded operation                       |
 |---------------------------------|---------------------------------------|------------------------------------------|

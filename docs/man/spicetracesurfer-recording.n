@@ -23,6 +23,56 @@ record save session\&.tcl
 In a fresh session, run source -encoding utf-8 session\&.tcl\&. Paths to input files are absolute\&.  The script uses
 ::app commands and can also be sourced outside the console after GUI startup\&.  Only run replay scripts from trusted
 sources\&. They are executable Tcl programs\&.
+.SS "CHOOSING WHAT TO RECORD"
+.PP
+\fBRecord → Start\fP and record start -mode mutation keep the default behaviour\&. Choose this mode to repeat
+a measurement or plot setup\&. For example, applying a preference records a single prefs set with just the
+changed options\&. Opening and cancelling the window leaves the buffer empty\&.
+.PP
+\fBRecord → Start interface\fP also keeps public interface actions, such as opening a window, editing a draft
+or moving a track separator\&. Use it to demonstrate a workflow or test the interface\&. This example works as
+one block in TkCon\&.
+.PP
+.RS 4n
+.nf
+record start -mode interface
+prefs show
+prefs page appearance
+prefs draft -theme plan9-dark
+prefs accept
+set actions [record stop]
+record save appearance\&.tcl
+.fi
+.RE
+.PP
+Here the buffer contains four commands\&. Replaying prefs accept applies the draft, so the recorder omits
+the prefs set invoked by that action\&. A separate prefs set still records normally\&. Two deliberate calls
+with identical arguments remain separate\&. Likewise, menu invoke owns its callback and track sashpos
+owns the resulting change in track sizes\&. Reading the sash position adds nothing\&.
+.PP
+.RS 4n
+.nf
+┌─────────────────┬─────────────────────────────────────────────────────────────────────────┐
+│ Command         │ Effect                                                                  │
+├─────────────────┼─────────────────────────────────────────────────────────────────────────┤
+│ record mode     │ Return mutation or interface, including after Stop\&. Initially mutation\&. │
+│ record status   │ Return 1 while recording or 0 when stopped\&.                             │
+│ record commands │ Inspect the current list without stopping\&.                              │
+│ record clear    │ Empty the list without changing the mode or recording status\&.           │
+│ record start    │ Start a fresh mutation recording, even after an interface recording\&.    │
+└─────────────────┴─────────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Both modes skip queries, help, failed commands and recorder controls\&. File browsing records the resolved
+data open after a successful choice\&. Plot export dialogs and evaluation commands are excluded\&. Actions
+submitted by evaluated scripts can still be recorded\&.
+.PP
+Interface mode follows application commands and supported widget callbacks\&. It does not capture every
+keystroke or mouse event\&. A native gesture that submits only a mutation still records that mutation\&.
+For reproducible input use commands such as editor set and dialog draft\&. Keep the initial windows,
+selection, clipboard and viewport consistent when the recorded actions depend on them\&. Review scripts
+before sharing or sourcing them\&. They can contain draft text, paths and commands that write files\&.
 
 
 .SH SEE ALSO

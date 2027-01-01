@@ -249,8 +249,9 @@ Tcl reports a script line, the editor marks it relative to the start of the eval
 </tbody>
 </table>
 <p>The application target runs in <code class="docutils literal notranslate"><span class="pre">::app</span></code>. The evaluator target shares the namespace used by <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">evaluate</span></code>, including
-<code class="docutils literal notranslate"><span class="pre">trace</span></code>, <code class="docutils literal notranslate"><span class="pre">derive</span></code> and <code class="docutils literal notranslate"><span class="pre">publish</span></code>. Editing is excluded from recordings. Public application mutations performed by scripts
-use the normal recorder once.</p>
+<code class="docutils literal notranslate"><span class="pre">trace</span></code>, <code class="docutils literal notranslate"><span class="pre">derive</span></code> and <code class="docutils literal notranslate"><span class="pre">publish</span></code>. Interface mode includes editor commands. Mutation mode skips editing.
+Both modes record public application mutations performed by scripts. A successful <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">close</span></code> in interface
+mode replays with <code class="docutils literal notranslate"><span class="pre">-force</span></code>. Review any <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">saveas</span></code> paths before running a recording.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">panel</span><span class="w"> </span>show<span class="w"> </span><span class="o">{</span><span class="nv">Script</span><span class="w"> </span>editor<span class="o">}</span>
 <span class="nv">editor</span><span class="w"> </span>set<span class="w"> </span><span class="o">{</span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="k">]</span>
 <span class="nv">view</span><span class="w"> </span>autoscale<span class="w"> </span><span class="nv">$p</span><span class="o">}</span>

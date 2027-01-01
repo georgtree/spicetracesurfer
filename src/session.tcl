@@ -12,8 +12,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     variable ForcedTab WidgetsPaths PropertyTarget PropertyAfter CalculationDataSource Evaluator EvalNamespace Evaluating\
             FileDataSources SourceRenameEnabled PreviousErrorHandler FocusAfter DragTag DragState DragThreshold\
-            ToggleablePanes PaneVisibility Preferences DefaultFamilies Recording Recorded Executing Managers Previous\
+            ToggleablePanes PaneVisibility Preferences DefaultFamilies Recording Recorded RecordingMode Executing Managers Previous\
             PendingAdd GraphState SelectedPage ToolbarAfter ClickSelect
+    variable RecordingOwner RecordedDraft RecordedForm FormDraft
     variable PreviousConsoleFont PreviousConsoleSide PreviousGrips
     variable History ActivityView FirstActivity PlotTitles InCursorScript
     self method preferenceFields {pages} {
@@ -1741,6 +1742,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {![info exists WidgetsPaths(preferences)] || ![winfo exists $WidgetsPaths(preferences)]} {
             set parent [string trimright $WidgetsPaths(topWinPath) .]
             set WidgetsPaths(preferences) [PreferencesWindow $parent.preferences -spec [Session preferenceSpec]\
+                    -actioncommand [namespace code {my Execute prefs}]\
                     -applycommand [namespace code {my Execute prefs set}]\
                     -storagecommand [namespace code {my PreferenceFileAction}] -globalenabled [expr {$PreferenceFile ne {}}]]
         }
@@ -4045,6 +4047,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                           -postcommand [namespace code [list my RecordingMenuState $model.record]]]
         $model add cascade -label Record -menu $menu
         $menu add command -label Start -command [namespace code {my GuiAction record start}]
+        $menu add command -label {Start interface} -command [namespace code {my GuiAction record start -mode interface}]
         $menu add command -label Stop -command [namespace code {my GuiAction record stop}]
         $menu add command -label Clear -command [namespace code {my GuiAction record clear}]
         $menu add command -label Save... -command [namespace code {my GuiAction record saveas}]
@@ -4056,7 +4059,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #
         # Collect pending graph changes before deciding whether Clear and Save are available.
         my SampleGraphs 1
-        $menu entryconfigure Start -state [expr {$Recording ? {disabled} : {normal}}]
+        foreach label {Start {Start interface}} {
+            $menu entryconfigure $label -state [expr {$Recording ? {disabled} : {normal}}]
+        }
         $menu entryconfigure Stop -state [expr {$Recording ? {normal} : {disabled}}]
         foreach label {Clear Save...} {
             $menu entryconfigure $label -state [expr {[llength $Recorded] ? {normal} : {disabled}}]
@@ -4082,6 +4087,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Install overrides for actions the session can execute directly. Observe completed layout edits
         # and changes in both the initial plot windows and windows created later.
         set Recording 0
+        set RecordingOwner {}
+        set RecordingMode mutation
         set Executing 0
         set Recorded {}
         set panel $WidgetsPaths(plotsPanel)
@@ -4109,6 +4116,20 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         bind $tree <<TreeviewClose>> +[namespace code {my BranchChanged collapse}]
     }
 
+    method OwnInterface {group operation argv} {
+        # An unresolved RAW choice has no replayable opener. Keep its final data open instead.
+        if {($group in {dialog dropdown}) && ([my ActiveDialog] eq "$WidgetsPaths(dataPanel).rawDialect")} {
+            return 0
+        }
+        if {($group eq {menu}) && ($operation in {invoke close})} {
+            set root [::spicetracesurfer::gui::commands::menu::Root [self]]
+            if {$root eq "[$WidgetsPaths(menubarPath) cget -menu].record"} {
+                return 0
+            }
+        }
+        return [::spicetracesurfer::gui::commands::RecordInterface $group $operation $argv]
+    }
+
     method Execute {group operation args} {
         # Run the same public operation for a GUI callback, a console command or a replay script.
         #  group - Registered ensemble name without its namespace, such as trace.
@@ -4117,8 +4138,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #
         # Flush earlier tab and graph changes before executing a recordable command. Guard nested calls
         # and synchronous events. Append the successful outer action and refresh the baseline even on
-        # error so queued notifications cannot duplicate work. Pass dialogs through without the guard
-        # so their Apply callbacks can submit independent changes.
+        # error so queued notifications cannot duplicate work. In mutation mode interface calls
+        # pass through so their underlying mutations can claim the action instead.
         #
         # Returns: The ensemble result. Command errors propagate to the caller.
         set ensemble ::spicetracesurfer::gui::commands::$group
@@ -4132,14 +4153,39 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$kind eq {mutation}} {
             my QueueProperties
         }
-        if {($kind ne {mutation}) || !$Recording || $Executing} {
+        if {!$Recording} {
+            tailcall $ensemble [self] $operation {*}$args
+        }
+        if {$Executing && ($RecordingOwner eq {menu invoke}) &&
+                (($kind eq {control}) || ([list $group $operation] in {{data browse} {editor open} {editor save} {editor saveas} {editor close}
+                    {plot exportdialog} {console saveas}}) ||
+                 (($operation eq {remove}) && ($group in {data trace plot tab cursor})))} {
+            # An interactive chooser or destructive confirmation would block a sourced script.
+            # Replay dismissal and let the resolved child supply its path or approved -force.
+            lappend Recorded {menu close}
+            set RecordingOwner {}
+            set Executing 0
+            try {
+                return [my Execute $group $operation {*}$args]
+            } finally {
+                set Executing 1
+            }
+        }
+        if {$Executing || ($kind ni {mutation interface})} {
+            tailcall $ensemble [self] $operation {*}$args
+        }
+        if {($kind eq {interface}) && (($RecordingMode ne {interface}) || ![my OwnInterface $group $operation $args])} {
             tailcall $ensemble [self] $operation {*}$args
         }
         my TabSelected
         my SampleGraphs 1
         set Executing 1
+        set RecordingOwner [list $group $operation]
         set previousPreferences $Preferences
         try {
+            if {$kind eq {interface}} {
+                return [my ExecuteInterface $ensemble $group $operation $args]
+            }
             set result [$ensemble [self] $operation {*}$args]
             if {($group eq {cursor}) && ($operation eq {remove}) && ([lindex $args 1] eq {-all})} {
                 if {$result eq {0}} {
@@ -4214,8 +4260,89 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             lappend Recorded [list $group $operation {*}$args]
             return $result
         } finally {
+            set RecordingOwner {}
             set Executing 0
             my Baseline
+        }
+    }
+
+    method ExecuteInterface {ensemble group operation argv} {
+        # Stage native edits until validation succeeds. A failed Apply leaves the draft editable.
+        set pending {}
+        set before {}
+        if {[my OpenPreferencesWindow] ne {}} {
+            set before [::spicetracesurfer::gui::commands::Call $WidgetsPaths(preferences) Draft]
+        }
+        if {($group eq {prefs}) && ($operation in {accept apply})} {
+            set changes {}
+            dict for {key value} $before {
+                if {$value ne [dict getdef $RecordedDraft $key {}]} {
+                    lappend changes -$key $value
+                }
+            }
+            if {[llength $changes]} {
+                lappend pending [list prefs draft {*}$changes]
+            }
+        } elseif {($group eq {dialog}) && ($operation eq {accept})} {
+            set current [$ensemble [self] info]
+            foreach key {draft representation remember} {
+                if {[dict exists $current $key] && ([dict get $current $key] ne [dict getdef $FormDraft $key {}])} {
+                    lappend pending [list dialog $key [dict get $current $key]]
+                }
+            }
+        }
+        set result [$ensemble [self] $operation {*}$argv]
+        if {$RecordingOwner eq {}} {
+            return $result
+        }
+        if {($group eq {editor}) && ($operation in {open saveas save})} {
+            if {$result eq {}} {
+                return $result
+            }
+            set argv [list $result]
+            if {$operation eq {save}} {
+                set operation saveas
+            }
+        }
+        if {($group eq {editor}) && ($operation eq {close})} {
+            if {!$result} {
+                return $result
+            }
+            if {{-force} ni $argv} {
+                lappend argv -force
+            }
+        }
+        lappend Recorded {*}$pending [list $group $operation {*}$argv]
+        my RememberInterface $group $operation $before
+        return $result
+    }
+
+    method RememberInterface {{group {}} {operation {}} {before {}}} {
+        # Snapshot only replayable input. A page change must not consume unsubmitted field edits.
+        set window [my OpenPreferencesWindow]
+        if {$window eq {}} {
+            set RecordedDraft {}
+        } else {
+            set draft [::spicetracesurfer::gui::commands::Call $window Draft]
+            if {![dict size $before] || (($group eq {prefs}) && ($operation in {show apply defaults}))} {
+                set RecordedDraft $draft
+            } else {
+                # Include changes made by a nested colour picker, leaving earlier typed values pending.
+                dict for {key value} $draft {
+                    if {$value ne [dict get $before $key]} {
+                        dict set RecordedDraft $key $value
+                    }
+                }
+            }
+        }
+        set form [my ActiveDialog]
+        if {($form eq {}) || ($form eq "$WidgetsPaths(dataPanel).rawDialect")} {
+            set RecordedForm {}
+            set FormDraft {}
+        } elseif {($group eq {}) || ($form ne $RecordedForm) || ($group in {dialog dropdown})} {
+            set RecordedForm $form
+            set FormDraft [$form describe]
+            ::spicetracesurfer::gui::commands::Call $form ActionCommand [namespace code {my Execute dialog}]
         }
     }
 
@@ -4233,20 +4360,23 @@ oo::configurable create ::spicetracesurfer::gui::Session {
 
     method RecordingControl {operation args} {
         # Control the session buffer or write its commands as a UTF-8 Tcl script.
-        #  operation - One of start, stop, clear, status, commands or save.
-        #  args - For save, the output path followed by a boolean allowing replacement. Otherwise empty.
+        #  operation - One of start, mode, stop, clear, status, commands or save.
+        #  args - For start, the recording mode. For save, the output path followed by a boolean allowing replacement. Otherwise empty.
         #
         # Start resets the buffer. Clear preserves the recording mode. Stop, commands and save collect
         # pending tab and graph changes before reading the buffer.
         #
-        # Returns: The recording flag for status, command lists for commands or stop, the path for save,
+        # Returns: The selected mode for mode, the recording flag for status, command lists for commands or stop, the path for save,
         # or an empty string for start or clear.
         if {$Recording && $operation in {stop commands save}} {
             my TabSelected
             my SampleGraphs 1
         }
         switch -- $operation {
+            mode {return $RecordingMode}
             start {
+                set RecordingMode [lindex $args 0]
+                if {$RecordingMode eq {interface}} {my RememberInterface}
                 my Baseline
                 set Recorded {}
                 set Recording 1
@@ -4259,6 +4389,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             clear {
                 if {$Recording} {
+                    if {$RecordingMode eq {interface}} {my RememberInterface}
                     my Baseline
                 }
                 set Recorded {}

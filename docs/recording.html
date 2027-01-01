@@ -66,7 +66,10 @@
 <li class="toctree-l1"><a class="reference internal" href="console.html">Tcl console</a></li>
 <li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Recording and replay</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#action-recording-and-replay">Action recording and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#action-recording-and-replay">Action recording and replay</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#choosing-what-to-record">Choosing what to record</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="automation.html">Interface automation</a></li>
@@ -160,12 +163,70 @@ TkCon. Use Stop before saving. Replay the script in an equivalent starting sessi
 <p>In a fresh session, run <code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">-encoding</span> <span class="pre">utf-8</span> <span class="pre">session.tcl</span></code>. Paths to input files are absolute.  The script uses
 <code class="docutils literal notranslate"><span class="pre">::app</span></code> commands and can also be sourced outside the console after GUI startup.  Only run replay scripts from trusted
 sources. They are executable Tcl programs.</p>
+<section id="choosing-what-to-record">
+<span id="r-guide-recording-choosing-what-to-record"></span><span id="r-3a3aguide3a3arecordingqzchoosing20what20to20record"></span><h3>Choosing what to record<a class="headerlink" href="#choosing-what-to-record" title="Link to this heading"></a></h3>
+<p><strong>Record → Start</strong> and <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span> <span class="pre">-mode</span> <span class="pre">mutation</span></code> keep the default behaviour. Choose this mode to repeat
+a measurement or plot setup. For example, applying a preference records a single <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code> with just the
+changed options. Opening and cancelling the window leaves the buffer empty.</p>
+<p><strong>Record → Start interface</strong> also keeps public interface actions, such as opening a window, editing a draft
+or moving a track separator. Use it to demonstrate a workflow or test the interface. This example works as
+one block in TkCon.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">record</span><span class="w"> </span>start<span class="w"> </span><span class="o">-</span>mode<span class="w"> </span>interface
+<span class="nv">prefs</span><span class="w"> </span>show
+<span class="nv">prefs</span><span class="w"> </span>page<span class="w"> </span>appearance
+<span class="nv">prefs</span><span class="w"> </span>draft<span class="w"> </span><span class="o">-</span>theme<span class="w"> </span>plan9-dark
+<span class="nv">prefs</span><span class="w"> </span>accept
+<span class="k">set</span><span class="w"> </span>actions<span class="w"> </span><span class="k">[</span><span class="nv">record</span><span class="w"> </span>stop<span class="k">]</span>
+<span class="nv">record</span><span class="w"> </span>save<span class="w"> </span>appearance.tcl
+</pre></div>
+</div>
+<p>Here the buffer contains four commands. Replaying <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">accept</span></code> applies the draft, so the recorder omits
+the <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code> invoked by that action. A separate <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code> still records normally. Two deliberate calls
+with identical arguments remain separate. Likewise, <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">invoke</span></code> owns its callback and <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">sashpos</span></code>
+owns the resulting change in track sizes. Reading the sash position adds nothing.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Command</p></th>
+<th class="head"><p>Effect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">mode</span></code></p></td>
+<td><p>Return <code class="docutils literal notranslate"><span class="pre">mutation</span></code> or <code class="docutils literal notranslate"><span class="pre">interface</span></code>, including after Stop. Initially <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">status</span></code></p></td>
+<td><p>Return 1 while recording or 0 when stopped.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">commands</span></code></p></td>
+<td><p>Inspect the current list without stopping.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">clear</span></code></p></td>
+<td><p>Empty the list without changing the mode or recording status.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span></code></p></td>
+<td><p>Start a fresh mutation recording, even after an interface recording.</p></td>
+</tr>
+</tbody>
+</table>
+<p>Both modes skip queries, help, failed commands and recorder controls. File browsing records the resolved
+<code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">open</span></code> after a successful choice. Plot export dialogs and evaluation commands are excluded. Actions
+submitted by evaluated scripts can still be recorded.</p>
+<p>Interface mode follows application commands and supported widget callbacks. It does not capture every
+keystroke or mouse event. A native gesture that submits only a mutation still records that mutation.
+For reproducible input use commands such as <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">set</span></code> and <code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span></code>. Keep the initial windows,
+selection, clipboard and viewport consistent when the recorded actions depend on them. Review scripts
+before sharing or sourcing them. They can contain draft text, paths and commands that write files.</p>
 <hr class="docutils" />
 <p class="centered">
 <strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <p><a class="reference internal" href="cmd-record.html"><span class="doc">Record commands</span></a></p>
 </div>
+</section>
 </section>
 </section>
 

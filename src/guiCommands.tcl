@@ -184,6 +184,37 @@ namespace eval ::spicetracesurfer::gui::commands {
         argparse -hidehelp -exact -synopsiscmd $group -help "Use $group operation -help for details"\
                 [list [list operation -enum $choices -help {Operation to perform}]] {-help}
     }
+    proc RecordInterface {group operation argv} {
+        # Interface commands include dual-purpose controls. Only their write forms own an action.
+        # Leave the public classification intact for inspector refresh and cursor script restrictions.
+        set count [llength $argv]
+        switch -- [list $group $operation] {
+            {plot exportdialog} - {plot exportdraft} - {plot exportreset} - {plot exportcancel} -
+            {data browse} - {console saveas} - {dialog answer} - {record saveas} {
+                # Native pickers and confirmation answers belong to the resolved operation.
+                return 0
+            }
+            {session context} - {session inspector} - {session propertydraft} - {session propertyfilter} -
+            {session namedraft} - {dialog filter} - {dialog representation} - {dialog representationfilter} -
+            {dialog remember} - {dialog draft} - {prefs page} - {prefs section} - {console draft} -
+            {console namespace} - {console select} - {console yview} - {console cursor} - {data focus} -
+            {data xview} - {data yview} - {editor cursor} - {log sashpos} - {log filter} - {log selection} {
+                return [expr {$count > 0}]
+            }
+            {session propertycolumn} - {session propertyview} - {dialog view} - {prefs filter} -
+            {track view} - {prefs draft} {
+                return [expr {$count > 1}]
+            }
+            {console recall} {
+                # Executing history is equivalent to submitting a script. Keep its actions instead.
+                return [expr {([lindex $argv 1] ne {-execute}) || ![string is true -strict [lindex $argv 2]]}]
+            }
+            {track sashpos} {return [expr {$count > 2}]}
+            {cursor table} {return [expr {([lindex $argv 0] ne {view}) || ($count > 3)}]}
+            {menu post} {return [expr {$argv ne {main -section Record}}]}
+            default {return 1}
+        }
+    }
     proc Parse {command description spec argv} {
         # Tailcall keeps argparse's help return in the operation procedure, before any GUI action.
         if {$argv eq {-help}} {
@@ -5305,6 +5336,7 @@ namespace eval ::spicetracesurfer::gui::commands::record {
     namespace path [namespace parent]
     Register {
         start         Start         control
+        mode          Mode          query
         stop          Stop          control
         clear         Clear         control
         status        Status        query
@@ -5315,12 +5347,21 @@ namespace eval ::spicetracesurfer::gui::commands::record {
     proc Start {session args} {
         # Start a fresh recording from the current application state.
         #
+        #  -mode mode - Record mutations (default) or include interface actions with interface.
+        #
         # Discards the previous recording. Replay requires the same starting tabs, plots, data and preferences.
         # Start in a new session to build a script for another fresh session.
         #
         # Returns: An empty string.
-        Parse {record start} {Clear the buffer and start recording actions} {} $args
-        Call $session RecordingControl start
+        set opts [Parse {record start} {Clear the buffer and start recording actions} {
+            {-mode= -enum {mutation interface} -default mutation -help {Record mutations or include interface actions}}
+        } $args]
+        Call $session RecordingControl start [dict get $opts mode]
+    }
+    proc Mode {session args} {
+        # Return the mode of the current or most recent recording.
+        Parse {record mode} {Return mutation or interface} {} $args
+        return [Call $session RecordingControl mode]
     }
     proc Stop {session args} {
         # Finish recording and retain the buffer for inspection or saving.

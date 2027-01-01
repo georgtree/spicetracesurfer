@@ -319,7 +319,7 @@ value to its caption.</p>
 </div>
 <p>Use <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">pickcolor</span> <span class="pre">outline</span></code> for the symbol outline. For a cursor, run <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span> <span class="pre">cursor</span> <span class="pre">$p</span> <span class="pre">cursor1</span></code>
 followed by <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">pickcolor</span> <span class="pre">color</span></code>. The picker uses the normal <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">configure</span></code> or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span></code> command on
-acceptance. Only a successful change enters the recording. Opening the picker, previewing a colour and cancelling it
+acceptance. Mutation mode records only a successful change. Opening the picker, previewing a colour and cancelling it
 leave the plot unchanged.</p>
 </section>
 <section id="driving-the-property-editor">
@@ -384,9 +384,8 @@ visible subset. Clearing the pattern with <code class="docutils literal notransl
 committing it unchanged preserves inheritance. Setting the draft to the effective trace path counts as an explicit
 choice, even if the label stays the same. Committing that choice pins the axis. Use <code class="docutils literal notranslate"><span class="pre">default</span></code> to restore
 inheritance. The editor remembers the explicit choice only for the current edit.</p>
-<p>Draft operations belong to the interface and never enter the recording. The existing commit commands still accept a
-replacement directly. Both routes submit through the same callback, so replay needs only the successful underlying
-mutation.</p>
+<p>Interface mode includes draft operations. The existing commit commands still accept a
+replacement directly. Mutation mode records the successful edit from either route.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>plot<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
 <span class="k">set</span><span class="w"> </span>target<span class="w"> </span><span class="k">[</span><span class="nv">session</span><span class="w"> </span>propertytarget<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>fields<span class="w"> </span><span class="k">[</span><span class="nv">session</span><span class="w"> </span>propertylist<span class="k">]</span>
@@ -401,7 +400,7 @@ mutation.</p>
 <span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span><span class="o">{*}</span><span class="nv">$target</span>
 </pre></div>
 </div>
-<p>Invalid edits raise a Tcl error and leave the editor open for correction. The recorder captures only the underlying
+<p>Invalid edits raise a Tcl error and leave the editor open for correction. Mutation mode captures only the underlying
 mutation, such as <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span></code> or <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">reset</span></code>. Use those commands directly for scripts that should run
 independently of the Inspector.</p>
 <p>The GUI and the session commands use the same ordered rows, choices and edit actions. A property can show a policy such
@@ -495,7 +494,7 @@ changes. Displaying a new sheet remeasures both columns. Double-click the shared
 edge of Value to fit Value. This restores automatic sizing for that column only, just like <code class="docutils literal notranslate"><span class="pre">-width</span> <span class="pre">auto</span></code>. The width
 query returns the measured pixels before Value stretches into spare space. Alt+double-click (Option on Aqua) either
 heading or the table body to fit both columns at once, just like <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyautofit</span></code>. Navigation and table sizing
-are transient and excluded from recordings.</p>
+are excluded from mutation recordings.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>plot<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
 <span class="nv">session</span><span class="w"> </span>propertyactivate<span class="w"> </span>title
 <span class="nv">session</span><span class="w"> </span>propertysee<span class="w"> </span>plotgrid

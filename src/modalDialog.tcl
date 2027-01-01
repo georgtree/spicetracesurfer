@@ -93,7 +93,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             }
         }
     }
-    variable Picker
+    variable Picker ActionCommand
     variable Confirmation ScriptForm ScriptEnabled ScriptDefaults ScriptLabel
     variable Window Input ApplyCommand RowIds PreviousFocus PreviousGrab GrabStatus
     variable Representation Enabled LastChoice Choice Remember
@@ -200,7 +200,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             grid $f.message -row 3 -columnspan 3 -sticky ew -pady 4
         }
         ttk::button $f.ok -text [dict getdef $spec oktext OK] -command [namespace code {my accept}]
-        ttk::button $f.cancel -text [dict getdef $spec canceltext Cancel] -command [namespace code {my destroy}]
+        ttk::button $f.cancel -text [dict getdef $spec canceltext Cancel] -command [namespace code {my Dismiss}]
         if {$type eq {confirmation}} {
             ttk::separator $f.separator -orient horizontal
             grid $f.separator -row 4 -columnspan 3 -sticky ew -pady 12
@@ -237,8 +237,8 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
                 }
             }
         }
-        bind $Window <Escape> [namespace code {my destroy}]
-        wm protocol $Window WM_DELETE_WINDOW [namespace code {my destroy}]
+        bind $Window <Escape> [namespace code {my Dismiss}]
+        wm protocol $Window WM_DELETE_WINDOW [namespace code {my Dismiss}]
         bind $Window <Destroy> [namespace code {my WindowDestroyed %W}]
     }
     destructor {
@@ -725,10 +725,31 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         my Submit false
         return
     }
+    method ActionCommand {prefix} {
+        # Route native form buttons through the same session commands as a scripted submission.
+        set ActionCommand $prefix
+    }
+    method Dismiss {} {
+        if {[info exists ActionCommand]} {
+            uplevel #0 [list {*}$ActionCommand cancel]
+        } else {
+            my destroy
+        }
+    }
     method accept {} {
         # Apply the draft, preserving it and displaying an inline message on error.
         #
         # Returns: True if accepted or false if the callback rejected the draft.
+        if {[info exists ActionCommand]} {
+            try {
+                uplevel #0 [list {*}$ActionCommand accept]
+            } on error {message} {
+                event generate $Window <<ValidationFailed>> -data $message
+                puts stderr $message
+                return false
+            }
+            return true
+        }
         return [my Submit true]
     }
     method Submit {report} {

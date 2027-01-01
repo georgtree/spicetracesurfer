@@ -65,8 +65,8 @@ console cancel
 .PP
 History IDs refer to retained Tcl history\&. Recall only fills the draft unless -execute true is requested\&. Submit uses
 the active namespace, normal TkCon history, error handling and multiline processing\&. Results appear in the
-transcript\&. Only replayable application actions inside submitted scripts enter the recorder\&. Search is literal and
-returns empty on a miss\&.
+transcript\&. Both modes record replayable actions inside submitted scripts\&. Interface mode also captures draft edits
+and navigation\&. Search is literal and returns empty on a miss\&.
 .SH "CONSOLE TOOLS"
 .PP
 console namespace reads the active context or selects an existing absolute namespace\&. Use ::app::session context

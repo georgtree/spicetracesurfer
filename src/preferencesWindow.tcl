@@ -27,7 +27,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         }
         next $w {*}$args
     }
-    variable Subwidgets Draft Fields Providers ApplyCommand PreviousFocus
+    variable Subwidgets Draft Fields Providers ApplyCommand ActionCommand PreviousFocus
     constructor {args} {
         # Build a withdrawn preferences window and bind its controls to the draft.
         #  args - Window pathname followed by required `-spec` and `-applycommand` options.
@@ -36,6 +36,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         set arguments [argparse -inline -pfirst {
             path
             {-applycommand= -required}
+            {-actioncommand= -default {}}
             {-storagecommand= -default {}}
             {-globalenabled= -type boolean -default true}
             {-spec= -required}
@@ -43,6 +44,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set windowName [dict get $arguments path]
         set ApplyCommand [dict get $arguments applycommand]
+        set ActionCommand [dict get $arguments actioncommand]
         set PreviousFocus {}
         set pages [dict get $arguments spec]
         set Fields [dict create]
@@ -60,8 +62,8 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         my CreateButtons [dict get $arguments storagecommand] [dict get $arguments globalenabled]
         rename ::$windowName ::$windowName.top
         rename [self] ::$windowName
-        wm protocol $windowName WM_DELETE_WINDOW [namespace code {my hide}]
-        bind $windowName <Escape> [namespace code {my hide}]
+        wm protocol $windowName WM_DELETE_WINDOW [namespace code {my Dismiss}]
+        bind $windowName <Escape> [namespace code {my Dismiss}]
         bind $windowName <Destroy> +[namespace code {my WindowDestroyed %W}]
     }
     method show {preferences} {
@@ -188,11 +190,22 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         }
         return $preferences
     }
+    method Dismiss {} {
+        if {$ActionCommand eq {}} {
+            my hide
+        } else {
+            uplevel #0 [list {*}$ActionCommand hide]
+        }
+    }
     method Apply {close} {
         # Report button errors in the console while keeping rejected input editable.
         #  close - True for OK, false for Apply.
         try {
-            my CommitDraft $close
+            if {$ActionCommand eq {}} {
+                my CommitDraft $close
+            } else {
+                uplevel #0 [list {*}$ActionCommand [expr {$close ? {accept} : {apply}}]]
+            }
         } on error {message options} {
             event generate $Subwidgets(window) <<ValidationFailed>> -data $message
             puts stderr "Invalid preferences: $message"
@@ -391,7 +404,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
             pack $frame.file -side left -padx 4
         }
         set Subwidgets(ok) [ttk::button $frame.ok -text OK -command [namespace code {my Apply true}]]
-        set Subwidgets(cancel) [ttk::button $frame.cancel -text Cancel -command [namespace code {my hide}]]
+        set Subwidgets(cancel) [ttk::button $frame.cancel -text Cancel -command [namespace code {my Dismiss}]]
         set Subwidgets(apply) [ttk::button $frame.apply -text Apply -command [namespace code {my Apply false}]]
         pack $Subwidgets(apply) $Subwidgets(cancel) $Subwidgets(ok) -side right -padx 4
         grid $frame -row 1 -column 0 -sticky ew -padx 4 -pady {0 8}

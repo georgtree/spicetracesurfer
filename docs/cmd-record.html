@@ -109,6 +109,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#record-help"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">-help</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#record-clear"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">clear</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3acmd3a3arecord3a3arecord20commands"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">commands</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#record-mode"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">mode</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#record-save"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">save</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#record-saveas"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">saveas</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#record-start"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span></code></a></li>
@@ -174,6 +175,8 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3arecord3a3arecord20commands"><span class="std std-ref">commands</span></a></dt><dd><p>Inspect the recording without stopping it.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3arecord3a3arecord20mode"><span class="std std-ref">mode</span></a></dt><dd><p>Return the mode of the current or most recent recording.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3arecord3a3arecord20save"><span class="std std-ref">save</span></a></dt><dd><p>Write a replay script using fully qualified application commands.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3arecord3a3arecord20saveas"><span class="std std-ref">saveas</span></a></dt><dd><p>Choose a replay script destination and submit it to <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">save</span></code>.</p>
@@ -216,8 +219,15 @@ defaults.</p>
 <p class="rubric">Return value</p>
 <p>A list of Tcl command lists using the short names available in the application console.</p>
 </section>
+<section id="record-mode">
+<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20mode"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">mode</span></code><a class="headerlink" href="#record-mode" title="Link to this heading"></a></h3>
+<p>Return the mode of the current or most recent recording.</p>
+<pre class="literal-block"><strong>record mode</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+</section>
 <section id="record-save">
-<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20save"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">save</span></code><a class="headerlink" href="#record-save" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20save"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">save</span></code><a class="headerlink" href="#record-save" title="Link to this heading"></a></h3>
 <p>Write a replay script using fully qualified application commands.</p>
 <pre class="literal-block"><strong>record save</strong> <em>file ?-force boolean?</em></pre>
 <p class="rubric">Parameters</p>
@@ -235,7 +245,7 @@ Saving leaves the recording state unchanged.</p>
 <p>The supplied file path.</p>
 </section>
 <section id="record-saveas">
-<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20saveas"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">saveas</span></code><a class="headerlink" href="#record-saveas" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20saveas"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">saveas</span></code><a class="headerlink" href="#record-saveas" title="Link to this heading"></a></h3>
 <p>Choose a replay script destination and submit it to <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">save</span></code>.</p>
 <pre class="literal-block"><strong>record saveas</strong></pre>
 <p class="rubric">Description</p>
@@ -245,9 +255,14 @@ Saving leaves the recording state unchanged.</p>
 <p>The chosen path, or an empty string on cancellation.</p>
 </section>
 <section id="record-start">
-<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20start"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span></code><a class="headerlink" href="#record-start" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20start"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span></code><a class="headerlink" href="#record-start" title="Link to this heading"></a></h3>
 <p>Start a fresh recording from the current application state.</p>
 <pre class="literal-block"><strong>record start</strong></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">-mode</span> <span class="pre">mode</span></code></dt><dd><p>Record mutations (default) or include interface actions with interface.</p>
+</dd>
+</dl>
 <p class="rubric">Description</p>
 <p>Discards the previous recording. Replay requires the same starting tabs, plots, data and preferences.
 Start in a new session to build a script for another fresh session.</p>
@@ -256,7 +271,7 @@ Start in a new session to build a script for another fresh session.</p>
 <p>An empty string.</p>
 </section>
 <section id="record-status">
-<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20status"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">status</span></code><a class="headerlink" href="#record-status" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20status"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">status</span></code><a class="headerlink" href="#record-status" title="Link to this heading"></a></h3>
 <p>Check whether the current session is recording.</p>
 <pre class="literal-block"><strong>record status</strong></pre>
 <p class="rubric">Description</p>
@@ -265,7 +280,7 @@ Start in a new session to build a script for another fresh session.</p>
 <p>One while recording, otherwise zero.</p>
 </section>
 <section id="record-stop">
-<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20stop"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">stop</span></code><a class="headerlink" href="#record-stop" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3arecord3a3arecord20stop"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">stop</span></code><a class="headerlink" href="#record-stop" title="Link to this heading"></a></h3>
 <p>Finish recording and retain the buffer for inspection or saving.</p>
 <pre class="literal-block"><strong>record stop</strong></pre>
 <p class="rubric">Description</p>

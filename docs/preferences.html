@@ -333,7 +333,8 @@ colours, line styles and dots. <strong>Labels</strong> controls names, coordinat
 controls number formatting, precision and whether the table follows the dragged cursor.</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">sections</span> <span class="pre">cursors</span></code> to list the section IDs. With the dialog open, use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">page</span> <span class="pre">cursors</span></code> followed by
 <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">section</span> <span class="pre">labels</span></code> to edit labels. Section selection follows the live notebook. A page
-without sections returns an empty name. Navigation is transient. Accept or Apply records only the changed preferences.</p>
+without sections returns an empty name.
+Mutation mode skips navigation and records only changed preferences on Accept or Apply.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>sections<span class="w"> </span>plots
 <span class="nv">prefs</span><span class="w"> </span>show
 <span class="nv">prefs</span><span class="w"> </span>page<span class="w"> </span>plots
@@ -346,7 +347,7 @@ without sections returns an empty name. Navigation is transient. Accept or Apply
 </div>
 <p>Use the exact switch from <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">draft</span></code> for each enum or provider-backed field. Filters are local to each field,
 including those on other pages. A search leaves the draft, page, focus and grab unchanged. An empty result is an empty
-list. Staging a value clears that field’s filter. Only committed changes enter the recording.</p>
+list. Staging a value clears that field’s filter. Only committed changes enter mutation recordings.</p>
 <p>Page selection, filtering, draft operations and submission require an open dialog. The modal grab directs input to
 Preferences, so run the sequence from a script or a single TkCon block.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>show
@@ -366,7 +367,7 @@ Preferences, so run the sequence from a script or a single TkCon block.</p>
 <p>This leaves the interface font size at 12. The draft parser shares the switches and validation rules of <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code>. A
 rejected batch changes no fields. Apply and OK validate the full draft, including text typed into controls. A command
 error propagates to the caller. A button reports the error in TkCon. Both leave the rejected draft open.</p>
-<p>Only changed values from a successful submission produce a recorded <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code>.</p>
+<p>Mutation mode records changed values as <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code>. Interface mode keeps the draft edits and the submission.</p>
 </section>
 <section id="graph-preference-inheritance">
 <span id="r-guide-preferences-graph-preference-inheritance"></span><span id="r-3a3aguide3a3apreferencesqzgraph20preference20inheritance"></span><h2>Graph preference inheritance<a class="headerlink" href="#graph-preference-inheritance" title="Link to this heading"></a></h2>

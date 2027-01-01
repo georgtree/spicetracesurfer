@@ -80,6 +80,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#constructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#destructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#accept"><code class="docutils literal notranslate"><span class="pre">accept</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#actioncommand"><code class="docutils literal notranslate"><span class="pre">ActionCommand</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#answer"><code class="docutils literal notranslate"><span class="pre">answer</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#choicelabels"><code class="docutils literal notranslate"><span class="pre">ChoiceLabels</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#choices"><code class="docutils literal notranslate"><span class="pre">choices</span></code></a></li>
@@ -88,6 +89,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#createscript"><code class="docutils literal notranslate"><span class="pre">CreateScript</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#createselection"><code class="docutils literal notranslate"><span class="pre">CreateSelection</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#describe"><code class="docutils literal notranslate"><span class="pre">describe</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dismiss"><code class="docutils literal notranslate"><span class="pre">Dismiss</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#draft"><code class="docutils literal notranslate"><span class="pre">draft</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#dropdown"><code class="docutils literal notranslate"><span class="pre">Dropdown</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#filter"><code class="docutils literal notranslate"><span class="pre">filter</span></code></a></li>
@@ -241,6 +243,8 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3aaccept"><span class="std std-ref">accept</span></a></dt><dd><p>Apply the draft, preserving it and displaying an inline message on error.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3aactioncommand"><span class="std std-ref">ActionCommand</span></a></dt><dd><p>Route native form buttons through the same session commands as a scripted submission.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3aanswer"><span class="std std-ref">answer</span></a></dt><dd><p>Resolve a confirmation through the same callback as its buttons.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3achoicelabels"><span class="std std-ref">ChoiceLabels</span></a></dt><dd><p>Map each combobox value to its own display label.</p>
@@ -256,6 +260,8 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3acreateselection"><span class="std std-ref">CreateSelection</span></a></dt><dd><p>Build a scrollable list with private row IDs and optional bulk actions.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adescribe"><span class="std std-ref">describe</span></a></dt><dd><p>Return public form metadata and the current draft without changing focus.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adismiss"><span class="std std-ref">Dismiss</span></a></dt><dd><p>Not documented.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adraft"><span class="std std-ref">draft</span></a></dt><dd><p>Replace the live draft without invoking the application callback.</p>
 </dd>
@@ -315,8 +321,18 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 <p class="rubric">Return value</p>
 <p>True if accepted or false if the callback rejected the draft.</p>
 </section>
+<section id="actioncommand">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3aactioncommand"></span><span id="index-6"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">ActionCommand</span></code><a class="headerlink" href="#actioncommand" title="Link to this heading"></a></h3>
+<p>Route native form buttons through the same session commands as a scripted submission.</p>
+<pre class="literal-block"><strong>MODALDIALOGOBJ ActionCommand</strong> <em>prefix</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">prefix</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
 <section id="answer">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3aanswer"></span><span id="index-6"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">answer</span></code><a class="headerlink" href="#answer" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3aanswer"></span><span id="index-8"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">answer</span></code><a class="headerlink" href="#answer" title="Link to this heading"></a></h3>
 <p>Resolve a confirmation through the same callback as its buttons.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ answer</strong> <em>response</em></pre>
 <p class="rubric">Parameters</p>
@@ -326,7 +342,7 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </dl>
 </section>
 <section id="choicelabels">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3achoicelabels"></span><span id="index-8"></span><span id="index-7"></span><h3><code class="docutils literal notranslate"><span class="pre">ChoiceLabels</span></code><a class="headerlink" href="#choicelabels" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3achoicelabels"></span><span id="index-10"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">ChoiceLabels</span></code><a class="headerlink" href="#choicelabels" title="Link to this heading"></a></h3>
 <p>Map each combobox value to its own display label.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ ChoiceLabels</strong> <em>values</em></pre>
 <p class="rubric">Parameters</p>
@@ -336,14 +352,14 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </dl>
 </section>
 <section id="choices">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3achoices"></span><span id="index-10"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">choices</span></code><a class="headerlink" href="#choices" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3achoices"></span><span id="index-12"></span><span id="index-11"></span><h3><code class="docutils literal notranslate"><span class="pre">choices</span></code><a class="headerlink" href="#choices" title="Link to this heading"></a></h3>
 <p>Read the selection keys and their visible labels in display order.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ choices</strong></pre>
 <p class="rubric">Return value</p>
 <p>A dictionary. Entry dialogs have no choices.</p>
 </section>
 <section id="choose">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3achoose"></span><span id="index-12"></span><span id="index-11"></span><h3><code class="docutils literal notranslate"><span class="pre">choose</span></code><a class="headerlink" href="#choose" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3achoose"></span><span id="index-14"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">choose</span></code><a class="headerlink" href="#choose" title="Link to this heading"></a></h3>
 <p>Apply a selection gesture using the same keys as the callback.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ choose</strong> <em>operation ?key?</em></pre>
 <p class="rubric">Parameters</p>
@@ -357,7 +373,7 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 <p>Selected keys in display order.</p>
 </section>
 <section id="createrepresentation">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3acreaterepresentation"></span><span id="index-14"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateRepresentation</span></code><a class="headerlink" href="#createrepresentation" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3acreaterepresentation"></span><span id="index-16"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateRepresentation</span></code><a class="headerlink" href="#createrepresentation" title="Link to this heading"></a></h3>
 <p>Attach a secondary choice to eligible IDs on single-selection forms.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ CreateRepresentation</strong> <em>pane spec</em></pre>
 <p class="rubric">Parameters</p>
@@ -369,7 +385,7 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </dl>
 </section>
 <section id="createscript">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3acreatescript"></span><span id="index-16"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateScript</span></code><a class="headerlink" href="#createscript" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3acreatescript"></span><span id="index-18"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateScript</span></code><a class="headerlink" href="#createscript" title="Link to this heading"></a></h3>
 <p>Build the multiline editor, leaving Return available for new lines.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ CreateScript</strong> <em>f targets initial</em></pre>
 <p class="rubric">Parameters</p>
@@ -383,7 +399,7 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </dl>
 </section>
 <section id="createselection">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3acreateselection"></span><span id="index-18"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateSelection</span></code><a class="headerlink" href="#createselection" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3acreateselection"></span><span id="index-20"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateSelection</span></code><a class="headerlink" href="#createselection" title="Link to this heading"></a></h3>
 <p>Build a scrollable list with private row IDs and optional bulk actions.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ CreateSelection</strong> <em>f choices initial multiple filter</em></pre>
 <p class="rubric">Parameters</p>
@@ -401,14 +417,18 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </dl>
 </section>
 <section id="describe">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adescribe"></span><span id="index-20"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">describe</span></code><a class="headerlink" href="#describe" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adescribe"></span><span id="index-22"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">describe</span></code><a class="headerlink" href="#describe" title="Link to this heading"></a></h3>
 <p>Return public form metadata and the current draft without changing focus.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ describe</strong></pre>
 <p class="rubric">Return value</p>
 <p>A dictionary of captions, draft, feedback and selection settings.</p>
 </section>
+<section id="dismiss">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adismiss"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">Dismiss</span></code><a class="headerlink" href="#dismiss" title="Link to this heading"></a></h3>
+<pre class="literal-block"><strong>MODALDIALOGOBJ Dismiss</strong></pre>
+</section>
 <section id="draft">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adraft"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">draft</span></code><a class="headerlink" href="#draft" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adraft"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">draft</span></code><a class="headerlink" href="#draft" title="Link to this heading"></a></h3>
 <p>Replace the live draft without invoking the application callback.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ draft</strong> <em>value</em></pre>
 <p class="rubric">Parameters</p>
@@ -420,7 +440,7 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 <p>The new text or selected keys in display order.</p>
 </section>
 <section id="dropdown">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adropdown"></span><span id="index-23"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">Dropdown</span></code><a class="headerlink" href="#dropdown" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adropdown"></span><span id="index-26"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">Dropdown</span></code><a class="headerlink" href="#dropdown" title="Link to this heading"></a></h3>
 <p>Resolve a standalone choice or the representation editor on a selection form.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ Dropdown</strong> <em>target</em></pre>
 <p class="rubric">Parameters</p>
@@ -430,7 +450,7 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </dl>
 </section>
 <section id="filter">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3afilter"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">filter</span></code><a class="headerlink" href="#filter" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3afilter"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">filter</span></code><a class="headerlink" href="#filter" title="Link to this heading"></a></h3>
 <p>Read or change a selection filter without changing the draft.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ filter</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -440,7 +460,7 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </dl>
 </section>
 <section id="navigatelist">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3anavigatelist"></span><span id="index-26"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">NavigateList</span></code><a class="headerlink" href="#navigatelist" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3anavigatelist"></span><span id="index-29"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">NavigateList</span></code><a class="headerlink" href="#navigatelist" title="Link to this heading"></a></h3>
 <p>Move within visible choices without changing the selected keys.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ NavigateList</strong> <em>operation ?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -452,7 +472,7 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </dl>
 </section>
 <section id="remember">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3aremember"></span><span id="index-28"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">remember</span></code><a class="headerlink" href="#remember" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3aremember"></span><span id="index-31"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">remember</span></code><a class="headerlink" href="#remember" title="Link to this heading"></a></h3>
 <p>Inspect or toggle the optional checkbox independently of the selected value.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ remember</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -462,7 +482,7 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </dl>
 </section>
 <section id="representation">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3arepresentation"></span><span id="index-30"></span><span id="index-29"></span><h3><code class="docutils literal notranslate"><span class="pre">representation</span></code><a class="headerlink" href="#representation" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3arepresentation"></span><span id="index-33"></span><span id="index-32"></span><h3><code class="docutils literal notranslate"><span class="pre">representation</span></code><a class="headerlink" href="#representation" title="Link to this heading"></a></h3>
 <p>Read or set the secondary draft. An ineligible choice reads as empty.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ representation</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -472,12 +492,12 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </dl>
 </section>
 <section id="representationchoices">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3arepresentationchoices"></span><span id="index-32"></span><span id="index-31"></span><h3><code class="docutils literal notranslate"><span class="pre">representationchoices</span></code><a class="headerlink" href="#representationchoices" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3arepresentationchoices"></span><span id="index-35"></span><span id="index-34"></span><h3><code class="docutils literal notranslate"><span class="pre">representationchoices</span></code><a class="headerlink" href="#representationchoices" title="Link to this heading"></a></h3>
 <p>Return matching representation values in display order.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ representationchoices</strong></pre>
 </section>
 <section id="representationfilter">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3arepresentationfilter"></span><span id="index-34"></span><span id="index-33"></span><h3><code class="docutils literal notranslate"><span class="pre">representationfilter</span></code><a class="headerlink" href="#representationfilter" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3arepresentationfilter"></span><span id="index-37"></span><span id="index-36"></span><h3><code class="docutils literal notranslate"><span class="pre">representationfilter</span></code><a class="headerlink" href="#representationfilter" title="Link to this heading"></a></h3>
 <p>Read or change the search independently of the primary list and both drafts.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ representationfilter</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -487,12 +507,12 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </dl>
 </section>
 <section id="representationinput">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3arepresentationinput"></span><span id="index-36"></span><span id="index-35"></span><h3><code class="docutils literal notranslate"><span class="pre">RepresentationInput</span></code><a class="headerlink" href="#representationinput" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3arepresentationinput"></span><span id="index-39"></span><span id="index-38"></span><h3><code class="docutils literal notranslate"><span class="pre">RepresentationInput</span></code><a class="headerlink" href="#representationinput" title="Link to this heading"></a></h3>
 <p>Resolve the enabled selector after synchronising any pending row change.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ RepresentationInput</strong></pre>
 </section>
 <section id="scriptdraft">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3ascriptdraft"></span><span id="index-38"></span><span id="index-37"></span><h3><code class="docutils literal notranslate"><span class="pre">ScriptDraft</span></code><a class="headerlink" href="#scriptdraft" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3ascriptdraft"></span><span id="index-41"></span><span id="index-40"></span><h3><code class="docutils literal notranslate"><span class="pre">ScriptDraft</span></code><a class="headerlink" href="#scriptdraft" title="Link to this heading"></a></h3>
 <p>Validate the complete dictionary before replacing any controls.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ ScriptDraft</strong> <em>draft</em></pre>
 <p class="rubric">Parameters</p>
@@ -502,17 +522,17 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </dl>
 </section>
 <section id="scriptmode">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3ascriptmode"></span><span id="index-40"></span><span id="index-39"></span><h3><code class="docutils literal notranslate"><span class="pre">ScriptMode</span></code><a class="headerlink" href="#scriptmode" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3ascriptmode"></span><span id="index-43"></span><span id="index-42"></span><h3><code class="docutils literal notranslate"><span class="pre">ScriptMode</span></code><a class="headerlink" href="#scriptmode" title="Link to this heading"></a></h3>
 <p>Keep the chosen argument order when temporarily switching back to a body.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ ScriptMode</strong></pre>
 </section>
 <section id="show">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3ashow"></span><span id="index-41"></span><h3><code class="docutils literal notranslate"><span class="pre">show</span></code><a class="headerlink" href="#show" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3ashow"></span><span id="index-44"></span><h3><code class="docutils literal notranslate"><span class="pre">show</span></code><a class="headerlink" href="#show" title="Link to this heading"></a></h3>
 <p>Centre the window over its owner and take a local grab without waiting for a result.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ show</strong></pre>
 </section>
 <section id="submit">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3asubmit"></span><span id="index-42"></span><h3><code class="docutils literal notranslate"><span class="pre">Submit</span></code><a class="headerlink" href="#submit" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3asubmit"></span><span id="index-45"></span><h3><code class="docutils literal notranslate"><span class="pre">Submit</span></code><a class="headerlink" href="#submit" title="Link to this heading"></a></h3>
 <p>Run the form callback once and close only after successful validation.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ Submit</strong> <em>report</em></pre>
 <p class="rubric">Parameters</p>
@@ -522,24 +542,24 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </dl>
 </section>
 <section id="syncrepresentation">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3asyncrepresentation"></span><span id="index-44"></span><span id="index-43"></span><h3><code class="docutils literal notranslate"><span class="pre">SyncRepresentation</span></code><a class="headerlink" href="#syncrepresentation" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3asyncrepresentation"></span><span id="index-47"></span><span id="index-46"></span><h3><code class="docutils literal notranslate"><span class="pre">SyncRepresentation</span></code><a class="headerlink" href="#syncrepresentation" title="Link to this heading"></a></h3>
 <p>Preserve a staged choice across queued selection events for the same ID.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ SyncRepresentation</strong></pre>
 </section>
 <section id="value">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3avalue"></span><span id="index-45"></span><h3><code class="docutils literal notranslate"><span class="pre">value</span></code><a class="headerlink" href="#value" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3avalue"></span><span id="index-48"></span><h3><code class="docutils literal notranslate"><span class="pre">value</span></code><a class="headerlink" href="#value" title="Link to this heading"></a></h3>
 <p>Read the current draft without applying it.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ value</strong></pre>
 <p class="rubric">Return value</p>
 <p>Entry text, one choice value, a script dictionary or selected IDs in tree order.</p>
 </section>
 <section id="visible">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3avisible"></span><span id="index-46"></span><h3><code class="docutils literal notranslate"><span class="pre">visible</span></code><a class="headerlink" href="#visible" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3avisible"></span><span id="index-49"></span><h3><code class="docutils literal notranslate"><span class="pre">visible</span></code><a class="headerlink" href="#visible" title="Link to this heading"></a></h3>
 <p>Return matching IDs and labels in display order.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ visible</strong></pre>
 </section>
 <section id="windowdestroyed">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3awindowdestroyed"></span><span id="index-47"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowDestroyed</span></code><a class="headerlink" href="#windowdestroyed" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3awindowdestroyed"></span><span id="index-50"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowDestroyed</span></code><a class="headerlink" href="#windowdestroyed" title="Link to this heading"></a></h3>
 <p>Release the dialog object if the window was destroyed externally.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ WindowDestroyed</strong> <em>w</em></pre>
 <p class="rubric">Parameters</p>
@@ -550,7 +570,7 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </section>
 </section>
 <section id="colorpicker">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker"></span><span id="index-49"></span><span id="index-48"></span><h2><code class="docutils literal notranslate"><span class="pre">ColorPicker</span></code><a class="headerlink" href="#colorpicker" title="Link to this heading"></a></h2>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker"></span><span id="index-52"></span><span id="index-51"></span><h2><code class="docutils literal notranslate"><span class="pre">ColorPicker</span></code><a class="headerlink" href="#colorpicker" title="Link to this heading"></a></h2>
 <p>A themed colour editor hosted by ModalDialog. The colour plane, RGB controls and
 literal Tk colour entry share one draft. The caller supplies the non-colour policies
 supported by the target field and remains responsible for committing the draft.</p>
@@ -586,7 +606,7 @@ supported by the target field and remains responsible for committing the draft.<
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3aconstructor">
-<span id="index-50"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3aconstructor" title="Link to this heading"></a></h3>
+<span id="index-53"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3aconstructor" title="Link to this heading"></a></h3>
 <p>Create the controls and the two reusable transparency gradients.</p>
 <pre class="literal-block"><strong>ColorPicker create OBJNAME</strong> <em>frame initial policies</em>
 <strong>ColorPicker new</strong> <em>frame initial policies</em></pre>
@@ -601,12 +621,12 @@ supported by the target field and remains responsible for committing the draft.<
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3adestructor">
-<span id="index-51"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3adestructor" title="Link to this heading"></a></h3>
+<span id="index-54"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3adestructor" title="Link to this heading"></a></h3>
 <p>Release Tk photos even when the parent window is destroyed externally.</p>
 <pre class="literal-block"><strong>COLORPICKEROBJ destroy</strong></pre>
 </section>
 <section id="channels">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3achannels"></span><span id="index-53"></span><span id="index-52"></span><h3><code class="docutils literal notranslate"><span class="pre">Channels</span></code><a class="headerlink" href="#channels" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3achannels"></span><span id="index-56"></span><span id="index-55"></span><h3><code class="docutils literal notranslate"><span class="pre">Channels</span></code><a class="headerlink" href="#channels" title="Link to this heading"></a></h3>
 <p>Convert HSV to byte values, preserving red at both hue endpoints.</p>
 <pre class="literal-block"><strong>COLORPICKEROBJ Channels</strong> <em>h s v</em></pre>
 <p class="rubric">Parameters</p>
@@ -620,7 +640,7 @@ supported by the target field and remains responsible for committing the draft.<
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3adraft">
-<span id="index-54"></span><span id="id3"></span><h3><code class="docutils literal notranslate"><span class="pre">draft</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3adraft" title="Link to this heading"></a></h3>
+<span id="index-57"></span><span id="id3"></span><h3><code class="docutils literal notranslate"><span class="pre">draft</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3adraft" title="Link to this heading"></a></h3>
 <p>Replace the colour text and update all controls for valid values.</p>
 <pre class="literal-block"><strong>COLORPICKEROBJ draft</strong> <em>value</em></pre>
 <p class="rubric">Parameters</p>
@@ -630,7 +650,7 @@ supported by the target field and remains responsible for committing the draft.<
 </dl>
 </section>
 <section id="fromrgb">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3afromrgb"></span><span id="index-56"></span><span id="index-55"></span><h3><code class="docutils literal notranslate"><span class="pre">FromRGB</span></code><a class="headerlink" href="#fromrgb" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3afromrgb"></span><span id="index-59"></span><span id="index-58"></span><h3><code class="docutils literal notranslate"><span class="pre">FromRGB</span></code><a class="headerlink" href="#fromrgb" title="Link to this heading"></a></h3>
 <p>Convert completed RGB edits and mark incomplete input as invalid.</p>
 <pre class="literal-block"><strong>COLORPICKEROBJ FromRGB</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -640,7 +660,7 @@ supported by the target field and remains responsible for committing the draft.<
 </dl>
 </section>
 <section id="fromtext">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3afromtext"></span><span id="index-58"></span><span id="index-57"></span><h3><code class="docutils literal notranslate"><span class="pre">FromText</span></code><a class="headerlink" href="#fromtext" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3afromtext"></span><span id="index-61"></span><span id="index-60"></span><h3><code class="docutils literal notranslate"><span class="pre">FromText</span></code><a class="headerlink" href="#fromtext" title="Link to this heading"></a></h3>
 <p>Synchronise the HSV indicators without replacing literal Tk colour names.</p>
 <pre class="literal-block"><strong>COLORPICKEROBJ FromText</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -650,12 +670,12 @@ supported by the target field and remains responsible for committing the draft.<
 </dl>
 </section>
 <section id="gradient">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3agradient"></span><span id="index-60"></span><span id="index-59"></span><h3><code class="docutils literal notranslate"><span class="pre">Gradient</span></code><a class="headerlink" href="#gradient" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3agradient"></span><span id="index-63"></span><span id="index-62"></span><h3><code class="docutils literal notranslate"><span class="pre">Gradient</span></code><a class="headerlink" href="#gradient" title="Link to this heading"></a></h3>
 <p>Composite saturation and brightness ramps over the pure hue in native Tk.</p>
 <pre class="literal-block"><strong>COLORPICKEROBJ Gradient</strong></pre>
 </section>
 <section id="hex">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3ahex"></span><span id="index-62"></span><span id="index-61"></span><h3><code class="docutils literal notranslate"><span class="pre">Hex</span></code><a class="headerlink" href="#hex" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3ahex"></span><span id="index-65"></span><span id="index-64"></span><h3><code class="docutils literal notranslate"><span class="pre">Hex</span></code><a class="headerlink" href="#hex" title="Link to this heading"></a></h3>
 <p>Format three 8-bit colour components.</p>
 <pre class="literal-block"><strong>COLORPICKEROBJ Hex</strong> <em>channels</em></pre>
 <p class="rubric">Parameters</p>
@@ -665,17 +685,17 @@ supported by the target field and remains responsible for committing the draft.<
 </dl>
 </section>
 <section id="input">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3ainput"></span><span id="index-64"></span><span id="index-63"></span><h3><code class="docutils literal notranslate"><span class="pre">input</span></code><a class="headerlink" href="#input" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3ainput"></span><span id="index-67"></span><span id="index-66"></span><h3><code class="docutils literal notranslate"><span class="pre">input</span></code><a class="headerlink" href="#input" title="Link to this heading"></a></h3>
 <p>Return the initial focus target for the dialog.</p>
 <pre class="literal-block"><strong>COLORPICKEROBJ input</strong></pre>
 </section>
 <section id="inputs">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3ainputs"></span><span id="index-66"></span><span id="index-65"></span><h3><code class="docutils literal notranslate"><span class="pre">inputs</span></code><a class="headerlink" href="#inputs" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3ainputs"></span><span id="index-69"></span><span id="index-68"></span><h3><code class="docutils literal notranslate"><span class="pre">inputs</span></code><a class="headerlink" href="#inputs" title="Link to this heading"></a></h3>
 <p>Return the entries that submit the colour on Return.</p>
 <pre class="literal-block"><strong>COLORPICKEROBJ inputs</strong></pre>
 </section>
 <section id="preview">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3apreview"></span><span id="index-68"></span><span id="index-67"></span><h3><code class="docutils literal notranslate"><span class="pre">Preview</span></code><a class="headerlink" href="#preview" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3apreview"></span><span id="index-71"></span><span id="index-70"></span><h3><code class="docutils literal notranslate"><span class="pre">Preview</span></code><a class="headerlink" href="#preview" title="Link to this heading"></a></h3>
 <p>Draw a colour or a labelled special value.</p>
 <pre class="literal-block"><strong>COLORPICKEROBJ Preview</strong> <em>chip value</em></pre>
 <p class="rubric">Parameters</p>
@@ -687,7 +707,7 @@ supported by the target field and remains responsible for committing the draft.<
 </dl>
 </section>
 <section id="select">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3aselect"></span><span id="index-70"></span><span id="index-69"></span><h3><code class="docutils literal notranslate"><span class="pre">Select</span></code><a class="headerlink" href="#select" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3aselect"></span><span id="index-73"></span><span id="index-72"></span><h3><code class="docutils literal notranslate"><span class="pre">Select</span></code><a class="headerlink" href="#select" title="Link to this heading"></a></h3>
 <p>Clamp a pointer press or drag to the colour plane or hue strip.</p>
 <pre class="literal-block"><strong>COLORPICKEROBJ Select</strong> <em>control x y</em></pre>
 <p class="rubric">Parameters</p>
@@ -701,7 +721,7 @@ supported by the target field and remains responsible for committing the draft.<
 </dl>
 </section>
 <section id="sync">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3async"></span><span id="index-71"></span><h3><code class="docutils literal notranslate"><span class="pre">Sync</span></code><a class="headerlink" href="#sync" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3async"></span><span id="index-74"></span><h3><code class="docutils literal notranslate"><span class="pre">Sync</span></code><a class="headerlink" href="#sync" title="Link to this heading"></a></h3>
 <p>Move the indicators and update the RGB values without recursive edits.</p>
 <pre class="literal-block"><strong>COLORPICKEROBJ Sync</strong> <em>channels</em></pre>
 <p class="rubric">Parameters</p>
@@ -711,13 +731,13 @@ supported by the target field and remains responsible for committing the draft.<
 </dl>
 </section>
 <section id="validate">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3avalidate"></span><span id="index-73"></span><span id="index-72"></span><h3><code class="docutils literal notranslate"><span class="pre">validate</span></code><a class="headerlink" href="#validate" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acolorpicker3a3avalidate"></span><span id="index-76"></span><span id="index-75"></span><h3><code class="docutils literal notranslate"><span class="pre">validate</span></code><a class="headerlink" href="#validate" title="Link to this heading"></a></h3>
 <p>Reject partial channel edits and unsupported colour names on submission.</p>
 <pre class="literal-block"><strong>COLORPICKEROBJ validate</strong></pre>
 </section>
 </section>
 <section id="filtercombobox">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox"></span><span id="index-75"></span><span id="index-74"></span><h2><code class="docutils literal notranslate"><span class="pre">FilterCombobox</span></code><a class="headerlink" href="#filtercombobox" title="Link to this heading"></a></h2>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox"></span><span id="index-78"></span><span id="index-77"></span><h2><code class="docutils literal notranslate"><span class="pre">FilterCombobox</span></code><a class="headerlink" href="#filtercombobox" title="Link to this heading"></a></h2>
 <p>This inline choice editor combines a ttk field with a <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist"><span class="std std-ref">FilteredList</span></a> popup.  Supply <code class="docutils literal notranslate"><span class="pre">-values</span></code> at
 construction or refresh the choices with <code class="docutils literal notranslate"><span class="pre">configure</span> <span class="pre">-values</span></code>.  Refreshing clears the filter and
 preserves the draft even when its label is absent.  <code class="docutils literal notranslate"><span class="pre">current</span></code> returns the original list index, or -1
@@ -801,7 +821,7 @@ commit it.</p>
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aconstructor">
-<span id="index-76"></span><span id="id4"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aconstructor" title="Link to this heading"></a></h3>
+<span id="index-79"></span><span id="id4"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aconstructor" title="Link to this heading"></a></h3>
 <p>Keep a stable draft while filtering from the inline field.</p>
 <pre class="literal-block"><strong>FilterCombobox create OBJNAME</strong> <em>w ?args?</em>
 <strong>FilterCombobox new</strong> <em>w ?args?</em></pre>
@@ -814,22 +834,22 @@ commit it.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3adestructor">
-<span id="index-77"></span><span id="id5"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3adestructor" title="Link to this heading"></a></h3>
+<span id="index-80"></span><span id="id5"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3adestructor" title="Link to this heading"></a></h3>
 <p>Release the variable trace and grab when the owner removes its editor.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ destroy</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aaccept">
-<span id="index-78"></span><span id="id6"></span><h3><code class="docutils literal notranslate"><span class="pre">accept</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aaccept" title="Link to this heading"></a></h3>
+<span id="index-81"></span><span id="id6"></span><h3><code class="docutils literal notranslate"><span class="pre">accept</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aaccept" title="Link to this heading"></a></h3>
 <p>Accept the highlighted match, if any.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ accept</strong></pre>
 </section>
 <section id="candidate">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3acandidate"></span><span id="index-80"></span><span id="index-79"></span><h3><code class="docutils literal notranslate"><span class="pre">candidate</span></code><a class="headerlink" href="#candidate" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3acandidate"></span><span id="index-83"></span><span id="index-82"></span><h3><code class="docutils literal notranslate"><span class="pre">candidate</span></code><a class="headerlink" href="#candidate" title="Link to this heading"></a></h3>
 <p>Return the highlighted original index and label without committing a choice.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ candidate</strong></pre>
 </section>
 <section id="cget">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3acget"></span><span id="index-82"></span><span id="index-81"></span><h3><code class="docutils literal notranslate"><span class="pre">cget</span></code><a class="headerlink" href="#cget" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3acget"></span><span id="index-85"></span><span id="index-84"></span><h3><code class="docutils literal notranslate"><span class="pre">cget</span></code><a class="headerlink" href="#cget" title="Link to this heading"></a></h3>
 <p>Return the public variable name or the native ttk option.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ cget</strong> <em>option</em></pre>
 <p class="rubric">Parameters</p>
@@ -839,7 +859,7 @@ commit it.</p>
 </dl>
 </section>
 <section id="checked">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3achecked"></span><span id="index-84"></span><span id="index-83"></span><h3><code class="docutils literal notranslate"><span class="pre">checked</span></code><a class="headerlink" href="#checked" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3achecked"></span><span id="index-87"></span><span id="index-86"></span><h3><code class="docutils literal notranslate"><span class="pre">checked</span></code><a class="headerlink" href="#checked" title="Link to this heading"></a></h3>
 <p>Refresh checkmarks without moving the highlight or discarding the active search.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ checked</strong> <em>indices caption</em></pre>
 <p class="rubric">Parameters</p>
@@ -851,7 +871,7 @@ commit it.</p>
 </dl>
 </section>
 <section id="checklist">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3achecklist"></span><span id="index-86"></span><span id="index-85"></span><h3><code class="docutils literal notranslate"><span class="pre">checklist</span></code><a class="headerlink" href="#checklist" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3achecklist"></span><span id="index-89"></span><span id="index-88"></span><h3><code class="docutils literal notranslate"><span class="pre">checklist</span></code><a class="headerlink" href="#checklist" title="Link to this heading"></a></h3>
 <p>Keep the popup open for multiple choices and let the host submit one edit.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ checklist</strong> <em>toggle apply cancel</em></pre>
 <p class="rubric">Parameters</p>
@@ -865,7 +885,7 @@ commit it.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3achoices">
-<span id="index-87"></span><span id="id7"></span><h3><code class="docutils literal notranslate"><span class="pre">Choices</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3achoices" title="Link to this heading"></a></h3>
+<span id="index-90"></span><span id="id7"></span><h3><code class="docutils literal notranslate"><span class="pre">Choices</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3achoices" title="Link to this heading"></a></h3>
 <p>Index the original list so duplicate labels remain distinct.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Choices</strong> <em>values</em></pre>
 <p class="rubric">Parameters</p>
@@ -875,7 +895,7 @@ commit it.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aconfigure">
-<span id="index-88"></span><span id="id8"></span><h3><code class="docutils literal notranslate"><span class="pre">configure</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aconfigure" title="Link to this heading"></a></h3>
+<span id="index-91"></span><span id="id8"></span><h3><code class="docutils literal notranslate"><span class="pre">configure</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aconfigure" title="Link to this heading"></a></h3>
 <p>Update dynamic choices and bindings while retaining unavailable labels.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ configure</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -885,7 +905,7 @@ commit it.</p>
 </dl>
 </section>
 <section id="current">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3acurrent"></span><span id="index-90"></span><span id="index-89"></span><h3><code class="docutils literal notranslate"><span class="pre">current</span></code><a class="headerlink" href="#current" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3acurrent"></span><span id="index-93"></span><span id="index-92"></span><h3><code class="docutils literal notranslate"><span class="pre">current</span></code><a class="headerlink" href="#current" title="Link to this heading"></a></h3>
 <p>Get or stage an original choice index, independent of any typed label.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ current</strong> <em>?index?</em></pre>
 <p class="rubric">Parameters</p>
@@ -895,12 +915,12 @@ commit it.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3adraft">
-<span id="index-91"></span><span id="id9"></span><h3><code class="docutils literal notranslate"><span class="pre">draft</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3adraft" title="Link to this heading"></a></h3>
+<span id="index-94"></span><span id="id9"></span><h3><code class="docutils literal notranslate"><span class="pre">draft</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3adraft" title="Link to this heading"></a></h3>
 <p>Return the staged label even while the field displays a pattern.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ draft</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3afilter">
-<span id="index-92"></span><span id="id10"></span><h3><code class="docutils literal notranslate"><span class="pre">filter</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3afilter" title="Link to this heading"></a></h3>
+<span id="index-95"></span><span id="id10"></span><h3><code class="docutils literal notranslate"><span class="pre">filter</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3afilter" title="Link to this heading"></a></h3>
 <p>Read or change the filter independently of the current index.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ filter</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -910,17 +930,17 @@ commit it.</p>
 </dl>
 </section>
 <section id="hascandidate">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3ahascandidate"></span><span id="index-94"></span><span id="index-93"></span><h3><code class="docutils literal notranslate"><span class="pre">hasCandidate</span></code><a class="headerlink" href="#hascandidate" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3ahascandidate"></span><span id="index-97"></span><span id="index-96"></span><h3><code class="docutils literal notranslate"><span class="pre">hasCandidate</span></code><a class="headerlink" href="#hascandidate" title="Link to this heading"></a></h3>
 <p>Opening the list alone must not pin an inherited property on Return.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ hasCandidate</strong></pre>
 </section>
 <section id="highlight">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3ahighlight"></span><span id="index-95"></span><h3><code class="docutils literal notranslate"><span class="pre">Highlight</span></code><a class="headerlink" href="#highlight" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3ahighlight"></span><span id="index-98"></span><h3><code class="docutils literal notranslate"><span class="pre">Highlight</span></code><a class="headerlink" href="#highlight" title="Link to this heading"></a></h3>
 <p>Highlight a visible match without selecting a new property value.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Highlight</strong></pre>
 </section>
 <section id="link">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3alink"></span><span id="index-97"></span><span id="index-96"></span><h3><code class="docutils literal notranslate"><span class="pre">Link</span></code><a class="headerlink" href="#link" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3alink"></span><span id="index-100"></span><span id="index-99"></span><h3><code class="docutils literal notranslate"><span class="pre">Link</span></code><a class="headerlink" href="#link" title="Link to this heading"></a></h3>
 <p>Link only accepted values to the caller’s variable.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Link</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -930,12 +950,12 @@ commit it.</p>
 </dl>
 </section>
 <section id="matches">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3amatches"></span><span id="index-99"></span><span id="index-98"></span><h3><code class="docutils literal notranslate"><span class="pre">matches</span></code><a class="headerlink" href="#matches" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3amatches"></span><span id="index-102"></span><span id="index-101"></span><h3><code class="docutils literal notranslate"><span class="pre">matches</span></code><a class="headerlink" href="#matches" title="Link to this heading"></a></h3>
 <p>Return the matching values in their original order, including duplicates.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ matches</strong></pre>
 </section>
 <section id="outside">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aoutside"></span><span id="index-101"></span><span id="index-100"></span><h3><code class="docutils literal notranslate"><span class="pre">Outside</span></code><a class="headerlink" href="#outside" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aoutside"></span><span id="index-104"></span><span id="index-103"></span><h3><code class="docutils literal notranslate"><span class="pre">Outside</span></code><a class="headerlink" href="#outside" title="Link to this heading"></a></h3>
 <p>Close on a press outside the popup.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Outside</strong> <em>x y</em></pre>
 <p class="rubric">Parameters</p>
@@ -947,7 +967,7 @@ commit it.</p>
 </dl>
 </section>
 <section id="pick">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3apick"></span><span id="index-102"></span><h3><code class="docutils literal notranslate"><span class="pre">Pick</span></code><a class="headerlink" href="#pick" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3apick"></span><span id="index-105"></span><h3><code class="docutils literal notranslate"><span class="pre">Pick</span></code><a class="headerlink" href="#pick" title="Link to this heading"></a></h3>
 <p>Accept a visible item using its original index.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Pick</strong> <em>?x? ?y?</em></pre>
 <p class="rubric">Parameters</p>
@@ -959,17 +979,17 @@ commit it.</p>
 </dl>
 </section>
 <section id="post">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3apost"></span><span id="index-104"></span><span id="index-103"></span><h3><code class="docutils literal notranslate"><span class="pre">post</span></code><a class="headerlink" href="#post" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3apost"></span><span id="index-107"></span><span id="index-106"></span><h3><code class="docutils literal notranslate"><span class="pre">post</span></code><a class="headerlink" href="#post" title="Link to this heading"></a></h3>
 <p>Fit the widest label inside the work area, opening above when needed.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ post</strong></pre>
 </section>
 <section id="posted">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aposted"></span><span id="index-106"></span><span id="index-105"></span><h3><code class="docutils literal notranslate"><span class="pre">posted</span></code><a class="headerlink" href="#posted" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aposted"></span><span id="index-109"></span><span id="index-108"></span><h3><code class="docutils literal notranslate"><span class="pre">posted</span></code><a class="headerlink" href="#posted" title="Link to this heading"></a></h3>
 <p>Return whether the live choice list is open.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ posted</strong></pre>
 </section>
 <section id="readvariable">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3areadvariable"></span><span id="index-108"></span><span id="index-107"></span><h3><code class="docutils literal notranslate"><span class="pre">ReadVariable</span></code><a class="headerlink" href="#readvariable" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3areadvariable"></span><span id="index-111"></span><span id="index-110"></span><h3><code class="docutils literal notranslate"><span class="pre">ReadVariable</span></code><a class="headerlink" href="#readvariable" title="Link to this heading"></a></h3>
 <p>Reflect external writes without publishing a second write.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ ReadVariable</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -979,7 +999,7 @@ commit it.</p>
 </dl>
 </section>
 <section id="search">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3asearch"></span><span id="index-109"></span><h3><code class="docutils literal notranslate"><span class="pre">Search</span></code><a class="headerlink" href="#search" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3asearch"></span><span id="index-112"></span><h3><code class="docutils literal notranslate"><span class="pre">Search</span></code><a class="headerlink" href="#search" title="Link to this heading"></a></h3>
 <p>Filter live edits including paste and deletion.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Search</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -989,12 +1009,12 @@ commit it.</p>
 </dl>
 </section>
 <section id="selectdraft">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aselectdraft"></span><span id="index-111"></span><span id="index-110"></span><h3><code class="docutils literal notranslate"><span class="pre">SelectDraft</span></code><a class="headerlink" href="#selectdraft" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aselectdraft"></span><span id="index-114"></span><span id="index-113"></span><h3><code class="docutils literal notranslate"><span class="pre">SelectDraft</span></code><a class="headerlink" href="#selectdraft" title="Link to this heading"></a></h3>
 <p>Select the displayed draft for typing only in the active field.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ SelectDraft</strong></pre>
 </section>
 <section id="set">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aset"></span><span id="index-113"></span><span id="index-112"></span><h3><code class="docutils literal notranslate"><span class="pre">set</span></code><a class="headerlink" href="#set" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aset"></span><span id="index-116"></span><span id="index-115"></span><h3><code class="docutils literal notranslate"><span class="pre">set</span></code><a class="headerlink" href="#set" title="Link to this heading"></a></h3>
 <p>Stage the initial display label, which may be outside the list.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ set</strong> <em>value</em></pre>
 <p class="rubric">Parameters</p>
@@ -1004,7 +1024,7 @@ commit it.</p>
 </dl>
 </section>
 <section id="stage">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3astage"></span><span id="index-115"></span><span id="index-114"></span><h3><code class="docutils literal notranslate"><span class="pre">Stage</span></code><a class="headerlink" href="#stage" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3astage"></span><span id="index-118"></span><span id="index-117"></span><h3><code class="docutils literal notranslate"><span class="pre">Stage</span></code><a class="headerlink" href="#stage" title="Link to this heading"></a></h3>
 <p>Update the actual draft without treating widget writes as search input.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Stage</strong> <em>operation value ?publish?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1018,7 +1038,7 @@ commit it.</p>
 </dl>
 </section>
 <section id="step">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3astep"></span><span id="index-117"></span><span id="index-116"></span><h3><code class="docutils literal notranslate"><span class="pre">Step</span></code><a class="headerlink" href="#step" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3astep"></span><span id="index-120"></span><span id="index-119"></span><h3><code class="docutils literal notranslate"><span class="pre">Step</span></code><a class="headerlink" href="#step" title="Link to this heading"></a></h3>
 <p>Navigate visible matches with keyboard focus in the input.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Step</strong> <em>direction</em></pre>
 <p class="rubric">Parameters</p>
@@ -1028,7 +1048,7 @@ commit it.</p>
 </dl>
 </section>
 <section id="unknown">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aunknown"></span><span id="index-119"></span><span id="index-118"></span><h3><code class="docutils literal notranslate"><span class="pre">unknown</span></code><a class="headerlink" href="#unknown" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aunknown"></span><span id="index-122"></span><span id="index-121"></span><h3><code class="docutils literal notranslate"><span class="pre">unknown</span></code><a class="headerlink" href="#unknown" title="Link to this heading"></a></h3>
 <p>Forward ordinary ttk operations to the inline field.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ unknown</strong> <em>method ?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1040,23 +1060,23 @@ commit it.</p>
 </dl>
 </section>
 <section id="unlink">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aunlink"></span><span id="index-121"></span><span id="index-120"></span><h3><code class="docutils literal notranslate"><span class="pre">Unlink</span></code><a class="headerlink" href="#unlink" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aunlink"></span><span id="index-124"></span><span id="index-123"></span><h3><code class="docutils literal notranslate"><span class="pre">Unlink</span></code><a class="headerlink" href="#unlink" title="Link to this heading"></a></h3>
 <p>Remove the exact trace installed in the global variable scope.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ Unlink</strong></pre>
 </section>
 <section id="unpost">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aunpost"></span><span id="index-123"></span><span id="index-122"></span><h3><code class="docutils literal notranslate"><span class="pre">unpost</span></code><a class="headerlink" href="#unpost" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3aunpost"></span><span id="index-126"></span><span id="index-125"></span><h3><code class="docutils literal notranslate"><span class="pre">unpost</span></code><a class="headerlink" href="#unpost" title="Link to this heading"></a></h3>
 <p>Dismiss the popup without changing the draft.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ unpost</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3avisible">
-<span id="index-124"></span><span id="id11"></span><h3><code class="docutils literal notranslate"><span class="pre">visible</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3avisible" title="Link to this heading"></a></h3>
+<span id="index-127"></span><span id="id11"></span><h3><code class="docutils literal notranslate"><span class="pre">visible</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afiltercombobox3a3avisible" title="Link to this heading"></a></h3>
 <p>Return matching original indices.</p>
 <pre class="literal-block"><strong>FILTERCOMBOBOXOBJ visible</strong></pre>
 </section>
 </section>
 <section id="filteredlist">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist"></span><span id="index-126"></span><span id="index-125"></span><h2><code class="docutils literal notranslate"><span class="pre">FilteredList</span></code><a class="headerlink" href="#filteredlist" title="Link to this heading"></a></h2>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist"></span><span id="index-129"></span><span id="index-128"></span><h2><code class="docutils literal notranslate"><span class="pre">FilteredList</span></code><a class="headerlink" href="#filteredlist" title="Link to this heading"></a></h2>
 <p>Supply an ordered <code class="docutils literal notranslate"><span class="pre">-choices</span></code> dictionary of IDs to labels. The tree keeps one stable row per ID,
 including when labels repeat. <code class="docutils literal notranslate"><span class="pre">filter</span></code> changes row visibility and <code class="docutils literal notranslate"><span class="pre">visible</span></code> returns matching IDs. Set
 <code class="docutils literal notranslate"><span class="pre">-multiple</span> <span class="pre">true</span></code> for toggle selection or <code class="docutils literal notranslate"><span class="pre">-filter</span> <span class="pre">false</span></code> for a compact list without a search entry.</p>
@@ -1080,7 +1100,7 @@ including when labels repeat. <code class="docutils literal notranslate"><span c
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3aconstructor">
-<span id="index-127"></span><span id="id12"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3aconstructor" title="Link to this heading"></a></h3>
+<span id="index-130"></span><span id="id12"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3aconstructor" title="Link to this heading"></a></h3>
 <p>Build a searchable tree with stable private row IDs.</p>
 <pre class="literal-block"><strong>FilteredList create OBJNAME</strong> <em>w ?args?</em>
 <strong>FilteredList new</strong> <em>w ?args?</em></pre>
@@ -1093,17 +1113,17 @@ including when labels repeat. <code class="docutils literal notranslate"><span c
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3adestructor">
-<span id="index-128"></span><span id="id13"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3adestructor" title="Link to this heading"></a></h3>
+<span id="index-131"></span><span id="id13"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3adestructor" title="Link to this heading"></a></h3>
 <p>Remove the filter trace before releasing the tree.</p>
 <pre class="literal-block"><strong>FILTEREDLISTOBJ destroy</strong></pre>
 </section>
 <section id="enterlist">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3aenterlist"></span><span id="index-130"></span><span id="index-129"></span><h3><code class="docutils literal notranslate"><span class="pre">EnterList</span></code><a class="headerlink" href="#enterlist" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3aenterlist"></span><span id="index-133"></span><span id="index-132"></span><h3><code class="docutils literal notranslate"><span class="pre">EnterList</span></code><a class="headerlink" href="#enterlist" title="Link to this heading"></a></h3>
 <p>Move from the search entry to the focused match.</p>
 <pre class="literal-block"><strong>FILTEREDLISTOBJ EnterList</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3afilter">
-<span id="index-131"></span><span id="id14"></span><h3><code class="docutils literal notranslate"><span class="pre">filter</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3afilter" title="Link to this heading"></a></h3>
+<span id="index-134"></span><span id="id14"></span><h3><code class="docutils literal notranslate"><span class="pre">filter</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3afilter" title="Link to this heading"></a></h3>
 <p>Read or replace the search pattern. An empty string restores the full list.</p>
 <pre class="literal-block"><strong>FILTEREDLISTOBJ filter</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1113,7 +1133,7 @@ including when labels repeat. <code class="docutils literal notranslate"><span c
 </dl>
 </section>
 <section id="match">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3amatch"></span><span id="index-133"></span><span id="index-132"></span><h3><code class="docutils literal notranslate"><span class="pre">Match</span></code><a class="headerlink" href="#match" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3amatch"></span><span id="index-136"></span><span id="index-135"></span><h3><code class="docutils literal notranslate"><span class="pre">Match</span></code><a class="headerlink" href="#match" title="Link to this heading"></a></h3>
 <p>Hide unmatched rows without changing the selection or its order.</p>
 <pre class="literal-block"><strong>FILTEREDLISTOBJ Match</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1123,7 +1143,7 @@ including when labels repeat. <code class="docutils literal notranslate"><span c
 </dl>
 </section>
 <section id="replace">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3areplace"></span><span id="index-135"></span><span id="index-134"></span><h3><code class="docutils literal notranslate"><span class="pre">replace</span></code><a class="headerlink" href="#replace" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3areplace"></span><span id="index-138"></span><span id="index-137"></span><h3><code class="docutils literal notranslate"><span class="pre">replace</span></code><a class="headerlink" href="#replace" title="Link to this heading"></a></h3>
 <p>Replace rows in display order, resetting the old selection and search.</p>
 <pre class="literal-block"><strong>FILTEREDLISTOBJ replace</strong> <em>choices</em></pre>
 <p class="rubric">Parameters</p>
@@ -1133,12 +1153,12 @@ including when labels repeat. <code class="docutils literal notranslate"><span c
 </dl>
 </section>
 <section id="rows">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3arows"></span><span id="index-136"></span><h3><code class="docutils literal notranslate"><span class="pre">rows</span></code><a class="headerlink" href="#rows" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3arows"></span><span id="index-139"></span><h3><code class="docutils literal notranslate"><span class="pre">rows</span></code><a class="headerlink" href="#rows" title="Link to this heading"></a></h3>
 <p>Return the complete mapping of tree rows to caller IDs.</p>
 <pre class="literal-block"><strong>FILTEREDLISTOBJ rows</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3avisible">
-<span id="index-137"></span><span id="id15"></span><h3><code class="docutils literal notranslate"><span class="pre">visible</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3avisible" title="Link to this heading"></a></h3>
+<span id="index-140"></span><span id="id15"></span><h3><code class="docutils literal notranslate"><span class="pre">visible</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3afilteredlist3a3avisible" title="Link to this heading"></a></h3>
 <p>Return matching IDs in display order, including duplicate labels.</p>
 <pre class="literal-block"><strong>FILTEREDLISTOBJ visible</strong></pre>
 </section>

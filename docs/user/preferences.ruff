@@ -121,7 +121,8 @@ controls number formatting, precision and whether the table follows the dragged 
 
 Use `prefs sections cursors` to list the section IDs. With the dialog open, use `prefs page cursors` followed by
 `prefs section labels` to edit labels. Section selection follows the live notebook. A page
-without sections returns an empty name. Navigation is transient. Accept or Apply records only the changed preferences.
+without sections returns an empty name.
+Mutation mode skips navigation and records only changed preferences on Accept or Apply.
 
 ```tcl
 prefs sections plots
@@ -136,7 +137,7 @@ prefs accept
 
 Use the exact switch from `prefs draft` for each enum or provider-backed field. Filters are local to each field,
 including those on other pages. A search leaves the draft, page, focus and grab unchanged. An empty result is an empty
-list. Staging a value clears that field's filter. Only committed changes enter the recording.
+list. Staging a value clears that field's filter. Only committed changes enter mutation recordings.
 
 Page selection, filtering, draft operations and submission require an open dialog. The modal grab directs input to
 Preferences, so run the sequence from a script or a single TkCon block.
@@ -160,7 +161,7 @@ This leaves the interface font size at 12. The draft parser shares the switches 
 rejected batch changes no fields. Apply and OK validate the full draft, including text typed into controls. A command
 error propagates to the caller. A button reports the error in TkCon. Both leave the rejected draft open.
 
-Only changed values from a successful submission produce a recorded `prefs set`.
+Mutation mode records changed values as `prefs set`. Interface mode keeps the draft edits and the submission.
 
 ## Graph preference inheritance
 

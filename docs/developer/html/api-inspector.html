@@ -176,6 +176,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#createcontrol"><code class="docutils literal notranslate"><span class="pre">CreateControl</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#createfields"><code class="docutils literal notranslate"><span class="pre">CreateFields</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#createnotebook"><code class="docutils literal notranslate"><span class="pre">CreateNotebook</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dismiss"><code class="docutils literal notranslate"><span class="pre">Dismiss</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adraft"><code class="docutils literal notranslate"><span class="pre">Draft</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3afilterchoices"><code class="docutils literal notranslate"><span class="pre">FilterChoices</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#hide"><code class="docutils literal notranslate"><span class="pre">hide</span></code></a></li>
@@ -1291,6 +1292,8 @@ array. On reopening, refresh each distinct values provider once before loading t
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatenotebook"><span class="std std-ref">CreateNotebook</span></a></dt><dd><p>Create a notebook tab for each nonempty page in specification order.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adismiss"><span class="std std-ref">Dismiss</span></a></dt><dd><p>Not documented.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adraft"><span class="std std-ref">Draft</span></a></dt><dd><p>Update only validated fields and read the same variables as the controls.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3afilterchoices"><span class="std std-ref">FilterChoices</span></a></dt><dd><p>Access the live search for an enum or provider-backed preference on any page.</p>
@@ -1410,8 +1413,12 @@ validation.</p>
 <p class="rubric">Description</p>
 <p>Section identifiers belong to each page. Field names belong to the entire draft.</p>
 </section>
+<section id="dismiss">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adismiss"></span><span id="index-183"></span><h3><code class="docutils literal notranslate"><span class="pre">Dismiss</span></code><a class="headerlink" href="#dismiss" title="Link to this heading"></a></h3>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Dismiss</strong></pre>
+</section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adraft">
-<span id="index-183"></span><span id="id7"></span><h3><code class="docutils literal notranslate"><span class="pre">Draft</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adraft" title="Link to this heading"></a></h3>
+<span id="index-184"></span><span id="id7"></span><h3><code class="docutils literal notranslate"><span class="pre">Draft</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adraft" title="Link to this heading"></a></h3>
 <p>Update only validated fields and read the same variables as the controls.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Draft</strong> <em>?changes?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1423,7 +1430,7 @@ validation.</p>
 <p>The draft in specification order, including unfinished text.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3afilterchoices">
-<span id="index-184"></span><span id="id8"></span><h3><code class="docutils literal notranslate"><span class="pre">FilterChoices</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3afilterchoices" title="Link to this heading"></a></h3>
+<span id="index-185"></span><span id="id8"></span><h3><code class="docutils literal notranslate"><span class="pre">FilterChoices</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3afilterchoices" title="Link to this heading"></a></h3>
 <p>Access the live search for an enum or provider-backed preference on any page.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ FilterChoices</strong> <em>opts</em></pre>
 <p class="rubric">Parameters</p>
@@ -1435,12 +1442,12 @@ validation.</p>
 <p>The filter text or matching values in the original order.</p>
 </section>
 <section id="hide">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ahide"></span><span id="index-186"></span><span id="index-185"></span><h3><code class="docutils literal notranslate"><span class="pre">hide</span></code><a class="headerlink" href="#hide" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ahide"></span><span id="index-187"></span><span id="index-186"></span><h3><code class="docutils literal notranslate"><span class="pre">hide</span></code><a class="headerlink" href="#hide" title="Link to this heading"></a></h3>
 <p>Release the dialog grab, withdraw the window and restore focus if possible.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ hide</strong></pre>
 </section>
 <section id="loaddraft">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aloaddraft"></span><span id="index-188"></span><span id="index-187"></span><h3><code class="docutils literal notranslate"><span class="pre">LoadDraft</span></code><a class="headerlink" href="#loaddraft" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aloaddraft"></span><span id="index-189"></span><span id="index-188"></span><h3><code class="docutils literal notranslate"><span class="pre">LoadDraft</span></code><a class="headerlink" href="#loaddraft" title="Link to this heading"></a></h3>
 <p>Populate draft values, using field defaults for missing keys.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ LoadDraft</strong> <em>preferences</em></pre>
 <p class="rubric">Parameters</p>
@@ -1450,7 +1457,7 @@ validation.</p>
 </dl>
 </section>
 <section id="page">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apage"></span><span id="index-189"></span><h3><code class="docutils literal notranslate"><span class="pre">Page</span></code><a class="headerlink" href="#page" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apage"></span><span id="index-190"></span><h3><code class="docutils literal notranslate"><span class="pre">Page</span></code><a class="headerlink" href="#page" title="Link to this heading"></a></h3>
 <p>Select a validated page or read the live notebook selection.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Page</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -1460,7 +1467,7 @@ validation.</p>
 </dl>
 </section>
 <section id="pickcolor">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apickcolor"></span><span id="index-191"></span><span id="index-190"></span><h3><code class="docutils literal notranslate"><span class="pre">pickColor</span></code><a class="headerlink" href="#pickcolor" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apickcolor"></span><span id="index-192"></span><span id="index-191"></span><h3><code class="docutils literal notranslate"><span class="pre">pickColor</span></code><a class="headerlink" href="#pickcolor" title="Link to this heading"></a></h3>
 <p>Edit the draft with the same themed picker as the Inspector.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ pickColor</strong> <em>key</em></pre>
 <p class="rubric">Parameters</p>
@@ -1470,17 +1477,17 @@ validation.</p>
 </dl>
 </section>
 <section id="postfilemenu">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apostfilemenu"></span><span id="index-193"></span><span id="index-192"></span><h3><code class="docutils literal notranslate"><span class="pre">PostFileMenu</span></code><a class="headerlink" href="#postfilemenu" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apostfilemenu"></span><span id="index-194"></span><span id="index-193"></span><h3><code class="docutils literal notranslate"><span class="pre">PostFileMenu</span></code><a class="headerlink" href="#postfilemenu" title="Link to this heading"></a></h3>
 <p>Use the shared themed presenter and let it restore the Preferences grab on dismissal.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ PostFileMenu</strong></pre>
 </section>
 <section id="refreshchoices">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3arefreshchoices"></span><span id="index-195"></span><span id="index-194"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshChoices</span></code><a class="headerlink" href="#refreshchoices" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3arefreshchoices"></span><span id="index-196"></span><span id="index-195"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshChoices</span></code><a class="headerlink" href="#refreshchoices" title="Link to this heading"></a></h3>
 <p>Call each distinct provider once and share its choices among the associated controls.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ RefreshChoices</strong></pre>
 </section>
 <section id="section">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3asection"></span><span id="index-197"></span><span id="index-196"></span><h3><code class="docutils literal notranslate"><span class="pre">Section</span></code><a class="headerlink" href="#section" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3asection"></span><span id="index-198"></span><span id="index-197"></span><h3><code class="docutils literal notranslate"><span class="pre">Section</span></code><a class="headerlink" href="#section" title="Link to this heading"></a></h3>
 <p>Query or select a top tab on the current page.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Section</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -1490,7 +1497,7 @@ validation.</p>
 </dl>
 </section>
 <section id="show">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ashow"></span><span id="index-198"></span><h3><code class="docutils literal notranslate"><span class="pre">show</span></code><a class="headerlink" href="#show" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ashow"></span><span id="index-199"></span><h3><code class="docutils literal notranslate"><span class="pre">show</span></code><a class="headerlink" href="#show" title="Link to this heading"></a></h3>
 <p>Raise the window and take a local grab when opening it.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ show</strong> <em>preferences</em></pre>
 <p class="rubric">Parameters</p>
@@ -1503,7 +1510,7 @@ validation.</p>
 window preserves pending edits.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aswatch">
-<span id="index-199"></span><span id="id9"></span><h3><code class="docutils literal notranslate"><span class="pre">Swatch</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aswatch" title="Link to this heading"></a></h3>
+<span id="index-200"></span><span id="id9"></span><h3><code class="docutils literal notranslate"><span class="pre">Swatch</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aswatch" title="Link to this heading"></a></h3>
 <p>Refresh a colour sample on edits, loads, defaults and picker acceptance.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Swatch</strong> <em>key ?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1515,7 +1522,7 @@ window preserves pending edits.</p>
 </dl>
 </section>
 <section id="windowdestroyed">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3awindowdestroyed"></span><span id="index-200"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowDestroyed</span></code><a class="headerlink" href="#windowdestroyed" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3awindowdestroyed"></span><span id="index-201"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowDestroyed</span></code><a class="headerlink" href="#windowdestroyed" title="Link to this heading"></a></h3>
 <p>Destroy the object when the toplevel itself receives a destruction event.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ WindowDestroyed</strong> <em>w</em></pre>
 <p class="rubric">Parameters</p>

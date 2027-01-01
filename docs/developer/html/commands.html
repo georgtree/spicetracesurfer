@@ -175,7 +175,7 @@ handlers, and the integration suite uses them to check coverage. Closing a sessi
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">interface</span></code></p></td>
 <td><p>Operate the user interface</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">show</span></code>, <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span></code></p></td>
-<td><p>Never</p></td>
+<td><p>Interface</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">configuration</span></code></p></td>
 <td><p>Read or edit by argument</p></td>
@@ -208,7 +208,7 @@ switches filters within a group. An empty match returns an empty list. Discovery
 distinguishes an address and optional switch from an edit. For panel and plot proportions, supplying <code class="docutils literal notranslate"><span class="pre">-weights</span></code> requests
 an edit. Window geometry and state operations take an optional final value after the window address. Only a supplied
 value requests an edit. The handler still owns argparse validation, name resolution and widget calls.</p>
-<p>Only mutations enter the recording guard. For example, <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">show</span></code> opens the dialog without holding the guard. Apply
+<p>In mutation mode the guard covers mutations. For example, <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">show</span></code> opens the dialog without holding the guard. Apply
 submits <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code>, and the recorder keeps just the changed preferences. Cancel alone leaves no entry. Likewise, <code class="docutils literal notranslate"><span class="pre">view</span>
 <span class="pre">cancel</span></code> ends a pending gesture. Pane focus remains a mutation because focusing a plot can select its tab. Evaluator
 scripts, exports and recorder controls run outside the replay script.</p>
@@ -226,9 +226,16 @@ command discovery and recording in <code class="docutils literal notranslate"><s
 </figcaption>
 </figure>
 <p>The <code class="docutils literal notranslate"><span class="pre">Session</span></code> class owns the recording buffer and execution guard. GUI callbacks resolve objects to literal names, then
-pass the same arguments as the console to <code class="docutils literal notranslate"><span class="pre">Execute</span></code>. Only a successful outer mutation appends a command. Queries, help,
-recorder controls, session closure, opening the preferences dialog and file exports stay out of the buffer. A submitted
-preference change is a mutation.</p>
+pass the same arguments as the console to <code class="docutils literal notranslate"><span class="pre">Execute</span></code>. The outer recordable command owns synchronous callbacks until it
+returns. The session appends it on success and refreshes the graph and layout baselines in <code class="docutils literal notranslate"><span class="pre">finally</span></code>.
+This prevents delayed notifications of the same change from producing a second command. No text comparison
+or timeout suppresses later actions.</p>
+<p>In interface mode, <code class="docutils literal notranslate"><span class="pre">RecordInterface</span></code> excludes read forms and interactive operations that require a resolved
+result. Extend it when adding a dual-purpose interface command. <code class="docutils literal notranslate"><span class="pre">OwnInterface</span></code> checks the current popup or
+form. A native file chooser delegates to the resolved operation. A menu that would launch one records
+<code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">close</span></code> before delegating. Nonblocking forms release the guard when shown. Their eventual acceptance
+owns its own callback. <code class="docutils literal notranslate"><span class="pre">RememberInterface</span></code> tracks draft values so a native submission can supply missing
+edits before the recorded acceptance. A rejected submission leaves the last recorded draft intact.</p>
 </section>
 <section id="application-actions-and-widget-notifications">
 <span id="r-guide-commands-application-actions-and-widget-notifications"></span><span id="r-3a3aguide3a3acommandsqzapplication20actions20and20widget20notifications"></span><h2>Application actions and widget notifications<a class="headerlink" href="#application-actions-and-widget-notifications" title="Link to this heading"></a></h2>
@@ -247,6 +254,7 @@ knows the public option from its row. Both routes enter <code class="docutils li
 re-enter the command. The resulting plot notification refreshes the inspector. Only <code class="docutils literal notranslate"><span class="pre">Execute</span></code> appends the command. For
 scripted changes use the public ensembles. Direct widget setters can emit notifications without producing a replay
 command.</p>
+<p>The following table describes mutation mode.</p>
 <table class="docutils align-default">
 <colgroup>
 <col style="width: 33.3%" />

@@ -1,8 +1,8 @@
 ## Inspecting and operating the interface
 
 Use the public commands to exercise a workflow without generating pointer events. Tests of actual bindings should still
-send the event. A menu or dropdown command is transient. When its callback makes a change, the normal action records
-that change once. For example, invoking **Hide** records `waveform hide` and omits menu navigation. Within `::app`,
+send the event. In mutation mode, invoking **Hide** records `waveform hide` and omits menu navigation.
+Interface mode keeps the menu commands and omits the nested edit. Within `::app`,
 use `::menu` to create a native Tk menu.
 
 | Surface          | Inspect                             | Operate                                              |
@@ -179,7 +179,7 @@ in scripts that already know the intended value.
 | `axis editname plot axis ?-track track?` | Managed axis                      | `axis rename`          |
 
 Tree name editors reveal Data and scroll to the row. For a plot on another tab, select its tab first. Specify a track
-when several Y axes share a name. Opening or cancelling an editor produces no recording. Accepting a changed name
+when several Y axes share a name. Mutation mode skips opening or cancelling an editor. Accepting a changed name
 records the corresponding rename operation.
 
 ### Inline names
@@ -213,7 +213,7 @@ session cancelname
 
 DataPanel owns the tree entry and submits through the live object's rename callback. Splitlayout owns the title entry
 and its validation. Read both through their editor APIs so keyboard focus, widget paths and copied draft state are
-unnecessary. Only a changed, accepted name is recorded. Use the corresponding `rename` command for direct automation.
+unnecessary. Mutation mode records only a changed, accepted name. Use the corresponding `rename` command for direct automation.
 
 ## Inspecting and operating a form
 
@@ -251,7 +251,7 @@ choices leave the previous selection intact.
 
 The two representation search commands require an enabled selector. They work even with the dropdown closed. Searches
 ignore case and match substrings, or the whole value when the pattern contains `*` or `?`. Filtering leaves the selected
-vector, its staged representation and the main list filter unchanged. Searches never enter the recording. For example,
+vector, its staged representation and the main list filter unchanged. Mutation mode skips searches. For example,
 after selecting a complex axis with the default representations,
 
 ```tcl
@@ -287,6 +287,6 @@ if {[catch {dialog accept} reason]} {
 ```
 
 A failed callback leaves the draft and grab intact. The OK button reports the error to TkCon. The command raises it to
-the caller. Both display the same inline message. Only successful underlying operations such as `trace axis` and `axis
+the caller. Both display the same inline message. In mutation mode only successful underlying operations such as `trace axis` and `axis
 rename` enter the recording. For new selection forms, supply public keys and keep object references in the callback. The
 dialog owns the live draft and the session needs no copy.

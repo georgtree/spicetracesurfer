@@ -547,6 +547,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBMODALDIALOGOBJ accept\fP
 .br
+\fBMODALDIALOGOBJ ActionCommand\fP \fIprefix\fP
+.br
 \fBMODALDIALOGOBJ answer\fP \fIresponse\fP
 .br
 \fBMODALDIALOGOBJ ChoiceLabels\fP \fIvalues\fP
@@ -562,6 +564,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBMODALDIALOGOBJ CreateSelection\fP \fIf choices initial multiple filter\fP
 .br
 \fBMODALDIALOGOBJ describe\fP
+.br
+\fBMODALDIALOGOBJ Dismiss\fP
 .br
 \fBMODALDIALOGOBJ draft\fP \fIvalue\fP
 .br
@@ -1073,6 +1077,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPREFERENCESWINDOWOBJ CreateNotebook\fP \fIpages\fP
 .br
+\fBPREFERENCESWINDOWOBJ Dismiss\fP
+.br
 \fBPREFERENCESWINDOWOBJ Draft\fP \fI?changes?\fP
 .br
 \fBPREFERENCESWINDOWOBJ FilterChoices\fP \fIopts\fP
@@ -1419,6 +1425,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ Execute\fP \fIgroup operation ?args?\fP
 .br
+\fBSESSIONOBJ ExecuteInterface\fP \fIensemble group operation argv\fP
+.br
 \fBSESSIONOBJ ExpandSubtree\fP
 .br
 \fBSESSIONOBJ ExportDialog\fP \fIwindow command\fP
@@ -1495,6 +1503,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ OpenRawChoice\fP \fIpath dialect remember\fP
 .br
+\fBSESSIONOBJ OwnInterface\fP \fIgroup operation argv\fP
+.br
 \fBSESSIONOBJ PickColor\fP \fIfield\fP
 .br
 \fBSESSIONOBJ PlotAction\fP \fIwindow method ?args?\fP
@@ -1566,6 +1576,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ RefreshTrackSize\fP \fIwindow\fP
 .br
 \fBSESSIONOBJ ReloadFileSource\fP \fIsource\fP
+.br
+\fBSESSIONOBJ RememberInterface\fP \fI?group? ?operation? ?before?\fP
 .br
 \fBSESSIONOBJ RememberLayout\fP \fIkind\fP
 .br
@@ -7083,6 +7095,9 @@ Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: htt
 accept
 Apply the draft, preserving it and displaying an inline message on error\&.
 .TP
+ActionCommand
+Route native form buttons through the same session commands as a scripted submission\&.
+.TP
 answer
 Resolve a confirmation through the same callback as its buttons\&.
 .TP
@@ -7106,6 +7121,9 @@ Build a scrollable list with private row IDs and optional bulk actions\&.
 .TP
 describe
 Return public form metadata and the current draft without changing focus\&.
+.TP
+Dismiss
+Not documented\&.
 .TP
 draft
 Replace the live draft without invoking the application callback\&.
@@ -7201,6 +7219,23 @@ Apply the draft, preserving it and displaying an inline message on error\&.
 \fBReturn value\fR
 .PP
 True if accepted or false if the callback rejected the draft\&.
+.PP
+.RS -4n
+\fBActionCommand\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Route native form buttons through the same session commands as a scripted submission\&.
+.RS 4n
+\fBMODALDIALOGOBJ ActionCommand\fP \fIprefix\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+prefix
+Not documented\&.
+.RE
 .PP
 .RS -4n
 \fBanswer\fR (::spicetracesurfer::gui::ModalDialog)
@@ -7359,6 +7394,14 @@ Return public form metadata and the current draft without changing focus\&.
 \fBReturn value\fR
 .PP
 A dictionary of captions, draft, feedback and selection settings\&.
+.PP
+.RS -4n
+\fBDismiss\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.RS 4n
+\fBMODALDIALOGOBJ Dismiss\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBdraft\fR (::spicetracesurfer::gui::ModalDialog)
@@ -13222,6 +13265,9 @@ Populate a page or section with controls sharing one draft\&.
 CreateNotebook
 Create a notebook tab for each nonempty page in specification order\&.
 .TP
+Dismiss
+Not documented\&.
+.TP
 Draft
 Update only validated fields and read the same variables as the controls\&.
 .TP
@@ -13418,6 +13464,14 @@ Ordered page triples from the session specification\&.
 \fBDescription\fR
 .PP
 Section identifiers belong to each page\&. Field names belong to the entire draft\&.
+.PP
+.RS -4n
+\fBDismiss\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.RS 4n
+\fBPREFERENCESWINDOWOBJ Dismiss\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBDraft\fR (::spicetracesurfer::gui::PreferencesWindow)
@@ -15756,6 +15810,9 @@ Evaluate synchronously, keeping the current TkCon prompt and namespace\&.
 Execute
 Run the same public operation for a GUI callback, a console command or a replay script\&.
 .TP
+ExecuteInterface
+Stage native edits until validation succeeds\&. A failed Apply leaves the draft editable\&.
+.TP
 ExpandSubtree
 Expand the focused branch and record its descendants in a single operation\&.
 .TP
@@ -15870,6 +15927,9 @@ Return the currently open editor or empty without constructing or raising it\&.
 OpenRawChoice
 Submit the selected reader first\&. A failed open leaves the preference unchanged\&.
 .TP
+OwnInterface
+An unresolved RAW choice has no replayable opener\&. Keep its final data open instead\&.
+.TP
 PickColor
 Open a themed picker for a colour field on the currently pinned object\&.
 .TP
@@ -15977,6 +16037,9 @@ Refresh the active track after a native or scripted separator movement\&.
 .TP
 ReloadFileSource
 Capture vector dependencies before the model can replace or destroy them\&.
+.TP
+RememberInterface
+Snapshot only replayable input\&. A page change must not consume unsubmitted field edits\&.
 .TP
 RememberLayout
 Index pane frames and split nodes before a layout operation can invalidate their IDs\&.
@@ -17348,12 +17411,38 @@ Remaining public arguments as separate Tcl words, excluding the session\&.
 .PP
 Flush earlier tab and graph changes before executing a recordable command\&. Guard nested calls
 and synchronous events\&. Append the successful outer action and refresh the baseline even on
-error so queued notifications cannot duplicate work\&. Pass dialogs through without the guard
-so their Apply callbacks can submit independent changes\&.
+error so queued notifications cannot duplicate work\&. In mutation mode interface calls
+pass through so their underlying mutations can claim the action instead\&.
 .PP
 \fBReturn value\fR
 .PP
 The ensemble result\&. Command errors propagate to the caller\&.
+.PP
+.RS -4n
+\fBExecuteInterface\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Stage native edits until validation succeeds\&. A failed Apply leaves the draft editable\&.
+.RS 4n
+\fBSESSIONOBJ ExecuteInterface\fP \fIensemble group operation argv\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+ensemble
+Not documented\&.
+.TP
+group
+Not documented\&.
+.TP
+operation
+Not documented\&.
+.TP
+argv
+Not documented\&.
+.RE
 .PP
 .RS -4n
 \fBExpandSubtree\fR (::spicetracesurfer::gui::Session)
@@ -18074,6 +18163,29 @@ Save the selection for later opens in this session\&.
 .RE
 .PP
 .RS -4n
+\fBOwnInterface\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+An unresolved RAW choice has no replayable opener\&. Keep its final data open instead\&.
+.RS 4n
+\fBSESSIONOBJ OwnInterface\fP \fIgroup operation argv\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+group
+Not documented\&.
+.TP
+operation
+Not documented\&.
+.TP
+argv
+Not documented\&.
+.RE
+.PP
+.RS -4n
 \fBPickColor\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -18632,10 +18744,10 @@ Control the session buffer or write its commands as a UTF-8 Tcl script\&.
 .RS 4n
 .TP
 operation
-One of start, stop, clear, status, commands or save\&.
+One of start, mode, stop, clear, status, commands or save\&.
 .TP
 args
-For save, the output path followed by a boolean allowing replacement\&. Otherwise empty\&.
+For start, the recording mode\&. For save, the output path followed by a boolean allowing replacement\&. Otherwise empty\&.
 .RE
 .PP
 \fBDescription\fR
@@ -18645,7 +18757,7 @@ pending tab and graph changes before reading the buffer\&.
 .PP
 \fBReturn value\fR
 .PP
-The recording flag for status, command lists for commands or stop, the path for save,
+The selected mode for mode, the recording flag for status, command lists for commands or stop, the path for save,
 or an empty string for start or clear\&.
 .PP
 .RS -4n
@@ -18829,6 +18941,29 @@ Capture vector dependencies before the model can replace or destroy them\&.
 .TP
 source
 Session-owned file source\&.
+.RE
+.PP
+.RS -4n
+\fBRememberInterface\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Snapshot only replayable input\&. A page change must not consume unsubmitted field edits\&.
+.RS 4n
+\fBSESSIONOBJ RememberInterface\fP \fI?group? ?operation? ?before?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+group
+Not documented\&. Optional, default ""\&.
+.TP
+operation
+Not documented\&. Optional, default ""\&.
+.TP
+before
+Not documented\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
