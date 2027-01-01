@@ -136,16 +136,20 @@
 <li class="toctree-l3"><a class="reference internal" href="#editor-save"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">save</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#editor-saveas"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">saveas</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#editor-search"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">search</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#editor-searchdraft"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">searchdraft</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#editor-see"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">see</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#editor-select"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">select</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#editor-selectall"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">selectall</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#editor-selection"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">selection</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#editor-selecttab"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">selecttab</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#editor-separator"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">separator</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#editor-set"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">set</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#editor-splice"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">splice</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#editor-tabs"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">tabs</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#editor-tabscroll"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">tabscroll</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#editor-undo"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">undo</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#editor-unindent"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">unindent</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#editor-view"><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">view</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -263,6 +267,8 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aeditor3a3aeditor20search"><span class="std std-ref">search</span></a></dt><dd><p>Open or dismiss the search bar.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aeditor3a3aeditor20searchdraft"><span class="std std-ref">searchdraft</span></a></dt><dd><p>Read or update the active document’s search fields without submitting them.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aeditor3a3aeditor20see"><span class="std std-ref">see</span></a></dt><dd><p>Scroll to a text index.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aeditor3a3aeditor20select"><span class="std std-ref">select</span></a></dt><dd><p>Select a range with an exclusive end.</p>
@@ -273,7 +279,11 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aeditor3a3aeditor20selecttab"><span class="std std-ref">selecttab</span></a></dt><dd><p>Select a script and return its title.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aeditor3a3aeditor20separator"><span class="std std-ref">separator</span></a></dt><dd><p>Start a new undo group without changing the document.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aeditor3a3aeditor20set"><span class="std std-ref">set</span></a></dt><dd><p>Replace the document text as an undoable edit.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aeditor3a3aeditor20splice"><span class="std std-ref">splice</span></a></dt><dd><p>Replace an exclusive range as one Tk text edit.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aeditor3a3aeditor20tabs"><span class="std std-ref">tabs</span></a></dt><dd><p>List script titles in display order.</p>
 </dd>
@@ -282,6 +292,8 @@ ensemble.</p>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aeditor3a3aeditor20undo"><span class="std std-ref">undo</span></a></dt><dd><p>Undo one edit.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aeditor3a3aeditor20unindent"><span class="std std-ref">unindent</span></a></dt><dd><p>Remove one level of indentation.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3aeditor3a3aeditor20view"><span class="std std-ref">view</span></a></dt><dd><p>Inspect or scroll the selected document’s viewport.</p>
 </dd>
 </dl>
 <p>Refer to the documentation of each subcommand for details.</p>
@@ -546,36 +558,43 @@ defaults.</p>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
+<section id="editor-searchdraft">
+<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20searchdraft"></span><span id="index-32"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">searchdraft</span></code><a class="headerlink" href="#editor-searchdraft" title="Link to this heading"></a></h3>
+<p>Read or update the active document’s search fields without submitting them.</p>
+<pre class="literal-block"><strong>editor searchdraft</strong> <em>?-pattern text? ?-replacement text? ?-case bool? ?-regexp bool? ?-wrap bool? ?-line text?</em></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
 <section id="editor-see">
-<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20see"></span><span id="index-32"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">see</span></code><a class="headerlink" href="#editor-see" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20see"></span><span id="index-33"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">see</span></code><a class="headerlink" href="#editor-see" title="Link to this heading"></a></h3>
 <p>Scroll to a text index.</p>
 <pre class="literal-block"><strong>editor see</strong> <em>index</em></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="editor-select">
-<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20select"></span><span id="index-33"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">select</span></code><a class="headerlink" href="#editor-select" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20select"></span><span id="index-34"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">select</span></code><a class="headerlink" href="#editor-select" title="Link to this heading"></a></h3>
 <p>Select a range with an exclusive end.</p>
-<pre class="literal-block"><strong>editor select</strong> <em>first last</em></pre>
+<pre class="literal-block"><strong>editor select</strong> <em>first last ?-insert index?</em></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="editor-selectall">
-<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20selectall"></span><span id="index-34"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">selectall</span></code><a class="headerlink" href="#editor-selectall" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20selectall"></span><span id="index-35"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">selectall</span></code><a class="headerlink" href="#editor-selectall" title="Link to this heading"></a></h3>
 <p>Select the entire document.</p>
 <pre class="literal-block"><strong>editor selectall</strong></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="editor-selection">
-<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20selection"></span><span id="index-35"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">selection</span></code><a class="headerlink" href="#editor-selection" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20selection"></span><span id="index-36"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">selection</span></code><a class="headerlink" href="#editor-selection" title="Link to this heading"></a></h3>
 <p>Read the selection.</p>
 <pre class="literal-block"><strong>editor selection</strong></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
 </section>
 <section id="editor-selecttab">
-<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20selecttab"></span><span id="index-36"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">selecttab</span></code><a class="headerlink" href="#editor-selecttab" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20selecttab"></span><span id="index-37"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">selecttab</span></code><a class="headerlink" href="#editor-selecttab" title="Link to this heading"></a></h3>
 <p>Select a script and return its title.</p>
 <pre class="literal-block"><strong>editor selecttab</strong> <em>tab</em></pre>
 <p class="rubric">Parameters</p>
@@ -586,22 +605,36 @@ defaults.</p>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
+<section id="editor-separator">
+<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20separator"></span><span id="index-38"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">separator</span></code><a class="headerlink" href="#editor-separator" title="Link to this heading"></a></h3>
+<p>Start a new undo group without changing the document.</p>
+<pre class="literal-block"><strong>editor separator</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
 <section id="editor-set">
-<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20set"></span><span id="index-37"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">set</span></code><a class="headerlink" href="#editor-set" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20set"></span><span id="index-39"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">set</span></code><a class="headerlink" href="#editor-set" title="Link to this heading"></a></h3>
 <p>Replace the document text as an undoable edit.</p>
 <pre class="literal-block"><strong>editor set</strong> <em>text</em></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
+<section id="editor-splice">
+<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20splice"></span><span id="index-40"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">splice</span></code><a class="headerlink" href="#editor-splice" title="Link to this heading"></a></h3>
+<p>Replace an exclusive range as one Tk text edit.</p>
+<pre class="literal-block"><strong>editor splice</strong> <em>first last text</em></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
 <section id="editor-tabs">
-<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20tabs"></span><span id="index-38"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">tabs</span></code><a class="headerlink" href="#editor-tabs" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20tabs"></span><span id="index-41"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">tabs</span></code><a class="headerlink" href="#editor-tabs" title="Link to this heading"></a></h3>
 <p>List script titles in display order.</p>
 <pre class="literal-block"><strong>editor tabs</strong></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
 </section>
 <section id="editor-tabscroll">
-<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20tabscroll"></span><span id="index-39"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">tabscroll</span></code><a class="headerlink" href="#editor-tabscroll" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20tabscroll"></span><span id="index-42"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">tabscroll</span></code><a class="headerlink" href="#editor-tabscroll" title="Link to this heading"></a></h3>
 <p>Scroll the script tab strip by one viewport and return the pixel offset.</p>
 <pre class="literal-block"><strong>editor tabscroll</strong> <em>direction</em></pre>
 <p class="rubric">Parameters</p>
@@ -613,16 +646,23 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="editor-undo">
-<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20undo"></span><span id="index-40"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">undo</span></code><a class="headerlink" href="#editor-undo" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20undo"></span><span id="index-43"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">undo</span></code><a class="headerlink" href="#editor-undo" title="Link to this heading"></a></h3>
 <p>Undo one edit.</p>
 <pre class="literal-block"><strong>editor undo</strong></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="editor-unindent">
-<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20unindent"></span><span id="index-41"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">unindent</span></code><a class="headerlink" href="#editor-unindent" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20unindent"></span><span id="index-44"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">unindent</span></code><a class="headerlink" href="#editor-unindent" title="Link to this heading"></a></h3>
 <p>Remove one level of indentation.</p>
 <pre class="literal-block"><strong>editor unindent</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
+</section>
+<section id="editor-view">
+<span id="r-symbolqz3a3acmd3a3aeditor3a3aeditor20view"></span><span id="index-45"></span><h3><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">view</span></code><a class="headerlink" href="#editor-view" title="Link to this heading"></a></h3>
+<p>Inspect or scroll the selected document’s viewport.</p>
+<pre class="literal-block"><strong>editor view</strong> <em>x|y ?moveto fraction|scroll count units|pages|pixels?</em></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 <hr class="docutils" />

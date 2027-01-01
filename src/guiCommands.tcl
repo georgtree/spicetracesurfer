@@ -198,11 +198,11 @@ namespace eval ::spicetracesurfer::gui::commands {
             {session namedraft} - {dialog filter} - {dialog representation} - {dialog representationfilter} -
             {dialog remember} - {dialog draft} - {prefs page} - {prefs section} - {console draft} -
             {console namespace} - {console select} - {console yview} - {console cursor} - {data focus} -
-            {data xview} - {data yview} - {editor cursor} - {log sashpos} - {log filter} - {log selection} {
+            {data xview} - {data yview} - {editor cursor} - {editor searchdraft} - {log sashpos} - {log filter} - {log selection} {
                 return [expr {$count > 0}]
             }
             {session propertycolumn} - {session propertyview} - {dialog view} - {prefs filter} -
-            {track view} - {prefs draft} {
+            {track view} - {editor view} - {prefs draft} {
                 return [expr {$count > 1}]
             }
             {console recall} {
@@ -5797,6 +5797,8 @@ namespace eval ::spicetracesurfer::gui::commands::editor {
         get              Get                query
         set              Set                interface
         insert           Insert             interface
+        splice           Splice             interface
+        separator        Separator          interface
         delete           Delete             interface
         undo             Undo               interface
         redo             Redo               interface
@@ -5812,6 +5814,8 @@ namespace eval ::spicetracesurfer::gui::commands::editor {
         indent           Indent             interface
         unindent         Unindent           interface
         newline          Newline            interface
+        searchdraft      SearchDraft        interface
+        view             View               interface
         search           Search             interface
         findnext         FindNext           interface
         findprevious     FindPrevious       interface
@@ -5970,6 +5974,40 @@ namespace eval ::spicetracesurfer::gui::commands::editor {
         set opts [Parse {editor set} {Replace the document text as an undoable edit} {{text -help {Text}}} $args]
         return [[Widget $session editor] perform set [dict get $opts text]]
     }
+    proc Separator {session args} {
+        # Start a new undo group without changing the document.
+        Parse {editor separator} {Separate consecutive undo groups} {} $args
+        return [[Widget $session editor] perform separator]
+    }
+    proc Splice {session args} {
+        # Replace an exclusive range as one Tk text edit.
+        # Synopsis: first last text
+        set opts [Parse {editor splice} {Replace a range of script text} {
+            {first -help {First index}} {last -help {Exclusive end index}} {text -help {Replacement text}}
+        } $args]
+        return [[Widget $session editor] perform splice [dict get $opts first] [dict get $opts last] [dict get $opts text]]
+    }
+    proc SearchDraft {session args} {
+        # Read or update the active document's search fields without submitting them.
+        # Synopsis: ?-pattern text? ?-replacement text? ?-case bool? ?-regexp bool? ?-wrap bool? ?-line text?
+        set opts [Parse {editor searchdraft} {Read or change search bar fields} {
+            {-pattern= -help {Search text}} {-replacement= -help {Replacement text}}
+            {-case= -type boolean -help {Match case}} {-regexp= -type boolean -help {Use regular expressions}}
+            {-wrap= -type boolean -help {Wrap search}} {-line= -help {Go to line draft}}
+        } $args]
+        return [[Widget $session editor] perform searchdraft $opts]
+    }
+    proc View {session args} {
+        # Inspect or scroll the selected document's viewport.
+        # Synopsis: x|y ?moveto fraction|scroll count units|pages|pixels?
+        set opts [Parse {editor view} {Read or change the text viewport} {
+            {axis -enum {x y} -help {Viewport axis}}
+            {operation -optional -enum {moveto scroll} -help {Move or scroll}}
+            {amount -optional -type double -help {Fraction or count}}
+            {units -optional -enum {units pages pixels} -help {Scroll units}}
+        } $args]
+        return [[Widget $session editor] perform view [dict get $opts axis] {*}[ScrollArguments $opts]]
+    }
     proc Insert {session args} {
         # Insert text at a Tk text index.
         # Synopsis: index text
@@ -6009,9 +6047,11 @@ namespace eval ::spicetracesurfer::gui::commands::editor {
     }
     proc Select {session args} {
         # Select a range with an exclusive end.
-        # Synopsis: first last
-        set opts [Parse {editor select} {Select a range with an exclusive end} {{first -help {First}} {last -help {Last}}} $args]
-        return [[Widget $session editor] perform select [dict get $opts first] [dict get $opts last]]
+        # Synopsis: first last ?-insert index?
+        set opts [Parse {editor select} {Select a range with an exclusive end} {
+            {first -help {First}} {last -help {Last}} {-insert= -help {Caret location, defaults to last}}
+        } $args]
+        return [[Widget $session editor] perform select [dict get $opts first] [dict get $opts last] [dict getdef $opts insert [dict get $opts last]]]
     }
     proc Selection {session args} {
         # Read the selection.

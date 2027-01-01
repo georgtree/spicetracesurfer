@@ -145,7 +145,7 @@ recording is active and no command is executing\&. Observe a completed widget ch
 again would repeat the action\&.
 .PP
 In interface mode, DirtyInterface marks one or more entries in a session-local dictionary\&.  The keys are data,
-inspector, properties, preferences, name, dialog and log\&.  Repeated notifications share one
+inspector, properties, preferences, name, dialog, editor and log\&.  Repeated notifications share one
 flag\&. NativeNavigation drains pending flags immediately for discrete transitions, so a page switch and its reversal
 both survive\&. Typing and scrolling can wait until the next recordable action, read, save or stop\&. WatchDraft traces
 changes to temporary editor widgets for the lifetime of each widget\&. There is no polling timer\&.
@@ -170,26 +170,47 @@ public commit with its usual validation\&. Elsewhere the widget continues throug
 reports a successful title change after the entry has closed\&. NativeTitle matches the previous edit target and uses
 the accepted text to finish the recording\&. A session-local binding tag reads the draft before Escape destroys the
 entry\&. All these paths leave mutation recording intact\&.
+.SS "SCRIPT EDITOR OBSERVATION"
+.PP
+Session WatchEditor attaches execution traces to the selected Tk text command and variable traces to the document's
+search controls during interface recording\&. Start and clear establish a silent baseline\&. Switching documents detaches
+the previous observers\&. Stop and session teardown remove them\&.  Syntax and gutter updates, text reads and unrelated tags
+leave the editor clean\&.
+.PP
+EditorCommand resolves symbolic indices before Tk edits the document\&. Its leave trace queues only successful
+edits\&. QueueEditorEdit appends contiguous input to a typing run and combines adjacent backspaces\&. The observer stores
+changed text and indices without comparing full script contents\&.  Tk temporarily disables automatic undo separators for
+a selection replacement\&. A delete and insert in this group replay as a single editor splice\&. An explicit Tk separator
+can split consecutive edits\&.
+.PP
+ObserveEditor drains the queue before recording caret, selection, changed search fields and manual scroll
+positions\&. Owned commands refresh the same state silently\&. The controller never calls the public edit command to apply a
+change already performed by Tk\&.
+.PP
+EditorTab handles committed splitlayout events\&. Flush pending edits against the outgoing text widget before resolving
+the next tab\&. <<ScriptClosing>> arrives after confirmation and before widget destruction\&.  It supplies the old title,
+resolved save path if any and whether the tab was in the background\&.  Publish the staged save and approved close only on
+deletetab\&. The blank tab created on last close is a side effect of replaying the close\&.
 .SS "MENU LIFECYCLE"
 .PP
-ttkmenu 0\&.3 sends <<TtkmenuActivity>> to the application root\&. Each Session installs a private binding tag
-and removes it on destruction\&. MenuActivity checks the session owning the posted model and the current
-recording mode\&. A popup is discrete, so it needs no periodic snapshot or extra dirty flag\&.
+ttkmenu 0\&.3 sends <<TtkmenuActivity>> to the application root\&. Each Session installs a private binding tag and removes
+it on destruction\&. MenuActivity checks the session owning the posted model and the current recording mode\&. A popup is
+discrete, so it needs no periodic snapshot or extra dirty flag\&.
 .TP
 \(bu
-On post, PresentTarget supplies the logical address during the synchronous notification\&. Resolve data row IDs to names here\&. Plot menus already have graph-local coordinates\&. For menubars, the console and plot placement menus, MenuTarget identifies the source model\&. Public posts already have a command owner, so only remember the model for a subsequent native invocation\&.
+On post, PresentTarget supplies the logical address during the synchronous notification\&.  Resolve data row IDs to names here\&. Plot menus already have graph-local coordinates\&. For menubars, the console and plot placement menus, MenuTarget identifies the source model\&. Public posts already have a command owner, so only remember the model for a subsequent native invocation\&.
 .TP
 \(bu
-On begin, ActionPath converts the live index path to literal labels, retaining numeric selectors for ambiguous or index-like labels\&. Never call Resolve here\&. It would rerun lazy postcommands\&. Flush pending changes and claim the same menu invoke owner used by the command dispatcher\&.
+On begin, ActionPath converts the live index path to literal labels, retaining numeric selectors for ambiguous or index-like labels\&. Never call Resolve here\&. It would rerun lazy postcommands\&.  Flush pending changes and claim the same menu invoke owner used by the command dispatcher\&.
 .TP
 \(bu
 The presenter releases its grab and sends close before calling the Tk entry\&. A standalone dismissal records menu close\&. During activation, the owner suppresses this intermediate event\&.
 .TP
 \(bu
-On finish, record one successful invocation or a dismissal for a failed or skipped callback\&. DelegateMenu transfers ownership to resolved file or confirmation actions\&. FinishRecordingAction releases the guard and refreshes the affected baselines even if the model has disappeared\&.
+On finish, record one successful invocation or a dismissal for a failed or skipped callback\&.  DelegateMenu transfers ownership to resolved file or confirmation actions\&. FinishRecordingAction releases the guard and refreshes the affected baselines even if the model has disappeared\&.
 .PP
-The presenter still invokes Tk directly\&. Calling a model's invoke subcommand outside the presenter
-bypasses its lifecycle\&. Use menu invoke for scripted interactions and real presenter events for GUI tests\&.
+The presenter still invokes Tk directly\&. Calling a model's invoke subcommand outside the presenter bypasses its
+lifecycle\&. Use menu invoke for scripted interactions and real presenter events for GUI tests\&.
 .SH "APPLICATION ACTIONS AND WIDGET NOTIFICATIONS"
 .PP
 A menu callback can submit an edit before it happens\&. The session supplies the constructor prefix -actioncommand to

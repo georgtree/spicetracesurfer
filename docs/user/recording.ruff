@@ -77,9 +77,9 @@ Start an interface recording before working in the GUI. The recorder uses public
 
 ### Recording context menus
 
-In interface mode, right-click a visible data row or plot, then choose an action with the mouse or keyboard.
-The recorder keeps the target and the complete path to the chosen entry. For example, right-click
-`sample.csv`, choose **Rename source...**, type `Run 2` and press Return.
+In interface mode, right-click a visible data row or plot, then choose an action with the mouse or keyboard.  The
+recorder keeps the target and the complete path to the chosen entry. For example, right-click `sample.csv`, choose
+**Rename source...**, type `Run 2` and press Return.
 
 ```tcl
 menu post data -path sample.csv
@@ -88,20 +88,43 @@ session namedraft {Run 2}
 session commitname
 ```
 
-The menu action opens the editor. Return commits the rename. Mutation mode keeps just
-`data rename sample.csv {Run 2}`. When you choose a command inside a cascade, one invocation includes
-each parent label, for example `menu invoke {Cursors {Hide all cursors}}`. Moving across rows or opening
-a submenu for a preview adds no commands. Escape and outside clicks record `menu close`.
+The menu action opens the editor. Return commits the rename. Mutation mode keeps just `data rename sample.csv {Run
+2}`. When you choose a command inside a cascade, one invocation includes each parent label, for example `menu invoke
+{Cursors {Hide all cursors}}`. Moving across rows or opening a submenu for a preview adds no commands. Escape and
+outside clicks record `menu close`.
 
-The supported targets are the data tree, data filter, plots, measurement tables, plot Add pane button,
-main and script editor menus, Preferences File menu and the standard embedded console popup.
-Switching headings closes the old menu and posts the new one. The Record menu is excluded.
-A file picker managed by the application records dismissal followed by the resolved action if accepted.
-A cancelled picker leaves only the post and close. Start recording before opening the menu.
+The supported targets are the data tree, data filter, plots, measurement tables, plot Add pane button, main and script
+editor menus, Preferences File menu and the standard embedded console popup.  Switching headings closes the old menu and
+posts the new one. The Record menu is excluded.  A file picker managed by the application records dismissal followed by
+the resolved action if accepted.  A cancelled picker leaves only the post and close. Start recording before opening the
+menu.
 
-For replay, reveal the same row or measurement sheet first. Graph menu coordinates refer to the graph
-widget, so keep the plot geometry and zoom consistent. Menu labels are literal Tcl list elements.
-For duplicate labels, replay uses the Tk entry index, which requires the same menu order.
+For replay, reveal the same row or measurement sheet first. Graph menu coordinates refer to the graph widget, so keep
+the plot geometry and zoom consistent. Menu labels are literal Tcl list elements.  For duplicate labels, replay uses the
+Tk entry index, which requires the same menu order.
+
+### Recording the script editor
+
+With `record start -mode interface`, the editor records typed text, deletions, selection, caret movement, manual
+scrolling and search bar drafts. Selecting, dragging, scrolling and closing tabs also produce replay commands. A tab
+change flushes the previous document first. For example, typing `puts {}` into a blank document, moving the caret
+between the braces and typing `hello` can produce the following script.
+
+```tcl
+editor insert 1.0 {puts {}}
+editor separator
+editor insert 1.6 hello
+editor cursor 1.11
+```
+
+Consecutive characters and backspaces can share one edit. A separator preserves the undo boundary created by moving the
+caret. Menu actions and shortcuts keep their existing command ownership.  A menu invocation of Undo therefore produces
+one invocation. Mutation mode continues to omit editor interactions and can record application changes made by evaluated
+scripts.
+
+Use the same initial document contents, tab names and undo history for replay. A recording can contain text that you
+later deleted, unsaved code, search strings and replacement text. Review it before sharing.  A recorded Save can
+overwrite the resolved file. A recorded Discard closes the tab with `-force`.
 
 ### Recording edits and scrolling
 
@@ -118,5 +141,5 @@ remains visible in the saved script. Preferences field values are captured on su
 browsing still records the resolved file.
 
 Replay needs the same starting objects. Scroll positions depend on the viewport, and log selections require the same
-visible entry IDs. A recorded tree focus identifies a row, independently of which widget has keyboard focus. Individual
-editor keystrokes, TkCon input and specialized TkCon popups for tagged text are outside this set of gestures.
+visible entry IDs. A recorded tree focus identifies a row, independently of which widget has keyboard focus. The recorder
+omits raw key events, TkCon input and specialized TkCon popups for tagged text.

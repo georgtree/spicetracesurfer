@@ -69,9 +69,11 @@ spicetracesurfer-cmd-editor \- Editor commands
 .br
 \fBeditor search\fP \fImode\fP
 .br
+\fBeditor searchdraft\fP \fI?-pattern text? ?-replacement text? ?-case bool? ?-regexp bool? ?-wrap bool? ?-line text?\fP
+.br
 \fBeditor see\fP \fIindex\fP
 .br
-\fBeditor select\fP \fIfirst last\fP
+\fBeditor select\fP \fIfirst last ?-insert index?\fP
 .br
 \fBeditor selectall\fP
 .br
@@ -79,7 +81,11 @@ spicetracesurfer-cmd-editor \- Editor commands
 .br
 \fBeditor selecttab\fP \fItab\fP
 .br
+\fBeditor separator\fP
+.br
 \fBeditor set\fP \fItext\fP
+.br
+\fBeditor splice\fP \fIfirst last text\fP
 .br
 \fBeditor tabs\fP
 .br
@@ -88,6 +94,8 @@ spicetracesurfer-cmd-editor \- Editor commands
 \fBeditor undo\fP
 .br
 \fBeditor unindent\fP
+.br
+\fBeditor view\fP \fIx|y ?moveto fraction|scroll count units|pages|pixels?\fP
 .br
 .PP
 Run editor -help for operations or editor operation -help for arguments\&.
@@ -203,6 +211,9 @@ Save to the given path or show the file picker\&.
 \fIsearch\fP
 Open or dismiss the search bar\&.
 .TP
+\fIsearchdraft\fP
+Read or update the active document's search fields without submitting them\&.
+.TP
 \fIsee\fP
 Scroll to a text index\&.
 .TP
@@ -218,8 +229,14 @@ Read the selection\&.
 \fIselecttab\fP
 Select a script and return its title\&.
 .TP
+\fIseparator\fP
+Start a new undo group without changing the document\&.
+.TP
 \fIset\fP
 Replace the document text as an undoable edit\&.
+.TP
+\fIsplice\fP
+Replace an exclusive range as one Tk text edit\&.
 .TP
 \fItabs\fP
 List script titles in display order\&.
@@ -232,6 +249,9 @@ Undo one edit\&.
 .TP
 \fIunindent\fP
 Remove one level of indentation\&.
+.TP
+\fIview\fP
+Inspect or scroll the selected document's viewport\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -734,6 +754,20 @@ Open or dismiss the search bar\&.
 Command kind: interface\&.
 .PP
 .RS -4n
+\fBeditor searchdraft\fR
+.RE
+.PP
+Read or update the active document's search fields without submitting them\&.
+.RS 4n
+\fBeditor searchdraft\fP \fI?-pattern text? ?-replacement text? ?-case bool? ?-regexp bool? ?-wrap bool? ?-line text?\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
 \fBeditor see\fR
 .RE
 .PP
@@ -753,7 +787,7 @@ Command kind: interface\&.
 .PP
 Select a range with an exclusive end\&.
 .RS 4n
-\fBeditor select\fP \fIfirst last\fP
+\fBeditor select\fP \fIfirst last ?-insert index?\fP
 .br
 .RE
 .PP
@@ -811,12 +845,40 @@ Script title\&.
 Command kind: interface\&.
 .PP
 .RS -4n
+\fBeditor separator\fR
+.RE
+.PP
+Start a new undo group without changing the document\&.
+.RS 4n
+\fBeditor separator\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
 \fBeditor set\fR
 .RE
 .PP
 Replace the document text as an undoable edit\&.
 .RS 4n
 \fBeditor set\fP \fItext\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBeditor splice\fR
+.RE
+.PP
+Replace an exclusive range as one Tk text edit\&.
+.RS 4n
+\fBeditor splice\fP \fIfirst last text\fP
 .br
 .RE
 .PP
@@ -880,6 +942,20 @@ Command kind: interface\&.
 Remove one level of indentation\&.
 .RS 4n
 \fBeditor unindent\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: interface\&.
+.PP
+.RS -4n
+\fBeditor view\fR
+.RE
+.PP
+Inspect or scroll the selected document's viewport\&.
+.RS 4n
+\fBeditor view\fP \fIx|y ?moveto fraction|scroll count units|pages|pixels?\fP
 .br
 .RE
 .PP

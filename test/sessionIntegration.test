@@ -4804,7 +4804,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session pickcolor} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog answer} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs pickcolor} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy} {cursor table}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session pickcolor} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog answer} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs pickcolor} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor splice} {editor separator} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor searchdraft} {editor view} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy} {cursor table}} \
         {add rename reset remove} {info pick focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs} {cursor configure} {cursor pair} {cursor row} {cursor callback}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel inserttrace} 1 1]
 
@@ -5172,6 +5172,273 @@ proc ::integration::menuKey {args} {
         update
     }
 }
+
+proc ::integration::recordEditor {} {
+    ::app::setup
+    ::app::panel show {Script editor}
+    set t [[::app::widget editor] subwidget text]
+    update
+    focus -force $t
+    update
+    ::app::record start -mode interface
+    return $t
+}
+
+test nativeEditor-1.1 {real typing and backspace coalesce, navigation precedes an owned shortcut} \
+        -constraints displayAvailable -setup {
+    set t [::integration::recordEditor]
+} -body {
+    foreach key {a b c d BackSpace BackSpace Left Return} {
+        event generate $t <KeyPress-$key>
+        event generate $t <KeyRelease-$key>
+        update
+    }
+    set before [list [::app::editor get] [::app::editor cursor]]
+    set commands [::app::record stop]
+    ::app::editor set {}
+    foreach cmd $commands {::app::[lindex $cmd 0] {*}[lrange $cmd 1 end]}
+    list $commands [expr {$before eq [list [::app::editor get] [::app::editor cursor]]}]
+} -cleanup ::app::cleanup -result {{{editor insert 1.0 abcd} {editor delete 1.2 1.4} {editor cursor 1.1} {editor newline}} 1}
+
+test nativeEditor-1.2 {typed text stays literal, reverse selection and replacement replay} \
+        -constraints displayAvailable -setup {
+    set t [::integration::recordEditor]
+    set file [makeFile {} editor-replay.tcl]
+} -body {
+    $t insert insert {puts [$x]}
+    $t insert insert "\nλ😀"
+    $t tag add sel 1.0 1.4
+    $t mark set insert 1.0
+    set first [::app::record commands]
+    $t replace 2.0 2.1 z
+    ::app::record save $file -force true
+    set state [list [$t get 1.0 end-1c] [$t index insert] [$t tag ranges sel]]
+    set commands [::app::record stop]
+    ::app::editor set {}
+    source -encoding utf-8 $file
+    list [llength $first] [lindex $first 1] [lindex $commands 2] \
+            [expr {$state eq [list [$t get 1.0 end-1c] [$t index insert] [$t tag ranges sel]]}]
+} -cleanup {
+    ::app::cleanup
+    removeFile editor-replay.tcl
+} -result {2 {editor select 1.0 1.4 -insert 1.0} {editor splice 2.0 2.1 z} 1}
+
+test nativeEditor-1.3 {tab switches flush the outgoing document, reorder and confirmed close use titles} \
+        -constraints displayAvailable -setup {
+    set t [::integration::recordEditor]
+    set book [[::app::widget editor] subwidget layoutManager]
+    ::app::editor rename [::app::editor current] A
+    ::app::editor rename [::app::editor new] B
+    lassign [$book tabs] a b
+    ::app::record clear
+} -body {
+    [[::app::widget editor] subwidget text] insert insert abc
+    $book selecttab $a
+    $t insert insert xyz
+    $book movetab $b -before $a
+    after 80 {::app::dialog answer no}
+    $book deletetab $b
+    update
+    list [::app::record stop] [::app::editor current] [::app::editor get]
+} -cleanup ::app::cleanup -result {{{editor insert 1.0 abc} {editor selecttab A} {editor insert 1.0 xyz} {editor movetab B A -side before} {editor close B -force}} A xyz}
+
+test nativeEditor-1.4 {unsubmitted search fields and flags flush before closing and replay without a search} \
+        -constraints displayAvailable -setup {
+    set t [::integration::recordEditor]
+    set b [[::app::widget editor] subwidget search]
+} -body {
+    ::app::editor search replace
+    $b.query insert end a
+    $b.query insert end b
+    $b.value insert end {$x}
+    $b.flags.regexp invoke
+    $b.close invoke
+    ::app::editor searchdraft
+    set commands [::app::record stop]
+    ::app::editor new
+    foreach cmd $commands {::app::[lindex $cmd 0] {*}[lrange $cmd 1 end]}
+    set draft [::app::editor searchdraft]
+    list $commands [dict get $draft pattern] [dict get $draft replacement] [dict get $draft regexp]
+} -cleanup ::app::cleanup -result {{{editor search replace} {editor searchdraft -pattern ab -replacement {$x} -regexp 1} {editor search close}} ab {$x} 1}
+
+test nativeEditor-1.5 {native viewport movements coalesce separately by axis, read forms are quiet} \
+        -constraints displayAvailable -setup {
+    set t [::integration::recordEditor]
+    ::app::editor set [string repeat "[string repeat x 300]\n" 200]
+    update
+    ::app::record clear
+} -body {
+    $t xview moveto 0.2
+    $t yview moveto 0.3
+    $t yview moveto 0.6
+    update
+    set x [::app::editor view x]
+    set y [::app::editor view y]
+    set commands [::app::record stop]
+    ::app::editor view x moveto 0
+    ::app::editor view y moveto 0
+    foreach cmd $commands {::app::[lindex $cmd 0] {*}[lrange $cmd 1 end]}
+    list [lmap cmd $commands {lrange $cmd 0 3}] [expr {$x eq [$t xview] && $y eq [$t yview]}]
+} -cleanup ::app::cleanup -result {{{editor view x moveto} {editor view y moveto}} 1}
+
+test nativeEditor-1.6 {clear, owner suppression and mutation mode leave no stale edits or text traces} \
+        -constraints displayAvailable -setup {
+    set t [::integration::recordEditor]
+} -body {
+    $t insert insert discarded
+    ::app::record clear
+    $t insert insert X
+    ::app::editor insert end !
+    ::app::editor undo
+    ::app::editor redo
+    update
+    set commands [::app::record stop]
+    set stopped [trace info execution $t]
+    ::app::record start
+    $t insert insert Y
+    list $commands $stopped [::app::record stop] [trace info execution $t]
+} -cleanup ::app::cleanup -result {{{editor insert 1.9 X} {editor insert end !} {editor undo} {editor redo}} {} {} {}}
+
+test nativeEditor-1.7 {closing the last dirty tab cancels cleanly or records one approved close} \
+        -constraints displayAvailable -setup {
+    set t [::integration::recordEditor]
+    set book [[::app::widget editor] subwidget layoutManager]
+    set title [::app::editor current]
+} -body {
+    $t insert insert test
+    after 80 {::app::dialog answer cancel}
+    $book deletetab [$book selecttab]
+    set first [::app::record commands]
+    after 80 {::app::dialog answer no}
+    $book deletetab [$book selecttab]
+    update
+    [[::app::widget editor] subwidget text] insert insert next
+    list $first [expr {[::app::record stop] eq [list {editor insert 1.0 test} [list editor close $title -force] {editor insert 1.0 next}]}]
+} -cleanup ::app::cleanup -result {{{editor insert 1.0 test}} 1}
+
+test nativeEditor-1.8 {Tk cursor motion separates undo groups on replay} \
+        -constraints displayAvailable -setup {
+    set t [::integration::recordEditor]
+} -body {
+    foreach key {KeyPress-a KeyPress-b KeyPress-Left KeyPress-x Control-z} {
+        event generate $t <$key>
+        update
+    }
+    set expected [::app::editor get]
+    set commands [::app::record stop]
+    ::app::editor new
+    foreach cmd $commands {::app::[lindex $cmd 0] {*}[lrange $cmd 1 end]}
+    list $expected [::app::editor get] [expr {{editor separator} in $commands}]
+} -cleanup ::app::cleanup -result {ab ab 1}
+
+test nativeEditor-1.9 {Save during native background close addresses the right tab on replay} \
+        -constraints displayAvailable -setup {
+    set t [::integration::scriptSetup]
+    set book [[::app::widget editor] subwidget layoutManager]
+    set ::app::picker [makeFile {} recorded-save.tcl]
+    ::app::editor rename [::app::editor current] A
+    ::app::editor set {puts test}
+    ::app::editor rename [::app::editor new] B
+    ::app::record start -mode interface
+} -body {
+    after 80 {::app::dialog answer yes}
+    $book deletetab [lindex [$book tabs] 0]
+    update
+    set commands [::app::record stop]
+    expr {$commands eq [list {editor selecttab A} [list editor saveas [file normalize $::app::picker]] \
+            {editor selecttab B} {editor close recorded-save.tcl -force}] && [::app::editor current] eq "B"}
+} -cleanup {
+    ::app::cleanup
+    removeFile recorded-save.tcl
+} -result 1
+
+test nativeEditor-1.10 {typing over a selection and undo replay as one edit} \
+        -constraints displayAvailable -setup {
+    set t [::integration::recordEditor]
+    ::app::editor set abc
+    ::app::editor select 1.0 1.2
+} -body {
+    event generate $t <KeyPress-x>
+    update
+    event generate $t <Control-z>
+    update
+    set expected [::app::editor get]
+    set commands [::app::record stop]
+    ::app::editor new
+    foreach cmd $commands {::app::[lindex $cmd 0] {*}[lrange $cmd 1 end]}
+    list $expected [::app::editor get] [expr {{editor splice 1.0 1.2 x} in $commands}]
+} -cleanup ::app::cleanup -result {abc abc 1}
+
+test nativeEditor-1.11 {a menu action owns the edit, and native typing resumes after new and selecttab} \
+        -constraints displayAvailable -setup {
+    set t [::integration::recordEditor]
+    set first [::app::editor current]
+} -body {
+    $t insert insert abc
+    ::app::menu post editor -section Edit
+    ::app::menu invoke Undo
+    ::app::editor new
+    [[::app::widget editor] subwidget text] insert insert def
+    ::app::editor selecttab $first
+    $t insert insert xyz
+    update
+    set commands [::app::record stop]
+    expr {$commands eq [list {editor insert 1.0 abc} {menu post editor -section Edit} {menu invoke Undo} \
+            {editor new} {editor insert 1.0 def} [list editor selecttab $first] {editor insert 1.0 xyz}]}
+} -cleanup ::app::cleanup -result 1
+
+test nativeEditor-1.12 {clean recording boundaries, style tags and other surfaces do not sample the document} \
+        -constraints displayAvailable -setup {
+    set t [::integration::recordEditor]
+    set ::integration::editorSamples 0
+    oo::objdefine $::app::session ::oo::objdefine::method ObserveEditor {emit} {
+        incr ::integration::editorSamples
+        next $emit
+    }
+} -body {
+    $t tag add syntax 1.0 end
+    $t index insert
+    ::app::record commands
+    ::app::session inspector properties
+    ::app::record commands
+    set clean $::integration::editorSamples
+    $t insert insert a
+    $t insert insert b
+    ::app::record commands
+    ::app::record commands
+    ::app::record stop
+    list $clean $::integration::editorSamples
+} -cleanup {
+    unset ::integration::editorSamples
+    ::app::cleanup
+} -result {0 1}
+
+test nativeEditor-1.13 {visible tab controls and separate tab strip scrolling are observed once} \
+        -constraints displayAvailable -setup {
+    ::integration::recordEditor
+    set ed [::app::widget editor]
+    set book [$ed subwidget layoutManager]
+    ::app::editor rename [::app::editor current] A
+    ::app::record clear
+} -body {
+    $ed gesture add
+    ::app::editor rename [::app::editor current] B
+    update
+    $ed gesture move B A before
+    $ed gesture select A
+    update
+    $ed gesture close B
+    update
+    set actions [lmap cmd [::app::record commands] {lindex $cmd 1}]
+    foreach i {1 2 3 4 5 6 7 8} {
+        ::app::editor rename [::app::editor new] "Long title number $i"
+    }
+    update
+    ::app::record clear
+    $book tabscroll left
+    $book tabscroll right
+    list $actions [::app::record stop]
+} -cleanup ::app::cleanup -result {{new rename movetab selecttab close} {{editor tabscroll left} {editor tabscroll right}}}
 
 test nativeMenu-1.1 {native filter choice records once, replays and keeps deliberate repeats} \
         -constraints displayAvailable -setup {

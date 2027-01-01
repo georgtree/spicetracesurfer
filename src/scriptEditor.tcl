@@ -358,12 +358,17 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         }
         return false
     }
-    method ConfirmPage {page force rememberVar} {
+    method ConfirmPage {page force rememberVar {saveVar {}}} {
         # Check an unsaved document, including a background tab.
         #  page - Stable layout page.
         #  force - Allow discarding edits without a question.
         #  rememberVar - Caller flag shared across all documents in one close request.
+        #  saveVar - Optional caller variable for the path saved during a tab close.
         upvar 1 $rememberVar remember
+        if {$saveVar ne {}} {
+            upvar 1 $saveVar saved
+        }
+        set saved {}
         set doc [dict get $Documents $page]
         if {[$doc perform busy]} {
             return 0
@@ -377,7 +382,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         if {$answer eq {cancel}} {
             return 0
         }
-        if {($answer eq {yes}) && ([my Save $page [$doc perform filename]] eq {})} {
+        if {($answer eq {yes}) && ([set saved [my Save $page [$doc perform filename]]] eq {})} {
             return 0
         }
         if {$checked} {
@@ -433,9 +438,11 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         set restore [expr {[string first $layout. [focus]] == 0}]
         set force [expr {([info exists ForcedPage]) && ($ForcedPage eq $page)}]
         set remember false
-        if {![my ConfirmPage $page $force remember]} {
+        set title [$layout tabtitle $page]
+        if {![my ConfirmPage $page $force remember saved]} {
             return 0
         }
+        event generate $Path <<ScriptClosing>> -data [list $title $saved [expr {$page ne [$layout selecttab]}]]
         if {[[dict get $Documents $page] modified]} {
             event generate $Path <<ScriptActivity>> -data [list {Discarded changes in} [$Layout tabtitle $page]]
         }
@@ -1014,6 +1021,31 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         my Queue
         return $path
     }
+    method WatchSearch {prefix} {
+        # Each field is a Tk textvariable or checkbutton variable on this document.
+        my variable SearchWatcher
+        foreach name {Pattern Replacement MatchCase Regexp Wrap GoLine} {
+            if {[info exists SearchWatcher] && ($SearchWatcher ne {})} {
+                trace remove variable [my varname $name] write $SearchWatcher
+            }
+            if {$prefix ne {}} {
+                trace add variable [my varname $name] write $prefix
+            }
+        }
+        set SearchWatcher $prefix
+    }
+    method SearchDraft {options} {
+        # Keep incomplete patterns and line numbers editable without starting a search.
+        set result [dict create]
+        foreach {key name} {pattern Pattern replacement Replacement case MatchCase regexp Regexp wrap Wrap\
+                                    line GoLine} {
+            if {[dict exists $options $key]} {
+                set $name [dict get $options $key]
+            }
+            dict set result $key [set $name]
+        }
+        return $result
+    }
     method SearchBar {} {
         # Build the shared find, replace and line navigation controls and leave them hidden.
         set b [ttk::frame $Path.search]
@@ -1335,6 +1367,21 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
                 $T tag remove sel 1.0 end
                 $T see insert
             }
+            searchdraft {
+                return [my SearchDraft [lindex $args 0]]
+            }
+            view {
+                set axis [lindex $args 0]
+                return [$T ${axis}view {*}[lrange $args 1 end]]
+            }
+            separator {
+                $T edit separator
+            }
+            splice {
+                $T edit separator
+                $T replace {*}$args
+                $T edit separator
+            }
             insert {
                 $T insert {*}$args
             }
@@ -1366,9 +1413,11 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
                 lassign $args start end
                 set start [$T index $start]
                 set end [$T index $end]
+                set point $end
+                if {[llength $args] > 2} {set point [$T index [lindex $args 2]]}
                 $T tag remove sel 1.0 end
                 $T tag add sel $start $end
-                $T mark set insert $end
+                $T mark set insert $point
                 $T see $start
             }
             selection {

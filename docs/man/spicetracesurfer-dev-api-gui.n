@@ -1243,11 +1243,15 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSCRIPTDOCUMENTOBJ SearchBar\fP
 .br
+\fBSCRIPTDOCUMENTOBJ SearchDraft\fP \fIoptions\fP
+.br
 \fBSCRIPTDOCUMENTOBJ ShowSearch\fP \fImode\fP
 .br
 \fBSCRIPTDOCUMENTOBJ style\fP \fIpreferences\fP
 .br
 \fBSCRIPTDOCUMENTOBJ subwidget\fP \fIname\fP
+.br
+\fBSCRIPTDOCUMENTOBJ WatchSearch\fP \fIprefix\fP
 .br
 \fBScriptEditor create OBJNAME\fP \fIpath ?host?\fP
 .br
@@ -1269,7 +1273,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSCRIPTEDITOROBJ confirm\fP \fI?force?\fP
 .br
-\fBSCRIPTEDITOROBJ ConfirmPage\fP \fIpage force rememberVar\fP
+\fBSCRIPTEDITOROBJ ConfirmPage\fP \fIpage force rememberVar ?saveVar?\fP
 .br
 \fBSCRIPTEDITOROBJ Current\fP
 .br
@@ -1447,7 +1451,13 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ EditorActivity\fP \fIdata\fP
 .br
+\fBSESSIONOBJ EditorCommand\fP \fIcommand ?args?\fP
+.br
+\fBSESSIONOBJ EditorRange\fP \fIt op command\fP
+.br
 \fBSESSIONOBJ EditorScript\fP \fItarget script\fP
+.br
+\fBSESSIONOBJ EditorTab\fP \fIoperation ?data?\fP
 .br
 \fBSESSIONOBJ EditProperty\fP \fIfield\fP
 .br
@@ -1474,6 +1484,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ FinishRecordingAction\fP
 .br
 \fBSESSIONOBJ FitInspector\fP \fIpage\fP
+.br
+\fBSESSIONOBJ FlushEditorRun\fP
 .br
 \fBSESSIONOBJ FocusWidget\fP \fIwidget\fP
 .br
@@ -1545,6 +1557,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ ObserveData\fP
 .br
+\fBSESSIONOBJ ObserveEditor\fP \fI?emit?\fP
+.br
 \fBSESSIONOBJ ObserveForm\fP
 .br
 \fBSESSIONOBJ ObserveInspector\fP
@@ -1606,6 +1620,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ PropertyTitle\fP \fIkind path values\fP
 .br
 \fBSESSIONOBJ PublishResult\fP \fIoperation ?args?\fP
+.br
+\fBSESSIONOBJ QueueEditorEdit\fP \fIedit\fP
 .br
 \fBSESSIONOBJ QueueProperties\fP
 .br
@@ -1701,6 +1717,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ ScrollTraceDrop\fP
 .br
+\fBSESSIONOBJ SearchChanged\fP \fI?args?\fP
+.br
 \fBSESSIONOBJ SelectAxis\fP \fItrace targets selected ?operation?\fP
 .br
 \fBSESSIONOBJ setFonts\fP
@@ -1770,6 +1788,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ UpdateViewMenu\fP
 .br
 \fBSESSIONOBJ WatchDraft\fP \fIsurface entry\fP
+.br
+\fBSESSIONOBJ WatchEditor\fP \fItext\fP
 .br
 \fBSESSIONOBJ WatchGraph\fP \fIw\fP
 .br
@@ -14751,6 +14771,9 @@ Submit the current search bar values or navigate to the requested line\&.
 SearchBar
 Build the shared find, replace and line navigation controls and leave them hidden\&.
 .TP
+SearchDraft
+Keep incomplete patterns and line numbers editable without starting a search\&.
+.TP
 ShowSearch
 Select the controls for the requested search mode and transfer keyboard focus\&.
 .TP
@@ -14759,6 +14782,9 @@ Apply fixed-font defaults and editor-specific overrides without editing the buff
 .TP
 subwidget
 Return an editor component by name\&.
+.TP
+WatchSearch
+Each field is a Tk textvariable or checkbutton variable on this document\&.
 .RE
 .PP
 .RS -4n
@@ -15147,6 +15173,23 @@ Build the shared find, replace and line navigation controls and leave them hidde
 .RE
 .PP
 .RS -4n
+\fBSearchDraft\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Keep incomplete patterns and line numbers editable without starting a search\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ SearchDraft\fP \fIoptions\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+options
+Not documented\&.
+.RE
+.PP
+.RS -4n
 \fBShowSearch\fR (::spicetracesurfer::gui::ScriptDocument)
 .RE
 .PP
@@ -15200,6 +15243,23 @@ One of text, search, lines, or status\&.
 \fBReturn value\fR
 .PP
 Tk pathname of the requested component\&.
+.PP
+.RS -4n
+\fBWatchSearch\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Each field is a Tk textvariable or checkbutton variable on this document\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ WatchSearch\fP \fIprefix\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+prefix
+Not documented\&.
+.RE
 .PP
 .RS -4n
 \fBScriptEditor\fR (::spicetracesurfer::gui)
@@ -15483,7 +15543,7 @@ Skip save questions while checking for busy documents\&. Optional, default false
 .PP
 Check an unsaved document, including a background tab\&.
 .RS 4n
-\fBSCRIPTEDITOROBJ ConfirmPage\fP \fIpage force rememberVar\fP
+\fBSCRIPTEDITOROBJ ConfirmPage\fP \fIpage force rememberVar ?saveVar?\fP
 .br
 .RE
 .PP
@@ -15498,6 +15558,9 @@ Allow discarding edits without a question\&.
 .TP
 rememberVar
 Caller flag shared across all documents in one close request\&.
+.TP
+saveVar
+Optional caller variable for the path saved during a tab close\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -16088,8 +16151,17 @@ Menus and keyboard shortcuts use the same validation as console input\&.
 EditorActivity
 Collect completed edits, including saves requested while closing a tab\&.
 .TP
+EditorCommand
+Capture indices before an edit invalidates insert, sel\&.first or end\&. Ignore the syntax highlighter, gutter, status queries and non-selection tags\&.
+.TP
+EditorRange
+Not documented\&.
+.TP
 EditorScript
 Evaluate without changing the interactive console namespace\&.
+.TP
+EditorTab
+Not documented\&.
 .TP
 EditProperty
 Validate the field before revealing the sheet or replacing a draft\&.
@@ -16129,6 +16201,9 @@ Native activation and explicit execution share the same suppression boundary\&.
 .TP
 FitInspector
 Track the selected page rectangle through resizing, theme changes and redocking\&.
+.TP
+FlushEditorRun
+Not documented\&.
 .TP
 FocusWidget
 Give an explicit focus request precedence over deferred floating pane restoration\&.
@@ -16235,6 +16310,9 @@ Not documented\&.
 ObserveData
 Not documented\&.
 .TP
+ObserveEditor
+Not documented\&.
+.TP
 ObserveForm
 Not documented\&.
 .TP
@@ -16327,6 +16405,9 @@ Format a caption without changing the address used by commands\&.
 .TP
 PublishResult
 Add a completed calculation to the tree before returning control to the script\&.
+.TP
+QueueEditorEdit
+Append a typing run in place\&. Preserve compound selection replacements and separate undo groups without reading any unchanged document text\&.
 .TP
 QueueProperties
 Coalesce command and widget notifications until the current action finishes\&.
@@ -16469,6 +16550,9 @@ Choose a PNG destination for the same plot even if it is renamed while the choos
 ScrollTraceDrop
 Continue scrolling under a stationary pointer, only in the original document\&.
 .TP
+SearchChanged
+Not documented\&.
+.TP
 SelectAxis
 Resolve the original objects at acceptance even after a source rename\&.
 .TP
@@ -16573,6 +16657,9 @@ Refresh menu checkbuttons from the layout, counting floating panes as visible\&.
 .TP
 WatchDraft
 Temporary entries can also be edited by paste, input methods or widget commands\&. The trace belongs to the entry command and disappears with it\&.
+.TP
+WatchEditor
+Only the active document has traces, and only during interface recording\&.
 .TP
 WatchGraph
 Connect property requests, committed edits and graphtoolbar notifications to the session\&.
@@ -17776,6 +17863,45 @@ Action and document path or scratch title\&.
 .RE
 .PP
 .RS -4n
+\fBEditorCommand\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Capture indices before an edit invalidates insert, sel\&.first or end\&. Ignore
+the syntax highlighter, gutter, status queries and non-selection tags\&.
+.RS 4n
+\fBSESSIONOBJ EditorCommand\fP \fIcommand ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+command
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBEditorRange\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ EditorRange\fP \fIt op command\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+t
+Not documented\&.
+.TP
+op
+Not documented\&.
+.TP
+command
+Not documented\&.
+.RE
+.PP
+.RS -4n
 \fBEditorScript\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -17798,6 +17924,24 @@ Tcl commands from the document or its selected range\&.
 \fBReturn value\fR
 .PP
 The script result\&. Clear the evaluation guard for every completion code\&.
+.PP
+.RS -4n
+\fBEditorTab\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ EditorTab\fP \fIoperation ?data?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Not documented\&.
+.TP
+data
+Not documented\&. Optional, default ""\&.
+.RE
 .PP
 .RS -4n
 \fBEditProperty\fR (::spicetracesurfer::gui::Session)
@@ -18064,6 +18208,14 @@ Track the selected page rectangle through resizing, theme changes and redocking\
 .TP
 page
 Notebook placeholder that mapped or changed geometry\&.
+.RE
+.PP
+.RS -4n
+\fBFlushEditorRun\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ FlushEditorRun\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -18673,6 +18825,21 @@ Not documented\&.
 .RS 4n
 \fBSESSIONOBJ ObserveData\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBObserveEditor\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ ObserveEditor\fP \fI?emit?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+emit
+Not documented\&. Optional, default 1\&.
 .RE
 .PP
 .RS -4n
@@ -19296,6 +19463,24 @@ Arguments forwarded unchanged to the evaluator\&.
 \fBReturn value\fR
 .PP
 The local trace name, or an empty result when the evaluator printed help\&.
+.PP
+.RS -4n
+\fBQueueEditorEdit\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Append a typing run in place\&. Preserve compound selection replacements
+and separate undo groups without reading any unchanged document text\&.
+.RS 4n
+\fBSESSIONOBJ QueueEditorEdit\fP \fIedit\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+edit
+Not documented\&.
+.RE
 .PP
 .RS -4n
 \fBQueueProperties\fR (::spicetracesurfer::gui::Session)
@@ -20175,6 +20360,18 @@ Continue scrolling under a stationary pointer, only in the original document\&.
 .RE
 .PP
 .RS -4n
+\fBSearchChanged\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ SearchChanged\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.RE
+.PP
+.RS -4n
 \fBSelectAxis\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -20753,6 +20950,23 @@ surface
 Not documented\&.
 .TP
 entry
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBWatchEditor\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Only the active document has traces, and only during interface recording\&.
+.RS 4n
+\fBSESSIONOBJ WatchEditor\fP \fItext\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+text
 Not documented\&.
 .RE
 .PP

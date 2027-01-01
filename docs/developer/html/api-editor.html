@@ -130,9 +130,11 @@
 <li class="toctree-l3"><a class="reference internal" href="#scroll"><code class="docutils literal notranslate"><span class="pre">Scroll</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#search"><code class="docutils literal notranslate"><span class="pre">Search</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#searchbar"><code class="docutils literal notranslate"><span class="pre">SearchBar</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#searchdraft"><code class="docutils literal notranslate"><span class="pre">SearchDraft</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#showsearch"><code class="docutils literal notranslate"><span class="pre">ShowSearch</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3astyle"><code class="docutils literal notranslate"><span class="pre">style</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asubwidget"><code class="docutils literal notranslate"><span class="pre">subwidget</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#watchsearch"><code class="docutils literal notranslate"><span class="pre">WatchSearch</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -344,7 +346,7 @@ The bundled hl_tcl lexer uses the theme palette and a minimal colour scheme in P
 <section id="confirmpage">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aconfirmpage"></span><span id="index-18"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">ConfirmPage</span></code><a class="headerlink" href="#confirmpage" title="Link to this heading"></a></h3>
 <p>Check an unsaved document, including a background tab.</p>
-<pre class="literal-block"><strong>SCRIPTEDITOROBJ ConfirmPage</strong> <em>page force rememberVar</em></pre>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ ConfirmPage</strong> <em>page force rememberVar ?saveVar?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">page</span></code></dt><dd><p>Stable layout page.</p>
@@ -352,6 +354,8 @@ The bundled hl_tcl lexer uses the theme palette and a minimal colour scheme in P
 <dt><code class="docutils literal notranslate"><span class="pre">force</span></code></dt><dd><p>Allow discarding edits without a question.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">rememberVar</span></code></dt><dd><p>Caller flag shared across all documents in one close request.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">saveVar</span></code></dt><dd><p>Optional caller variable for the path saved during a tab close. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 </dl>
 </section>
@@ -624,11 +628,15 @@ The bundled hl_tcl lexer uses the theme palette and a minimal colour scheme in P
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asearchbar"><span class="std std-ref">SearchBar</span></a></dt><dd><p>Build the shared find, replace and line navigation controls and leave them hidden.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asearchdraft"><span class="std std-ref">SearchDraft</span></a></dt><dd><p>Keep incomplete patterns and line numbers editable without starting a search.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3ashowsearch"><span class="std std-ref">ShowSearch</span></a></dt><dd><p>Select the controls for the requested search mode and transfer keyboard focus.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3astyle"><span class="std std-ref">style</span></a></dt><dd><p>Apply fixed-font defaults and editor-specific overrides without editing the buffer.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asubwidget"><span class="std std-ref">subwidget</span></a></dt><dd><p>Return an editor component by name.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3awatchsearch"><span class="std std-ref">WatchSearch</span></a></dt><dd><p>Each field is a Tk textvariable or checkbutton variable on this document.</p>
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aconstructor">
@@ -849,8 +857,18 @@ point only after the rename succeeds.</p>
 <p>Build the shared find, replace and line navigation controls and leave them hidden.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ SearchBar</strong></pre>
 </section>
+<section id="searchdraft">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asearchdraft"></span><span id="index-82"></span><span id="index-81"></span><h3><code class="docutils literal notranslate"><span class="pre">SearchDraft</span></code><a class="headerlink" href="#searchdraft" title="Link to this heading"></a></h3>
+<p>Keep incomplete patterns and line numbers editable without starting a search.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ SearchDraft</strong> <em>options</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">options</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
+</section>
 <section id="showsearch">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3ashowsearch"></span><span id="index-82"></span><span id="index-81"></span><h3><code class="docutils literal notranslate"><span class="pre">ShowSearch</span></code><a class="headerlink" href="#showsearch" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3ashowsearch"></span><span id="index-84"></span><span id="index-83"></span><h3><code class="docutils literal notranslate"><span class="pre">ShowSearch</span></code><a class="headerlink" href="#showsearch" title="Link to this heading"></a></h3>
 <p>Select the controls for the requested search mode and transfer keyboard focus.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ ShowSearch</strong> <em>mode</em></pre>
 <p class="rubric">Parameters</p>
@@ -860,7 +878,7 @@ point only after the rename succeeds.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3astyle">
-<span id="index-83"></span><span id="id11"></span><h3><code class="docutils literal notranslate"><span class="pre">style</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3astyle" title="Link to this heading"></a></h3>
+<span id="index-85"></span><span id="id11"></span><h3><code class="docutils literal notranslate"><span class="pre">style</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3astyle" title="Link to this heading"></a></h3>
 <p>Apply fixed-font defaults and editor-specific overrides without editing the buffer.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ style</strong> <em>preferences</em></pre>
 <p class="rubric">Parameters</p>
@@ -870,7 +888,7 @@ point only after the rename succeeds.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asubwidget">
-<span id="index-84"></span><span id="id12"></span><h3><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asubwidget" title="Link to this heading"></a></h3>
+<span id="index-86"></span><span id="id12"></span><h3><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asubwidget" title="Link to this heading"></a></h3>
 <p>Return an editor component by name.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ subwidget</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -880,6 +898,16 @@ point only after the rename succeeds.</p>
 </dl>
 <p class="rubric">Return value</p>
 <p>Tk pathname of the requested component.</p>
+</section>
+<section id="watchsearch">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3awatchsearch"></span><span id="index-88"></span><span id="index-87"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchSearch</span></code><a class="headerlink" href="#watchsearch" title="Link to this heading"></a></h3>
+<p>Each field is a Tk textvariable or checkbutton variable on this document.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ WatchSearch</strong> <em>prefix</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">prefix</span></code></dt><dd><p>Not documented.</p>
+</dd>
+</dl>
 </section>
 </section>
 </section>

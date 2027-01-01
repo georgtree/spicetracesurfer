@@ -10,15 +10,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
     }
-    variable ForcedTab WidgetsPaths PropertyTarget PropertyAfter CalculationDataSource Evaluator EvalNamespace Evaluating\
-            FileDataSources SourceRenameEnabled PreviousErrorHandler FocusAfter DragTag DragState DragThreshold\
-            ToggleablePanes PaneVisibility Preferences DefaultFamilies Recording Recorded RecordingMode Executing Managers Previous\
-            PendingAdd GraphState SelectedPage ToolbarAfter ClickSelect
-    variable InterfaceState InterfaceDirty EmitInterface TitleTag
-    variable MenuRoot MenuAction MenuTag
-    variable RecordingOwner RecordedDraft RecordedForm FormDraft
-    variable PreviousConsoleFont PreviousConsoleSide PreviousGrips
-    variable History ActivityView FirstActivity PlotTitles InCursorScript
+    variable ForcedTab WidgetsPaths PropertyTarget PropertyAfter CalculationDataSource Evaluator EvalNamespace\
+            Evaluating FileDataSources SourceRenameEnabled PreviousErrorHandler FocusAfter DragTag DragState\
+            DragThreshold ToggleablePanes PaneVisibility Preferences DefaultFamilies Recording Recorded RecordingMode\
+            Executing Managers Previous PendingAdd GraphState SelectedPage ToolbarAfter ClickSelect InterfaceState\
+            InterfaceDirty EmitInterface TitleTag EditorText EditorEdits EditorPending EditorViews EditorNext\
+            EditorClosing EditorBreak EditorRun EditorStart EditorSave MenuRoot MenuAction MenuTag RecordingOwner\
+            RecordedDraft RecordedForm FormDraft PreviousConsoleFont PreviousConsoleSide PreviousGrips History\
+            ActivityView FirstActivity PlotTitles InCursorScript
     self method preferenceFields {pages} {
         # Check page and field definitions and index the fields by preference name.
         #  pages - Ordered page triples from the session specification.
@@ -604,6 +603,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             after cancel $FocusAfter
         }
         set Recording 0
+        my WatchEditor {}
         ::spicetracesurfer::gui::commands::Uninstall [self]
         # Destroying the root also removes Tk's bind command.
         if {[info exists MenuTag]} {
@@ -4151,6 +4151,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         ::spicetracesurfer::gui::commands::Call $ActivityView WatchSelection [namespace code {my NativeNavigation log}]
         bind $WidgetsPaths(properties) <<PropertyEditChanged>> [namespace code {my NativeNavigation properties}]
         bind $WidgetsPaths(dataPanel) <<NameClosing>> [namespace code {my NativeNavigation name}]
+        set scriptBook [$WidgetsPaths(editor) subwidget layoutManager]
+        bind $scriptBook <<SplitlayoutTabSelected>> +[namespace code {my EditorTab select}]
+        bind $scriptBook <<SplitlayoutChanged>> +[namespace code {my EditorTab change %d}]
+        bind $scriptBook <<SplitlayoutTabScrolled>> +[namespace code {my EditorTab scroll %d}]
+        bind $WidgetsPaths(editor) <<ScriptClosing>> +[namespace code {my EditorTab closing %d}]
         bind $WidgetsPaths(editor) <<ScriptTitleCommitted>> [namespace code {my NativeTitle editor {*}%d}]
         set modifier [expr {[tk windowingsystem] eq {aqua} ? {Option} : {Alt}}]
         # Reserve the first heading press for the fit-all gesture, before Tk queues a sort.
@@ -4401,6 +4406,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             tab -
             plot -
             editor {
+                if {$group eq {editor} && $operation in {new open close selecttab gesture}} {my DirtyInterface editor}
                 if {$operation in {editname rename}} {
                     my DirtyInterface name
                 }
@@ -4432,6 +4438,319 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my Observe logPosition $position [list log sashpos $position]
         }
     }
+    ### Native script editor recording
+    method WatchEditor {text} {
+        # Only the active document has traces, and only during interface recording.
+        if {[info exists EditorText] && ($EditorText ne {}) && [winfo exists $EditorText]} {
+            trace remove execution $EditorText {enter leave} [namespace code {my EditorCommand}]
+            ::spicetracesurfer::gui::commands::Call [winfo parent $EditorText] WatchSearch {}
+        }
+        set EditorText $text
+        set EditorEdits {}
+        set EditorViews {}
+        set EditorPending {}
+        set EditorClosing 0
+        set EditorBreak 0
+        set EditorStart {}
+        set EditorRun {}
+        set EditorSave {}
+        if {$text eq {}} {return}
+        trace add execution $text {enter leave} [namespace code {my EditorCommand}]
+        ::spicetracesurfer::gui::commands::Call [winfo parent $text] WatchSearch [namespace code {my SearchChanged}]
+        my ObserveEditor 0
+    }
+    method SearchChanged {args} {
+        my DirtyInterface editor
+    }
+    method EditorCommand {command args} {
+        # Capture indices before an edit invalidates insert, sel.first or end. Ignore
+        # the syntax highlighter, gutter, status queries and non-selection tags.
+        set op [lindex $command 1]
+        switch -- $op {
+            insert -
+            replace -
+            delete {}
+            mark {
+                if {[lrange $command 2 3] ne {set insert}} {
+                    return
+                }
+            }
+            tag {
+                if {([lindex $command 3] ne {sel}) || ([lindex $command 2] ni {add remove})} {
+                    return
+                }
+            }
+            xview -
+            yview {
+                if {[llength $command] < 3} {
+                    return
+                }
+            }
+            scan {
+                if {[lindex $command 2] ne {dragto}} {
+                    return
+                }
+            }
+            edit {
+                if {[lindex $command 2] ni {undo redo separator}} {
+                    return
+                }
+            }
+            default {
+                return
+            }
+        }
+        set t $EditorText
+        if {[lindex $args end] eq {enter}} {
+            set EditorPending {}
+            if {$Executing} {
+                return
+            }
+            if {$op in {insert replace delete}} {
+                if {[$t cget -state] eq {disabled}} {
+                    return
+                }
+                # Leave malformed widget commands to Tk, including its original error.
+                if {[catch {my EditorRange $t $op $command} edit]} {
+                    return
+                }
+                set EditorPending $edit
+            } elseif {$op in {xview yview scan}} {
+                foreach axis {x y} {
+                    if {(($op eq {scan}) || ($op eq "${axis}view")) && ![dict exists $EditorViews $axis]} {
+                        dict set EditorViews $axis [lindex [$t ${axis}view] 0]
+                    }
+                }
+            } elseif {$op eq {edit}} {
+                set EditorPending [list editor [lindex $command 2]]
+            }
+            return
+        }
+        if {[lindex $args 0] != 0} {
+            return
+        }
+        if {$op eq {edit} && [lindex $command 2] eq {separator}} {
+            # Defer the boundary until an edit actually follows navigation.
+            if {!$Executing} {
+                set EditorBreak 1
+            }
+            return
+        }
+        my DirtyInterface editor
+        if {$Executing} {
+            return
+        }
+        if {$EditorPending ne {}} {
+            my QueueEditorEdit $EditorPending
+        }
+        set EditorPending {}
+    }
+    method EditorRange {t op command} {
+        set first [$t index [lindex $command 2]]
+        if {[$t compare $first > end-1c]} {
+            set first [$t index end-1c]
+        }
+        if {$op ne {insert}} {
+            if {$op eq {delete} && [llength $command] == 3} {
+                set last [$t index "$first +1c"]
+            } else {
+                set last [$t index [lindex $command 3]]
+            }
+            if {[$t compare $last > end-1c]} {
+                set last [$t index end-1c]
+            }
+            if {$op eq {delete}} {
+                if {[$t compare $last <= $first]} {
+                    return
+                }
+                return [list editor delete $first $last]
+            }
+        }
+        set value {}
+        foreach {chars tags} [lrange $command [expr {$op eq {insert} ? 3 : 4}] end] {
+            append value $chars
+        }
+        if {$op eq {replace}} {
+            return [list editor splice $first $last $value]
+        }
+        if {$value ne {}} {
+            return [list editor insert $first $value]
+        }
+        return
+    }
+    method FlushEditorRun {} {
+        if {$EditorStart eq {}} {
+            return
+        }
+        lappend EditorEdits [list editor insert $EditorStart $EditorRun]
+        set EditorRun {}
+        set EditorStart {}
+    }
+    method QueueEditorEdit {edit} {
+        # Append a typing run in place. Preserve compound selection replacements
+        # and separate undo groups without reading any unchanged document text.
+        lassign $edit group op first value
+        if {($EditorStart ne {}) && ($EditorBreak || ($op ne {insert}) || ($first ne $EditorNext))} {
+            my FlushEditorRun
+        }
+        if {$EditorBreak && ($op in {insert delete})} {
+            lappend EditorEdits {editor separator}
+        }
+        set EditorBreak 0
+        set previous [lindex $EditorEdits end]
+        if {$op eq {insert}} {
+            if {([lindex $previous 1] eq {delete}) && ($first eq [lindex $previous 2]) &&\
+                        ![$EditorText cget -autoseparators]} {
+                lset EditorEdits end [list editor splice $first [lindex $previous 3] $value]
+                return
+            }
+            if {$EditorStart eq {}} {
+                set EditorStart $first
+            }
+            append EditorRun $value
+            set EditorNext [$EditorText index "$first + [string length $value] chars"]
+            return
+        }
+        if {($op eq {delete}) && ([lindex $previous 1] eq {delete}) && ($value eq [lindex $previous 2])} {
+            lset EditorEdits end [list editor delete $first [lindex $previous 3]]
+            return
+        }
+        lappend EditorEdits $edit
+    }
+    method ObserveEditor {{emit 1}} {
+        set t $EditorText
+        if {($t eq {}) || ![winfo exists $t]} {
+            return
+        }
+        my FlushEditorRun
+        set point [$t index insert]
+        set selection [$t tag ranges sel]
+        set search [::spicetracesurfer::gui::commands::Call [winfo parent $t] SearchDraft {}]
+        if {$emit} {
+            lassign [dict get $InterfaceState editor] old ranges draft
+            foreach edit $EditorEdits {
+                my RecordAction native $edit
+                # Insertion at the caret advances it. Backspace leaves it at the start.
+                lassign $edit group op first last
+                if {$op eq {separator}} {
+                    continue
+                }
+                if {($op eq {insert}) && ($first eq $old)} {
+                    set lines [split $last \n]
+                    lassign [split $old .] line col
+                    if {[llength $lines] > 1} {
+                        incr line [expr {[llength $lines]-1}]
+                        set col 0
+                    }
+                    incr col [string length [lindex $lines end]]
+                    set old $line.$col
+                } elseif {($op eq {delete}) && ($old in [list $first $last])} {
+                    set old $first
+                } else {
+                    set old {}
+                }
+            }
+            if {($point ne $old) || ($selection ne $ranges) || (($selection ne {}) && [llength $EditorEdits])} {
+                if {$selection eq {}} {
+                    my RecordAction native [list editor cursor $point]
+                } else {
+                    set cmd [list editor select {*}[lrange $selection 0 1]]
+                    if {$point ne [lindex $selection 1]} {
+                        lappend cmd -insert $point
+                    }
+                    my RecordAction native $cmd
+                }
+            }
+            set changes [list]
+            dict for {key value} $search {
+                if {$value ne [dict get $draft $key]} {
+                    lappend changes -$key $value
+                }
+            }
+            if {[llength $changes]} {
+                my RecordAction native [list editor searchdraft {*}$changes]
+            }
+            dict for {axis initial} $EditorViews {
+                set fraction [lindex [$t ${axis}view] 0]
+                if {$fraction != $initial} {
+                    my RecordAction native [list editor view $axis moveto $fraction]
+                }
+            }
+        }
+        dict set InterfaceState editor [list $point $selection $search]
+        set EditorEdits {}
+        set EditorViews {}
+    }
+    method EditorTab {operation {data {}}} {
+        if {!$Recording || ($RecordingMode ne {interface})} {
+            return
+        }
+        set editor $WidgetsPaths(editor)
+        if {$operation eq {change}} {
+            set operation [dict get $data operation]
+            if {$operation ni {movetab deletetab}} {
+                return
+            }
+        }
+        if {$operation eq {closing}} {
+            # A Save chosen in the close prompt can rename a background tab.
+            # Stage its resolved path until splitlayout confirms the removal.
+            lassign $data title path background
+            set EditorSave {}
+            if {$path ne {}} {
+                set active [$editor perform current]
+                if {$background} {
+                    lappend EditorSave [list editor selecttab $title]
+                }
+                lappend EditorSave [list editor saveas $path]
+                if {$background} {
+                    lappend EditorSave [list editor selecttab $active]
+                }
+            }
+        }
+        if {$Executing} {
+            my DirtyInterface editor
+            if {($operation eq {deletetab}) && ($EditorSave ne {}) && ($RecordingOwner eq {editor close})} {
+                my RecordAction owner {*}$EditorSave [list editor close [dict get $data title] -force]
+                set RecordingOwner {}
+                set EditorSave {}
+            }
+            return
+        }
+        if {($operation eq {select}) && $EditorClosing} {
+            return
+        }
+        # The old text widget is still available when selection moves to another page.
+        my SampleInterface 1
+        switch -- $operation {
+            closing {
+                set EditorClosing 1
+                return
+            }
+            select {
+                if {[$editor subwidget text] eq $EditorText} {
+                    return
+                }
+                my RecordValue editor selecttab [$editor perform current]
+            }
+            movetab {
+                set i [dict get $data index]
+                set titles [$editor perform tabs]
+                set target [lindex $titles [expr {$i ? $i-1 : 1}]]
+                my RecordAction native [list editor movetab [lindex $titles $i] $target\
+                                                -side [expr {$i ? "after" : "before"}]]
+                return
+            }
+            scroll {
+                my RecordAction native [list editor tabscroll [dict get $data direction]]
+                return
+            }
+            deletetab {
+                my RecordAction native {*}$EditorSave [list editor close [dict get $data title] -force]
+            }
+        }
+        my WatchEditor [$editor subwidget text]
+    }
     method SampleInterface {emit} {
         # Consume each pending surface once in notification order. Any new notification
         # generated by sampling remains pending for the next boundary.
@@ -4461,6 +4780,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 name {
                     my ObserveName
                 }
+                editor {
+                    if {!$emit && [$WidgetsPaths(editor) subwidget text] ne $EditorText} {
+                        my WatchEditor [$WidgetsPaths(editor) subwidget text]
+                    } else {
+                        my ObserveEditor $emit
+                    }
+                }
                 dialog {
                     my ObserveForm
                 }
@@ -4471,14 +4797,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Start and Clear are the only complete interface snapshots.
         set InterfaceDirty {}
         set InterfaceState {}
+        my WatchEditor {}
         if {![my RecordingInterface]} {
             return
         }
+        my WatchEditor [$WidgetsPaths(editor) subwidget text]
         my RememberInterface
         my DirtyInterface inspector data log preferences properties name
         my SampleInterface 0
     }
-
     method NativeTreeCommit {} {
         if {![my RecordingInterface]} {
             return false
@@ -4570,12 +4897,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return $target
         }
         if {[info exists ::tkcon::PRIV(popup)] && $root eq $::tkcon::PRIV(popup)} {return console}
-        foreach {target model} [list main [$WidgetsPaths(menubarPath) cget -menu] editor [$WidgetsPaths(editor) subwidget menu]] {
-            if {[winfo parent $root] ne $model} {continue}
+        foreach {target model} [list main [$WidgetsPaths(menubarPath) cget -menu]\
+                                        editor [$WidgetsPaths(editor) subwidget menu]] {
+            if {[winfo parent $root] ne $model} {
+                continue
+            }
             for {set i 0} {$i <= [$model index end]} {incr i} {
-                if {[$model type $i] eq {cascade} && [$model entrycget $i -menu] eq $root} {
+                if {([$model type $i] eq {cascade}) && ([$model entrycget $i -menu] eq $root)} {
                     set section [$model entrycget $i -label]
-                    if {$target eq {main} && $section eq {Record}} {return}
+                    if {($target eq {main}) && ($section eq {Record})} {
+                        return
+                    }
                     return [list $target -section $section]
                 }
             }
@@ -4584,7 +4916,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set book [dict get $Managers plot]
             foreach id [$book panes -state docked -tab [$book selecttab]] {
                 set grip [::spicetracesurfer::gui::commands::Call $book HeaderGrip $id]
-                if {$root eq "$grip.add.menu"} {return [list addpane -plot [$book header $id -title]]}
+                if {$root eq "$grip.add.menu"} {
+                    return [list addpane -plot [$book header $id -title]]
+                }
             }
         }
         return
@@ -4592,13 +4926,21 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method MenuActivity {event} {
         # Only a known posting may own a native invocation. A callback can destroy the model.
         lassign $event phase root detail
-        if {$phase ne {finish} && (!$Recording || $RecordingMode ne {interface})} {return}
+        if {($phase ne {finish}) && (!$Recording || ($RecordingMode ne {interface}))} {
+            return
+        }
         switch -- $phase {
             post {
-                if {$Executing && $RecordingOwner ne {menu post}} {return}
-                if {[::spicetracesurfer::gui::commands::menu::Root [self]] ne $root} {return}
+                if {$Executing && ($RecordingOwner ne {menu post})} {
+                    return
+                }
+                if {[::spicetracesurfer::gui::commands::menu::Root [self]] ne $root} {
+                    return
+                }
                 set target [my MenuTarget $root]
-                if {$target eq {}} {return}
+                if {$target eq {}} {
+                    return
+                }
                 set MenuRoot $root
                 if {!$Executing} {
                     my SampleInterface 1
@@ -4606,7 +4948,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
             }
             close {
-                if {$root ne $MenuRoot} {return}
+                if {$root ne $MenuRoot} {
+                    return
+                }
                 set MenuRoot {}
                 if {!$Executing} {
                     my SampleInterface 1
@@ -4614,7 +4958,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
             }
             begin {
-                if {$Executing || $root ne $MenuRoot} {return}
+                if {$Executing || ($root ne $MenuRoot)} {
+                    return
+                }
                 set path [::spicetracesurfer::gui::commands::menu::ActionPath $root $detail]
                 my SampleInterface 1
                 my TabSelected
@@ -4628,7 +4974,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 set Executing 1
             }
             finish {
-                if {$root ne [lindex $MenuAction 0]} {return}
+                if {$root ne [lindex $MenuAction 0]} {
+                    return
+                }
                 lassign $MenuAction model path before
                 set MenuAction {}
                 try {
@@ -4942,9 +5290,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 my Log notice record {Started command recording}
             }
             stop {
+                my WatchEditor {}
                 set Recording 0
                 set InterfaceDirty {}
-                my Log notice record "Stopped recording — [llength $Recorded] commands" [dict create count [llength $Recorded]]
+                my Log notice record "Stopped recording — [llength $Recorded] commands"\
+                        [dict create count [llength $Recorded]]
                 return $Recorded
             }
             clear {

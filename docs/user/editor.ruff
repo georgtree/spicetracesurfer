@@ -58,9 +58,9 @@ Tcl reports a script line, the editor marks it relative to the start of the eval
 | Ctrl+Shift+Enter | Evaluator, selection       | `editor evaluate evaluator -selection` |
 
 The application target runs in `::app`. The evaluator target shares the namespace used by `session evaluate`, including
-`trace`, `derive` and `publish`. Interface mode includes editor commands. Mutation mode skips editing.
-Both modes record public application mutations performed by scripts. A successful `editor close` in interface
-mode replays with `-force`. Review any `editor saveas` paths before running a recording.
+`trace`, `derive` and `publish`. Interface mode includes editor commands. Mutation mode skips editing.  Both modes
+record public application mutations performed by scripts. A successful `editor close` in interface mode replays with
+`-force`. Review any `editor saveas` paths before running a recording.
 
 ```tcl
 panel show {Script editor}
@@ -86,7 +86,29 @@ in application}}`. The pane must be visible for menu posting.
 **Preferences → Script editor** controls `editorFontFamily`, `editorFontSize` (0 follows the fixed-width font),
 `editorTabWidth`, `editorIndent`, `editorHighlight`, `editorNumbers`, `editorCurrent`, `editorWrap` and
 `editorFullTrace`. For example, `prefs set -editorTabWidth 2 -editorWrap true`. The bundled hl_tcl lexer uses the
-command registry and TkCon palette. In Plan 9, commands and strings use black ink, variables have no
-background tint, and the editor uses muted line numbers and ordinary comments. Error lines and TODO comments
-stay red. Matching brackets and selection remain visible. The current line stays shaded when enabled.
-Theme and font changes preserve edits. Global preferences contain no script text or document history.
+command registry and TkCon palette. In Plan 9, commands and strings use black ink, variables have no background tint,
+and the editor uses muted line numbers and ordinary comments. Error lines and TODO comments stay red. Matching brackets
+and selection remain visible. The current line stays shaded when enabled.  Theme and font changes preserve edits. Global
+preferences contain no script text or document history.
+
+### Editing and replay commands
+
+| Command                                  | Behaviour                                                                                                                                                         |
+|------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `editor splice first last text`          | Replace the range from `first` up to but excluding `last` in one undo step.                                                                                       |
+| `editor separator`                       | Start another undo group without changing text.                                                                                                                   |
+| `editor select first last -insert index` | Select a range and set the caret independently, for example at the beginning of a backwards selection. Omitting `-insert` puts the caret at `last`.               |
+| `editor view x` or `editor view y`       | Read the visible interval as two fractions. Append `moveto fraction` or `scroll count units`, `scroll count pages` or `scroll count pixels` to move the viewport. |
+| `editor searchdraft`                     | Read the current tab's search fields and options as a dictionary.                                                                                                 |
+
+Set any combination of `-pattern`, `-replacement`, `-case`, `-regexp`, `-wrap` and `-line` with `editor
+searchdraft`. The three flags take booleans. The text fields can contain incomplete input, including a partial regular
+expression or an empty Go to line field. Editing a draft leaves the script unchanged until you submit an action.
+
+```tcl
+editor search replace
+editor searchdraft -pattern {old name} -replacement {new name} -case true
+editor view y moveto 0.5
+```
+
+View fractions depend on window size, wrapping and fonts. Each tab retains its own search fields.
