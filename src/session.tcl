@@ -17,7 +17,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             InterfaceDirty EmitInterface TitleTag EditorText EditorEdits EditorPending EditorViews EditorNext\
             EditorClosing EditorBreak EditorRun EditorStart EditorSave MenuRoot MenuAction MenuTag RecordingOwner\
             RecordedDraft RecordedForm FormDraft PreviousConsoleFont PreviousConsoleSide PreviousGrips History\
-            ActivityView FirstActivity PlotTitles InCursorScript ConsoleHooks ConsoleText ConsoleBusy ConsoleScroll 
+            ActivityView FirstActivity PlotTitles InCursorScript ConsoleHooks ConsoleText ConsoleBusy ConsoleScroll\
+            ObserverBindings DraftHooks ObserverTags ObserverForms Destroying
     self method preferenceFields {pages} {
         # Check page and field definitions and index the fields by preference name.
         #  pages - Ordered page triples from the session specification.
@@ -51,7 +52,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return $fields
     }
-
     self method preferenceDefault {field} {
         # Resolve a runtime default after the first plot has established RBC capabilities.
         #  field - Preference definition with an optional defaultcommand prefix.
@@ -60,7 +60,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return [dict get $field default]
     }
-
     self method preferenceArguments {fields} {
         # Compile the field definitions into an argparse specification for partial updates.
         #  fields - Indexed field definitions.
@@ -192,7 +191,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 winHeight {label {Window height} type integer default 800 min 480 step 10}
             }
             appearance Appearance {
-                theme {label Theme type enum default dark values {light dark plan9 plan9-dark} actions {setTheme setFonts}}
+                theme {label Theme type enum default dark values {light dark plan9 plan9-dark}\
+                               actions {setTheme setFonts}}
                 fontFamily {label {Interface font} type string default default actions {setFonts}
                                  valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
                 fontSize {label {Interface font size} type integer default 10 min 6 max 40 actions {setFonts}}
@@ -203,14 +203,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             editor {Script editor} {
                 editorFontFamily {label {Editor font} type string default default actions {StyleEditor}
                                   valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
-                editorFontSize {label {Font size (0 follows fixed font)} type integer default 0 min 0 max 72 actions {StyleEditor}}
+                editorFontSize {label {Font size (0 follows fixed font)} type integer default 0 min 0 max 72\
+                                        actions {StyleEditor}}
                 editorTabWidth {label {Spaces per tab} type integer default 4 min 1 max 16 actions {StyleEditor}}
                 editorIndent {label {Automatic indentation} type boolean default true actions {StyleEditor}}
                 editorHighlight {label {Syntax highlighting} type boolean default true actions {StyleEditor}}
                 editorNumbers {label {Line numbers} type boolean default true actions {StyleEditor}}
                 editorCurrent {label {Highlight current line} type boolean default true actions {StyleEditor}}
                 editorWrap {label {Word wrap} type boolean default false actions {StyleEditor}}
-                editorConfirmClose {label {Ask to save modified scripts before closing} type boolean default true actions {StyleEditor}}
+                editorConfirmClose {label {Ask to save modified scripts before closing} type boolean default true\
+                                            actions {StyleEditor}}
                 editorFullTrace {label {Use fully qualified trace lookups on drop} type boolean default false}
             }
             data Data {
@@ -300,52 +302,66 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     cursorAutoPair {label {Pair the first two cursors per orientation} type boolean default true}
                     cursorTrackScope {label {Vertical cursor track scope on click} type enum default all
                                       values {all current} actions {StyleCursors}}
-                    cursorGrabRadius {label {Drag radius (pixels)} type integer default 5 min 0 max 30 actions {StyleCursors}}
+                    cursorGrabRadius {label {Drag radius (pixels)} type integer default 5 min 0 max 30\
+                                              actions {StyleCursors}}
                     confirmAllCursorsRemoval {label {Confirm removal of all cursors} type boolean default true}
                 }
                 appearance Appearance {
-                    cursorColorMode {label {Guide colour mode} type enum default fixed values {fixed sequence} actions {StyleCursors}}
-                    cursorColor {label {Fixed guide colour} type string default auto actions {StyleCursors} colors {auto Auto}
-                                 validate {[::spicetracesurfer::gui::CursorManager validColor $arg]}
-                                 errormsg {Expected a Tk colour or auto}}
-                    cursorLineWidth {label {Guide width (pixels)} type integer default 1 min 1 max 10 actions {StyleCursors}}
+                    cursorColorMode {label {Guide colour mode} type enum default fixed values {fixed sequence}\
+                                             actions {StyleCursors}}
+                    cursorColor {label {Fixed guide colour} type string default auto actions {StyleCursors}\
+                                         colors {auto Auto}\
+                                         validate {[::spicetracesurfer::gui::CursorManager validColor $arg]}\
+                                         errormsg {Expected a Tk colour or auto}}
+                    cursorLineWidth {label {Guide width (pixels)} type integer default 1 min 1 max 10\
+                                             actions {StyleCursors}}
                     cursorDashes {label {Guide pattern} type enum default auto values {auto solid dashed dotted dashdot}
                                   actions {StyleCursors}}
-                    cursorShowPoints {label {Mark waveform intersections} type boolean default true actions {StyleCursors}}
-                    cursorPointSize {label {Point font size (pt)} type integer default 10 min 1 max 48 actions {StyleCursors}}
+                    cursorShowPoints {label {Mark waveform intersections} type boolean default true\
+                                              actions {StyleCursors}}
+                    cursorPointSize {label {Point font size (pt)} type integer default 10 min 1 max 48\
+                                             actions {StyleCursors}}
                 }
                 labels Labels {
                     cursorShowLabels {label {Show cursor labels} type boolean default true actions {StyleCursors}}
-                    cursorLabelPosition {label {Vertical cursor label} type enum default top values {top bottom} actions {StyleCursors}}
+                    cursorLabelPosition {label {Vertical cursor label} type enum default top values {top bottom}\
+                                                 actions {StyleCursors}}
                     cursorHorizontalLabelPosition {label {Horizontal cursor label} type enum default left
                                                    values {left right} actions {StyleCursors}}
                     cursorChartLabelPosition {label {Polar and Smith labels} type enum default topright
                                               values {topleft topright bottomleft bottomright} actions {StyleCursors}}
-                    cursorShowCoordinate {label {Cartesian: show guide coordinate} type boolean default true actions {StyleCursors}}
-                    cursorShowCrossings {label {Cartesian: show crossing values} type boolean default true actions {StyleCursors}}
-                    cursorChartShowCoordinate {label {Polar/Smith: show guide coordinates} type boolean default true actions {StyleCursors}}
-                    cursorChartShowCrossings {label {Polar/Smith: show crossing values} type boolean default true actions {StyleCursors}}
+                    cursorShowCoordinate {label {Cartesian: show guide coordinate} type boolean default true\
+                                                  actions {StyleCursors}}
+                    cursorShowCrossings {label {Cartesian: show crossing values} type boolean default true\
+                                                 actions {StyleCursors}}
+                    cursorChartShowCoordinate {label {Polar/Smith: show guide coordinates} type boolean default true\
+                                                       actions {StyleCursors}}
+                    cursorChartShowCrossings {label {Polar/Smith: show crossing values} type boolean default true\
+                                                      actions {StyleCursors}}
                     cursorPairLabelPosition {label {Vertical and chart pair labels} type enum default top
                             values {top bottom hidden} actions {StyleCursors}}
                     cursorHorizontalPairLabelPosition {label {Horizontal pair labels} type enum default left
                             values {left right hidden} actions {StyleCursors}}
                 }
                 measurements Measurements {
-                    cursorFormat {label {Cursor number format} type string default %.*g actions {StyleCursors StyleCursorTable}
+                    cursorFormat {label {Cursor number format} type string default %.*g\
+                                          actions {StyleCursors StyleCursorTable}
                                   examples {%.*g %.3f %.6f %.3e %.6g engineering eng:%.3f}
                                   validate {[::spicetracesurfer::gui::CursorTable validFormat $arg]}
                                   errormsg {Use one floating-point format such as %.3f, %.3e, %.*g or eng:%.3f}}
                     cursorDigits {label {Precision for .* formats and engineering} type integer default 9 min 1 max 17
                                   actions {StyleCursors StyleCursorTable}}
-                    cursorFollowDrag {label {Select the plot's sheet while dragging} type boolean default true actions {StyleCursorTable}}
+                    cursorFollowDrag {label {Select the plot's sheet while dragging} type boolean default true\
+                                              actions {StyleCursorTable}}
                 }
             }}
             activity {Activity log} {
-                logLevel {label {Minimum recorded severity} type enum default info values {debug info notice warn error critical}
-                          actions {ConfigureActivity}}
+                logLevel {label {Minimum recorded severity} type enum default info\
+                                  values {debug info notice warn error critical} actions {ConfigureActivity}}
                 logNotifyLevel {label {Minimum status bar severity} type enum default notice
                                 values {debug info notice warn error critical}}
-                logMaxEntries {label {Maximum entries} type integer default 5000 min 1 max 1000000 actions {ConfigureActivity}}
+                logMaxEntries {label {Maximum entries} type integer default 5000 min 1 max 1000000\
+                                        actions {ConfigureActivity}}
                 logAutoScroll {label {Follow new entries} type boolean default true actions {ConfigureActivity}}
             }
         }
@@ -365,145 +381,144 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         variable PropertySpec
         const PropertySpec {
             source {
-                name            {editor text action rename}
-                filepath        {label File}
-                filetype        {label Format}
-                csvdelimiter    {label Delimiter}
-                csvheader       {label Header type boolean}
-                csvencoding     {label Encoding}
-                csvbatchsize    {label {Batch size}}
+                name {editor text action rename}
+                filepath {label File}
+                filetype {label Format}
+                csvdelimiter {label Delimiter}
+                csvheader {label Header type boolean}
+                csvencoding {label Encoding}
+                csvbatchsize {label {Batch size}}
                 csvnametemplate {label {Name template}}
-                renameEnabled   {label Renamable type boolean}
+                renameEnabled {label Renamable type boolean}
             }
             rawplot {
                 plotname {label Analysis}
             }
             trace {
-                name               {editor text action rename}
-                numtype            {label {Number type}}
-                stale              {type boolean}
-                axisstatus         {label {Axis status}}
-                axisoverride       {label {Axis mode}}
-                axis               {action traceAxis}
+                name {editor text action rename}
+                numtype {label {Number type}}
+                stale {type boolean}
+                axisstatus {label {Axis status}}
+                axisoverride {label {Axis mode}}
+                axis {action traceAxis}
                 axisrepresentation {label {X representation} editor {choice real imag mag ph} action representation}
-                phaseunits         {label {Phase units}}
-                axisphaseunits     {label {X phase units}}
+                phaseunits {label {Phase units}}
+                axisphaseunits {label {X phase units}}
             }
             plot {
-                locked              {type boolean}
-                title               {editor text action plotRename}
-                inheritpreferences  {label Inherit editor boolean action inherit}
-                showplottitles      {label {Show title} preference showPlotTitles}
-                showplotlegend      {label {Show legends} preference showPlotLegend}
-                renderer            {label Renderer preference plotRenderer}
-                plotgrid            {label {Grid mode} preference plotGrid}
-                tracelabelformat    {label Labels preference traceLabelFormat}
-                legendposition      {preference @LegendPosition}
-                legendrows          {preference @LegendRows}
-                trackresize         {preference trackResize}
-                trackscroll         {preference trackScroll}
+                locked {type boolean}
+                title {editor text action plotRename}
+                inheritpreferences {label Inherit editor boolean action inherit}
+                showplottitles {label {Show title} preference showPlotTitles}
+                showplotlegend {label {Show legends} preference showPlotLegend}
+                renderer {label Renderer preference plotRenderer}
+                plotgrid {label {Grid mode} preference plotGrid}
+                tracelabelformat {label Labels preference traceLabelFormat}
+                legendposition {preference @LegendPosition}
+                legendrows {preference @LegendRows}
+                trackresize {preference trackResize}
+                trackscroll {preference trackScroll}
                 tracklegendposition {preference trackLegendPosition}
-                tracklegendmode     {preference trackLegendMode}
-                datacoordinates     {label {Data coordinates} preference @DataCoordinates}
-                angleunits          {label {Angle units} preference @AngleUnits}
-                smithgrid           {preference smithGrid}
-                cdataformat         {label {Complex input} preference smithDataFormat}
-                z0                  {label {Reference impedance (Ω)} preference smithZ0}
-                mode                {label {Crosshairs mode} editor {choice current closest none disabled} action\
-                                             crosshairs}
-                format              {label {Closest format} action crosshairs}
-                halo                {label {Search halo (px)} editor text action crosshairs}
-                interpolate         {editor boolean action crosshairs}
-                single              {label {Single closest waveform} editor boolean action crosshairs}
-                hide                {label {Hide crosshair lines} editor boolean action crosshairs}
+                tracklegendmode {preference trackLegendMode}
+                datacoordinates {label {Data coordinates} preference @DataCoordinates}
+                angleunits {label {Angle units} preference @AngleUnits}
+                smithgrid {preference smithGrid}
+                cdataformat {label {Complex input} preference smithDataFormat}
+                z0 {label {Reference impedance (Ω)} preference smithZ0}
+                mode {label {Crosshairs mode} editor {choice current closest none disabled} action crosshairs}
+                format {label {Closest format} action crosshairs}
+                halo {label {Search halo (px)} editor text action crosshairs}
+                interpolate {editor boolean action crosshairs}
+                single {label {Single closest waveform} editor boolean action crosshairs}
+                hide {label {Hide crosshair lines} editor boolean action crosshairs}
             }
             track {
-                grid           {label {Grid visibility} editor {choice auto on off} policy gridpolicy}
-                legend         {label {Legend visibility} editor {choice auto on off} policy legendpolicy}
-                gridx          {label {Grid X axis} policy gridxpolicy}
-                gridy          {label {Grid Y axis} policy gridypolicy}
+                grid {label {Grid visibility} editor {choice auto on off} policy gridpolicy}
+                legend {label {Legend visibility} editor {choice auto on off} policy legendpolicy}
+                gridx {label {Grid X axis} policy gridxpolicy}
+                gridy {label {Grid Y axis} policy gridypolicy}
                 legendposition {label {Legend position} preference trackLegendPosition policy legendpositionpolicy}
-                weight         {label {Fit weight} editor text}
-                height         {label {Scroll height (px)} editor text}
-                minheight      {label {Minimum height (px)} editor text}
-                yaxes          {label {Left Y axes}}
-                y2axes         {label {Right Y axes}}
+                weight {label {Fit weight} editor text}
+                height {label {Scroll height (px)} editor text}
+                minheight {label {Minimum height (px)} editor text}
+                yaxes {label {Left Y axes}}
+                y2axes {label {Right Y axes}}
             }
             axis {
-                id             {label {Axis ID}}
-                key            {label {Quantity key}}
-                name           {editor text action axisRename}
-                followname     {label {Title follows name} editor boolean}
-                title          {editor text}
-                limits         {label {Displayed limits}}
-                min            {label Minimum editor text}
-                max            {label Maximum editor text}
-                logscale       {label Logarithmic editor boolean}
-                descending     {label Reversed editor boolean}
-                hide           {label Hidden editor boolean}
-                loose          {label {Round limits} editor {choice false true always}}
-                showticks      {label {Show ticks} editor boolean}
-                stepsize       {label {Major step} editor text}
-                subdivisions   {editor text}
-                rotate         {label {Label angle} editor text}
-                ticklength     {label {Tick length} editor text}
-                linewidth      {label {Line width} editor text}
+                id {label {Axis ID}}
+                key {label {Quantity key}}
+                name {editor text action axisRename}
+                followname {label {Title follows name} editor boolean}
+                title {editor text}
+                limits {label {Displayed limits}}
+                min {label Minimum editor text}
+                max {label Maximum editor text}
+                logscale {label Logarithmic editor boolean}
+                descending {label Reversed editor boolean}
+                hide {label Hidden editor boolean}
+                loose {label {Round limits} editor {choice false true always}}
+                showticks {label {Show ticks} editor boolean}
+                stepsize {label {Major step} editor text}
+                subdivisions {editor text}
+                rotate {label {Label angle} editor text}
+                ticklength {label {Tick length} editor text}
+                linewidth {label {Line width} editor text}
                 titlealternate {label {Alternate title} editor boolean}
             }
             pair {
-                id            {label {Pair ID}}
-                name          {editor text action pairRename}
-                from          {label From}
-                to            {label To}
+                id {label {Pair ID}}
+                name {editor text action pairRename}
+                from {label From}
+                to {label To}
                 labelposition {label {Label position} preference cursorPairLabelPosition action pairPosition}
-                overrides     {label Overrides}
+                overrides {label Overrides}
             }
             cursor {
-                id          {label {Cursor ID}}
-                name        {editor text}
+                id {label {Cursor ID}}
+                name {editor text}
                 orientation {label Orientation}
-                tracks      {label Tracks}
-                position    {label {Requested X} editor text action cursorMove}
-                param       {label {Sweep parameter} editor text action cursorParameter}
-                waveform    {label {Attachment} action cursorAttach}
-                axis        {label {X axis}}
-                mode        {label {Sampling mode} preference cursorMode}
-                crossing    {label Crossing preference cursorCrossing}
-                visible     {editor boolean}
-                locked      {editor boolean}
+                tracks {label Tracks}
+                position {label {Requested X} editor text action cursorMove}
+                param {label {Sweep parameter} editor text action cursorParameter}
+                waveform {label {Attachment} action cursorAttach}
+                axis {label {X axis}}
+                mode {label {Sampling mode} preference cursorMode}
+                crossing {label Crossing preference cursorCrossing}
+                visible {editor boolean}
+                locked {editor boolean}
                 labelposition {preference cursorLabelPosition}
-                colormode   {preference cursorColorMode}
-                color       {preference cursorColor colors {auto Auto inherit Inherit}}
-                linewidth   {preference cursorLineWidth}
-                dashes      {preference cursorDashes}
-                showlabel   {preference cursorShowLabels}
-                showpoints  {preference cursorShowPoints}
+                colormode {preference cursorColorMode}
+                color {preference cursorColor colors {auto Auto inherit Inherit}}
+                linewidth {preference cursorLineWidth}
+                dashes {preference cursorDashes}
+                showlabel {preference cursorShowLabels}
+                showpoints {preference cursorShowPoints}
                 showcoordinate {label {Show guide coordinate} preference cursorShowCoordinate}
                 showcrossings {label {Show crossing values} preference cursorShowCrossings}
-                pointsize   {preference cursorPointSize}
-                overrides   {label {Local overrides}}
+                pointsize {preference cursorPointSize}
+                overrides {label {Local overrides}}
             }
             waveform {
-                selected        {editor boolean action selection}
-                hideplot        {label {Hide waveform} editor boolean}
-                label           {editor text}
-                followlabel     {label {Follow trace label} editor boolean}
-                mapx            {label {X axis} action waveformAxis}
-                mapy            {label {Y axis} action waveformAxis}
-                xdata           {label {X trace}}
-                ydata           {label {Y trace}}
+                selected {editor boolean action selection}
+                hideplot {label {Hide waveform} editor boolean}
+                label {editor text}
+                followlabel {label {Follow trace label} editor boolean}
+                mapx {label {X axis} action waveformAxis}
+                mapy {label {Y axis} action waveformAxis}
+                xdata {label {X trace}}
+                ydata {label {Y trace}}
                 datacoordinates {label {Data coordinates} preference @DataCoordinates policy coordinatepolicy}
                 paraminterpolation {label {Parameter interpolation} editor {choice linear log index}}
-                angleunits      {label {Angle units} preference @AngleUnits policy angleunitpolicy}
-                cdataformat     {label {Complex input} preference smithDataFormat policy cdataformatpolicy}
-                z0              {label {Reference impedance (Ω)} preference smithZ0 policy z0policy}
-                color           {label {Line colour} editor text colors {auto Auto}}
-                linewidth       {label {Line width} editor text}
-                dashes          {editor text}
-                pixels          {label {Symbol size} editor text}
-                outline         {label {Symbol outline} editor text colors {auto Auto}}
-                fill            {label {Symbol fill} editor text colors {auto Auto {} Hollow}}
-                symbol          {editor {choice auto none circle square triangle diamond plus cross arrow splus scross}}
+                angleunits {label {Angle units} preference @AngleUnits policy angleunitpolicy}
+                cdataformat {label {Complex input} preference smithDataFormat policy cdataformatpolicy}
+                z0 {label {Reference impedance (Ω)} preference smithZ0 policy z0policy}
+                color {label {Line colour} editor text colors {auto Auto}}
+                linewidth {label {Line width} editor text}
+                dashes {editor text}
+                pixels {label {Symbol size} editor text}
+                outline {label {Symbol outline} editor text colors {auto Auto}}
+                fill {label {Symbol fill} editor text colors {auto Auto {} Hollow}}
+                symbol {editor {choice auto none circle square triangle diamond plus cross arrow splus scross}}
             }
         }
     }
@@ -581,6 +596,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[info commands ::tkcon::WriteError] ne {}} {
             trace remove execution ::tkcon::WriteError enter [namespace code {my ConsoleError}]
         }
+        set Destroying 1
+        set Recording 0
+        my DetachObservers
         if {[info exists ActivityView]} {
             $ActivityView destroy
             unset ActivityView
@@ -602,18 +620,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[info exists FocusAfter]} {
             after cancel $FocusAfter
         }
-        set Recording 0
-        my WatchEditor {}
-        my WatchConsole 0
         ::spicetracesurfer::gui::commands::Uninstall [self]
         # Destroying the root also removes Tk's bind command.
-        if {[info exists MenuTag]} {
-            bind $MenuTag <<TtkmenuActivity>> {}
-            if {[winfo exists .]} {bindtags . [lsearch -all -inline -not -exact [bindtags .] $MenuTag]}
-        }
-        if {[info exists TitleTag]} {
-            bind $TitleTag <Escape> {}
-        }
         if {[info exists DragTag]} {
             foreach event [bind $DragTag] {
                 bind $DragTag $event {}
@@ -853,7 +861,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                         ttk::style configure $style -activebackground $palette(-active) -activeforeground $menuFg \
                                 -bordercolor $border -separatorcolor $border
                     }
-                    ttk::style configure DialogError.TLabel -foreground [expr {$theme eq {plan9} ? {#990000} : {#ff9393}}]
+                    ttk::style configure DialogError.TLabel\
+                            -foreground [expr {$theme eq {plan9} ? {#990000} : {#ff9393}}]
                 }
                 # preferences widget
                 set sidebar $field
@@ -921,7 +930,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set DefaultFamilies(fontFamily) [font actual TkDefaultFont -family]
             set DefaultFamilies(fixedFontFamily) [font actual TkFixedFont -family]
         }
-        lassign [::ttk::theme::plan9::families $DefaultFamilies(fontFamily) $DefaultFamilies(fixedFontFamily)] \
+        lassign [::ttk::theme::plan9::families $DefaultFamilies(fontFamily) $DefaultFamilies(fixedFontFamily)]\
                 DefaultFamilies(plan9,fontFamily) DefaultFamilies(plan9,fixedFontFamily)
         option add *font TkDefaultFont
         option add *Text.font TkFixedFont
@@ -945,7 +954,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         font configure TkDefaultFont -family $fontFamily -size [dict get $Preferences fontSize]
         font configure TkTextFont -family $fontFamily -size [dict get $Preferences fontSize]
         font configure TkTooltipFont -family $fontFamily -size [dict get $Preferences fontSize]
-        font configure TkHeadingFont -family $fontFamily -size [dict get $Preferences fontSize] \
+        font configure TkHeadingFont -family $fontFamily -size [dict get $Preferences fontSize]\
                 -weight [expr {$plan9 ? {normal} : {bold}}]
         font configure TkFixedFont -family $fixedFontFamily -size [dict get $Preferences fixedFontSize]
         font configure TkMenuFont -family $fontFamily -size [dict get $Preferences fontSize]
@@ -984,9 +993,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             if {$theme in {plan9 plan9-dark}} {
                 set header [$manager configure -headeropts]
                 # Older splitlayout builds share the same package version.
-                if {![dict exists $header -griponly]} {continue}
+                if {![dict exists $header -griponly]} {
+                    continue
+                }
                 if {![info exists PreviousGrips($manager)]} {
-                    set PreviousGrips($manager) [list -showgrip [dict get $header -showgrip] \
+                    set PreviousGrips($manager) [list -showgrip [dict get $header -showgrip]\
                                                          -griponly [dict get $header -griponly]]
                 }
                 $manager configure -headeropts {-showgrip true -griponly true}
@@ -1227,11 +1238,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set WidgetsPaths(dataBook) $book
         set bg [ttk::style lookup TFrame -background]
         set view [::frame $book.body -background $bg -borderwidth 0 -highlightthickness 0]
-        set WidgetsPaths(dataPanel) [DataPanel $view.dataPanel -actioncommand [namespace code {my GuiAction data}]\
-                                             -submitnamecommand [namespace code {my NativeTreeCommit}] {*}$options]
+        set WidgetsPaths(dataPanel) [DataPanel $view.dataPanel\
+                                             -actioncommand [namespace code {my GuiAction data}] {*}$options]
         bind $WidgetsPaths(dataPanel) <<ValidationFailed>> [namespace code {my Log warn source %d}]
-        set WidgetsPaths(properties) [PropertyEditor $view.properties [namespace code {my GuiAction session pickcolor}]\
-                                              [namespace code {my NativeProperty}]]
+        set WidgetsPaths(properties) [PropertyEditor $view.properties [namespace code {my GuiAction session pickcolor}]]
         foreach {key label} {dataPanel Data properties Properties} {
             set page [::frame $book.$key -background $bg -borderwidth 0 -highlightthickness 0]
             foreach event {<Map> <Configure>} {
@@ -1333,7 +1343,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $manager minsize $editorNode 300 200
         set WidgetsPaths(editor) [ScriptEditor $editorFrame.editor [namespace code {my EditorAction}]]
         pack $WidgetsPaths(editor) -fill both -expand 1
-        bind $WidgetsPaths(editor) <<ScriptDisableConfirmation>> [namespace code {my DisableConfirmation editorConfirmClose}]
+        bind $WidgetsPaths(editor) <<ScriptDisableConfirmation>>\
+                [namespace code {my DisableConfirmation editorConfirmClose}]
         bind $WidgetsPaths(editor) <<ScriptActivity>> [namespace code {my EditorActivity %d}]
         dict set ToggleablePanes editor [dict create name {Script editor} frame $editorFrame]
         # Reserve a docking position below the console without mapping an extra window.
@@ -1551,8 +1562,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         try {
             return [my Execute $group $operation {*}$args]
         } on error {message options} {
-            set categories {data source trace trace prefs preferences editor editor record record
-                            plot plot axis plot waveform plot track plot view plot}
+            set categories {data source trace trace prefs preferences editor editor record record\
+                                    plot plot axis plot waveform plot track plot view plot}
             set category [dict getdef $categories $group session]
             if {$operation eq {evaluate}} {
                 set category evaluation
@@ -1694,13 +1705,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  warningsVar - Caller variable collecting diagnostics for the embedded console.
         classvariable PreferenceFields
         upvar 1 $warningsVar warnings
-        set pending {}
-        if {$PreferenceFile eq {} || ![file exists $PreferenceFile]} {
-            return {}
+        set pending [dict create]
+        if {($PreferenceFile eq {}) || ![file exists $PreferenceFile]} {
+            return
         }
         if {[catch {SettingsStore read $PreferenceFile} values]} {
             lappend warnings $values
-            return {}
+            return
         }
         dict for {key value} $values {
             if {![dict exists $PreferenceFields $key]} {
@@ -1722,7 +1733,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             # File operations need resolved paths and any pending preferences draft.
             return [my DelegateMenu PreferenceFileAction $action]
         }
-        set arguments {}
+        set arguments [list]
         if {$action in {import export}} {
             set window [my OpenPreferencesWindow]
             set options [list -parent $window -filetypes {{{Preferences} {.dict}} {{All files} *}}]
@@ -1760,12 +1771,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {![info exists WidgetsPaths(preferences)] || ![winfo exists $WidgetsPaths(preferences)]} {
             set parent [string trimright $WidgetsPaths(topWinPath) .]
             set WidgetsPaths(preferences) [PreferencesWindow $parent.preferences -spec [Session preferenceSpec]\
-                    -actioncommand [namespace code {my Execute prefs}]\
-                    -applycommand [namespace code {my Execute prefs set}]\
-                    -storagecommand [namespace code {my PreferenceFileAction}] -globalenabled [expr {$PreferenceFile ne {}}]]
+                                                   -actioncommand [namespace code {my Execute prefs}]\
+                                                   -applycommand [namespace code {my Execute prefs set}]\
+                                                   -storagecommand [namespace code {my PreferenceFileAction}]\
+                                                   -globalenabled [expr {$PreferenceFile ne {}}]]
         }
-        bind $WidgetsPaths(preferences) <<PreferenceFilterChanged>> [namespace code {my DirtyInterface preferences}]
-        bind $WidgetsPaths(preferences) <<PreferencePageChanged>> [namespace code {my NativeNavigation preferences}]
+        if {$Recording && ($RecordingMode eq {interface})} {
+            my ObservePreferenceEvents
+        }
         bind $WidgetsPaths(preferences) <<ValidationFailed>> [namespace code {my Log warn preferences %d}]
         $WidgetsPaths(preferences) show [my preferences]
     }
@@ -2152,7 +2165,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             if {$wave ne {}} {
                 set required [$object graph element cget $wave -track]
             }
-            dict set fields tracks editor [list checks $choices [list ::spicetracesurfer::gui::CursorManager toggleTrack $required]]
+            dict set fields tracks editor [list checks $choices [list ::spicetracesurfer::gui::CursorManager\
+                                                                         toggleTrack $required]]
             dict set fields tracks display [join [lmap track [dict get $values tracks] {
                 dict get $choices $track
             }] {, }]
@@ -2166,7 +2180,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set tracks [dict getdef $values tracks all]
         set attachment [dict get $values waveform]
         dict set fields waveform editor [list mapped [namespace code [list my CursorWaveformChoices $object $tracks]]\
-                $attachment $attachment]
+                                                 $attachment $attachment]
         if {[dict get $values locked]} {
             dict unset fields position editor
         }
@@ -2177,7 +2191,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             dict set fields $key inherited [expr {![dict exists $values overrides $key]}]
         }
         dict set values overrides [dict keys [dict get $values overrides]]
-        set ordered {}
+        set ordered [dict create]
         foreach key [dict keys $fields] {
             dict set ordered $key [dict get $values $key]
         }
@@ -2244,7 +2258,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             plot {
                 set values [dict remove $values displaytitle titlevisible gridvisible legendvisible\
-                        visibletrackgrids visibletracklegends screenrenderer antialias]
+                                    visibletrackgrids visibletracklegends screenrenderer antialias]
                 set values [dict merge [dict remove $values crosshairs] [dict get $values crosshairs]]
                 set toolbar [$object subwidget graphtoolbar]
                 dict set fields format editor [list choice {*}[$toolbar crosshairs formats]]
@@ -2297,7 +2311,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             dict set field label [dict get $preference label]
         }
         switch -- [dict get $preference type] {
-            boolean {set editor boolean}
+            boolean {
+                set editor boolean
+            }
             enum {
                 set choices [dict get $preference values]
                 if {[dict exists $field policy]} {
@@ -2312,7 +2328,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     set editor [list choice {*}[{*}$command]]
                 }
             }
-            integer - double {set editor text}
+            integer -
+            double {
+                set editor text
+            }
         }
         dict set field editor $editor
         return $field
@@ -2322,7 +2341,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  values - Visible metadata in display order.
         #  fields - Target-specific field definitions.
         #  type - Plot type or empty for unrelated targets.
-        set rows {}
+        set rows [dict create]
         dict for {key value} $values {
             set field [dict getdef $fields $key {}]
             if {[dict exists $field preference]} {
@@ -2359,8 +2378,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  path - Current public address.
         #  values - Visible metadata.
         switch -- $kind {
-            trace {set path [lindex $path 0]}
-            pair - cursor - track - waveform {set path [join $path { · }]}
+            trace {
+                set path [lindex $path 0]
+            }
+            pair -
+            cursor -
+            track -
+            waveform {
+                set path [join $path { · }]
+            }
             axis {
                 set parts [list [lindex $path 0]]
                 if {[dict get $values track] ne {}} {
@@ -2526,7 +2552,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return true
     }
-
     method DataContextMenu {data} {
         # Post the menu for the source, RAW plot or trace under the pointer.
         #  data - Event dictionary with `item`, `tags`, `X` and `Y` fields.
@@ -2690,7 +2715,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         } elseif {![my sourceRenameEnabled $item]} {
             return -code error {Renaming is disabled for this source.}
         }
-        if {$item ne {} && [[$WidgetsPaths(dataPanel) subwidget treeview] item $item -hidden]} {
+        if {($item ne {}) && [[$WidgetsPaths(dataPanel) subwidget treeview] item $item -hidden]} {
             return -code error {The requested row is hidden by the trace filter}
         }
         [dict get $Managers plot] canceltitle
@@ -2748,7 +2773,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method TraceArguments {traces} {
         # Encode current names without inferring nesting from possibly list-shaped names.
         #  traces - Captured trace objects.
-        set paths {}
+        set paths [list]
         foreach trace $traces {
             if {![info object isa object $trace]} {
                 error {A selected trace is no longer available}
@@ -2889,7 +2914,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set initial {}
             set callback [list my AddWithX $window $track $traces $targets]
         }
-        set enabled {}
+        set enabled [list]
         set operation real
         dict for {key candidate} $targets {
             dict set choices $key $key
@@ -2921,12 +2946,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  selected - List containing one candidate path.
         #  operation - Optional complex X projection.
         if {[llength $selected] != 1} {
-            error {Select an X vector.}
+            return -code error {Select an X vector.}
         }
         set x [dict get $targets [lindex $selected 0]]
         set path [my PropertyPath plot $window {}]
         if {![llength $path] || ![info object isa object $x]} {
-            error {The plot or one of the traces is no longer available}
+            return -code error {The plot or one of the traces is no longer available}
         }
         set options [list]
         if {$track ne {}} {
@@ -3041,7 +3066,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
     }
-
     method GetDataSourcesNames {args} {
         # Collect registered names for the requested source category.
         #  args - Source category, one of `file`, `calculation` or `all`.
@@ -3098,11 +3122,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set elapsed [expr {[clock milliseconds] - $started}]
         set message [format {%s "%s" — %d plots, %d traces (%d ms)} $verb $name [dict size $plots] $traces $elapsed]
         my Log notice source $message [dict create source $name file [$source configure -filepath]\
-                plots [dict size $plots] traces $traces durationMs $elapsed]
+                                               plots [dict size $plots] traces $traces durationMs $elapsed]
     }
     method AxisOverrides {} {
         # Inspect only rows with manual axes, without reading any samples.
-        set overrides {}
+        set overrides [dict create]
         foreach trace [$WidgetsPaths(dataPanel) treeview tag has axisOverride] {
             dict set overrides $trace [$trace configure -axisstatus]
         }
@@ -3111,7 +3135,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method CheckAxes {before} {
         # Report lost or incompatible manual axes as one consequence of a file change.
         #  before - Trace identities and statuses before replacement or removal.
-        set affected {}
+        set affected [dict create]
         dict for {trace status} $before {
             if {![info object isa object $trace]} {
                 continue
@@ -3123,7 +3147,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
         if {[dict size $affected]} {
-            my Log warn trace "Manual axes lost or incompatible for [dict size $affected] traces" [dict create axes $affected]
+            my Log warn trace "Manual axes lost or incompatible for [dict size $affected] traces"\
+                    [dict create axes $affected]
         }
     }
     method WaveformCount {} {
@@ -3268,7 +3293,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $source destroy
         my RefreshCalculations $bindings $inherited
         set removed [expr {$count - [my WaveformCount]}]
-        my Log notice source "Removed $name and $removed associated waveforms" [dict create source $name removed $removed]
+        my Log notice source "Removed $name and $removed associated waveforms"\
+                [dict create source $name removed $removed]
         my CheckAxes $overrides
         if {$remember} {
             my DisableConfirmation confirmSourceRemoval
@@ -3607,7 +3633,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #
         # Reveal the console for a nonempty evaluation result without changing its active namespace.
         set result [my GuiAction editor $operation {*}$args]
-        if {$operation eq {evaluate} && $result ne {}} {
+        if {($operation eq {evaluate}) && ($result ne {})} {
             my RevealConsole
             puts $result
         }
@@ -3634,12 +3660,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  script - Tcl commands from the document or its selected range.
         #
         # Returns: The script result. Clear the evaluation guard for every completion code.
-        if {$target eq {evaluator}} {return [my EvaluateScript $script]}
-        if {$Evaluating} {error {Cannot nest session evaluations}}
+        if {$target eq {evaluator}} {
+            return [my EvaluateScript $script]
+        }
+        if {$Evaluating} {
+            return -code error {Cannot nest session evaluations}
+        }
         set Evaluating 1
         try {
             namespace eval ::app $script
-        } finally {set Evaluating 0}
+        } finally {
+            set Evaluating 0
+        }
     }
     method EvaluateScript {script} {
         # Evaluate synchronously, keeping the current TkCon prompt and namespace.
@@ -3880,16 +3912,20 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set steps {}
         set band [winfo pixels $text 15p]
         foreach {view size offset} [list yview [winfo height $text] [expr {$Y - [winfo rooty $text]}]\
-                                        xview [winfo width $text] [expr {$X - [winfo rootx $text]}]] {
-            if {$view eq {xview} && [$text cget -wrap] ne {none}} {continue}
+                                            xview [winfo width $text] [expr {$X - [winfo rootx $text]}]] {
+            if {($view eq {xview}) && ([$text cget -wrap] ne {none})} {
+                continue
+            }
             set edge [expr {min($band, $size / 4)}]
             set distance [expr {min($offset, $size - 1 - $offset)}]
-            if {$distance < 0 || $distance >= $edge} {continue}
+            if {($distance < 0) || ($distance >= $edge)} {
+                continue
+            }
             lassign [$text $view] first last
             set speed [expr {$distance < $edge / 3 ? 2 : 1}]
-            if {$offset < $edge && $first > 0} {
+            if {($offset < $edge) && ($first > 0)} {
                 lappend steps $view [expr {-$speed}]
-            } elseif {$offset >= $size - $edge && $last < 1} {
+            } elseif {($offset >= $size - $edge) && ($last < 1)} {
                 lappend steps $view $speed
             }
         }
@@ -3900,13 +3936,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         dict unset DragState scroll
         lassign [dict get $DragState point] X Y
         set text [dict get $DragState caret]
-        if {![winfo exists $text] || $text ne [$WidgetsPaths(editor) subwidget text] ||
-                [winfo containing -displayof $text $X $Y] ne $text || [$text cget -state] ne {normal}} {
+        if {![winfo exists $text] || ($text ne [$WidgetsPaths(editor) subwidget text]) ||\
+                    ([winfo containing -displayof $text $X $Y] ne $text) || ([$text cget -state] ne {normal})} {
             my TraceDrag cancel
             return
         }
         set steps [my TraceScrollSteps $text $X $Y]
-        if {![llength $steps]} {return}
+        if {![llength $steps]} {
+            return
+        }
         foreach {view count} $steps {
             $text $view scroll $count units
         }
@@ -3951,9 +3989,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  target - Destination returned by FindDropTarget, or empty to restore the cursor.
         lassign $target destination index
         switch -- $destination {
-            editor {set text [$WidgetsPaths(editor) subwidget text]}
-            console {set text $::tkcon::PRIV(console)}
-            default {set text {}}
+            editor {
+                set text [$WidgetsPaths(editor) subwidget text]
+            }
+            console {
+                set text $::tkcon::PRIV(console)
+            }
+            default {
+                set text {}
+            }
         }
         set previous [dict getdef $DragState caret {}]
         set origin [namespace current]::dropOrigin
@@ -3968,7 +4012,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 # A mark follows any console output inserted ahead of the draft during the drag.
                 $text mark set $origin insert
                 dict set DragState caretOptions [list -insertunfocussed [$text cget -insertunfocussed]\
-                        -insertwidth [$text cget -insertwidth]]
+                                                         -insertwidth [$text cget -insertwidth]]
                 $text configure -insertunfocussed solid -insertwidth 2p
             }
         }
@@ -4000,7 +4044,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[$target compare $index > end-1c]} {
             set index [$target index end-1c]
         }
-        if {![my WritableIndex $destination $target $index]} {return}
+        if {![my WritableIndex $destination $target $index]} {
+            return
+        }
         return [list $destination $index]
     }
     method WritableIndex {destination text index} {
@@ -4008,8 +4054,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  destination - editor or console.
         #  text - Tk text widget.
         #  index - Resolved insertion position.
-        return [expr {[$text cget -state] eq {normal} && [$text compare $index <= end-1c] &&
-                ($destination eq {editor} || [$text compare $index >= limit])}]
+        return [expr {([$text cget -state] eq {normal}) && [$text compare $index <= end-1c] &&\
+                              (($destination eq {editor}) || [$text compare $index >= limit])}]
     }
     method InsertTrace {destination index traces} {
         # Insert literal vector lookups as one edit without evaluating the draft or loading samples.
@@ -4024,18 +4070,26 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set text $::tkcon::PRIV(console)
             set context [my ConsoleContext {}]
         }
-        if {$index eq {end}} {set index end-1c}
+        if {$index eq {end}} {
+            set index end-1c
+        }
         set index [$text index $index]
         if {![my WritableIndex $destination $text $index]} {
             return -code error "Expected a writable position in the $destination"
         }
-        set expressions {}
+        set expressions [list]
         foreach trace $traces {
             set path [$trace path]
             switch -- $context {
-                evaluator {set command [list trace {*}$path]}
-                app {set command [list trace vector $path]}
-                default {set command [list ::app::trace vector $path]}
+                evaluator {
+                    set command [list trace {*}$path]
+                }
+                app {
+                    set command [list trace vector $path]
+                }
+                default {
+                    set command [list ::app::trace vector $path]
+                }
             }
             lappend expressions "\[$command\]"
         }
@@ -4059,9 +4113,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  path - Source, optional RAW plot and trace name.
         return [$Evaluator trace {*}$path]
     }
-
     ### Recording menu
-
     method CreateRecordingMenu {model} {
         # Add the Record cascade to the application menu and register its posting callback.
         #  model - Tk menu model used by the application menubar.
@@ -4074,7 +4126,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $menu add command -label Clear -command [namespace code {my GuiAction record clear}]
         $menu add command -label Save... -command [namespace code {my GuiAction record saveas}]
     }
-
     method RecordingMenuState {menu} {
         # Refresh the Record menu just before posting it.
         #  menu - Record submenu whose entries reflect the current session.
@@ -4090,7 +4141,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             $menu entryconfigure $label -state [expr {[llength $Recorded] ? {normal} : {disabled}}]
         }
     }
-
     method SaveRecording {} {
         # Ask for a script path and submit the save command after the user confirms replacement.
         #
@@ -4101,16 +4151,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return
     }
-
     ### Command execution and recording
-
     method InstallActions {} {
         # Initialize the session recorder and connect the panels after their widgets exist.
         #
         # Install overrides for actions the session can execute directly. Observe completed layout edits
         # and changes in both the initial plot windows and windows created later.
-        set InterfaceState {}
-        set InterfaceDirty {}
+        set InterfaceState [dict create]
+        set InterfaceDirty [dict create]
         set Recording 0
         set RecordingOwner {}
         set RecordingMode mutation
@@ -4118,55 +4166,196 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set Recorded {}
         set panel $WidgetsPaths(plotsPanel)
         set book [::spicetracesurfer::gui::commands::PlotLayout [self]]
-        set PlotTitles {}
+        set PlotTitles [dict create]
         set Managers [dict create plot $book panel $WidgetsPaths(topLayout)]
         dict for {kind manager} $Managers {
             bind $manager <<SplitlayoutChanged>> +[namespace code [list my LayoutChanged $kind %d]]
             $manager configure -headeractioncommand [namespace code [list my HeaderAction $kind]]
         }
         $book configure -tabaddcommand [namespace code {my NewTab}] -tabclosevalcommand [namespace code {my ConfirmTab}]
-        bind $book <<SplitlayoutTabSelected>> +[namespace code {my TabSelected}]
         bind $panel <<PlotsPanelGraphAdded>> +[namespace code {my GraphAdded %d}]
         foreach w [$panel plotWindows] {
             my WatchGraph $w
         }
         set data $WidgetsPaths(dataPanel)
         set tree [$data subwidget treeview]
-        bind $tree <<TreeviewSelect>> +[namespace code {my NativeNavigation data}]
-        foreach event {<KeyRelease> <ButtonRelease-1> <<DataViewportChanged>>} {
-            bind $tree $event +[namespace code {my DirtyInterface data}]
-        }
-        bind $WidgetsPaths(properties) <<PropertyOpened>> [namespace code {my WatchDraft properties %d}]
-        bind $WidgetsPaths(properties) <<PropertyNavigation>> [namespace code {my DirtyInterface properties}]
-        bind $WidgetsPaths(dataPanel) <<NameOpened>> [namespace code {my WatchDraft name %d}]
-        bind $WidgetsPaths(dataPanel) <<NameClosed>> [namespace code {my NativeNavigation name}]
-        bind $WidgetsPaths(dataBook) <<NotebookTabChanged>> +[namespace code {my NativeNavigation inspector}]
         set MenuRoot {}
         set MenuAction {}
         set MenuTag [self namespace]::menuActivity
-        bind $MenuTag <<TtkmenuActivity>> [namespace code {my MenuActivity %d}]
-        bindtags . [linsert [bindtags .] 0 $MenuTag]
         set TitleTag [self namespace]::inlineTitle
-        bind $TitleTag <Escape> [namespace code {my CancelNativeTitle}]
-        my WatchTitleEditors $WidgetsPaths(topWinPath)
-        ::spicetracesurfer::gui::commands::Call $ActivityView WatchSelection [namespace code {my NativeNavigation log}]
-        bind $WidgetsPaths(properties) <<PropertyEditChanged>> [namespace code {my NativeNavigation properties}]
-        bind $WidgetsPaths(dataPanel) <<NameClosing>> [namespace code {my NativeNavigation name}]
-        set scriptBook [$WidgetsPaths(editor) subwidget layoutManager]
-        bind $scriptBook <<SplitlayoutTabSelected>> +[namespace code {my EditorTab select}]
-        bind $scriptBook <<SplitlayoutChanged>> +[namespace code {my EditorTab change %d}]
-        bind $scriptBook <<SplitlayoutTabScrolled>> +[namespace code {my EditorTab scroll %d}]
-        bind $WidgetsPaths(editor) <<ScriptClosing>> +[namespace code {my EditorTab closing %d}]
-        bind $WidgetsPaths(editor) <<ScriptTitleCommitted>> [namespace code {my NativeTitle editor {*}%d}]
+        set ObserverBindings [dict create]
+        set ObserverForms [dict create]
+        set ObserverTags [dict create]
+        set DraftHooks [dict create]
         set modifier [expr {[tk windowingsystem] eq {aqua} ? {Option} : {Alt}}]
         # Reserve the first heading press for the fit-all gesture, before Tk queues a sort.
-        bind $tree <$modifier-Button-1> {if {[%W identify region %x %y] eq {heading}} {break}}
-        bind $tree <$modifier-Double-Button-1> [namespace code {my GuiAction data autofit; break}]
-        bind $tree <asterisk> [namespace code {my ExpandSubtree; break}]
-        bind $tree <<TreeviewOpen>> +[namespace code {my BranchChanged expand}]
-        bind $tree <<TreeviewClose>> +[namespace code {my BranchChanged collapse}]
+        bind $tree <$modifier-Button-1> {
+            if {[%W identify region %x %y] eq {heading}} {
+                break
+            }
+        }
+        bind $tree <$modifier-Double-Button-1> [namespace code {
+            my GuiAction data autofit
+            break
+        }]
+        bind $tree <asterisk> [namespace code {
+            my ExpandSubtree
+            break
+        }]
     }
-
+    ### Recording observer lifecycle
+    method ObserverBind {widget event script} {
+        # Append one session-owned line. Keep the widget's own binding order and
+        # any other listeners installed before or during the recording.
+        set key [list $widget $event $script]
+        if {$script ni [split [bind $widget $event] \n]} {
+            bind $widget $event +$script
+            dict set ObserverBindings $key 1
+        }
+    }
+    method ObserverTag {widget tag} {
+        if {$tag ni [bindtags $widget]} {
+            bindtags $widget [linsert [bindtags $widget] 0 $tag]
+            dict set ObserverTags [list $widget $tag] 1
+        }
+    }
+    method DetachObservers {} {
+        # A session can be destroyed before InstallActions or after a widget vanished.
+        if {![info exists ObserverBindings]} {
+            return
+        }
+        my WatchEditor {}
+        my WatchConsole 0
+        foreach key [dict keys $ObserverBindings] {
+            lassign $key w event script
+            if {![winfo exists $w]} {
+                continue
+            }
+            set lines [split [bind $w $event] \n]
+            if {$script in $lines} {
+                bind $w $event [join [lsearch -all -inline -not -exact $lines $script] \n]
+            }
+        }
+        set ObserverBindings [dict create]
+        foreach key [dict keys $ObserverTags] {
+            lassign $key w tag
+            if {[winfo exists $w]} {
+                bindtags $w [lsearch -all -inline -not -exact [bindtags $w] $tag]
+            }
+        }
+        set ObserverTags [dict create]
+        bind $MenuTag <<TtkmenuActivity>> {}
+        bind $TitleTag <Escape> {}
+        foreach key [dict keys $DraftHooks] {
+            lassign $key entry prefix
+            if {[winfo exists $entry]} {
+                trace remove execution $entry leave $prefix
+            }
+        }
+        set DraftHooks [dict create]
+        foreach form [dict keys $ObserverForms] {
+            if {[info object isa typeof ::$form ::spicetracesurfer::gui::ModalDialog]} {
+                ::spicetracesurfer::gui::commands::Call $form ActionCommand {}
+            }
+        }
+        set ObserverForms [dict create]
+        foreach key {properties dataPanel} {
+            if {[winfo exists $WidgetsPaths($key)]} {
+                ::spicetracesurfer::gui::commands::Call $WidgetsPaths($key) RecordingCommit {}
+            }
+        }
+        if {$MenuAction ne {}} {
+            set MenuAction {}
+            set RecordingOwner {}
+            set Executing 0
+        }
+        set InterfaceDirty [dict create]
+        set InterfaceState [dict create]
+        set RecordedForm {}
+        set FormDraft [dict create]
+        set RecordedDraft [dict create]
+    }
+    method ObserveGraphEvents {w} {
+        set toolbar [$w subwidget graphtoolbar]
+        my ObserverBind $w <<PlotWindowHeightsInitialized>> [namespace code [list my SampleWindow $w 1]]
+        foreach event {GraphtoolbarViewChanged GraphtoolbarLegendChanged GraphtoolbarCrosshairsChanged} {
+            my ObserverBind $toolbar <<$event>> [namespace code [list my SampleWindow $w 1]]
+        }
+    }
+    method ObservePreferenceEvents {} {
+        my ObserverBind $WidgetsPaths(preferences) <<PreferenceFilterChanged>>\
+                [namespace code {my DirtyInterface preferences}]
+        my ObserverBind $WidgetsPaths(preferences) <<PreferencePageChanged>>\
+                [namespace code {my NativeNavigation preferences}]
+    }
+    method AttachObservers {} {
+        # Both modes capture native mutations. Interface-only widgets are bound
+        # before the silent snapshot, including editors already open at start.
+        set book [dict get $Managers plot]
+        set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+        my ObserverBind $book <<SplitlayoutTabSelected>> [namespace code {my TabSelected}]
+        my ObserverBind $tree <<TreeviewOpen>> [namespace code {my BranchChanged expand}]
+        my ObserverBind $tree <<TreeviewClose>> [namespace code {my BranchChanged collapse}]
+        foreach w [$WidgetsPaths(plotsPanel) plotWindows] {
+            my ObserveGraphEvents $w
+        }
+        if {$RecordingMode ne {interface}} {
+            return
+        }
+        my ObserverBind $tree <<TreeviewSelect>> [namespace code {my NativeNavigation data}]
+        foreach event {<KeyRelease> <ButtonRelease-1> <<DataViewportChanged>>} {
+            my ObserverBind $tree $event [namespace code {my DirtyInterface data}]
+        }
+        my ObserverBind $WidgetsPaths(properties) <<PropertyOpened>> [namespace code {my WatchDraft properties %d}]
+        my ObserverBind $WidgetsPaths(properties) <<PropertyNavigation>> [namespace code {my DirtyInterface properties}]
+        my ObserverBind $WidgetsPaths(dataPanel) <<NameOpened>> [namespace code {my WatchDraft name %d}]
+        my ObserverBind $WidgetsPaths(dataPanel) <<NameClosed>> [namespace code {my NativeNavigation name}]
+        my ObserverBind $WidgetsPaths(dataBook) <<NotebookTabChanged>> [namespace code {my NativeNavigation inspector}]
+        bind $MenuTag <<TtkmenuActivity>> [namespace code {my MenuActivity %d}]
+        my ObserverTag . $MenuTag
+        bind $TitleTag <Escape> [namespace code {my CancelNativeTitle}]
+        my WatchTitleEditors $WidgetsPaths(topWinPath)
+        ::spicetracesurfer::gui::commands::Call $ActivityView WatchSelection [namespace code {my ObserverBind}]\
+                [namespace code {my NativeNavigation log}]
+        my ObserverBind $WidgetsPaths(properties) <<PropertyEditChanged>>\
+                [namespace code {my NativeNavigation properties}]
+        my ObserverBind $WidgetsPaths(dataPanel) <<NameClosing>> [namespace code {my NativeNavigation name}]
+        set scriptBook [$WidgetsPaths(editor) subwidget layoutManager]
+        my ObserverBind $scriptBook <<SplitlayoutTabSelected>> [namespace code {my EditorTab select}]
+        my ObserverBind $scriptBook <<SplitlayoutChanged>> [namespace code {my EditorTab change %d}]
+        my ObserverBind $scriptBook <<SplitlayoutTabScrolled>> [namespace code {my EditorTab scroll %d}]
+        my ObserverBind $WidgetsPaths(editor) <<ScriptClosing>> [namespace code {my EditorTab closing %d}]
+        my ObserverBind $WidgetsPaths(editor) <<ScriptTitleCommitted>> [namespace code {my NativeTitle editor {*}%d}]
+        foreach manager [dict values $Managers] {
+            foreach id [$manager panes -state floating] {
+                my WatchTitleEditors [$manager frame $id]
+            }
+        }
+        foreach manager [list $book $scriptBook] {
+            set edit [$manager titleedit]
+            if {$edit eq {}} {
+                continue
+            }
+            if {[dict get $edit kind] eq {tab}} {
+                set entry $manager.notebook.tabEditor
+            } else {
+                set entry [::spicetracesurfer::gui::commands::Call $manager HeaderGrip [dict get $edit id]].titleEditor
+            }
+            if {[winfo exists $entry]} {
+                my WatchTitleEntry $entry
+            }
+        }
+        if {[info exists WidgetsPaths(preferences)] && [winfo exists $WidgetsPaths(preferences)]} {
+            my ObservePreferenceEvents
+        }
+        foreach {key surface method} {properties properties NativeProperty dataPanel name NativeTreeCommit} {
+            set input [::spicetracesurfer::gui::commands::Call $WidgetsPaths($key) RecordingCommit\
+                               [namespace code [list my $method]]]
+            if {[winfo exists $input]} {
+                my WatchDraft $surface $input
+            }
+        }
+    }
     ### Native interface recording
     method RecordingInterface {} {
         return [expr {[info exists Recording] && $Recording && !$Executing && ($RecordingMode eq {interface})}]
@@ -4407,7 +4596,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             tab -
             plot -
             editor {
-                if {$group eq {editor} && $operation in {new open close selecttab gesture}} {my DirtyInterface editor}
+                if {($group eq {editor}) && ($operation in {new open close selecttab gesture})} {
+                    my DirtyInterface editor
+                }
                 if {$operation in {editname rename}} {
                     my DirtyInterface name
                 }
@@ -4598,10 +4789,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {($action in {FindBox Find Copy Cut Paste EvalCmd Expand}) && [lindex $words 0] ne $ConsoleText} {
             return
         }
-        if {$action in {clr dis} && $words ne {invoke}} {
+        if {($action in {clr dis}) && ($words ne {invoke})} {
             return
         }
-        if {$action eq {Context} && [lindex $words 0] ne {namespace}} {
+        if {($action eq {Context}) && ([lindex $words 0] ne {namespace})} {
             return
         }
         if {$enter && ($action in {Load Save EvalCmd Paste}) && ($RecordingOwner eq {menu invoke})} {
@@ -4723,14 +4914,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             ::spicetracesurfer::gui::commands::Call [winfo parent $EditorText] WatchSearch {}
         }
         set EditorText $text
-        set EditorEdits {}
-        set EditorViews {}
+        set EditorEdits [list]
+        set EditorViews [dict create]
         set EditorPending {}
         set EditorClosing 0
         set EditorBreak 0
         set EditorStart {}
         set EditorRun {}
-        set EditorSave {}
+        set EditorSave [list]
         if {$text eq {}} {
             return
         }
@@ -4830,7 +5021,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set first [$t index end-1c]
         }
         if {$op ne {insert}} {
-            if {$op eq {delete} && [llength $command] == 3} {
+            if {($op eq {delete}) && ([llength $command] == 3)} {
                 set last [$t index "$first +1c"]
             } else {
                 set last [$t index [lindex $command 3]]
@@ -5074,19 +5265,24 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method ResetInterface {} {
-        # Start and Clear are the only complete interface snapshots.
-        set InterfaceDirty {}
-        set InterfaceState {}
-        my WatchEditor {}
-        my WatchConsole 0
-        if {![my RecordingInterface]} {
-            return
+        # Start and Clear use the same teardown and silent baseline. Do not leave
+        # partially attached observers if a widget disappears during setup.
+        my DetachObservers
+        try {
+            my AttachObservers
+            if {$RecordingMode ne {interface}} {
+                return
+            }
+            my WatchEditor [$WidgetsPaths(editor) subwidget text]
+            my WatchConsole 1
+            my RememberInterface
+            my DirtyInterface inspector data log preferences properties name
+            my SampleInterface 0
+        } on error {message options} {
+            set Recording 0
+            my DetachObservers
+            return -options $options $message
         }
-        my WatchEditor [$WidgetsPaths(editor) subwidget text]
-        my WatchConsole 1
-        my RememberInterface
-        my DirtyInterface inspector data log preferences properties name
-        my SampleInterface 0
     }
     method NativeTreeCommit {} {
         if {![my RecordingInterface]} {
@@ -5127,6 +5323,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set prefix [namespace code [list my DraftChanged $surface]]
         if {[list leave $prefix] ni [trace info execution $entry]} {
             trace add execution $entry leave $prefix
+            dict set DraftHooks [list $entry $prefix] 1
         }
     }
     method DraftChanged {surface command code result op} {
@@ -5137,22 +5334,19 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method WatchTitleEditors {top} {
         # Splitlayout promotes existing frames to toplevels. Install the binding once per frame.
-        set script [namespace code {my TitleMapped %W}]
-        if {$script ni [split [bind $top <Map>] \n]} {
-            bind $top <Map> +$script
-        }
+        my ObserverBind $top <Map> [namespace code {my TitleMapped %W}]
     }
     method TitleMapped {entry} {
         if {![winfo exists $entry] || ([winfo name $entry] ni {tabEditor titleEditor})} {
             return
         }
         my NativeNavigation name
+        my WatchTitleEntry $entry
+    }
+    method WatchTitleEntry {entry} {
         my WatchDraft name $entry
-        # Splitlayout installs its own Escape binding after mapping the entry.
-        set tags [bindtags $entry]
-        if {$TitleTag ni $tags} {
-            bindtags $entry [linsert $tags 0 $TitleTag]
-        }
+        # Cancel before splitlayout destroys the entry.
+        my ObserverTag $entry $TitleTag
     }
     method CancelNativeTitle {} {
         if {![my RecordingInterface]} {
@@ -5279,12 +5473,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method DelegateMenu {method args} {
         # Release the menu owner while a resolved action (or a cancellation) is handled.
         my RecordAction owner {menu close}
+        set native [expr {$MenuAction ne {}}]
         set RecordingOwner {}
         set Executing 0
         try {
             return [my $method {*}$args]
         } finally {
-            set Executing 1
+            # A recording control can detach the listener before the native finish event.
+            set Executing [expr {!$native || ($MenuAction ne {})}]
         }
     }
     method FinishRecordingAction {} {
@@ -5294,7 +5490,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my Baseline
         my SampleInterface 0
     }
-
     method OwnInterface {group operation argv} {
         # An unresolved RAW choice has no replayable opener. Keep its final data open instead.
         if {($group in {dialog dropdown}) && ([my ActiveDialog] eq "$WidgetsPaths(dataPanel).rawDialect")} {
@@ -5451,7 +5646,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my FinishRecordingAction
         }
     }
-
     method ExecuteInterface {ensemble group operation argv} {
         # Stage native edits until validation succeeds. A failed Apply leaves the draft editable.
         set pending {}
@@ -5501,7 +5695,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return $result
     }
-
     method RememberInterface {{group {}} {operation {}} {before {}}} {
         # Snapshot only replayable input. A page change must not consume unsubmitted field edits.
         set window [my OpenPreferencesWindow]
@@ -5526,13 +5719,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set FormDraft {}
         } elseif {($group eq {}) || ($form ne $RecordedForm) || ($group in {dialog dropdown})} {
             set RecordedForm $form
+            dict set ObserverForms $form 1
             my DirtyInterface dialog
             ::spicetracesurfer::gui::commands::Call $form ActionCommand [namespace code {my Execute dialog}]\
                     [namespace code {my NativeNavigation dialog}] [namespace code {my DirtyInterface dialog}]\
-                    [namespace code {my WatchDraft dialog}]
+                    [namespace code {my WatchDraft dialog}] [namespace code {my ObserverBind}]
         }
     }
-
     method Baseline {} {
         # Remember the current layouts, selected page and graph state without recording changes.
         #
@@ -5544,25 +5737,29 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set SelectedPage [[dict get $Managers plot] selecttab]
         my SampleGraphs 0
     }
-
     method RecordingControl {operation args} {
         # Control the session buffer or write its commands as a UTF-8 Tcl script.
         #  operation - One of start, mode, stop, clear, status, commands or save.
-        #  args - For start, the recording mode. For save, the output path followed by a boolean allowing replacement. Otherwise empty.
+        # args - For start, the recording mode. For save, the output path followed by a boolean allowing
+        #  replacement. Otherwise empty.
         #
         # Start resets the buffer. Clear preserves the recording mode. Stop, commands and save collect
         # pending tab and graph changes before reading the buffer.
         #
-        # Returns: The selected mode for mode, the recording flag for status, command lists for commands or stop, the path for save,
-        # or an empty string for start or clear.
+        # Returns: The selected mode for mode, the recording flag for status, command lists for commands or stop, the
+        # path for save, or an empty string for start or clear.
         if {$Recording && $operation in {stop commands save}} {
             my SampleInterface 1
             my TabSelected
             my SampleGraphs 1
         }
-        if {$operation in {start clear stop}} {set MenuRoot {}}
+        if {$operation in {start clear stop}} {
+            set MenuRoot {}
+        }
         switch -- $operation {
-            mode {return $RecordingMode}
+            mode {
+                return $RecordingMode
+            }
             start {
                 set RecordingMode [lindex $args 0]
                 my Baseline
@@ -5572,10 +5769,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 my Log notice record {Started command recording}
             }
             stop {
-                my WatchEditor {}
-                my WatchConsole 0
                 set Recording 0
-                set InterfaceDirty {}
+                my DetachObservers
                 my Log notice record "Stopped recording — [llength $Recorded] commands"\
                         [dict create count [llength $Recorded]]
                 return $Recorded
@@ -5613,9 +5808,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return
     }
-
     ### GUI actions
-
     method RenameItem {item name} {
         # Resolve the edited row at submission time and dispatch the same command as TkCon.
         #  item - Source or calculation trace object.
@@ -5626,7 +5819,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my Execute data rename [$item configure -name] $name
         }
     }
-
     method PlotTrace {action traces graph {track {}}} {
         # Translate a drop or menu choice using the live graph address.
         #  action - Waveform operation, add or adddialog.
@@ -5646,7 +5838,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return [my GuiAction waveform $action [$manager header $id -title] {*}[my TraceArguments $traces] {*}$options]
     }
-
     method NewTab {book} {
         # Handle the plot notebook's add button through the tab ensemble.
         #  book - Plot splitlayout manager invoking the callback.
@@ -5655,7 +5846,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my GuiAction tab add
         return [$book selecttab]
     }
-
     method HeaderAction {kind manager data} {
         # Route lock and unlock through the public command before splitlayout acts.
         #  kind - Command group, panel for the main layout or plot for the plot notebook.
@@ -5679,9 +5869,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my GuiAction $kind lock [$manager header [dict get $data id] -title] [expr {$action eq {lock}}]
         return false
     }
-
     ### Tree and layout notifications
-
     method ExpandSubtree {} {
         # Expand the focused branch and record its descendants in a single operation.
         set tree [$WidgetsPaths(dataPanel) subwidget treeview]
@@ -5707,7 +5895,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set path [::spicetracesurfer::gui::commands::data::ItemPath $tree $row]
         my RecordAction native [list data $operation -path $path]
     }
-
     method RecordTitle {group operation title} {
         # Append a command that takes one literal title, escaping the help switch if necessary.
         #  group - Public ensemble name.
@@ -5721,7 +5908,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my RecordAction native [list $group $operation $title]
         }
     }
-
     method TabSelected {} {
         # Record the selected tab by title when its page differs from the remembered page.
         #
@@ -5736,7 +5922,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set SelectedPage $page
     }
-
     method RememberLayout {kind} {
         # Index pane frames and split nodes before a layout operation can invalidate their IDs.
         #  kind - Layout key, panel for the main layout or plot for the plot notebook.
@@ -5760,7 +5945,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         dict set Previous $kind $memory
     }
-
     method LayoutChanged {kind change} {
         # Translate a completed splitlayout edit using the previous layout index.
         #  kind - Layout key and command group, panel or plot.
@@ -5768,8 +5952,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #
         # Defer an added pane until GraphAdded supplies its graph type. Refresh the layout index after
         # processing the event so the next edit sees the new identities.
+        # A title entry can lose focus and commit while sibling panes are being destroyed.
+        if {[info exists Destroying]} {return}
         my QueueProperties
-        if {[dict get $change operation] eq {undock}} {
+        if {$Recording && $RecordingMode eq {interface} && [dict get $change operation] eq {undock}} {
             my WatchTitleEditors [dict get $change frame]
         }
         if {($kind eq {panel}) && ([dict get $change operation] in {undock show})} {
@@ -5892,7 +6078,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         my RememberLayout $kind
     }
-
     method RecordDock {kind manager name leaf} {
         # Recover a dock destination from the resulting sibling order and split orientation.
         #  kind - Command group for the layout, panel or plot.
@@ -5920,12 +6105,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         } else {
             set edge [expr {$index ? {bottom} : {top}}]
         }
-        my RecordAction native [list $kind dock $name -relative [$manager header $target -title] -level $level -side $edge]
+        my RecordAction native [list $kind dock $name\
+                                        -relative [$manager header $target -title] -level $level -side $edge]
         my RecordAction native [list $kind proportions $name -weights [dict get $split proportions]]
     }
-
     ### Plot actions, notifications and state sampling
-
     method PlotAction {window method args} {
         # Translate a plot gesture before the widget changes state.
         #  window - Live PlotWindow path, including plots in floating panes.
@@ -6057,7 +6241,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return
         }
     }
-
     method PlotProperties {data} {
         # Inspect the graph, track, axis, cursor, pair or waveform identified by its menu.
         #  data - PlotWindowProperties dictionary.
@@ -6178,7 +6361,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set title [$window configure -title]
         set spec [dict create type script title "$title - Cursor $kind" targets [$registry targets $kind]\
-                label {Script variables: $plot, $id, $item, $cursors, $pairs, $previous and $preview} initial $draft oktext Apply]
+                          label {Script variables: $plot, $id, $item, $cursors, $pairs, $previous and $preview}\
+                          initial $draft oktext Apply]
         set callback [namespace code [list my ApplyCursorScript $window $kind $id]]
         set form [ModalDialog $WidgetsPaths(cursorTable).script -spec $spec -applycommand $callback]
         $form show
@@ -6198,7 +6382,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         my Execute cursor $kind {*}$action {*}[::spicetracesurfer::gui::commands::Switches $draft]
     }
-
     method CursorTableAction {operation args} {
         # Route a column menu request through the same public command as the plot menu.
         #  operation - Properties request or cursor operation.
@@ -6261,7 +6444,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             bind $w <<PlotWindowHeightsInitialized>> +[namespace code [list my RefreshTrackSize $w]]
             bind [$w subwidget graph] <ButtonRelease-1> +[namespace code [list my RefreshTrackSize $w]]
         }
-        bind $w <<PlotWindowHeightsInitialized>> +[namespace code [list my SampleWindow $w 1]]
         foreach event {SelectionChanged TrackAdded TrackRemoved WaveformsRemoved WaveformsReset WaveformsAxisChanged\
                                AxisAdded AxisRemoved AxisRenamed PreferencesChanged} {
             bind $w <<PlotWindow$event>> +[namespace code {my QueueProperties}]
@@ -6275,11 +6457,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         foreach event {GraphtoolbarViewChanged GraphtoolbarLegendChanged GraphtoolbarCrosshairsChanged} {
             bind $toolbar <<$event>> +[namespace code {my QueueProperties}]
         }
-        foreach event {GraphtoolbarViewChanged GraphtoolbarLegendChanged GraphtoolbarCrosshairsChanged} {
-            bind $toolbar <<$event>> +[namespace code [list my SampleWindow $w 1]]
-        }
     }
-
     method GraphAdded {data} {
         # Observe a newly populated pane and complete any pending interactive plot addition.
         #  data - PlotsPanelGraphAdded pair containing the splitlayout leaf ID and PlotWindow path.
@@ -6288,6 +6466,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # with the new graph type and remember its initial state.
         lassign $data leaf w
         my WatchGraph $w
+        if {$Recording} {my ObserveGraphEvents $w}
         set title [$w configure -title]
         my Log info plot "Created [$w configure -type] plot $title" [dict create plot $title type [$w configure -type]]
         if {!$Recording || $Executing} {
@@ -6300,7 +6479,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my RememberLayout plot
         my SampleWindow $w 0
     }
-
     method SampleGraphs {emit} {
         # Synchronize all plot windows at a command or recording boundary.
         #  emit - True to record differences during recording, false to rebuild the graph baseline.
@@ -6314,7 +6492,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my SampleWindow $w $emit
         }
     }
-
     method RecordLegend {title previous current} {
         # Record the net changes from native legend clicks, including coalesced events.
         #  title - Current plot title.
@@ -6354,7 +6531,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my RecordAction native [list waveform select $title $selected]
         }
     }
-
     method SampleWindow {w emit} {
         # Compare a plot's selection, visibility, track sizes, axis ranges and crosshair settings.
         #  w - PlotWindow whose graph and graphtoolbar supply the current values.

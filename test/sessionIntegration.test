@@ -4860,6 +4860,203 @@ test commands-kind-1.3 {only successful mutations reach the recording across all
 } -cleanup ::app::cleanup -result [list {panel proportions Console -weights {2 1}} \
         {plot configure {Plot 1} -plotgrid on} {plot reset {Plot 1}}]
 
+# Check real Tk bindings and traces rather than a recorder status flag.
+proc ::integration::observerCounts {} {
+    set tree [::app::tree]
+    set toolbar [[::app::plotWindow] subwidget graphtoolbar]
+    set editor [[::app::widget editor] subwidget layoutManager]
+    set counts {}
+    foreach {w event method} [list $tree TreeviewOpen BranchChanged [::app::layout] SplitlayoutTabSelected TabSelected \
+            $toolbar GraphtoolbarViewChanged SampleWindow $tree TreeviewSelect NativeNavigation \
+            [::app::widget properties] PropertyOpened WatchDraft $editor SplitlayoutChanged EditorTab] {
+        lappend counts [regexp -all $method [bind $w <<$event>>]]
+    }
+    lappend counts [llength [lsearch -all -glob [bindtags .] *::menuActivity]]
+    return $counts
+}
+
+test observerLifecycle-1.1 {off, mutation and interface subscriptions are distinct and idempotent} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set off {0 0 0 0 0 0 0}
+    set mutation {1 1 1 0 0 0 0}
+    set interface {1 1 1 1 1 1 1}
+} -body {
+    set before [bindtags .]
+    set tree [::app::tree]
+    bind $tree <<TreeviewOpen>> +[list set ::externalBefore 1]
+    set original [bind $tree <<TreeviewOpen>>]
+    foreach op {status start interface clear start interface interface stop stop} \
+            expected [list $off $mutation $interface $interface $mutation $interface $interface $off $off] {
+        if {$op eq {interface}} {
+            ::app::record start -mode interface
+        } else {
+            ::app::record $op
+        }
+        set got [::integration::observerCounts]
+        if {$got ne $expected} {error "$op expected $expected, got $got"}
+    }
+    ::app::record start
+    bind $tree <<TreeviewOpen>> +[list set ::externalAfter 1]
+    ::app::record stop
+    list [expr {$before eq [bindtags .]}] [expr {[bind $tree <<TreeviewOpen>>] eq "$original\nset ::externalAfter 1"}]
+} -cleanup {
+    unset -nocomplain ::externalBefore ::externalAfter
+    ::app::cleanup
+} -result {1 1}
+
+test observerLifecycle-1.2 {an existing property edit is adopted and released without losing its text} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::session properties plot {Plot 1}
+    update
+    set input [[::app::widget properties] edit halo]
+    update
+} -body {
+    set initial [trace info execution $input]
+    ::app::record start -mode interface
+    $input delete 0 end
+    $input insert end 12
+    ::app::record clear
+    $input insert end 3
+    set observed [regexp -all DraftChanged [trace info execution $input]]
+    set actions [::app::record stop]
+    list $observed $actions [expr {$initial eq [trace info execution $input]}] [$input get]
+} -cleanup ::app::cleanup -result {1 {{session propertydraft 123}} 1 123}
+
+test observerLifecycle-1.3 {new plots use the current mode and keep ordinary refresh bindings after stop} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    set result {}
+    foreach mode {mutation interface} {
+        ::app::record start -mode $mode
+        set name [::app::plot add -type graph]
+        set w [::app::plotWindow $name]
+        set toolbar [$w subwidget graphtoolbar]
+        set event <<GraphtoolbarLegendChanged>>
+        lappend result [regexp -all SampleWindow [bind $toolbar $event]]
+        ::app::record stop
+        lappend result [regexp -all SampleWindow [bind $toolbar $event]] [regexp -all QueueProperties [bind $toolbar $event]]
+        ::app::plot remove $name -force
+    }
+    set result
+} -cleanup ::app::cleanup -result {1 0 1 1 0 1}
+
+test observerLifecycle-1.4 {forms release button routing and input listeners even if still open} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::record start -mode interface
+    ::app::waveform adddialog {Plot 1} {sample.csv signal}
+    update
+    set form [grab current .app]
+} -body {
+    set result {}
+    foreach op {clear stop start stop} {
+        if {$op eq {start}} {
+            ::app::record start -mode interface
+        } else {
+            ::app::record $op
+        }
+        lappend result [regexp -all DirtyInterface [bind $form <KeyRelease>]] \
+                [namespace eval [info object namespace $form] {info exists ActionCommand}]
+    }
+    $form.form.cancel invoke
+    lappend result [winfo exists $form]
+} -cleanup ::app::cleanup -result {1 1 0 0 1 1 0 0 0}
+
+test observerLifecycle-1.5 {inline title traces and Escape tags follow a live edit across mode switches} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set book [::app::layout]
+    set entry [$book edittab [$book selecttab]]
+    set tags [bindtags $entry]
+} -body {
+    ::app::record start -mode interface
+    $entry insert end A
+    set actions [::app::record commands]
+    ::app::record start
+    list $actions [expr {$tags eq [bindtags $entry]}] [regexp -all DraftChanged [trace info execution $entry]]
+} -cleanup ::app::cleanup -result {{{session namedraft {Tab 1A}}} 1 0}
+
+test observerLifecycle-1.6 {session destruction releases root listeners without an explicit stop} \
+        -constraints displayAvailable -setup {
+    set before [bindtags .]
+    set session [::app::setup]
+    ::app::record start -mode interface
+    set tag [info object namespace $session]::menuActivity
+} -body {
+    set installed [expr {$tag in [bindtags .]}]
+    ::app::cleanup
+    list $installed [expr {$before eq [bindtags .]}] [bind $tag <<TtkmenuActivity>>]
+} -result {1 1 {}}
+
+test observerLifecycle-1.7 {a failed baseline leaves no partial subscriptions and start can retry} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup]
+    oo::objdefine $session ::oo::objdefine::method ObserveInspector {} {error {test baseline failure}}
+} -body {
+    set failed [catch {::app::record start -mode interface} message]
+    set result [list $failed $message [::app::record status] [::integration::observerCounts]]
+    oo::objdefine $session ::oo::objdefine::deletemethod ObserveInspector
+    ::app::record start -mode interface
+    lappend result [::integration::observerCounts] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 {test baseline failure} 0 {0 0 0 0 0 0 0} {1 1 1 1 1 1 1} {}}
+
+test observerLifecycle-1.8 {a rename entry survives stop and commits through the usual mutation route} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set entry [::app::edit [::app::sourceObject sample.csv]]
+} -body {
+    ::app::record start -mode interface
+    $entry insert end A
+    set actions [::app::record stop]
+    set traces [regexp -all DraftChanged [trace info execution $entry]]
+    ::app::record start
+    event generate $entry <Return>
+    update
+    list $actions $traces [::app::record stop]
+} -cleanup ::app::cleanup -result {{{session namedraft sample.csvA}} 0 {{data rename sample.csv sample.csvA}}}
+
+test observerLifecycle-1.9 {preferences created during recording, re-shown and reused in another mode} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::record start -mode interface
+} -body {
+    ::app::prefs show
+    ::app::prefs show
+    set result {}
+    foreach op {clear stop start interface stop} {
+        if {$op eq {interface}} {
+            ::app::record start -mode interface
+        } else {
+            ::app::record $op
+        }
+        lappend result [regexp -all NativeNavigation [bind .app.preferences <<PreferencePageChanged>>]]
+    }
+    ::app::prefs hide
+    set result
+} -cleanup ::app::cleanup -result {1 0 0 1 0}
+
+test observerLifecycle-1.10 {floating plot title opened before recording is adopted on clear} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set name [::app::plot add]
+    ::app::plot undock $name
+    update
+    set book [::app::layout]
+    set entry [$book editpane [$book locate [::app::plotWindow $name] -state floating]]
+} -body {
+    ::app::record start -mode interface
+    ::app::record clear
+    $entry insert end X
+    set result [::app::record stop]
+    $book canceltitle
+    set result
+} -cleanup ::app::cleanup -result {{session namedraft {Plot 2X}}}
+
 # Count actual snapshots rather than relying on timing on a particular display.
 proc ::integration::watchInterface {session} {
     foreach method {ObserveInspector ObserveData ObserveActivity ObservePreferences ObserveProperties ObserveName ObserveForm} {

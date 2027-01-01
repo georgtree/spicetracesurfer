@@ -634,6 +634,11 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         }
         return [$Table.input filter]
     }
+    method RecordingCommit {prefix} {
+        # Switch the host submission route and report the potential live draft.
+        set CommitCommand $prefix
+        return $Table.input
+    }
     method Draft {opts} {
         # Read or replace the active editor without submitting a change.
         #  opts - Parsed arguments with an optional value.

@@ -118,6 +118,43 @@ delegating. Nonblocking forms release the guard when shown. Their eventual accep
 callback. `RememberInterface` tracks the open form and the preference draft. A rejected submission leaves the widget
 open and adds no commit.
 
+### Recording observer lifecycle
+
+The session attaches recording-only callbacks for the duration of a recording. An early return inside a permanent
+observer would still make Tk dispatch the binding or Tcl invoke the execution trace on every matching operation.
+Attaching at start moves that wo rk to a mode transition. This matters especially for text commands, entry queries and
+graph notifications during interactive work.
+
+| State     | Recording observers                                                                                                 |
+|-----------|---------------------------------------------------------------------------------------------------------------------|
+| Stopped   | None. The saved command buffer remains readable.                                                                    |
+| Mutation  | Data branch toggles, plot tab selection, graph views, legend, crosshairs and track sizes.                           |
+| Interface | All mutation observers plus navigation, drafts, form submissions, menus, activity, editor and console interactions. |
+
+`InstallActions` retains shared GUI handlers. For example, `LayoutChanged` updates pane titles and the measurement
+table, `GraphAdded` initializes plots and `QueueProperties` refreshes the inspector. Detaching them would change normal
+GUI behaviour. Widgets can still emit their ordinary virtual events. Shared command and layout paths check the recording
+state before doing recorder work. Logging and export callbacks have independent lifetimes.
+
+`RecordingControl` takes a graph and layout baseline at start. `ResetInterface` detaches the previous subscriptions,
+calls `AttachObservers` for the requested mode and silently samples the interface when applicable. Restarting in another
+mode replaces the previous recording. Clear follows the same path in the current mode, discarding pending edits. Stop
+flushes pending changes before `DetachObservers` releases callbacks. Destruction and failed observer setup also detach
+without committing pending edits. Reading or saving a stopped recording does not reattach anything.
+
+When adding a new observer, follow these rules.
+
+* Use `ObserverBind` for one session-owned Tcl command on a single line. It appends that line to the live binding.
+  Teardown removes only that line and preserves other listeners, including ones added during recording. For callbacks
+  that must precede a widget binding, register a private tag through `ObserverTag` and clear its bindings at teardown.
+* Handle existing widgets at start and new widgets at creation. For example, `ObserveGraphEvents` runs for existing
+  plots and for each newly added plot while recording. Test the mode directly when attaching inside a command.
+  `RecordingInterface` also tests the execution guard and would skip a widget created by an owned command.
+* Register temporary entry traces through `WatchDraft`. An edit can outlive a recording, so also find an already open
+  entry at start. Reset the form and inline submission callbacks on detach. Leave the user's text and focus alone.
+* Test actual bindings and traces in all three states. The `observerLifecycle` tests cover repeated transitions, widgets
+  opened before and during recording, unrelated listeners and teardown. Check replay separately.
+
 ### Native interface events
 
 All paths append complete Tcl command lists through `Session RecordAction`. The command owner can publish an accepted
@@ -129,7 +166,7 @@ In interface mode, `DirtyInterface` marks one or more entries in a session-local
 `inspector`, `properties`, `preferences`, `name`, `dialog`, `editor`, `console` and `log`.  Repeated notifications share one
 flag. `NativeNavigation` drains pending flags immediately for discrete transitions, so a page switch and its reversal
 both survive. Typing and scrolling can wait until the next recordable action, read, save or stop. `WatchDraft` traces
-changes to temporary editor widgets for the lifetime of each widget. There is no polling timer.
+temporary editor commands while both the widget and the interface recording are active. There is no polling timer.
 
 `SampleInterface` visits flagged observers in first-notification order. It removes the pending batch before sampling,
 leaving new flags for the next boundary. During a command, notifications still set flags. `CommandSurfaces` also marks
@@ -194,8 +231,8 @@ resolved save path if any and whether the tab was in the background.  Publish th
 
 ### Menu lifecycle
 
-ttkmenu 0.3 sends `<<TtkmenuActivity>>` to the application root. Each Session installs a private binding tag and removes
-it on destruction. `MenuActivity` checks the session owning the posted model and the current recording mode. A popup is
+ttkmenu 0.3 sends `<<TtkmenuActivity>>` to the application root. Each Session installs a private binding tag during
+interface recording and removes it on detach. `MenuActivity` checks the session owning the posted model and the current recording mode. A popup is
 discrete, so it needs no periodic snapshot or extra dirty flag.
 
 * On `post`, `PresentTarget` supplies the logical address during the synchronous notification.  Resolve data row IDs to

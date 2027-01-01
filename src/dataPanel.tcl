@@ -15,13 +15,12 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         return {
             preamble {
                 Displays sources, RAW plots and traces in a tree. Model rows retain their object command IDs.
-                Synthetic `typeGroup` rows have no model object. The panel reports
-                context requests through `<<DataPanelContext>>` and leaves destination selection to the session.  The
-                Axis column shows local names for file defaults. For calculated traces and overridden file traces it
-                shows the full path of the axis, independent of the legend format.  For example, `input.raw plot0 time`
-                and `input.csv time` identify different axes.  A projected axis appears as `calculation {real(ac.raw
-                plot0 FREQUENCY)}`.  The column grows to fit calculated paths until manually resized. Missing axes
-                leave it blank.
+                Synthetic `typeGroup` rows have no model object. The panel reports context requests through
+                `<<DataPanelContext>>` and leaves destination selection to the session. The Axis column shows local
+                names for file defaults. For calculated traces and overridden file traces it shows the full path of the
+                axis, independent of the legend format. For example, `input.raw plot0 time` and `input.csv time`
+                identify different axes. A projected axis appears as `calculation {real(ac.raw plot0 FREQUENCY)}`.
+                The column grows to fit calculated paths until manually resized. Missing axes leave it blank.
 
                 Use `data columns` to show, hide or reorder metadata and `data column` to configure individual
                 columns. The hierarchy is always first. Setting `data column axis -autowidth true` restores automatic
@@ -31,9 +30,9 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
                 The filter row uses the same settings as `data filter`. Its `filterEnabled`, `filterEntry`
                 and `filterMode` subwidgets control matching. Hidden rows keep their original IDs.
 
-                The toolbar button shows the next action. A plus expands all sources, plots and groups. A minus collapses
-                them when any source is open. Plots hidden under closed sources do not affect the action. The tooltip
-                follows the icon. Both [expandAll] and [collapseAll] preserve selection.
+                The toolbar button shows the next action. A plus expands all sources, plots and groups. A minus
+                collapses them when any source is open. Plots hidden under closed sources do not affect the action. The
+                tooltip follows the icon. Both [expandAll] and [collapseAll] preserve selection.
             }
             propertydescriptions {
                 -groupbytype {
@@ -189,12 +188,12 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         set row [ttk::frame $Subwidgets(frame).filter]
         set Subwidgets(filterFrame) $row
         set Subwidgets(filterEnabled) [ttk::checkbutton $row.enabled -onvalue true -offvalue false\
-                -variable [my varname FilterEnabled]\
-                -command [namespace code {my SubmitFilter}]]
+                                               -variable [my varname FilterEnabled]\
+                                               -command [namespace code {my SubmitFilter}]]
         set Subwidgets(filterEntry) [ttk::entry $row.pattern -width 5 -placeholder {Filter traces}\
-                -textvariable [my varname FilterPattern]]
+                                             -textvariable [my varname FilterPattern]]
         set Subwidgets(filterMode) [ttk::button $row.mode -style TMenubutton -width 6 -text Glob\
-                -command [namespace code {my PostFilterMenu}]]
+                                            -command [namespace code {my PostFilterMenu}]]
         set menu [menu $row.mode.menu -tearoff 0]
         foreach mode {glob regexp} {
             $menu add radiobutton -label [string totitle $mode] -value $mode -variable [my varname FilterMode]\
@@ -301,8 +300,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         set active [expr {[dict get $Filter enabled] && $pattern ne {}}]
         set glob [expr {[dict get $Filter mode] eq {glob}}]
         set any [expr {!$active}]
-        set hide {}
-        set show {}
+        set hide [list]
+        set show [list]
         foreach row [$tree children $parent] {
             if {![$tree tag has trace $row]} {
                 set match [my FilterRows $row]
@@ -395,6 +394,11 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         }
         lassign $box x y width height
         place $tree.rename -x $x -y $y -width $width -height $height
+    }
+    method RecordingCommit {prefix} {
+        # Switch the host submission route and report the potential live draft.
+        set NameCommand $prefix
+        return $Subwidgets(treeview).rename
     }
     method NameDraft {} {
         # Return the live tree item and its entry text, or empty after dismissal or removal.
@@ -631,11 +635,11 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         if {$previous eq $rows} {
             return
         }
-        set keep {}
+        set keep [dict create]
         foreach row $rows {
             dict set keep $row 1
         }
-        set removed {}
+        set removed [list]
         foreach row $previous {
             if {![dict exists $keep $row]} {
                 lappend removed $row
@@ -685,7 +689,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         # Toggle a logical column, or restore model order for a Shift-click.
         #  column - Logical column name or none.
         set direction ascending
-        if {$column ne {none} && $column eq [dict get $Sort column] && [dict get $Sort direction] eq {ascending}} {
+        if {($column ne {none}) && ($column eq [dict get $Sort column]) &&\
+                    ([dict get $Sort direction] eq {ascending})} {
             set direction descending
         }
         if {$ActionCommand ne {}} {
@@ -745,7 +750,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             lassign [winfo rgb $Subwidgets(treeview) $color] r g b
             set fill [format "#%02x%02x%02x" [expr {$r >> 8}] [expr {$g >> 8}] [expr {$b >> 8}]]
             set path [expr {[dict get $Sort direction] eq {ascending} ? {M1 8 L6 2 L11 8 Z} : {M1 2 L6 8 L11 2 Z}}]
-            $SortIcon configure -format svg -data [format {<svg width="12" height="10"><path fill="%s" d="%s"/></svg>} $fill $path]
+            $SortIcon configure -format svg -data [format {<svg width="12" height="10"><path fill="%s" d="%s"/></svg>}\
+                                                           $fill $path]
         }
         $Subwidgets(treeview) heading [expr {$column eq {name} ? {#0} : $column}] -image $SortIcon
     }
@@ -777,7 +783,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         dict for {parent rows} $children {
             # In grouped mode Type orders headings. Other columns order leaves within each group.
             set groups [expr {$GroupByType && $parent eq $owner}]
-            if {$column ne {none} && (!$GroupByType || $groups == ($column eq {type})) && [llength $rows] > 1} {
+            if {($column ne {none}) && (!$GroupByType || $groups == ($column eq {type})) && [llength $rows] > 1} {
                 set keys [lmap row $rows {
                     if {$groups} {
                         $tree item $row -text

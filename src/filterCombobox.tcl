@@ -29,8 +29,8 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
             }
         }
     }
-    variable Input Popup List Tree Posted PreviousGrab GrabStatus Toggle CheckImages Checked
-    variable Text Updating Draft Index Searching Navigated Variable
+    variable Input Popup List Tree Posted PreviousGrab GrabStatus Toggle CheckImages Checked Text Updating Draft Index\
+            Searching Navigated Variable
     self method postedIn {window} {
         # Identify the choice popup holding a dialog's grab, if any.
         #  window - Dialog pathname.
@@ -169,12 +169,12 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         foreach mark {{} {M4 8L7 11L12 5}} {
             if {[ttk::style theme use] in {plan9 plan9-dark}} {
                 set state [expr {$mark eq {} ? {off} : {on}}]
-                lappend CheckImages [::ttk::theme::plan9::indicator Checkbutton $state $ink 16 \
-                        [ttk::style lookup Treeview -background]]
+                lappend CheckImages [::ttk::theme::plan9::indicator Checkbutton $state $ink 16\
+                                             [ttk::style lookup Treeview -background]]
                 continue
             }
             set svg [format {<svg width="16" height="16"><path stroke="%s" stroke-width="1.5"
-                    fill="none" d="M1 1H15V15H1Z%s"/></svg>} $ink $mark]
+                fill="none" d="M1 1H15V15H1Z%s"/></svg>} $ink $mark]
             lappend CheckImages [image create photo -format svg -data $svg]
         }
         $Tree configure -show tree
@@ -404,7 +404,7 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         # Return the highlighted original index and label without committing a choice.
         set row [$Tree focus]
         if {!$Posted || ($row eq {}) || [$Tree item $row -hidden]} {
-            return {}
+            return
         }
         set index [dict get [$List rows] $row]
         set result [dict create index $index label [lindex [$Input cget -values] $index]]
@@ -441,7 +441,9 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
                 set Updating false
             }
         }
-        if {[llength $args]} {event generate $Input <<FilterChanged>>}
+        if {[llength $args]} {
+            event generate $Input <<FilterChanged>>
+        }
         return $pattern
     }
     method visible {} {

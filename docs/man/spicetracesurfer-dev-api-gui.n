@@ -91,7 +91,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBACTIVITYLOGOBJ Values\fP \fIentry\fP
 .br
-\fBACTIVITYLOGOBJ WatchSelection\fP \fIscript\fP
+\fBACTIVITYLOGOBJ WatchSelection\fP \fIbinder script\fP
 .br
 \fBColorPicker create OBJNAME\fP \fIframe initial policies\fP
 .br
@@ -395,6 +395,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBDATAPANELOBJ ReconcileRows\fP \fIparent rows\fP
 .br
+\fBDATAPANELOBJ RecordingCommit\fP \fIprefix\fP
+.br
 \fBDATAPANELOBJ refreshAxis\fP \fItrace\fP
 .br
 \fBDATAPANELOBJ refreshAxisOverrides\fP
@@ -557,7 +559,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBMODALDIALOGOBJ accept\fP
 .br
-\fBMODALDIALOGOBJ ActionCommand\fP \fIprefix observe dirty watch\fP
+\fBMODALDIALOGOBJ ActionCommand\fP \fIprefix ?observe? ?dirty? ?watch? ?binder?\fP
 .br
 \fBMODALDIALOGOBJ answer\fP \fIresponse\fP
 .br
@@ -1171,6 +1173,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPROPERTYEDITOROBJ NavigateRow\fP \fIfield action\fP
 .br
+\fBPROPERTYEDITOROBJ RecordingCommit\fP \fIprefix\fP
+.br
 \fBPROPERTYEDITOROBJ RecordingState\fP
 .br
 \fBPROPERTYEDITOROBJ refreshStyle\fP
@@ -1351,6 +1355,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ ApplyProperty\fP \fIreport key value\fP
 .br
+\fBSESSIONOBJ AttachObservers\fP
+.br
 \fBSESSIONOBJ AxisCandidates\fP \fItrace\fP
 .br
 \fBSESSIONOBJ AxisChoices\fP \fItrace\fP
@@ -1442,6 +1448,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ DeleteTab\fP \fImanager page force\fP
 .br
 \fBSESSIONOBJ destroy\fP
+.br
+\fBSESSIONOBJ DetachObservers\fP
 .br
 \fBSESSIONOBJ DirtyInterface\fP \fI?args?\fP
 .br
@@ -1573,13 +1581,21 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ ObserveForm\fP
 .br
+\fBSESSIONOBJ ObserveGraphEvents\fP \fIw\fP
+.br
 \fBSESSIONOBJ ObserveInspector\fP
 .br
 \fBSESSIONOBJ ObserveName\fP
 .br
+\fBSESSIONOBJ ObservePreferenceEvents\fP
+.br
 \fBSESSIONOBJ ObservePreferences\fP
 .br
 \fBSESSIONOBJ ObserveProperties\fP
+.br
+\fBSESSIONOBJ ObserverBind\fP \fIwidget event script\fP
+.br
+\fBSESSIONOBJ ObserverTag\fP \fIwidget tag\fP
 .br
 \fBSESSIONOBJ OpenFileDialog\fP \fIfiletype ?dialect?\fP
 .br
@@ -1810,6 +1826,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ WatchGraph\fP \fIw\fP
 .br
 \fBSESSIONOBJ WatchTitleEditors\fP \fItop\fP
+.br
+\fBSESSIONOBJ WatchTitleEntry\fP \fIentry\fP
 .br
 \fBSESSIONOBJ WatchToolbarFocus\fP \fIframe\fP
 .br
@@ -2696,12 +2714,15 @@ Activity dictionary\&.
 \fBWatchSelection\fR (::spicetracesurfer::gui::ActivityLog)
 .RE
 .RS 4n
-\fBACTIVITYLOGOBJ WatchSelection\fP \fIscript\fP
+\fBACTIVITYLOGOBJ WatchSelection\fP \fIbinder script\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
+.TP
+binder
+Not documented\&.
 .TP
 script
 Not documented\&.
@@ -5229,13 +5250,12 @@ Existing page\&.
 .RE
 .PP
 Displays sources, RAW plots and traces in a tree\&. Model rows retain their object command IDs\&.
-Synthetic typeGroup rows have no model object\&. The panel reports
-context requests through <<DataPanelContext>> and leaves destination selection to the session\&.  The
-Axis column shows local names for file defaults\&. For calculated traces and overridden file traces it
-shows the full path of the axis, independent of the legend format\&.  For example, input\&.raw plot0 time
-and input\&.csv time identify different axes\&.  A projected axis appears as calculation {real(ac\&.raw
-plot0 FREQUENCY)}\&.  The column grows to fit calculated paths until manually resized\&. Missing axes
-leave it blank\&.
+Synthetic typeGroup rows have no model object\&. The panel reports context requests through
+<<DataPanelContext>> and leaves destination selection to the session\&. The Axis column shows local
+names for file defaults\&. For calculated traces and overridden file traces it shows the full path of the
+axis, independent of the legend format\&. For example, input\&.raw plot0 time and input\&.csv time
+identify different axes\&. A projected axis appears as calculation {real(ac\&.raw plot0 FREQUENCY)}\&.
+The column grows to fit calculated paths until manually resized\&. Missing axes leave it blank\&.
 .PP
 Use data columns to show, hide or reorder metadata and data column to configure individual
 columns\&. The hierarchy is always first\&. Setting data column axis -autowidth true restores automatic
@@ -5245,9 +5265,9 @@ Shift-click a heading to restore model order\&. Sorting preserves item IDs and f
 The filter row uses the same settings as data filter\&. Its filterEnabled, filterEntry
 and filterMode subwidgets control matching\&. Hidden rows keep their original IDs\&.
 .PP
-The toolbar button shows the next action\&. A plus expands all sources, plots and groups\&. A minus collapses
-them when any source is open\&. Plots hidden under closed sources do not affect the action\&. The tooltip
-follows the icon\&. Both \fIexpandAll\fP and \fIcollapseAll\fP preserve selection\&.
+The toolbar button shows the next action\&. A plus expands all sources, plots and groups\&. A minus
+collapses them when any source is open\&. Plots hidden under closed sources do not affect the action\&. The
+tooltip follows the icon\&. Both \fIexpandAll\fP and \fIcollapseAll\fP preserve selection\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -5343,6 +5363,9 @@ Coalesce typing and clipboard edits\&. Programmatic field updates already match 
 .TP
 ReconcileRows
 Remove obsolete children and apply the requested sibling order after surviving rows have moved\&.
+.TP
+RecordingCommit
+Switch the host submission route and report the potential live draft\&.
 .TP
 refreshAxis
 Refresh one axis and maintain the current order after an override\&.
@@ -5890,6 +5913,23 @@ Source, RAW plot or type group\&.
 .TP
 rows
 Ordered list of direct child IDs\&.
+.RE
+.PP
+.RS -4n
+\fBRecordingCommit\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Switch the host submission route and report the potential live draft\&.
+.RS 4n
+\fBDATAPANELOBJ RecordingCommit\fP \fIprefix\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+prefix
+Not documented\&.
 .RE
 .PP
 .RS -4n
@@ -7449,7 +7489,7 @@ True if accepted or false if the callback rejected the draft\&.
 .PP
 Route native form buttons through the same session commands as a scripted submission\&.
 .RS 4n
-\fBMODALDIALOGOBJ ActionCommand\fP \fIprefix observe dirty watch\fP
+\fBMODALDIALOGOBJ ActionCommand\fP \fIprefix ?observe? ?dirty? ?watch? ?binder?\fP
 .br
 .RE
 .PP
@@ -7460,13 +7500,16 @@ prefix
 Not documented\&.
 .TP
 observe
-Not documented\&.
+Not documented\&. Optional, default ""\&.
 .TP
 dirty
-Not documented\&.
+Not documented\&. Optional, default ""\&.
 .TP
 watch
-Not documented\&.
+Not documented\&. Optional, default ""\&.
+.TP
+binder
+Not documented\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -14031,6 +14074,9 @@ Size each column for its widest literal value, including padding and the heading
 NavigateRow
 Make a row visible\&. Explicit activation discards an existing draft like a click\&.
 .TP
+RecordingCommit
+Switch the host submission route and report the potential live draft\&.
+.TP
 RecordingState
 Not documented\&.
 .TP
@@ -14481,6 +14527,23 @@ Validated property key\&.
 .TP
 action
 Activate or see\&.
+.RE
+.PP
+.RS -4n
+\fBRecordingCommit\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Switch the host submission route and report the potential live draft\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ RecordingCommit\fP \fIprefix\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+prefix
+Not documented\&.
 .RE
 .PP
 .RS -4n
@@ -16017,6 +16080,9 @@ Keep each manager's original defaults, including values from the Tk option datab
 ApplyProperty
 Route an edit through the normal command, validation and recording machinery\&.
 .TP
+AttachObservers
+Both modes capture native mutations\&. Interface-only widgets are bound before the silent snapshot, including editors already open at start\&.
+.TP
 AxisCandidates
 Enumerate each compatible path once without reading vector samples\&.
 .TP
@@ -16154,6 +16220,9 @@ Limit a forced deletion to the requested page\&.
 .TP
 destroy
 Keep the evaluator and its result source alive until the running script returns\&.
+.TP
+DetachObservers
+A session can be destroyed before InstallActions or after a widget vanished\&.
 .TP
 DirtyInterface
 Notifications during an owned action also matter\&. They refresh its silent baseline\&.
@@ -16350,16 +16419,28 @@ Not documented\&.
 ObserveForm
 Not documented\&.
 .TP
+ObserveGraphEvents
+Not documented\&.
+.TP
 ObserveInspector
 Not documented\&.
 .TP
 ObserveName
 Not documented\&.
 .TP
+ObservePreferenceEvents
+Not documented\&.
+.TP
 ObservePreferences
 Not documented\&.
 .TP
 ObserveProperties
+Not documented\&.
+.TP
+ObserverBind
+Append one session-owned line\&. Keep the widget's own binding order and any other listeners installed before or during the recording\&.
+.TP
+ObserverTag
 Not documented\&.
 .TP
 OpenFileDialog
@@ -16534,7 +16615,7 @@ RequestTreeEdit
 Resolve the clicked row at invocation time, ignoring a removed object\&.
 .TP
 ResetInterface
-Start and Clear are the only complete interface snapshots\&.
+Start and Clear use the same teardown and silent baseline\&. Do not leave partially attached observers if a widget disappears during setup\&.
 .TP
 resetPreferences
 Submit the complete set of defaults through the normal preference update path\&.
@@ -16706,6 +16787,9 @@ Connect property requests, committed edits and graphtoolbar notifications to the
 .TP
 WatchTitleEditors
 Splitlayout promotes existing frames to toplevels\&. Install the binding once per frame\&.
+.TP
+WatchTitleEntry
+Not documented\&.
 .TP
 WatchToolbarFocus
 A pane frame becomes a toplevel when floated\&.
@@ -17025,6 +17109,17 @@ Proposed text or choice\&.
 \fBReturn value\fR
 .PP
 True when accepted\&. Report a rejection once and leave the editor open\&.
+.PP
+.RS -4n
+\fBAttachObservers\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Both modes capture native mutations\&. Interface-only widgets are bound
+before the silent snapshot, including editors already open at start\&.
+.RS 4n
+\fBSESSIONOBJ AttachObservers\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBAxisCandidates\fR (::spicetracesurfer::gui::Session)
@@ -17821,6 +17916,16 @@ Skip the question for this invocation\&.
 Keep the evaluator and its result source alive until the running script returns\&.
 .RS 4n
 \fBSESSIONOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBDetachObservers\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+A session can be destroyed before InstallActions or after a widget vanished\&.
+.RS 4n
+\fBSESSIONOBJ DetachObservers\fP
 .br
 .RE
 .PP
@@ -18662,6 +18767,7 @@ SplitlayoutChanged dictionary containing the operation and its event-specific fi
 .PP
 Defer an added pane until GraphAdded supplies its graph type\&. Refresh the layout index after
 processing the event so the next edit sees the new identities\&.
+A title entry can lose focus and commit while sibling panes are being destroyed\&.
 .PP
 .RS -4n
 \fBLoadPreferences\fR (::spicetracesurfer::gui::Session)
@@ -19006,6 +19112,21 @@ Not documented\&. Optional, default 1\&.
 .RE
 .PP
 .RS -4n
+\fBObserveGraphEvents\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ ObserveGraphEvents\fP \fIw\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Not documented\&.
+.RE
+.PP
+.RS -4n
 \fBObserveInspector\fR (::spicetracesurfer::gui::Session)
 .RE
 .RS 4n
@@ -19018,6 +19139,14 @@ Not documented\&. Optional, default 1\&.
 .RE
 .RS 4n
 \fBSESSIONOBJ ObserveName\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBObservePreferenceEvents\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ ObservePreferenceEvents\fP
 .br
 .RE
 .PP
@@ -19035,6 +19164,48 @@ Not documented\&. Optional, default 1\&.
 .RS 4n
 \fBSESSIONOBJ ObserveProperties\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBObserverBind\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Append one session-owned line\&. Keep the widget's own binding order and
+any other listeners installed before or during the recording\&.
+.RS 4n
+\fBSESSIONOBJ ObserverBind\fP \fIwidget event script\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+widget
+Not documented\&.
+.TP
+event
+Not documented\&.
+.TP
+script
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBObserverTag\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ ObserverTag\fP \fIwidget tag\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+widget
+Not documented\&.
+.TP
+tag
+Not documented\&.
 .RE
 .PP
 .RS -4n
@@ -19752,8 +19923,8 @@ pending tab and graph changes before reading the buffer\&.
 .PP
 \fBReturn value\fR
 .PP
-The selected mode for mode, the recording flag for status, command lists for commands or stop, the path for save,
-or an empty string for start or clear\&.
+The selected mode for mode, the recording flag for status, command lists for commands or stop, the
+path for save, or an empty string for start or clear\&.
 .PP
 .RS -4n
 \fBRecordingInterface\fR (::spicetracesurfer::gui::Session)
@@ -20232,7 +20403,8 @@ Source or trace captured by the menu\&.
 \fBResetInterface\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Start and Clear are the only complete interface snapshots\&.
+Start and Clear use the same teardown and silent baseline\&. Do not leave
+partially attached observers if a widget disappears during setup\&.
 .RS 4n
 \fBSESSIONOBJ ResetInterface\fP
 .br
@@ -21182,6 +21354,21 @@ Splitlayout promotes existing frames to toplevels\&. Install the binding once pe
 .RS 4n
 .TP
 top
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBWatchTitleEntry\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ WatchTitleEntry\fP \fIentry\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+entry
 Not documented\&.
 .RE
 .PP

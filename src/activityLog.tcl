@@ -217,10 +217,10 @@ oo::class create ::spicetracesurfer::gui::ActivityLog {
             my sashpos [$Path.split sashpos 0]
         }
     }
-    method WatchSelection {script} {
-        bind $Tree <<TreeviewSelect>> +$script
-        bind $Path.split <ButtonPress-1> +$script
-        bind $Path.split <ButtonRelease-1> +$script
+    method WatchSelection {binder script} {
+        {*}$binder $Tree <<TreeviewSelect>> $script
+        {*}$binder $Path.split <ButtonPress-1> $script
+        {*}$binder $Path.split <ButtonRelease-1> $script
     }
     method RecordingState {} {
         # Avoid selection's implicit refresh while sampling the hidden pane.

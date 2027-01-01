@@ -27,8 +27,8 @@ oo::class create ::spicetracesurfer::gui::CursorScripts {
         set Runner $runner
         set Definitions {row {} callback {}}
         set Serial {row 0 callback 0}
-        set Errors {}
-        set Cache {}
+        set Errors [dict create]
+        set Cache [dict create]
         set Busy false
     }
     method ids {kind} {
@@ -113,7 +113,7 @@ oo::class create ::spicetracesurfer::gui::CursorScripts {
         dict set spec id $key
         dict set Definitions $kind $key $spec
         dict unset Errors $key
-        set Cache {}
+        set Cache [dict create]
         $Window measurementsChanged
         return $key
     }
@@ -124,7 +124,7 @@ oo::class create ::spicetracesurfer::gui::CursorScripts {
         my get $kind $key
         dict unset Definitions $kind $key
         dict unset Errors $key
-        set Cache {}
+        set Cache [dict create]
         $Window measurementsChanged
     }
     method prune {} {
@@ -145,7 +145,7 @@ oo::class create ::spicetracesurfer::gui::CursorScripts {
                 }
             }
         }
-        set Cache {}
+        set Cache [dict create]
     }
     method Invoke {spec id item snapshot previous preview} {
         # Isolate one failure and report it once until the script succeeds again.
@@ -222,7 +222,7 @@ oo::class create ::spicetracesurfer::gui::CursorScripts {
         if {$previous eq $item} {
             return
         }
-        set Cache {}
+        set Cache [dict create]
         dict for {key spec} [dict get $Definitions callback] {
             if {([dict get $spec enabled]) && ([dict get $spec target] in [list all $id])} {
                 my Invoke $spec $id $item $snapshot $previous false
@@ -232,7 +232,7 @@ oo::class create ::spicetracesurfer::gui::CursorScripts {
     }
     method refresh {} {
         # Recompute after changing a variable or procedure used by a script.
-        set Cache {}
+        set Cache [dict create]
         set data [my rows [$Manager snapshot] false]
         $Window measurementsChanged
         return $data
@@ -253,7 +253,7 @@ oo::class create ::spicetracesurfer::gui::CursorSampler {
     }
     method clear {} {
         # Forget source indices after replacement or removal of vectors.
-        set Runs {}
+        set Runs [dict create]
     }
     method Index {vector length} {
         # Split a sweep at direction changes and nonfinite coordinates.
@@ -412,12 +412,12 @@ oo::class create ::spicetracesurfer::gui::CursorSampler {
         }
         set y [$yv index [expr {$yo + $lo}]]
         if {!(($y > -Inf) && ($y < Inf))} {
-            return {}
+            return
         }
         if {$fraction > 0} {
             set next [$yv index [expr {$yo + $lo + 1}]]
             if {!(($next > -Inf) && ($next < Inf))} {
-                return {}
+                return
             }
             set y [expr {(1.0 - $fraction) * $y + $fraction * $next}]
         }
@@ -461,9 +461,9 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         set Graph [$Window subwidget graph]
         set Chart [expr {[$Window configure -type] ne {graph}}]
         set Sampler [::spicetracesurfer::gui::CursorSampler new]
-        set Cursors {}
-        set Pairs {}
-        set Hints {}
+        set Cursors [dict create]
+        set Pairs [dict create]
+        set Hints [dict create]
         set Serial 0
         set PairSerial 0
     }
@@ -489,7 +489,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         # Forget vector topology and sweep hints after a source refresh.
         $Window refreshCursors
         $Sampler clear
-        set Hints {}
+        set Hints [dict create]
     }
     method Coordinate {item} {
         # Return the independent Cartesian coordinate for a guide.
@@ -573,7 +573,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             return -code error {Select at least one track or use all}
         }
         set order [$Graph track order]
-        set result {}
+        set result [list]
         foreach track $tracks {
             if {$track ni $order} {
                 return -code error "Unknown cursor track '$track'"
@@ -600,8 +600,8 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 } else {
                     dict set Cursors $id tracks [lsearch -all -inline -not -exact $tracks $track]
                 }
-            } elseif {([my Coordinate $item] eq {y}) &&
-                    ([dict get [$Window axisOwnership [dict get $item axis]] track] eq $track)} {
+            } elseif {([my Coordinate $item] eq {y}) &&\
+                              ([dict get [$Window axisOwnership [dict get $item axis]] track] eq $track)} {
                 my remove $id
             }
         }
@@ -805,7 +805,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         #  y - Vertical pixel.
         #  mode - Sampling policy.
         #  halo - Search radius in pixels.
-        set names {}
+        set names [list]
         if {$wave ne {}} {
             if {[[$Window subwidget graphtoolbar] legend state $wave] eq {hidden}} {
                 return
@@ -822,7 +822,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         # Compute directed differences using the plotted complex plane and the source sweep.
         #  a - Origin measurement.
         #  b - Destination measurement.
-        set data {}
+        set data [dict create]
         if {([dict get $a status] ne {valid}) || ([dict get $b status] ne {valid})} {
             return $data
         }
@@ -868,11 +868,11 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 return -code error {Crossings require a Cartesian plot}
             }
             set item [my TrajectoryOptions $item $options]
-            set options {}
+            set options [dict create]
         } else {
             set other [expr {$key eq {x} ? {y} : {x}}]
-            if {([dict size [dict filter $options key param index hint fraction $other]]) ||
-                    ((![dict exists $item position]) && (![dict exists $options $key]))} {
+            if {([dict size [dict filter $options key param index hint fraction $other]]) ||\
+                        ((![dict exists $item position]) && (![dict exists $options $key]))} {
                 return -code error {Use exactly one of -x or -y to create a Cartesian cursor}
             }
             if {[dict exists $options $key]} {
@@ -962,7 +962,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         # List the other cursors eligible for a directed pair in creation order.
         #  id - Source cursor.
         set key [my Coordinate [my Current $id]]
-        set result {}
+        set result [list]
         dict for {other item} $Cursors {
             if {($other ne $id) && ([my Coordinate $item] eq $key)} {
                 lappend result $other
@@ -1012,7 +1012,8 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 }
             }
         }
-        if {([info exists Scripts]) && ([dict size [dict filter $options key x y param index]]) && ([$Scripts watches $id])} {
+        if {([info exists Scripts]) && ([dict size [dict filter $options key x y param index]]) &&\
+                    ([$Scripts watches $id])} {
             set previous [my values $id]
         }
         if {([dict exists $options waveform]) || ([dict exists $options axis]) || ([dict exists $options all])} {
@@ -1068,15 +1069,15 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         if {![dict size $Cursors]} {
             return
         }
-        set axes {}
+        set axes [dict create]
         if {!$Chart} {
             foreach id [my ids] {
                 dict set axes [dict get [my Current $id] axis] 1
             }
         }
-        set Cursors {}
-        set Hints {}
-        set Pairs {}
+        set Cursors [dict create]
+        set Hints [dict create]
+        set Pairs [dict create]
         $Window refreshCursors
         foreach axis [dict keys $axes] {
             $Window releaseCursorAxis $axis
@@ -1183,7 +1184,8 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             set i [expr {$offset == 1 ? -1 : 0}]
         }
         set hit [lindex $hits [expr {($i + $offset) % [llength $hits]}]]
-        my configure $id [dict create [my Coordinate $item] [dict get $item position] crossing continuous] [dict get $hit index]
+        my configure $id [dict create [my Coordinate $item] [dict get $item position] crossing continuous]\
+                [dict get $hit index]
         return [my values $id]
     }
     method values {{id {}} {format string}} {
@@ -1217,13 +1219,13 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         #  pixel - Graph-relative pointer on the other axis.
         set item [my Current $id]
         if {[dict get $item crossing] ne {nearest}} {
-            return {}
+            return
         }
         dict set item position $position
         dict set item crossing all
         set reading [my Measure $item false]
         set other [expr {[my Coordinate $item] eq {y} ? {x} : {y}}]
-        set result {}
+        set result [dict create]
         dict for {wave line} [dict getdef $reading readings [dict create [dict get $item waveform] $reading]] {
             set distance Inf
             foreach hit [dict getdef $line hits {}] {
@@ -1281,7 +1283,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         if {$visibility ne {}} {
             return [list $visibility [expr {$movable ? {lock} : {unlock}}]]
         }
-        return {}
+        return
     }
     method visibility {id visible} {
         # Change marker visibility without moving cursors, including locked ones.
@@ -1305,7 +1307,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         if {$id ne {-all}} {
             return [my configure $id [dict create $key $value]]
         }
-        set changed {}
+        set changed [list]
         dict for {cursor item} $Cursors {
             if {(![dict get $item $key]) != (!$value)} {
                 dict set Cursors $cursor $key $value
@@ -1324,9 +1326,9 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             return [my SummonAt $id 0.5]
         }
         set result [dict create summoned {} skipped {}]
-        set movable {}
-        set totals {}
-        set indices {}
+        set movable [dict create]
+        set totals [dict create]
+        set indices [dict create]
         dict for {key item} $Cursors {
             if {[dict get $item locked]} {
                 dict set result skipped $key locked
@@ -1354,16 +1356,16 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         if {$Chart} {
             set item [my Current $id]
             lassign [$Graph extents plotarea] left top width height
-            set hit [my pick [dict get $item waveform] [expr {$left + round($width * $fraction)}] \
-                    [expr {$top + $height / 2}] \
-                    [dict get $item mode] [expr {max($width, $height)}]]
+            set hit [my pick [dict get $item waveform] [expr {$left + round($width * $fraction)}]\
+                             [expr {$top + $height / 2}]\
+                             [dict get $item mode] [expr {max($width, $height)}]]
             if {$hit eq {}} {
                 return -code error {No visible trajectory point}
             }
             set options [dict remove $hit waveform]
             set preview [my preview $id $options]
-            if {([dict get $preview status] ne {valid}) ||
-                    (![$Graph inside {*}[$Graph transform [dict get $preview x] [dict get $preview y]]])} {
+            if {([dict get $preview status] ne {valid}) ||\
+                        (![$Graph inside {*}[$Graph transform [dict get $preview x] [dict get $preview y]]])} {
                 return -code error {No visible trajectory point}
             }
             dict set options visible true
@@ -1466,8 +1468,8 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         set data [dict create dx {} dy {} absdx {} absdy {} reciprocal {} slope {} xratio {} yratio {} gain {}]
         foreach key {x y} {
-            set valid($key) [expr {([llength [dict get $a $key]] == 1) && ([llength [dict get $b $key]] == 1) &&
-                    ([my Compatible [dict get $a ${key}axis] [dict get $b ${key}axis]])}]
+            set valid($key) [expr {([llength [dict get $a $key]] == 1) && ([llength [dict get $b $key]] == 1) &&\
+                                           ([my Compatible [dict get $a ${key}axis] [dict get $b ${key}axis]])}]
         }
         if {$valid(x)} {
             set dx [expr {[dict get $b x] - [dict get $a x]}]
@@ -1552,7 +1554,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         #  from - Origin cursor ID. Both endpoints share an orientation.
         #  position - Explicit edge, hidden or inherit.
         if {$position eq {inherit}} {
-            return {}
+            return
         }
         set sides {top bottom hidden}
         if {[dict getdef $Cursors $from orientation vertical] eq {horizontal}} {
@@ -1655,7 +1657,6 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
 }
 
 ### Shared cursor display formatting
-
 oo::class create ::spicetracesurfer::gui::CursorNumbers {
     classmethod _ruffClassHook {} {
         # Describe the numeric display mixin.
@@ -1725,7 +1726,7 @@ oo::class create ::spicetracesurfer::gui::CursorNumbers {
     method CursorPairText {pair} {
         # Format the signed scalar rows of a directed pair for its plot label.
         #  pair - Pair reading from the measurement snapshot.
-        set lines {}
+        set lines [list]
         foreach {field label} {dx ΔX dy ΔY dparam Δparameter} {
             set value [dict getdef $pair $field {}]
             if {$value ne {}} {
@@ -1735,7 +1736,7 @@ oo::class create ::spicetracesurfer::gui::CursorNumbers {
         if {[llength $lines]} {
             return [join [linsert $lines 0 [dict get $pair name]] \n]
         }
-        return {}
+        return
     }
     method CursorImaginary {value symbol {positive +}} {
         # Place the sign before the imaginary unit, even for explicitly signed conversions.
@@ -1793,8 +1794,8 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         set FollowDrag true
         set Provider $provider
         set Host $host
-        set Pages {}
-        set Trees {}
+        set Pages [dict create]
+        set Trees [dict create]
         set Preview {}
         set Pending {}
         set SyncNeeded true
@@ -1957,8 +1958,8 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         set snapshot [[$window cursors] snapshot $preview]
         set cursors [dict get $snapshot cursors]
         set pairs [dict get $snapshot pairs]
-        set columns {}
-        set cells {}
+        set columns [dict create]
+        set cells [dict create]
         set rows {x X y Y crossings Crossings}
         set differences {dx {ΔX} dy {ΔY} absdx {|ΔX|} absdy {|ΔY|} reciprocal {1/|ΔX|}\
                                  slope Slope xratio {X ratio} yratio {Y ratio} gain {Gain (dB)}}
@@ -1968,12 +1969,12 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
             set differences {dparam {Δparameter} dcomplex {Δ complex} dx {Δ real} dy {Δ imaginary}
                 dradius {Δ magnitude} dangle {Δ angle (deg)} gain {Gain (dB)}}
             if {[$window configure -type] eq {smith}} {
-                lappend rows gamma Gamma z0 {Z0 (Ω)} impedance {Z (Ω)} admittance {Y (S)} resistance {R (Ω)} \
-                        reactance {X (Ω)} conductance {G (S)} susceptance {B (S)} vswr VSWR returnLoss {Return loss (dB)}
+                lappend rows gamma Gamma z0 {Z0 (Ω)} impedance {Z (Ω)} admittance {Y (S)} resistance {R (Ω)}\
+                        reactance {X (Ω)} conductance {G (S)} susceptance {B (S)} vswr VSWR\
+                        returnLoss {Return loss (dB)}
                 lappend rows normalizedImpedance {Normalized Z} normalizedAdmittance {Normalized Y}
-                lappend differences dimpedance {Δ Z (Ω)} dadmittance {ΔY (S)} \
-                        dresistance {Δ R} dreactance {ΔX} dconductance {Δ G} \
-                        dsusceptance {Δ B} dvswr {Δ VSWR} dreturnLoss {Δ return loss (dB)}
+                lappend differences dimpedance {Δ Z (Ω)} dadmittance {ΔY (S)} dresistance {Δ R} dreactance {ΔX}\
+                        dconductance {Δ G} dsusceptance {Δ B} dvswr {Δ VSWR} dreturnLoss {Δ return loss (dB)}
             }
         }
         set singles $rows
@@ -2087,13 +2088,15 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                 set value [dict getdef $data cells $id $key {}]
                 if {$value eq {}} {
                     set value -
-                } elseif {(![string match row* $key]) && ([lindex $key end] in {complex dcomplex impedance
-                        admittance gamma normalizedImpedance normalizedAdmittance dimpedance dadmittance})} {
+                } elseif {(![string match row* $key]) &&\
+                                  ([lindex $key end] in {complex dcomplex impedance admittance gamma\
+                                                                 normalizedImpedance normalizedAdmittance dimpedance\
+                                                                 dadmittance})} {
                     set value [my CursorComplex $value i]
                 } elseif {(![string match row* $key]) && ([lindex $key end] in {x y fraction})} {
                     set value [join [lmap number $value {my CursorNumber $number}] {, }]
-                } elseif {(![string match row* $key]) && ([lindex $key end] ni {index crossings visible locked all}) &&
-                        ([string is double -strict $value])} {
+                } elseif {(![string match row* $key]) && ([lindex $key end] ni {index crossings visible locked all}) &&\
+                                  ([string is double -strict $value])} {
                     set value [my CursorNumber $value]
                 }
                 lappend values $value
@@ -2121,15 +2124,21 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         set tree [dict get $Trees $page]
         set column [$tree identify column $x 0]
         set id {}
-        if {$column ni {{} #0}} {set id [$tree column $column -id]}
+        if {$column ni {{} #0}} {
+            set id [$tree column $column -id]
+        }
         my ShowColumn $page $id $X $Y
     }
     method PostColumn {title id} {
         my Sync
         set page [my Page $title]
         set tree [dict get $Trees $page]
-        if {![winfo viewable $tree]} {return -code error {Reveal the measurement sheet first}}
-        if {$id ne {} && $id ni [$tree cget -columns]} {return -code error "Unknown measurement column '$id'"}
+        if {![winfo viewable $tree]} {
+            return -code error {Reveal the measurement sheet first}
+        }
+        if {($id ne {}) && ($id ni [$tree cget -columns])} {
+            return -code error "Unknown measurement column '$id'"
+        }
         my ShowColumn $page $id [winfo rootx $tree] [winfo rooty $tree]
     }
     method ShowColumn {page id X Y} {
@@ -2213,7 +2222,8 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                 set spec [$scripts get $kind $key]
                 set actions [menu $child.$key -tearoff false]
                 set name [dict get $spec name]
-                ::spicetracesurfer::gui::StyledEntry $child cascade [::spicetracesurfer::gui::MenuName $name] -menu $actions
+                ::spicetracesurfer::gui::StyledEntry $child cascade [::spicetracesurfer::gui::MenuName $name]\
+                        -menu $actions
                 $actions add command -label {Edit...} -command [list {*}$prefix edit $title $key]
                 set enabled [dict get $spec enabled]
                 $actions add command -label [expr {$enabled ? {Disable} : {Enable}}]\

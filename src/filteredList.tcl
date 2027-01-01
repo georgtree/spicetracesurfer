@@ -32,8 +32,8 @@ oo::class create ::spicetracesurfer::gui::FilteredList {
         }
         set Frame [ttk::frame $w]
         set Pattern {}
-        set Rows {}
-        set Visible {}
+        set Rows [dict create]
+        set Visible [dict create]
         set Tree [ttk::treeview $w.choices -columns label -show {} -height $height\
                           -selectmode [expr {$multiple ? {multiple} : {browse}}]\
                           -yscrollcommand [list $w.vertical set] -xscrollcommand [list $w.horizontal set]]
@@ -72,7 +72,7 @@ oo::class create ::spicetracesurfer::gui::FilteredList {
         dict size $choices
         $Tree delete [$Tree children {}]
         set Rows [dict create]
-        set Visible {}
+        set Visible [dict create]
         set Pattern {}
         set width 1
         set font [ttk::style lookup Treeview -font {} TkDefaultFont]

@@ -168,6 +168,10 @@ TkCon. Use Stop before saving. Replay the script in an equivalent starting sessi
 <p>In a fresh session, run <code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">-encoding</span> <span class="pre">utf-8</span> <span class="pre">session.tcl</span></code>. Paths to input files are absolute.  The script uses
 <code class="docutils literal notranslate"><span class="pre">::app</span></code> commands and can also be sourced outside the console after GUI startup.  Only run replay scripts from trusted
 sources. They are executable Tcl programs.</p>
+<p>Stopping flushes pending changes and disconnects recording observers. You can keep working with open edits and
+dialogs. Starting again replaces the previous recording and takes the current state as its starting point. For
+example, if you start halfway through a rename, replay needs the same rename field open. Clear keeps the current
+mode and starts a fresh recording from the current state.</p>
 <section id="choosing-what-to-record">
 <span id="r-guide-recording-choosing-what-to-record"></span><span id="r-3a3aguide3a3arecordingqzchoosing20what20to20record"></span><h3>Choosing what to record<a class="headerlink" href="#choosing-what-to-record" title="Link to this heading"></a></h3>
 <p><strong>Record → Start</strong> and <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span> <span class="pre">-mode</span> <span class="pre">mutation</span></code> keep the default behaviour. Choose this mode to repeat

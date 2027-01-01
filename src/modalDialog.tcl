@@ -388,11 +388,15 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
     }
     method RecordingState {} {
         # Keep public choice keys and scroll origins, without materializing the full choice list.
-        set state {}
-        if {[info exists RowIds] || [info exists Choice]} {dict set state filter [my filter]}
+        set state [dict create]
+        if {[info exists RowIds] || [info exists Choice]} {
+            dict set state filter [my filter]
+        }
         dict set state draft [my value]
-        if {[info exists Remember]} {dict set state remember $Remember}
-        if {[info exists Representation] && [my representation] ne {}} {
+        if {[info exists Remember]} {
+            dict set state remember $Remember
+        }
+        if {[info exists Representation] && ([my representation] ne {})} {
             dict set state representationfilter [my representationfilter]
             dict set state representation [my representation]
         }
@@ -743,24 +747,28 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         my Submit false
         return
     }
-    method ActionCommand {prefix observe dirty watch} {
+    method ActionCommand {prefix {observe {}} {dirty {}} {watch {}} {binder {}}} {
         # Route native form buttons through the same session commands as a scripted submission.
+        if {$prefix eq {}} {
+            unset -nocomplain ActionCommand
+            return
+        }
         if {![info exists ActionCommand]} {
             foreach event {<KeyRelease> <ButtonRelease-1> <MouseWheel> <<Paste>> <<Cut>>} {
-                bind $Window $event +$dirty
+                {*}$binder $Window $event $dirty
             }
             if {[info exists RowIds]} {
-                bind $Input <<TreeviewSelect>> +$observe
-                bind $Window.form.list <<ListChanged>> +$dirty
+                {*}$binder $Input <<TreeviewSelect>> $observe
+                {*}$binder $Window.form.list <<ListChanged>> $dirty
             } else {
                 {*}$watch $Input
             }
             foreach key {Choice Representation} {
                 if {[info exists $key]} {
                     set w [set $key]
-                    bind $w <<FilterClearing>> +$observe
-                    bind $w <<FilterChanged>> +$dirty
-                    bind $w <<ComboboxSelected>> +$dirty
+                    {*}$binder $w <<FilterClearing>> $observe
+                    {*}$binder $w <<FilterChanged>> $dirty
+                    {*}$binder $w <<ComboboxSelected>> $dirty
                 }
             }
         }

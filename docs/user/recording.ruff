@@ -16,6 +16,11 @@ In a fresh session, run `source -encoding utf-8 session.tcl`. Paths to input fil
 `::app` commands and can also be sourced outside the console after GUI startup.  Only run replay scripts from trusted
 sources. They are executable Tcl programs.
 
+Stopping flushes pending changes and disconnects recording observers. You can keep working with open edits and
+dialogs. Starting again replaces the previous recording and takes the current state as its starting point. For
+example, if you start halfway through a rename, replay needs the same rename field open. Clear keeps the current
+mode and starts a fresh recording from the current state.
+
 ### Choosing what to record
 
 **Record → Start** and `record start -mode mutation` keep the default behaviour. Choose this mode to repeat
