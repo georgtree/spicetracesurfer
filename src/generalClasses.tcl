@@ -87,8 +87,9 @@ oo::configurable create ::spicetracesurfer::DataSource {
                 Trace objects retain explicit axis assignments. Loaded same-type vectors are updated using dup and
                 retain their identity and graph connections. Numeric-type changes replace the vector only; reacquire
                 that vector reference and rebind its consumers. Added entries are created; removed entries are
-                destroyed. Existing calculation results are not recalculated. Source identity and acquisition settings
-                are preserved.
+                destroyed. Current real, imaginary, magnitude and phase projections of matching complex file traces
+                refresh after commit, loading their inputs if needed. Other calculations keep their saved samples.
+                Source identity and acquisition settings are preserved.
 
                 CSV reload stages all samples. RAW reload stages metadata and samples only for matching traces with
                 loaded vectors; other traces remain lazy and sample errors may surface on a later getVector. Staging
@@ -413,14 +414,17 @@ oo::configurable create ::spicetracesurfer::DataSource {
         # Returns: An opaque token for comparing a saved input with the current source.
         return [list [info object creationid [self]] $Revision]
     }
+    variable ProjectionResults
     method reload {} {
         # Stages replacement data before updating the source's owned objects.
         #
         # Matching plot keys and local trace names preserve object identity and explicit axis assignments.
         # Loaded matching vectors of the same numeric type are updated with dup and retain identity.
         # A numeric-type change replaces the vector, requiring consumers to reacquire its reference.
-        # CSV stages all samples. RAW stages samples only for matching traces already loaded in this source;
-        # other traces stay lazy. All required reads finish before existing data is changed.
+        # Current built-in projections of surviving complex inputs refresh in place after commit.
+        # A failed projection retains its stale snapshot. No user calculations are evaluated.
+        # CSV stages all samples. RAW stages samples only for matching traces already loaded in this source.
+        # Other RAW traces load on demand, including during projection refresh.
         # Read failures preserve objects and loaded vectors, but cannot restore externally overwritten RAW bytes.
         # Commit-time copy/allocation errors are propagated without rollback of earlier updates. Notifications
         # are not batched across vectors. The owner restores vector protection even when a copy fails.
@@ -434,8 +438,22 @@ oo::configurable create ::spicetracesurfer::DataSource {
         try {
             set stage [my StageFile]
             try {
+                # Capture eligibility before the revision changes. Older stale snapshots may
+                # coexist with newer projections of exactly the same input.
+                set current {}
+                foreach {result id} [array get ProjectionResults] {
+                    if {[info object isa object $result] && [info object creationid $result] == $id &&
+                            ![$result configure -stale]} {
+                        dict set current $result $id
+                    }
+                }
                 my CommitStage stage
                 incr Revision
+                dict for {result id} $current {
+                    if {[info object isa object $result] && [info object creationid $result] == $id} {
+                        namespace inscope [info object namespace $result] [list my RefreshProjection [self]]
+                    }
+                }
                 return [self]
             } finally {
                 my DisposeStage $stage
@@ -1259,7 +1277,8 @@ oo::configurable create ::spicetracesurfer::Trace {
                 -stale {
                     True when a file read by the calculation expression, directly or through another
                     result, was reloaded or destroyed. A display axis alone creates no such dependency.
-                    Saved samples remain readable. File traces always represent the current version.
+                    A direct projection refreshed on reload tracks the new version. Other results retain their
+                    saved samples. File traces always represent the current version.
                 }
                 -representation {
                     Meaning of the samples, independent of physical type and storage. Defaults to `default`.
@@ -1470,6 +1489,77 @@ oo::configurable create ::spicetracesurfer::Trace {
         set FileVersions $versions
         set SavedStale $stale
         set Projection $projection
+        # Only direct file projections need a reload notification. Session restoration
+        # uses this same path after remapping input identities.
+        set input [my projectionInput]
+        if {$input ne {} && [dict get $recipe kind] eq {projection}} {
+            set file [$input configure -source]
+            if {[$file configure -type] eq {file}} {
+                set ProjectionRegistry [info object namespace $file]
+                namespace upvar $ProjectionRegistry ProjectionResults results
+                set results([self]) [info object creationid [self]]
+            }
+        }
+    }
+    variable ProjectionRegistry
+    classmethod projectionVector {input operation units destination} {
+        # Compute one built-in projection into fresh storage for publication or reload.
+        #  input - Complex trace.
+        #  operation - real, imag, mag or ph.
+        #  units - Phase units, ignored for other operations.
+        #  destination - Name of the new RBC vector.
+        switch $operation {
+            real {
+                set expression {real($samples)}
+            }
+            imag {
+                set expression {imag($samples)}
+            }
+            mag {
+                set expression {abs($samples)}
+            }
+            ph {
+                if {$units eq {radians}} {
+                    set expression {arg($samples)}
+                } else {
+                    set degrees [expr {180.0 / acos(-1.0)}]
+                    set expression {arg($samples) * $degrees}
+                }
+            }
+            default {error {Unknown projection operation}}
+        }
+        set samples [$input getVector]
+        return [rbc::vector expr -name $destination $expression]
+    }
+    method RefreshProjection {file} {
+        # Replace samples only after computing the complete projection successfully.
+        #  file - Source that just committed its new revision.
+        set input [my projectionInput]
+        if {$input eq {} || [$input configure -source] ne $file || [$input configure -numtype] ne {complex}} {
+            return
+        }
+        try {
+            set fresh [::spicetracesurfer::Trace projectionVector $input [dict get $Projection operation] \
+                    [my configure -phaseunits] [info object namespace [self]]::#auto]
+            try {
+                # RBC dup also copies the source offset.
+                $fresh offset [$vector offset]
+                set protected [$vector readonly]
+                if {$protected} {$vector readonly false}
+                try {
+                    $fresh dup $vector
+                } finally {
+                    if {$protected} {$vector readonly true}
+                }
+                set FileVersions [$input fileVersions]
+            } finally {
+                rbc::vector destroy $fresh
+            }
+        } on error {message} {
+            # A projection error must not turn a committed file reload into a failed read.
+            # Unchanged file versions keep this result stale.
+            return
+        }
     }
     property stale -kind readable -get {
         if {$SavedStale} {return 1}
@@ -1721,6 +1811,10 @@ oo::configurable create ::spicetracesurfer::Trace {
         # Destroys the assigned vector when its property exists and is nonempty.
         #
         # Returns: Nothing.
+        if {[info exists ProjectionRegistry] && [namespace exists $ProjectionRegistry]} {
+            namespace upvar $ProjectionRegistry ProjectionResults results
+            unset -nocomplain results([self])
+        }
         if {[info exists vector]} {
             if {$vector ne {}} {
                 rbc::vector destroy $vector
@@ -2727,28 +2821,10 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         }
         set metadata [dict create operation $operation trace $input id $id path [$input path] autoname true]
         set type [$input configure -type]
-        switch $operation {
-            real {
-                set expression {real($samples)}
-            }
-            imag {
-                set expression {imag($samples)}
-            }
-            mag {
-                set expression {abs($samples)}
-            }
-            ph {
-                dict set metadata phaseunits $units
-                if {$units eq {radians}} {
-                    set expression {arg($samples)}
-                } else {
-                    set degrees [expr {180.0 / acos(-1.0)}]
-                    set expression {arg($samples) * $degrees}
-                }
-            }
+        if {$operation eq {ph}} {
+            dict set metadata phaseunits $units
         }
-        set samples [$input getVector]
-        set vector [rbc::vector expr -name [my NewVectorName] $expression]
+        set vector [::spicetracesurfer::Trace projectionVector $input $operation $units [my NewVectorName]]
         try {
             lassign [$input projectionName $operation [$ResultSource getTraces] $units] name suffix
             dict set metadata suffix $suffix

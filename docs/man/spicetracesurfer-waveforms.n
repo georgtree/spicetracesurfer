@@ -276,8 +276,15 @@ waveform's xdata and ydata paths for scripts when names collide\&.
 .PP
 Repeated additions reuse current results by input identity, operation and phase units\&. Renaming an input updates
 automatic names\&. A manual rename keeps its chosen name and ordinary label formatting\&. Removing one result allows the
-next addition to recreate just that component\&. Reload invalidates results like other calculations\&. A subsequent addition
-creates fresh results alongside stale ones\&.
+next addition to recreate just that component\&.
+.PP
+\fBReload source\fP refreshes existing real, imag, mag and ph results when the same complex file trace survives\&.
+Each phase result keeps its own units\&. Custom names and axis overrides survive\&. Compatible waveforms stay on their
+tracks and measurement cursors use the new samples\&. An incompatible X and Y length removes the waveform even if
+the projection itself refreshed successfully\&.
+.PP
+If the input disappears, becomes real or cannot be projected, the old samples remain \fBStale\fP\&. Reload leaves
+previously stale snapshots alone\&. Adding the complex trace again creates any missing current results\&.
 
 
 .SH SEE ALSO

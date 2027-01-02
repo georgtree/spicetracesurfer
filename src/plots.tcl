@@ -4953,16 +4953,19 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             lassign [my waveformVectors $waveform] coordinate samples
             set x [dict getdef $owners $coordinate {}]
             set y [dict getdef $owners $samples {}]
-            # A projected coordinate belongs to calculation even when its input is a file.
-            if {($source ne {}) && (($x eq {}) || ([$x configure -source] ne $source)) &&\
-                        (($y eq {}) || ([$y configure -source] ne $source))} {
-                if {$x eq {}} {
-                    continue
+            # Both X and Y may be projections, including Y with a separate file's X.
+            if {$source ne {}} {
+                set matches false
+                foreach trace [list $x $y] {
+                    if {$trace eq {}} {continue}
+                    set input [$trace projectionInput]
+                    if {[$trace configure -source] eq $source ||
+                            ($input ne {} && [$input configure -source] eq $source)} {
+                        set matches true
+                        break
+                    }
                 }
-                set input [$x projectionInput]
-                if {($input eq {}) || ([$input configure -source] ne $source)} {
-                    continue
-                }
+                if {!$matches} {continue}
             }
             if {($x ne {}) || ($y ne {})} {
                 set follow false

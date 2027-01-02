@@ -61,9 +61,16 @@ Each calculation remembers the files read through trace during its derivation, i
 earlier results\&. An arbitrary vector passed to publish or a vector command saved before derive carries no history of
 its own\&.
 .PP
-A successful reload (even with unchanged names or sample counts) or removal marks dependent calculations \fBStale\fP in
-the tree and removes their plotted waveforms\&. Renaming a source or failing to read a replacement file leaves results
-current\&. A surviving axis keeps its path for inspection\&. A missing axis leaves the cell blank\&.
+Reloading a RAW or CSV file automatically updates current built-in projections of its complex traces\&. For example,
+after rerunning an AC analysis, choose \fBReload source\fP to update magnitude and phase together\&. This also works
+after reopening a saved session\&. Opening the session itself reads the saved projection samples\&.
+.PP
+A successful reload marks dependent derive results \fBStale\fP even if they only read an automatically refreshed
+projection\&. A projection of a stale calculated input also stays stale\&. Reload never runs Tcl expressions or scripts
+and never regenerates a published vector\&. Removing a file makes all its dependent results stale\&.
+.PP
+Stale results lose their plotted waveforms\&. Renaming a source or failing to read a replacement file leaves current
+results unchanged\&. A surviving axis keeps its path for inspection\&. A missing axis leaves the cell blank\&.
 .PP
 Check dict get [trace info {calculation scaled}] stale in the application console\&. Stale samples are still readable
 through evaluate {[trace results scaled] range 0 end}\&. Plotting and deriving from stale inputs are blocked\&. Rename or

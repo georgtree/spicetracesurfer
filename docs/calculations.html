@@ -194,9 +194,14 @@ data or enable automatic naming. Inspect the representation through <code class=
 <p>Each calculation remembers the files read through <code class="docutils literal notranslate"><span class="pre">trace</span></code> during its derivation, including the expression inputs of
 earlier results. An arbitrary vector passed to <code class="docutils literal notranslate"><span class="pre">publish</span></code> or a vector command saved before <code class="docutils literal notranslate"><span class="pre">derive</span></code> carries no history of
 its own.</p>
-<p>A successful reload (even with unchanged names or sample counts) or removal marks dependent calculations <strong>Stale</strong> in
-the tree and removes their plotted waveforms. Renaming a source or failing to read a replacement file leaves results
-current. A surviving axis keeps its path for inspection. A missing axis leaves the cell blank.</p>
+<p>Reloading a RAW or CSV file automatically updates current built-in projections of its complex traces. For example,
+after rerunning an AC analysis, choose <strong>Reload source</strong> to update magnitude and phase together. This also works
+after reopening a saved session. Opening the session itself reads the saved projection samples.</p>
+<p>A successful reload marks dependent <code class="docutils literal notranslate"><span class="pre">derive</span></code> results <strong>Stale</strong> even if they only read an automatically refreshed
+projection. A projection of a stale calculated input also stays stale. Reload never runs Tcl expressions or scripts
+and never regenerates a published vector. Removing a file makes all its dependent results stale.</p>
+<p>Stale results lose their plotted waveforms. Renaming a source or failing to read a replacement file leaves current
+results unchanged. A surviving axis keeps its path for inspection. A missing axis leaves the cell blank.</p>
 <p>Check <code class="docutils literal notranslate"><span class="pre">dict</span> <span class="pre">get</span> <span class="pre">[trace</span> <span class="pre">info</span> <span class="pre">{calculation</span> <span class="pre">scaled}]</span> <span class="pre">stale</span></code> in the application console. Stale samples are still readable
 through <code class="docutils literal notranslate"><span class="pre">evaluate</span> <span class="pre">{[trace</span> <span class="pre">results</span> <span class="pre">scaled]</span> <span class="pre">range</span> <span class="pre">0</span> <span class="pre">end}</span></code>. Plotting and deriving from stale inputs are blocked. Rename or
 remove a stale result to reuse its name.</p>

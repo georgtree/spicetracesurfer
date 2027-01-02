@@ -3467,7 +3467,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 continue
             }
             set axis [$input configure -axis]
-            if {($axis ne {}) && ([$axis configure -source] eq $source) && (($target eq {}) || ($axis eq $target))} {
+            if {(($target eq {}) && ([$input configure -source] eq $source)) ||
+                    (($axis ne {}) && ([$axis configure -source] eq $source) && (($target eq {}) || ($axis eq $target)))} {
                 dict set inherited $result $input
             }
         }

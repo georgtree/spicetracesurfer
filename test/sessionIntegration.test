@@ -6904,7 +6904,15 @@ test nativeMenu-1.6 {heading switches, Record exclusion and chooser delegation} 
     $bar post Record
     ::integration::menuKey Escape
     $bar post File
-    ::integration::menuKey Home Down Return
+    # Navigate the actual popup by label, skipping separators and disabled entries.
+    set menu .app.mainMenu.file
+    set csv [$menu index {Open CSV...}]
+    ::integration::menuKey Home
+    for {set i 0} {[$menu index active] ne $csv} {incr i} {
+        if {$i >= [$menu index end]} {error {Open CSV... is unreachable}}
+        ::integration::menuKey Down
+    }
+    ::integration::menuKey Return
     set commands [::app::record stop]
     list [lrange $commands 0 3] [expr {[lrange $commands 4 end] eq [list [list data open [file normalize $::app::picker] -type csv]]}]
 } -cleanup {
@@ -7987,7 +7995,7 @@ test projections-1.1 {tree menu, recording, label preferences, names and reuse o
         {line1 line2} {{real(device plot0 frequency)} gain {ph(device plot0 v(1))}} track2 {calculation · gain} 1 \
         track2 {calculation · ph(device · plot0 · v(1))} 1]
 
-test projections-1.2 {reload invalidates projections and preserves stale samples without reusing them} \
+test projections-1.2 {RAW reload keeps projected coordinates and samples attached and reusable} \
         -constraints displayAvailable -setup {
     ::app::setup
     ::app::data open $::app::fixture
@@ -8001,7 +8009,7 @@ test projections-1.2 {reload invalidates projections and preserves stale samples
     lassign [::app::waveform add $p $path] m f
     set new [dict get [::app::waveform info $p $f] ydata]
     lappend result [llength [::app::trace list calculation]] $new [dict get [::app::trace info $new] stale]
-} -cleanup ::app::cleanup -result {{} 1 6 {calculation {ph(ac_multiplot.raw plot1 v(1)) #2}} 0}
+} -cleanup ::app::cleanup -result {{line1 line2} 0 3 {calculation {ph(ac_multiplot.raw plot1 v(1))}} 0}
 
 test axisNames-1.1 {name, title and stable ID are independent and rename is replayable} \
         -constraints displayAvailable -setup {
@@ -8284,6 +8292,52 @@ test projections-1.4 {real Y retains the original axis, follows changes and reus
         {ac_multiplot.raw plot0 frequency} {amplitude {real(ac_multiplot.raw plot0 frequency)}} \
         {calculation {real(ac_multiplot.raw plot1 frequency)}} {calculation Hz} {calculation Hz} {calculation Hz} \
         {} {calculation {real(ac_multiplot.raw plot0 frequency)}} 5]
+
+test projections-1.5 {restored projections follow changed samples with the same waveform and cursor} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} projected.sts]]
+    set session [::app::setup]
+    set p {Plot 1}
+} -body {
+    ::app::data open [makeFile "f,Z\n1,3 4\n2,0 1\n" projected.csv]
+    lassign [::app::waveform add $p {projected.csv Z}] w phase
+    ::app::trace rename [dict get [::app::waveform info $p $w] ydata] gain
+    ::app::waveform configure $p $w -label Gain -color #123456
+    set c [::app::cursor add $p -waveform $w -x 1]
+    $archive save $session
+    ::app::cleanup
+    set session [::app::setup false -noconfig -session [$archive path]]
+    set result [list [::app::cursor value $p $c y]]
+    makeFile "f,Z\n1,5 12\n2,0 3\n" projected.csv
+    ::app::data reload projected.csv
+    set info [::app::waveform info $p $w]
+    lappend result [::app::waveform list $p] [dict get $info ydata] [dict get $info label] \
+            [::app::cursor value $p $c y] [::app::evaluate {[trace calculation gain] range 0 end}]
+} -cleanup {
+    ::app::cleanup
+    $archive destroy
+    removeFile projected.sts
+    removeFile projected.csv
+} -result {5.0 {line1 line2} {calculation gain} Gain 13.0 {13.0 3.0}}
+
+test projections-1.6 {a refreshed Y with an independent X is rechecked for matching lengths} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set p {Plot 1}
+    ::app::data open [makeFile "f,Z\n1,3 4\n2,0 1\n3,0 2\n" projectedY.csv]
+} -body {
+    ::app::waveform add $p {projectedY.csv Z}
+    set y [dict get [::app::waveform info $p line1] ydata]
+    ::app::waveform add $p $y -xvector {sample.csv time}
+    set before [llength [::app::waveform list $p]]
+    makeFile "f,Z\n1,0 1\n2,3 4\n" projectedY.csv
+    ::app::data reload projectedY.csv
+    list $before [::app::waveform list $p] [dict get [::app::trace info $y] stale]
+} -cleanup {
+    ::app::cleanup
+    removeFile projectedY.csv
+} -result {3 {line1 line2} 0}
 
 ### Navigation and graph output
 

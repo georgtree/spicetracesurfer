@@ -50,7 +50,11 @@
 <li class="toctree-l2"><a class="reference internal" href="#object-lifetime">Object lifetime</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#acquisition-and-identity">Acquisition and identity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#changes-to-live-data">Changes to live data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#linked-session-archives">Linked session archives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#linked-session-archives">Linked session archives</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#projection-refresh-on-file-reload">Projection refresh on file reload</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#vector-storage-and-file-signatures">Vector storage and file signatures</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="commands.html">Command dispatch</a></li>
@@ -201,6 +205,21 @@ IDs are local to one snapshot. Never serialize TclOO commands, creation IDs or R
 Build the full identity map before resolving references. Restore the original axis separately from any
 display override so clearing the override can recover inheritance. Links may be cyclic. Rebind projection
 metadata to the new input’s creation ID so subsequent projection requests can reuse stored results.</p>
+<section id="projection-refresh-on-file-reload">
+<span id="r-guide-model-projection-refresh-on-file-reload"></span><span id="r-3a3aguide3a3amodelqzprojection20refresh20on20file20reload"></span><h3>Projection refresh on file reload<a class="headerlink" href="#projection-refresh-on-file-reload" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">Trace</span> <span class="pre">SetCalculation</span></code> registers direct file projections with the input DataSource during publication and link
+restoration. The source holds weak references keyed by object name and creation ID. Destroying a result removes
+its registration. Reload captures current results before advancing the file revision, so an older stale snapshot
+cannot overwrite a replacement or become current again. Opening an archive only restores samples and links.</p>
+<p>After commit, each surviving complex input supplies samples to the same fixed RBC expressions used at creation.
+A restored RAW input can load lazily here. Compute one temporary vector at a time, preserve the destination offset
+and protection, then advance only the refreshed result’s file versions after a successful copy. A failed projection
+leaves its old dependency version stale. No expression from the archive runs. Downstream results keep their original
+versions. The session resolves inherited coordinates after this pass and revalidates both X and Y bindings, including
+explicit coordinates from another file, before resampling cursors.</p>
+</section>
+<section id="vector-storage-and-file-signatures">
+<span id="r-guide-model-vector-storage-and-file-signatures"></span><span id="r-3a3aguide3a3amodelqzvector20storage20and20file20signatures"></span><h3>Vector storage and file signatures<a class="headerlink" href="#vector-storage-and-file-signatures" title="Link to this heading"></a></h3>
 <p>Each calculation owns zero or more <code class="docutils literal notranslate"><span class="pre">vectors/tN-K.bin</span></code> entries numbered from zero. Each holds at most
 8 MiB of native binary64 samples. Complex components alternate real and imaginary. Use RBC <code class="docutils literal notranslate"><span class="pre">binwrite</span></code>
 with logical counts and offset-adjusted indices. Load checks the entry sizes and CRC-32 values and uses
@@ -217,6 +236,7 @@ Run <code class="docutils literal notranslate"><span class="pre">make</span> <sp
 <hr class="docutils" />
 <p class="centered">
 <strong>Copyright (c) George Yashin</strong></p></section>
+</section>
 </section>
 
 

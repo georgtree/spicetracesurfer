@@ -206,8 +206,9 @@ by plot key/index; traces match by local name, so CSV column reordering preserve
 Trace objects retain explicit axis assignments. Loaded same-type vectors are updated using dup and
 retain their identity and graph connections. Numeric-type changes replace the vector only; reacquire
 that vector reference and rebind its consumers. Added entries are created; removed entries are
-destroyed. Existing calculation results are not recalculated. Source identity and acquisition settings
-are preserved.</p>
+destroyed. Current real, imaginary, magnitude and phase projections of matching complex file traces
+refresh after commit, loading their inputs if needed. Other calculations keep their saved samples.
+Source identity and acquisition settings are preserved.</p>
 <p>CSV reload stages all samples. RAW reload stages metadata and samples only for matching traces with
 loaded vectors; other traces remain lazy and sample errors may surface on a later getVector. Staging
 failures preserve existing objects and loaded vectors. Temporary memory includes replacement data for
@@ -654,8 +655,10 @@ processing occur between accepting ownership and inserting the dictionary entry.
 <p>Matching plot keys and local trace names preserve object identity and explicit axis assignments.
 Loaded matching vectors of the same numeric type are updated with dup and retain identity.
 A numeric-type change replaces the vector, requiring consumers to reacquire its reference.
-CSV stages all samples. RAW stages samples only for matching traces already loaded in this source;
-other traces stay lazy. All required reads finish before existing data is changed.
+Current built-in projections of surviving complex inputs refresh in place after commit.
+A failed projection retains its stale snapshot. No user calculations are evaluated.
+CSV stages all samples. RAW stages samples only for matching traces already loaded in this source.
+Other RAW traces load on demand, including during projection refresh.
 Read failures preserve objects and loaded vectors, but cannot restore externally overwritten RAW bytes.
 Commit-time copy/allocation errors are propagated without rollback of earlier updates. Notifications
 are not batched across vectors. The owner restores vector protection even when a copy fails.
@@ -2309,7 +2312,11 @@ target survives. Losing the override restores the current file default.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3aprojectionname"><span class="std std-ref">projectionName</span></a></dt><dd><p>Allocate a literal calculation name without interpreting hierarchy components.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3aprojectionvector"><span class="std std-ref">projectionVector</span></a></dt><dd><p>Compute one built-in projection into fresh storage for publication or reload.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3aprovenance"><span class="std std-ref">provenance</span></a></dt><dd><p>Describe the calculation without evaluating its expression.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3arefreshprojection"><span class="std std-ref">RefreshProjection</span></a></dt><dd><p>Replace samples only after computing the complete projection successfully.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3arefreshprojectionname"><span class="std std-ref">refreshProjectionName</span></a></dt><dd><p>Follow an input rename while preserving manually named and stale results.</p>
 </dd>
@@ -2362,7 +2369,7 @@ target survives. Losing the override restores the current file default.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-source</span></code></dt><dd><p>Readable, writable. Owning DataSource object, validated by the setter.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-stale</span></code></dt><dd><p>Readable. True when a file read by the calculation expression, directly or through another result, was reloaded or destroyed. A display axis alone creates no such dependency. Saved samples remain readable. File traces always represent the current version.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-stale</span></code></dt><dd><p>Readable. True when a file read by the calculation expression, directly or through another result, was reloaded or destroyed. A display axis alone creates no such dependency. A direct projection refreshed on reload tracks the new version. Other results retain their saved samples. File traces always represent the current version.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-type</span></code></dt><dd><p>Readable, writable. Physical data type or unit category; CSV and derived traces default to unknown.</p>
 </dd>
@@ -2546,22 +2553,48 @@ The RBC vector command name.</p>
 <p class="rubric">Return value</p>
 <p>The unique name and its optional collision suffix.</p>
 </section>
+<section id="projectionvector">
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aprojectionvector"></span><span id="index-242"></span><span id="index-241"></span><h4><code class="docutils literal notranslate"><span class="pre">projectionVector</span></code><a class="headerlink" href="#projectionvector" title="Link to this heading"></a></h4>
+<p>Compute one built-in projection into fresh storage for publication or reload.</p>
+<pre class="literal-block"><strong>TRACEOBJ projectionVector</strong> <em>input operation units destination</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">input</span></code></dt><dd><p>Complex trace.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Real, imag, mag or ph.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">units</span></code></dt><dd><p>Phase units, ignored for other operations.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">destination</span></code></dt><dd><p>Name of the new RBC vector.</p>
+</dd>
+</dl>
+</section>
 <section id="provenance">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aprovenance"></span><span id="index-242"></span><span id="index-241"></span><h4><code class="docutils literal notranslate"><span class="pre">provenance</span></code><a class="headerlink" href="#provenance" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aprovenance"></span><span id="index-244"></span><span id="index-243"></span><h4><code class="docutils literal notranslate"><span class="pre">provenance</span></code><a class="headerlink" href="#provenance" title="Link to this heading"></a></h4>
 <p>Describe the calculation without evaluating its expression.</p>
 <pre class="literal-block"><strong>TRACEOBJ provenance</strong></pre>
 <p class="rubric">Return value</p>
 <p>A dictionary with kind, direct input objects (empty for deleted inputs) and optional expression.</p>
 </section>
+<section id="refreshprojection">
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3arefreshprojection"></span><span id="index-246"></span><span id="index-245"></span><h4><code class="docutils literal notranslate"><span class="pre">RefreshProjection</span></code><a class="headerlink" href="#refreshprojection" title="Link to this heading"></a></h4>
+<p>Replace samples only after computing the complete projection successfully.</p>
+<pre class="literal-block"><strong>TRACEOBJ RefreshProjection</strong> <em>file</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">file</span></code></dt><dd><p>Source that just committed its new revision.</p>
+</dd>
+</dl>
+</section>
 <section id="refreshprojectionname">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3arefreshprojectionname"></span><span id="index-244"></span><span id="index-243"></span><h4><code class="docutils literal notranslate"><span class="pre">refreshProjectionName</span></code><a class="headerlink" href="#refreshprojectionname" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3arefreshprojectionname"></span><span id="index-248"></span><span id="index-247"></span><h4><code class="docutils literal notranslate"><span class="pre">refreshProjectionName</span></code><a class="headerlink" href="#refreshprojectionname" title="Link to this heading"></a></h4>
 <p>Follow an input rename while preserving manually named and stale results.</p>
 <pre class="literal-block"><strong>TRACEOBJ refreshProjectionName</strong></pre>
 <p class="rubric">Return value</p>
 <p>True if this projection changed its name.</p>
 </section>
 <section id="registerowner">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aregisterowner"></span><span id="index-246"></span><span id="index-245"></span><h4><code class="docutils literal notranslate"><span class="pre">registerOwner</span></code><a class="headerlink" href="#registerowner" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aregisterowner"></span><span id="index-250"></span><span id="index-249"></span><h4><code class="docutils literal notranslate"><span class="pre">registerOwner</span></code><a class="headerlink" href="#registerowner" title="Link to this heading"></a></h4>
 <p>Accepts ownership as part of the owner’s registration operation.</p>
 <pre class="literal-block"><strong>TRACEOBJ registerOwner</strong> <em>owner</em></pre>
 <p class="rubric">Parameters</p>
@@ -2576,7 +2609,7 @@ should use attachTo or owner addTrace, which also maintain the collection dictio
 <p>Nothing. An already assigned different owner is rejected without mutation.</p>
 </section>
 <section id="restoreoverride">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3arestoreoverride"></span><span id="index-248"></span><span id="index-247"></span><h4><code class="docutils literal notranslate"><span class="pre">RestoreOverride</span></code><a class="headerlink" href="#restoreoverride" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3arestoreoverride"></span><span id="index-252"></span><span id="index-251"></span><h4><code class="docutils literal notranslate"><span class="pre">RestoreOverride</span></code><a class="headerlink" href="#restoreoverride" title="Link to this heading"></a></h4>
 <p>Reconnect a previously accepted association, including one invalidated by a later reload.</p>
 <pre class="literal-block"><strong>TRACEOBJ RestoreOverride</strong> <em>input operation units</em></pre>
 <p class="rubric">Parameters</p>
@@ -2590,19 +2623,19 @@ should use attachTo or owner addTrace, which also maintain the collection dictio
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asealfiledata">
-<span id="index-249"></span><span id="id33"></span><h4><code class="docutils literal notranslate"><span class="pre">sealFileData</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3asealfiledata" title="Link to this heading"></a></h4>
+<span id="index-253"></span><span id="id33"></span><h4><code class="docutils literal notranslate"><span class="pre">sealFileData</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3asealfiledata" title="Link to this heading"></a></h4>
 <p>Protects metadata and already loaded vector data using RBC readonly.</p>
 <pre class="literal-block"><strong>TRACEOBJ sealFileData</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing.</p>
 </section>
 <section id="sessionaxes">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asessionaxes"></span><span id="index-251"></span><span id="index-250"></span><h4><code class="docutils literal notranslate"><span class="pre">SessionAxes</span></code><a class="headerlink" href="#sessionaxes" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asessionaxes"></span><span id="index-255"></span><span id="index-254"></span><h4><code class="docutils literal notranslate"><span class="pre">SessionAxes</span></code><a class="headerlink" href="#sessionaxes" title="Link to this heading"></a></h4>
 <p>Distinguish explicit defaults from inheritance without loading RAW samples.</p>
 <pre class="literal-block"><strong>TRACEOBJ SessionAxes</strong></pre>
 </section>
 <section id="setaxisoverride">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetaxisoverride"></span><span id="index-253"></span><span id="index-252"></span><h4><code class="docutils literal notranslate"><span class="pre">setAxisOverride</span></code><a class="headerlink" href="#setaxisoverride" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetaxisoverride"></span><span id="index-257"></span><span id="index-256"></span><h4><code class="docutils literal notranslate"><span class="pre">setAxisOverride</span></code><a class="headerlink" href="#setaxisoverride" title="Link to this heading"></a></h4>
 <p>Validate and install the association and representation together.</p>
 <pre class="literal-block"><strong>TRACEOBJ setAxisOverride</strong> <em>value ?operation? ?units?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2616,7 +2649,7 @@ should use attachTo or owner addTrace, which also maintain the collection dictio
 </dl>
 </section>
 <section id="setcalculation">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetcalculation"></span><span id="index-255"></span><span id="index-254"></span><h4><code class="docutils literal notranslate"><span class="pre">SetCalculation</span></code><a class="headerlink" href="#setcalculation" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetcalculation"></span><span id="index-259"></span><span id="index-258"></span><h4><code class="docutils literal notranslate"><span class="pre">SetCalculation</span></code><a class="headerlink" href="#setcalculation" title="Link to this heading"></a></h4>
 <p>Capture identities and dependencies for a new or restored trace.</p>
 <pre class="literal-block"><strong>TRACEOBJ SetCalculation</strong> <em>recipe inputs versions stale projection</em></pre>
 <p class="rubric">Parameters</p>
@@ -2634,7 +2667,7 @@ should use attachTo or owner addTrace, which also maintain the collection dictio
 </dl>
 </section>
 <section id="setdefaultaxis">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetdefaultaxis"></span><span id="index-257"></span><span id="index-256"></span><h4><code class="docutils literal notranslate"><span class="pre">SetDefaultAxis</span></code><a class="headerlink" href="#setdefaultaxis" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetdefaultaxis"></span><span id="index-261"></span><span id="index-260"></span><h4><code class="docutils literal notranslate"><span class="pre">SetDefaultAxis</span></code><a class="headerlink" href="#setdefaultaxis" title="Link to this heading"></a></h4>
 <p>Store the default separately from any user selection.</p>
 <pre class="literal-block"><strong>TRACEOBJ SetDefaultAxis</strong> <em>value</em></pre>
 <p class="rubric">Parameters</p>
@@ -2644,7 +2677,7 @@ should use attachTo or owner addTrace, which also maintain the collection dictio
 </dl>
 </section>
 <section id="setprojectionaxis">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetprojectionaxis"></span><span id="index-259"></span><span id="index-258"></span><h4><code class="docutils literal notranslate"><span class="pre">setProjectionAxis</span></code><a class="headerlink" href="#setprojectionaxis" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetprojectionaxis"></span><span id="index-263"></span><span id="index-262"></span><h4><code class="docutils literal notranslate"><span class="pre">setProjectionAxis</span></code><a class="headerlink" href="#setprojectionaxis" title="Link to this heading"></a></h4>
 <p>Refresh a generated trace’s inherited coordinate without clearing a local override.</p>
 <pre class="literal-block"><strong>TRACEOBJ setProjectionAxis</strong> <em>value</em></pre>
 <p class="rubric">Parameters</p>
@@ -2654,7 +2687,7 @@ should use attachTo or owner addTrace, which also maintain the collection dictio
 </dl>
 </section>
 <section id="updatefrom">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aupdatefrom"></span><span id="index-261"></span><span id="index-260"></span><h4><code class="docutils literal notranslate"><span class="pre">updateFrom</span></code><a class="headerlink" href="#updatefrom" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aupdatefrom"></span><span id="index-265"></span><span id="index-264"></span><h4><code class="docutils literal notranslate"><span class="pre">updateFrom</span></code><a class="headerlink" href="#updatefrom" title="Link to this heading"></a></h4>
 <p>Updates this trace from a staged metadata record without public metadata setters.</p>
 <pre class="literal-block"><strong>TRACEOBJ updateFrom</strong> <em>replacement</em></pre>
 <p class="rubric">Parameters</p>
@@ -2671,7 +2704,7 @@ destroy the old vector. An unloaded replacement keeps an unloaded destination la
 <p>Nothing. Copy failures restore readonly protection but do not undo prior source updates.</p>
 </section>
 <section id="vectorowners">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3avectorowners"></span><span id="index-263"></span><span id="index-262"></span><h4><code class="docutils literal notranslate"><span class="pre">vectorOwners</span></code><a class="headerlink" href="#vectorowners" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3avectorowners"></span><span id="index-267"></span><span id="index-266"></span><h4><code class="docutils literal notranslate"><span class="pre">vectorOwners</span></code><a class="headerlink" href="#vectorowners" title="Link to this heading"></a></h4>
 <p>Build a temporary index of assigned vectors across traces and their subclasses.</p>
 <pre class="literal-block"><strong>TRACEOBJ vectorOwners</strong> <em>?only?</em></pre>
 <p class="rubric">Parameters</p>

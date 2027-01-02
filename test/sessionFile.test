@@ -107,10 +107,15 @@ namespace eval ::filetest {
         set z [$plot getTrace v(1)]
         set y [$plot getTrace v(2)]
         set phase [[$restored configure -resultsource] getTrace angle]
-        list [dict size [$raw getRawPlots]] [$z getLoadedVector] [$y getLoadedVector] [$y configure -axisphaseunits]\
+        set result [list [dict size [$raw getRawPlots]] [$z getLoadedVector] [$y getLoadedVector] [$y configure -axisphaseunits]\
                 [expr {[$y configure -axisoverride] eq $z}] [expr {[$restored projection $z ph radians] eq $phase}]\
-                [expr {[$phase projectionInput] eq $z}] [$phase configure -phaseunits]
-    } -cleanup cleanup -result {6 {} {} radians 1 1 1 radians}
+                [expr {[$phase projectionInput] eq $z}] [$phase configure -phaseunits]]
+        set v [$phase getVector]
+        set first [$v index 0]
+        $v index 0 99
+        $raw reload
+        lappend result [$phase configure -stale] [expr {[$v index 0] == $first}] [$y getLoadedVector]
+    } -cleanup cleanup -result {6 {} {} radians 1 1 1 radians 0 1 {}}
 
     test sessionFile-1.3 {opaque, empty, protected complex, offset, shared and circular axes} -setup setup -body {
         set v [::rbc::vector create #auto -type complex -variable {}]

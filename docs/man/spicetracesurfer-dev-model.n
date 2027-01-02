@@ -76,6 +76,20 @@ IDs are local to one snapshot\&. Never serialize TclOO commands, creation IDs or
 Build the full identity map before resolving references\&. Restore the original axis separately from any
 display override so clearing the override can recover inheritance\&. Links may be cyclic\&. Rebind projection
 metadata to the new input's creation ID so subsequent projection requests can reuse stored results\&.
+.SS "PROJECTION REFRESH ON FILE RELOAD"
+.PP
+Trace SetCalculation registers direct file projections with the input DataSource during publication and link
+restoration\&. The source holds weak references keyed by object name and creation ID\&. Destroying a result removes
+its registration\&. Reload captures current results before advancing the file revision, so an older stale snapshot
+cannot overwrite a replacement or become current again\&. Opening an archive only restores samples and links\&.
+.PP
+After commit, each surviving complex input supplies samples to the same fixed RBC expressions used at creation\&.
+A restored RAW input can load lazily here\&. Compute one temporary vector at a time, preserve the destination offset
+and protection, then advance only the refreshed result's file versions after a successful copy\&. A failed projection
+leaves its old dependency version stale\&. No expression from the archive runs\&. Downstream results keep their original
+versions\&. The session resolves inherited coordinates after this pass and revalidates both X and Y bindings, including
+explicit coordinates from another file, before resampling cursors\&.
+.SS "VECTOR STORAGE AND FILE SIGNATURES"
 .PP
 Each calculation owns zero or more vectors/tN-K\&.bin entries numbered from zero\&. Each holds at most
 8 MiB of native binary64 samples\&. Complex components alternate real and imaginary\&. Use RBC binwrite

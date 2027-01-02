@@ -293,7 +293,11 @@ spicetracesurfer-dev-api-model \- Data model API
 .br
 \fBTRACEOBJ projectionName\fP \fIoperation results ?units?\fP
 .br
+\fBTRACEOBJ projectionVector\fP \fIinput operation units destination\fP
+.br
 \fBTRACEOBJ provenance\fP
+.br
+\fBTRACEOBJ RefreshProjection\fP \fIfile\fP
 .br
 \fBTRACEOBJ refreshProjectionName\fP
 .br
@@ -424,8 +428,9 @@ by plot key/index; traces match by local name, so CSV column reordering preserve
 Trace objects retain explicit axis assignments\&. Loaded same-type vectors are updated using dup and
 retain their identity and graph connections\&. Numeric-type changes replace the vector only; reacquire
 that vector reference and rebind its consumers\&. Added entries are created; removed entries are
-destroyed\&. Existing calculation results are not recalculated\&. Source identity and acquisition settings
-are preserved\&.
+destroyed\&. Current real, imaginary, magnitude and phase projections of matching complex file traces
+refresh after commit, loading their inputs if needed\&. Other calculations keep their saved samples\&.
+Source identity and acquisition settings are preserved\&.
 .PP
 CSV reload stages all samples\&. RAW reload stages metadata and samples only for matching traces with
 loaded vectors; other traces remain lazy and sample errors may surface on a later getVector\&. Staging
@@ -1187,8 +1192,10 @@ Stages replacement data before updating the source's owned objects\&.
 Matching plot keys and local trace names preserve object identity and explicit axis assignments\&.
 Loaded matching vectors of the same numeric type are updated with dup and retain identity\&.
 A numeric-type change replaces the vector, requiring consumers to reacquire its reference\&.
-CSV stages all samples\&. RAW stages samples only for matching traces already loaded in this source;
-other traces stay lazy\&. All required reads finish before existing data is changed\&.
+Current built-in projections of surviving complex inputs refresh in place after commit\&.
+A failed projection retains its stale snapshot\&. No user calculations are evaluated\&.
+CSV stages all samples\&. RAW stages samples only for matching traces already loaded in this source\&.
+Other RAW traces load on demand, including during projection refresh\&.
 Read failures preserve objects and loaded vectors, but cannot restore externally overwritten RAW bytes\&.
 Commit-time copy/allocation errors are propagated without rollback of earlier updates\&. Notifications
 are not batched across vectors\&. The owner restores vector protection even when a copy fails\&.
@@ -3875,8 +3882,14 @@ Resolve an automatic calculation's input, checking identity after deletion\&.
 projectionName
 Allocate a literal calculation name without interpreting hierarchy components\&.
 .TP
+projectionVector
+Compute one built-in projection into fresh storage for publication or reload\&.
+.TP
 provenance
 Describe the calculation without evaluating its expression\&.
+.TP
+RefreshProjection
+Replace samples only after computing the complete projection successfully\&.
 .TP
 refreshProjectionName
 Follow an input rename while preserving manually named and stale results\&.
@@ -3955,7 +3968,7 @@ Readable, writable\&. Meaning of the samples, independent of physical type and s
 Readable, writable\&. Owning DataSource object, validated by the setter\&.
 .TP
 -stale
-Readable\&. True when a file read by the calculation expression, directly or through another result, was reloaded or destroyed\&. A display axis alone creates no such dependency\&. Saved samples remain readable\&. File traces always represent the current version\&.
+Readable\&. True when a file read by the calculation expression, directly or through another result, was reloaded or destroyed\&. A display axis alone creates no such dependency\&. A direct projection refreshed on reload tracks the new version\&. Other results retain their saved samples\&. File traces always represent the current version\&.
 .TP
 -type
 Readable, writable\&. Physical data type or unit category; CSV and derived traces default to unknown\&.
@@ -4286,6 +4299,32 @@ Phase units when generating a phase name\&. Optional, default ""\&.
 The unique name and its optional collision suffix\&.
 .PP
 .RS -4n
+\fBprojectionVector\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Compute one built-in projection into fresh storage for publication or reload\&.
+.RS 4n
+\fBTRACEOBJ projectionVector\fP \fIinput operation units destination\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+input
+Complex trace\&.
+.TP
+operation
+Real, imag, mag or ph\&.
+.TP
+units
+Phase units, ignored for other operations\&.
+.TP
+destination
+Name of the new RBC vector\&.
+.RE
+.PP
+.RS -4n
 \fBprovenance\fR (::spicetracesurfer::Trace)
 .RE
 .PP
@@ -4298,6 +4337,23 @@ Describe the calculation without evaluating its expression\&.
 \fBReturn value\fR
 .PP
 A dictionary with kind, direct input objects (empty for deleted inputs) and optional expression\&.
+.PP
+.RS -4n
+\fBRefreshProjection\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Replace samples only after computing the complete projection successfully\&.
+.RS 4n
+\fBTRACEOBJ RefreshProjection\fP \fIfile\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+file
+Source that just committed its new revision\&.
+.RE
 .PP
 .RS -4n
 \fBrefreshProjectionName\fR (::spicetracesurfer::Trace)
