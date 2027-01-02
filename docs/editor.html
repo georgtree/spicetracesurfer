@@ -159,6 +159,9 @@ blank tab. Opening a script selects the existing tab for that path, including it
 RAW sources, the first <code class="docutils literal notranslate"><span class="pre">run.tcl</span></code> keeps its name. Another file with the same name uses the shortest unused suffix, such
 as <code class="docutils literal notranslate"><span class="pre">other/run.tcl</span></code>. Save As updates the label and refuses to overwrite another open document. Double-click a tab without
 a file to give it a unique, nonblank title.</p>
+<p>The <strong>Recording</strong> tab opened from the Record menu stays read-only after Stop. Use <strong>File → Save As</strong>
+to turn it into an editable file, or <strong>Record → Save</strong> to export the script and keep following the buffer.
+Starting another recording or clearing the buffer never changes a detached file.</p>
 <p><code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">tabs</span></code> lists the labels in display order. <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">current</span></code> returns the selected label. Editing, searching,
 evaluating, <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">filename</span></code> and <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">modified</span></code> refer to the selected script. Direct operations work with the pane
 hidden. To open the inline entry or invoke a gesture, show the editor first. Both drag endpoints must be visible. Use

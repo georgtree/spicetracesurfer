@@ -67,6 +67,9 @@
 <li class="toctree-l1"><a class="reference internal" href="editor.html">Script editor</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Recording and replay</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#action-recording-and-replay">Action recording and replay</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#pausing-and-resuming">Pausing and resuming</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#following-the-script-in-the-editor">Following the script in the editor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#saving-or-editing-the-script">Saving or editing the script</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#choosing-what-to-record">Choosing what to record</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#recording-widget-interactions">Recording widget interactions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#recording-context-menus">Recording context menus</a></li>
@@ -155,8 +158,8 @@
 <span id="r-guide-recording"></span><span id="r-3a3aguide3a3arecording"></span><h1>Recording and replay<a class="headerlink" href="#recording-and-replay" title="Link to this heading"></a></h1>
 <section id="action-recording-and-replay">
 <span id="r-guide-recording-action-recording-and-replay"></span><span id="r-3a3aguide3a3arecordingqzaction20recording20and20replay"></span><h2>Action recording and replay<a class="headerlink" href="#action-recording-and-replay" title="Link to this heading"></a></h2>
-<p>Start with a fresh window to record a complete workflow. Choose Start in the Record menu or run <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span></code> in
-TkCon. Use Stop before saving. Replay the script in an equivalent starting session.</p>
+<p>Start with a fresh window to record a complete workflow. Choose <strong>Record → Start → Mutation</strong> or run <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span></code>
+in TkCon. Use Stop before saving. Replay the script in an equivalent starting session.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">record</span><span class="w"> </span>start
 <span class="k">set</span><span class="w"> </span>source<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>scope<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="k">]</span>
@@ -168,19 +171,62 @@ TkCon. Use Stop before saving. Replay the script in an equivalent starting sessi
 <p>In a fresh session, run <code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">-encoding</span> <span class="pre">utf-8</span> <span class="pre">session.tcl</span></code>. Paths to input files are absolute.  The script uses
 <code class="docutils literal notranslate"><span class="pre">::app</span></code> commands and can also be sourced outside the console after GUI startup.  Only run replay scripts from trusted
 sources. They are executable Tcl programs.</p>
-<p>Stopping flushes pending changes and disconnects recording observers. You can keep working with open edits and
-dialogs. Starting again replaces the previous recording and takes the current state as its starting point. For
-example, if you start halfway through a rename, replay needs the same rename field open. Clear keeps the current
-mode and starts a fresh recording from the current state.</p>
+<section id="pausing-and-resuming">
+<span id="r-guide-recording-pausing-and-resuming"></span><span id="r-3a3aguide3a3arecordingqzpausing20and20resuming"></span><h3>Pausing and resuming<a class="headerlink" href="#pausing-and-resuming" title="Link to this heading"></a></h3>
+<p><strong>Stop</strong> collects pending changes and disconnects the recording observers. <strong>Start</strong> appends to the same
+buffer, even when you switch modes. The chosen mode only affects new commands. For example, this sequence
+keeps the tab creation and both preference window actions in order.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">record</span><span class="w"> </span>start<span class="w"> </span><span class="o">-</span>clear
+<span class="nv">tab</span><span class="w"> </span>add
+<span class="nv">record</span><span class="w"> </span>stop
+<span class="nv">record</span><span class="w"> </span>start<span class="w"> </span><span class="o">-</span>mode<span class="w"> </span>interface
+<span class="nv">prefs</span><span class="w"> </span>show
+<span class="nv">prefs</span><span class="w"> </span>hide
+<span class="nv">record</span><span class="w"> </span>stop
+</pre></div>
+</div>
+<p>Changes made while stopped are omitted. If you open a file during a pause and use it after resuming,
+replay needs that file already open. Keep actions that later commands depend on inside the recording.</p>
+<p>Use <strong>Record → Clear</strong> or <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">clear</span></code> to discard the buffer while keeping the current mode and
+recording status. Use <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span> <span class="pre">-clear</span></code> to discard earlier commands and start in one step. Scripts
+that relied on the old reset behaviour should use this form.</p>
+</section>
+<section id="following-the-script-in-the-editor">
+<span id="r-guide-recording-following-the-script-in-the-editor"></span><span id="r-3a3aguide3a3arecordingqzfollowing20the20script20in20the20editor"></span><h3>Following the script in the editor<a class="headerlink" href="#following-the-script-in-the-editor" title="Link to this heading"></a></h3>
+<p>Choose <strong>Record → Open in Script Editor</strong> or run <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">editor</span></code> in TkCon. This opens or selects one
+read-only <strong>Recording</strong> tab. You can open it before, during or after recording. If the name is taken,
+the editor adds a number. The tab shows the same Tcl script that <strong>Record → Save</strong> writes.</p>
+<p>Each committed action appears as it is recorded. A drag or draft may produce a command only when you
+finish the gesture. The status bar shows the current mode and command count while recording, for example
+<strong>Recording · Interface · 24 commands</strong>. A command that spans several lines counts once.</p>
+<ul class="simple">
+<li><p><strong>Stop</strong> keeps the script visible and read-only. The status changes to <strong>Stopped · 24 commands</strong>.</p></li>
+<li><p><strong>Start</strong> keeps the existing text in the same tab and appends new commands in the chosen mode.</p></li>
+<li><p><strong>Clear</strong> empties the buffer and tab together, including while stopped.</p></li>
+<li><p>Closing the tab or running <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">editor</span> <span class="pre">-close</span></code> leaves the recording buffer and mode intact. Reopen it to see the current script.</p></li>
+</ul>
+<p>You can work in another tab while the recording updates in the background. Scroll up to inspect earlier
+commands and return to the bottom to follow new ones.</p>
+</section>
+<section id="saving-or-editing-the-script">
+<span id="r-guide-recording-saving-or-editing-the-script"></span><span id="r-3a3aguide3a3arecordingqzsaving20or20editing20the20script"></span><h3>Saving or editing the script<a class="headerlink" href="#saving-or-editing-the-script" title="Link to this heading"></a></h3>
+<p>Use <strong>Record → Save</strong> or <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">save</span> <span class="pre">session.tcl</span></code> to export the script and keep the tab connected.
+To edit the script, select the Recording tab and choose <strong>File → Save As</strong> in the editor, or run
+<code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">saveas</span> <span class="pre">session.tcl</span></code>. A successful save turns that tab into an ordinary editable file. Cancelling
+or failing to save leaves the tab connected. Plain <strong>File → Save</strong> is disabled for the Recording tab.</p>
+<p>Recording can continue after Save As. Open the recording again to follow new commands alongside the
+saved file. In Interface mode, detaching during recording adds an <code class="docutils literal notranslate"><span class="pre">editor</span> <span class="pre">open</span></code> command for the saved
+path so later edits replay in that file. Keep the file available for replay.</p>
+</section>
 <section id="choosing-what-to-record">
 <span id="r-guide-recording-choosing-what-to-record"></span><span id="r-3a3aguide3a3arecordingqzchoosing20what20to20record"></span><h3>Choosing what to record<a class="headerlink" href="#choosing-what-to-record" title="Link to this heading"></a></h3>
-<p><strong>Record → Start</strong> and <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span> <span class="pre">-mode</span> <span class="pre">mutation</span></code> keep the default behaviour. Choose this mode to repeat
+<p><strong>Record → Start → Mutation</strong> and <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span> <span class="pre">-mode</span> <span class="pre">mutation</span></code> keep the default behaviour. Choose this mode to repeat
 a measurement or plot setup. For example, applying a preference records a single <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code> with just the
-changed options. Opening and cancelling the window leaves the buffer empty.</p>
-<p><strong>Record → Start interface</strong> also keeps public interface actions, such as opening a window, editing a draft
+changed options. Opening and cancelling the window adds no commands.</p>
+<p><strong>Record → Start → Interface</strong> also keeps public interface actions, such as opening a window, editing a draft
 or moving a track separator. Use it to demonstrate a workflow or test the interface. This example works as
 one block in TkCon.</p>
-<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">record</span><span class="w"> </span>start<span class="w"> </span><span class="o">-</span>mode<span class="w"> </span>interface
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">record</span><span class="w"> </span>start<span class="w"> </span><span class="o">-</span>clear<span class="w"> </span><span class="o">-</span>mode<span class="w"> </span>interface
 <span class="nv">prefs</span><span class="w"> </span>show
 <span class="nv">prefs</span><span class="w"> </span>page<span class="w"> </span>appearance
 <span class="nv">prefs</span><span class="w"> </span>draft<span class="w"> </span><span class="o">-</span>theme<span class="w"> </span>plan9-dark
@@ -213,11 +259,17 @@ track sizes. Reading the sash position adds nothing.</p>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">commands</span></code></p></td>
 <td><p>Inspect the current list without stopping.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">clear</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">editor</span></code></p></td>
+<td><p>Open the script. Use <code class="docutils literal notranslate"><span class="pre">-close</span></code> to close only the live tab.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">clear</span></code></p></td>
 <td><p>Empty the list without changing the mode or recording status.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span></code></p></td>
-<td><p>Start a fresh mutation recording, even after an interface recording.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span></code></p></td>
+<td><p>Append in mutation mode, even after an interface recording.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span> <span class="pre">-clear</span></code></p></td>
+<td><p>Empty the buffer and start recording. Combine with <code class="docutils literal notranslate"><span class="pre">-mode</span> <span class="pre">interface</span></code> if needed.</p></td>
 </tr>
 </tbody>
 </table>

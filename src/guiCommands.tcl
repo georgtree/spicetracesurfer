@@ -5436,22 +5436,25 @@ namespace eval ::spicetracesurfer::gui::commands::record {
         clear         Clear         control
         status        Status        query
         commands      Commands      query
+        editor        Editor        control
         saveas        SaveAs        interface
         save          Save          control
     }
     proc Start {session args} {
-        # Start a fresh recording from the current application state.
+        # Start or resume recording, appending commands to the session buffer.
         #
         #  -mode mode - Record mutations (default) or include interface actions with interface.
+        #  -clear - Discard previous commands and begin a fresh recording.
         #
-        # Discards the previous recording. Replay requires the same starting tabs, plots, data and preferences.
-        # Start in a new session to build a script for another fresh session.
+        # Resuming samples the current state silently. Changes made while stopped are omitted.
         #
+        # Synopsis: ?-mode mutation|interface? ?-clear?
         # Returns: An empty string.
-        set opts [Parse {record start} {Clear the buffer and start recording actions} {
+        set opts [Parse {record start} {Start or resume recording actions} {
             {-mode= -enum {mutation interface} -default mutation -help {Record mutations or include interface actions}}
+            {-clear -help {Discard previously recorded commands}}
         } $args]
-        Call $session RecordingControl start [dict get $opts mode]
+        Call $session RecordingControl start [dict get $opts mode] [dict exists $opts clear]
     }
     proc Mode {session args} {
         # Return the mode of the current or most recent recording.
@@ -5485,6 +5488,18 @@ namespace eval ::spicetracesurfer::gui::commands::record {
         # Returns: A list of Tcl command lists using the short names available in the application console.
         Parse {record commands} {List recorded commands} {} $args
         return [Call $session RecordingControl commands]
+    }
+    proc Editor {session args} {
+        # Open or select the read-only recording tab. It follows the buffer across Stop, Start and Clear.
+        # Use `editor saveas` to detach the tab as an editable file or `record save` to export without detaching.
+        #  -close - Close only the live tab without stopping recording or clearing the buffer.
+        #
+        # Synopsis: ?-close?
+        # Returns: An empty string.
+        set opts [Parse {record editor} {Show the recorded script in the editor} {
+            {-close -help {Close the live recording tab}}
+        } $args]
+        Call $session RecordingEditor [dict exists $opts close]
     }
     proc SaveAs {session args} {
         # Choose a replay script destination and submit it to `record save`.
@@ -6058,10 +6073,16 @@ namespace eval ::spicetracesurfer::gui::commands::editor {
     }
     proc SaveAs {session args} {
         # Save to the given path or show the file picker.
+        # Saving the recording tab detaches it as an editable file after a successful write.
         # Synopsis: ?path?
         set opts [Parse {editor saveas} {Save to the given path or show the file picker}\
                           {{path -optional -help {Path}}} $args]
-        return [[Widget $session editor] perform saveas [dict getdef $opts path {}]]
+        set editor [Widget $session editor]
+        if {[$editor recording] eq [$editor perform current]} {
+            # Include pending graph and interface changes just as record save does.
+            Call $session RecordingControl commands
+        }
+        return [$editor perform saveas [dict getdef $opts path {}]]
     }
     proc Filename {session args} {
         # Return the absolute path or an empty string.

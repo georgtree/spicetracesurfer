@@ -1,7 +1,7 @@
 ## Action recording and replay
 
-Start with a fresh window to record a complete workflow. Choose Start in the Record menu or run `record start` in
-TkCon. Use Stop before saving. Replay the script in an equivalent starting session.
+Start with a fresh window to record a complete workflow. Choose **Record → Start → Mutation** or run `record start`
+in TkCon. Use Stop before saving. Replay the script in an equivalent starting session.
 
 ```tcl
 record start
@@ -16,23 +16,71 @@ In a fresh session, run `source -encoding utf-8 session.tcl`. Paths to input fil
 `::app` commands and can also be sourced outside the console after GUI startup.  Only run replay scripts from trusted
 sources. They are executable Tcl programs.
 
-Stopping flushes pending changes and disconnects recording observers. You can keep working with open edits and
-dialogs. Starting again replaces the previous recording and takes the current state as its starting point. For
-example, if you start halfway through a rename, replay needs the same rename field open. Clear keeps the current
-mode and starts a fresh recording from the current state.
+### Pausing and resuming
+
+**Stop** collects pending changes and disconnects the recording observers. **Start** appends to the same
+buffer, even when you switch modes. The chosen mode only affects new commands. For example, this sequence
+keeps the tab creation and both preference window actions in order.
+
+```tcl
+record start -clear
+tab add
+record stop
+record start -mode interface
+prefs show
+prefs hide
+record stop
+```
+
+Changes made while stopped are omitted. If you open a file during a pause and use it after resuming,
+replay needs that file already open. Keep actions that later commands depend on inside the recording.
+
+Use **Record → Clear** or `record clear` to discard the buffer while keeping the current mode and
+recording status. Use `record start -clear` to discard earlier commands and start in one step. Scripts
+that relied on the old reset behaviour should use this form.
+
+### Following the script in the editor
+
+Choose **Record → Open in Script Editor** or run `record editor` in TkCon. This opens or selects one
+read-only **Recording** tab. You can open it before, during or after recording. If the name is taken,
+the editor adds a number. The tab shows the same Tcl script that **Record → Save** writes.
+
+Each committed action appears as it is recorded. A drag or draft may produce a command only when you
+finish the gesture. The status bar shows the current mode and command count while recording, for example
+**Recording · Interface · 24 commands**. A command that spans several lines counts once.
+
+* **Stop** keeps the script visible and read-only. The status changes to **Stopped · 24 commands**.
+* **Start** keeps the existing text in the same tab and appends new commands in the chosen mode.
+* **Clear** empties the buffer and tab together, including while stopped.
+* Closing the tab or running `record editor -close` leaves the recording buffer and mode intact.
+  Reopen it to see the current script.
+
+You can work in another tab while the recording updates in the background. Scroll up to inspect earlier
+commands and return to the bottom to follow new ones.
+
+### Saving or editing the script
+
+Use **Record → Save** or `record save session.tcl` to export the script and keep the tab connected.
+To edit the script, select the Recording tab and choose **File → Save As** in the editor, or run
+`editor saveas session.tcl`. A successful save turns that tab into an ordinary editable file. Cancelling
+or failing to save leaves the tab connected. Plain **File → Save** is disabled for the Recording tab.
+
+Recording can continue after Save As. Open the recording again to follow new commands alongside the
+saved file. In Interface mode, detaching during recording adds an `editor open` command for the saved
+path so later edits replay in that file. Keep the file available for replay.
 
 ### Choosing what to record
 
-**Record → Start** and `record start -mode mutation` keep the default behaviour. Choose this mode to repeat
+**Record → Start → Mutation** and `record start -mode mutation` keep the default behaviour. Choose this mode to repeat
 a measurement or plot setup. For example, applying a preference records a single `prefs set` with just the
-changed options. Opening and cancelling the window leaves the buffer empty.
+changed options. Opening and cancelling the window adds no commands.
 
-**Record → Start interface** also keeps public interface actions, such as opening a window, editing a draft
+**Record → Start → Interface** also keeps public interface actions, such as opening a window, editing a draft
 or moving a track separator. Use it to demonstrate a workflow or test the interface. This example works as
 one block in TkCon.
 
 ```tcl
-record start -mode interface
+record start -clear -mode interface
 prefs show
 prefs page appearance
 prefs draft -theme plan9-dark
@@ -51,8 +99,10 @@ track sizes. Reading the sash position adds nothing.
 | `record mode`     | Return `mutation` or `interface`, including after Stop. Initially `mutation`. |
 | `record status`   | Return 1 while recording or 0 when stopped.                                   |
 | `record commands` | Inspect the current list without stopping.                                    |
+| `record editor`   | Open the script. Use `-close` to close only the live tab.                              |
 | `record clear`    | Empty the list without changing the mode or recording status.                 |
-| `record start`    | Start a fresh mutation recording, even after an interface recording.          |
+| `record start`    | Append in mutation mode, even after an interface recording.                   |
+| `record start -clear` | Empty the buffer and start recording. Combine with `-mode interface` if needed. |
 
 Both modes skip queries, help, failed commands and recorder controls. File browsing records the resolved `data open`
 after a successful choice. Plot export dialogs and evaluation commands are excluded. Actions submitted by evaluated

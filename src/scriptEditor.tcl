@@ -59,7 +59,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             }
         }
     }
-    variable Path Host Layout ForcedPage Documents Preferences Palette Writing GestureTime RestoreFocus
+    variable Path Host Layout LivePage ForcedPage Documents Preferences Palette Writing GestureTime RestoreFocus
     self method unknown {w args} {
         # Construct the editor at a Tk pathname or forward an unrecognised class operation.
         #  w - Widget pathname or class operation.
@@ -80,6 +80,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         set Host $host
         package require splitlayout
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
+        set LivePage {}
         set Documents {}
         set Preferences {}
         set GestureTime 0
@@ -116,10 +117,13 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
     }
     method subwidget {name} {
         # Find a shared control or a component of the selected script.
-        #  name - menubar, menu, layoutManager, text, search, lines or status.
+        #  name - menubar, menu, layoutManager, recording, text, search, lines or status.
         switch -- $name {
             menu {
                 return $Path.menu
+            }
+            recording {
+                return [dict getdef $Documents $LivePage {}]
             }
             menubar {
                 return $Path.bar
@@ -158,18 +162,28 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         #  section - Menu heading. Selection, undo and redo availability come from the live text widget.
         set T [my subwidget text]
         set menu $Path.menu.m$section
+        set live [expr {[$Layout selecttab] eq $LivePage}]
+        set writable [expr {$live ? "disabled" : "normal"}]
         set state [expr {[$T tag ranges sel] eq {} ? {disabled} : {normal}}]
         switch $section {
+            File {
+                $menu entryconfigure Save -state $writable
+            }
             Evaluate {
                 classvariable MenuSections
                 foreach {label accel event action} [dict get $MenuSections $section] {
-                    if {"-selection" in $action} {
-                        $menu entryconfigure $label -state $state
+                    if {$label ne {-}} {
+                        set enabled [expr {"-selection" in $action ? $state : "normal"}]
+                        $menu entryconfigure $label -state [expr {$live ? "disabled" : $enabled}]
                     }
                 }
             }
             Edit {
-                foreach label {Cut Copy} {$menu entryconfigure $label -state $state}
+                $menu entryconfigure Copy -state $state
+                $menu entryconfigure Cut -state [expr {$live ? "disabled" : $state}]
+                foreach label {Paste Delete Replace...} {
+                    $menu entryconfigure $label -state $writable
+                }
                 foreach label {Undo Redo} {
                     $menu entryconfigure $label -state [expr {[$T edit can[string tolower $label]] ?\
                                                                       {normal} : {disabled}}]
@@ -203,11 +217,17 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         #  layout - Owning splitlayout.
         my Dispatch new
     }
-    method Add {{path {}}} {
+    method Add {{path {}} {recording 0}} {
         # Create a separate frame and select it only after a successful load.
         #  path - Normalized file path or empty for a new scratch document.
+        #  recording - Reserve a unique recording title and mark the page before selecting it.
         classvariable MenuSections
-        if {$path eq {}} {
+        if {$recording} {
+            set title Recording
+            if {$title in [my Titles]} {
+                set title [NameGenerator nextName [my Titles] {Recording }]
+            }
+        } elseif {$path eq {}} {
             set title [NameGenerator nextName [my Titles] {Untitled }]
         } else {
             set title [NameGenerator fileName [my Titles] $path]
@@ -241,6 +261,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             $Layout deletetab $page
             return -options $options $message
         }
+        if {$recording} {
+            set LivePage $page
+        }
         $Layout selecttab $page
         return $title
     }
@@ -253,6 +276,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
                 event generate $Path <<ScriptTitleCommitted>> -data [list [dict get $change oldtitle] [dict get $change title]]
             }
             deletetab {
+                if {[dict get $change page] eq $LivePage} {
+                    set LivePage {}
+                }
                 dict unset Documents [dict get $change page]
                 if {$RestoreFocus} {
                     focus [my subwidget text]
@@ -293,7 +319,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
     method Scratch {page} {
         # Check whether the tab is independent of a file.
         #  page - Stable layout page.
-        return [expr {[[dict get $Documents $page] perform filename] eq {}}]
+        return [expr {($page ne $LivePage) && [[dict get $Documents $page] perform filename] eq {}}]
     }
     method Validate {layout page old name} {
         # Validate a double-click edit or an explicit title change.
@@ -321,8 +347,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         #  path - Destination file or empty to prompt.
         set doc [dict get $Documents $page]
         if {$path eq {}} {
+            set initial [expr {$page eq $LivePage ? "recording.tcl" : [file tail [$doc perform filename]]}]
             set path [tk_getSaveFile -parent [winfo toplevel $Path] -defaultextension .tcl\
-                              -initialfile [file tail [$doc perform filename]]\
+                              -initialfile $initial\
                               -filetypes {{{Tcl scripts} {.tcl}} {{All files} *}}]
             if {$path eq {}} {
                 return
@@ -342,6 +369,11 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             } finally {
                 set Writing {}
             }
+        }
+        # Only a completed Save As can turn the mirror into an independent file.
+        if {$page eq $LivePage} {
+            $doc detachRecording
+            set LivePage {}
         }
         event generate $Path <<ScriptActivity>> -data [list Saved $path]
         return $path
@@ -446,7 +478,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         if {[[dict get $Documents $page] modified]} {
             event generate $Path <<ScriptActivity>> -data [list {Discarded changes in} [$Layout tabtitle $page]]
         }
-        if {[dict size $Documents] == 1} {
+        # Closing the last ordinary script must still create the replacement scratch tab seen in replay.
+        set keepLive [expr {($LivePage ne {}) && ($page ne $LivePage)}]
+        if {[dict size $Documents] == 1 + $keepLive} {
             my Add
         }
         if {$remember} {
@@ -454,6 +488,22 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         }
         set RestoreFocus $restore
         return 1
+    }
+    method recording {} {
+        # Return the live title or an empty string when no recording is attached.
+        if {$LivePage ne {}} {
+            return [$Layout tabtitle $LivePage]
+        }
+        return
+    }
+    method openRecording {} {
+        # Select the existing live document or create a scratch tab for the recorder.
+        if {$LivePage eq {}} {
+            my Add {} 1
+        } else {
+            $Layout selecttab $LivePage
+        }
+        return [my recording]
     }
     method style {preferences} {
         # Apply editor preferences to all open and future documents.
@@ -487,6 +537,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         #  prefix - Evaluation callback.
         #  target - Application or evaluator.
         #  selection - Evaluate only selected text.
+        if {[$Layout selecttab] eq $LivePage} {
+            return -code error {Use Save As before evaluating the recording tab}
+        }
         return [[my Current] run $prefix $target $selection]
     }
     method TabPoint {book page part} {
@@ -596,6 +649,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
                 return $path
             }
             save {
+                if {$page eq $LivePage} {
+                    return -code error {Use Record > Save to export or File > Save As to detach the recording tab}
+                }
                 return [my Save $page [[my Current] perform filename]]
             }
             saveas {
@@ -617,6 +673,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             rename {
                 lassign $args title name
                 set page [my Page $title]
+                if {$page eq $LivePage} {
+                    return -code error {Use Save As to name the recording file}
+                }
                 if {![my Scratch $page]} {
                     return -code error {Use Save As to rename a file-backed tab}
                 }
@@ -651,7 +710,7 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         }
     }
     variable Path T Host Title File Saved Eol Bom Font Options Status Pending LineJob Pattern Replacement MatchCase\
-            Regexp Wrap Message SearchMode Busy LastMatch GoLine GutterInk
+            Regexp Wrap Message SearchMode Busy LastMatch GoLine GutterInk RecordingStatus
     self method unknown {w args} {
         # Construct the editor at a Tk pathname or forward an unrecognised class operation.
         #  w - Widget pathname or class operation.
@@ -817,6 +876,50 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         $Path.y set $a $b
         my Queue
     }
+    method detachRecording {} {
+        # Restore ordinary editing and start an empty undo history at the successful save point.
+        unset RecordingStatus
+        $T configure -state normal -undo 1
+        $T edit reset
+        my Queue
+    }
+    method displayRecording {script reset active mode count} {
+        # Append complete commands without changing the active tab or its selection.
+        #  script - Replay script fragment with a trailing newline, or empty for a status change.
+        #  reset - Replace the contents on open or explicit clear.
+        #  active - True while the session is recording.
+        #  mode - Selected recorder mode.
+        #  count - Total committed commands, including commands spanning multiple lines.
+        set state [expr {$active ? "Recording · [string totitle $mode]" : "Stopped"}]
+        set unit [expr {$count == 1 ? "command" : "commands"}]
+        set RecordingStatus "$state · $count $unit"
+        if {!$reset && $script eq {}} {
+            my Queue
+            return
+        }
+        set follow [expr {$reset || [lindex [$T yview] 1] >= 1.0}]
+        $T configure -state normal -undo 0
+        try {
+            if {$reset} {
+                $T delete 1.0 end
+            }
+            set line [lindex [split [$T index end-1c] .] 0]
+            $T insert end $script
+            $T edit modified 0
+        } finally {
+            $T configure -state disabled
+        }
+        # A pending lexer pass already reads through the current end of the document.
+        if {$reset} {
+            my Queue 1
+        } elseif {$LineJob eq {}} {
+            set LineJob [after idle [namespace code [list my Highlight $line 0]]]
+        }
+        if {$follow} {
+            $T yview moveto 1
+        }
+        my Queue
+    }
     method Changed {} {
         # Consume the Tk modification notification and invalidate stale search and error markers.
         #
@@ -869,11 +972,15 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         # Use actual display line positions so wrapped lines and partial scrolling stay aligned.
         set Pending {}
         lassign [split [$T index insert] .] line col
-        set name $Title
-        if {[my modified]} {
-            append name *
+        if {[info exists RecordingStatus]} {
+            set status " $RecordingStatus    $Message"
+        } else {
+            set name $Title
+            if {[my modified]} {
+                append name *
+            }
+            set status " $name    Ln $line, Col [expr {$col+1}]    $Message"
         }
-        set status " $name    Ln $line, Col [expr {$col+1}]    $Message"
         if {![info exists Status] || ($Status ne $status)} {
             set Status $status
         }
@@ -943,7 +1050,7 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         # Compare the current text with the most recent open or save point.
         #
         # Returns: True for unsaved changes, even while the pane is hidden.
-        return [expr {[my get] ne $Saved}]
+        return [expr {([$T cget -state] ne {disabled}) && ([my get] ne $Saved)}]
     }
     method Load {path} {
         # Replace the buffer and reset undo history after successfully reading a UTF-8 script.
@@ -1338,6 +1445,10 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         #  args - Parsed arguments for the requested operation. Use [run] for evaluation.
         #
         # Returns: The requested value or the result of the edit.
+        if {([$T cget -state] eq {disabled}) && ($op in {set insert splice separator delete undo redo cut paste
+                indent unindent newline replace replaceall open} || ($op eq {search} && [lindex $args 0] eq {replace}))} {
+            return -code error {The recording tab is read-only. Use Save As to edit a copy}
+        }
         my Queue
         switch -- $op {
             open {
@@ -1350,6 +1461,9 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
                 return $Busy
             }
             title {
+                if {![llength $args]} {
+                    return $Title
+                }
                 set Title [lindex $args 0]
             }
             modified {

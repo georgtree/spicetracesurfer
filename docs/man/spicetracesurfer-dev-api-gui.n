@@ -1213,7 +1213,11 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSCRIPTDOCUMENTOBJ Changed\fP
 .br
+\fBSCRIPTDOCUMENTOBJ detachRecording\fP
+.br
 \fBSCRIPTDOCUMENTOBJ Dispatch\fP \fIop ?args?\fP
+.br
+\fBSCRIPTDOCUMENTOBJ displayRecording\fP \fIscript reset active mode count\fP
 .br
 \fBSCRIPTDOCUMENTOBJ Find\fP \fIop\fP
 .br
@@ -1263,7 +1267,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSCRIPTEDITOROBJ destroy\fP
 .br
-\fBSCRIPTEDITOROBJ Add\fP \fI?path?\fP
+\fBSCRIPTEDITOROBJ Add\fP \fI?path? ?recording?\fP
 .br
 \fBSCRIPTEDITOROBJ AddButton\fP \fIlayout\fP
 .br
@@ -1297,6 +1301,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSCRIPTEDITOROBJ needsConfirmation\fP
 .br
+\fBSCRIPTEDITOROBJ openRecording\fP
+.br
 \fBSCRIPTEDITOROBJ Page\fP \fItitle\fP
 .br
 \fBSCRIPTEDITOROBJ palette\fP \fIvalues selection ?selectionFg?\fP
@@ -1304,6 +1310,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSCRIPTEDITOROBJ perform\fP \fIop ?args?\fP
 .br
 \fBSCRIPTEDITOROBJ Popup\fP \fIx y\fP
+.br
+\fBSCRIPTEDITOROBJ recording\fP
 .br
 \fBSCRIPTEDITOROBJ run\fP \fIprefix target selection\fP
 .br
@@ -1665,7 +1673,11 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ RecordingControl\fP \fIoperation ?args?\fP
 .br
+\fBSESSIONOBJ RecordingEditor\fP \fIclose\fP
+.br
 \fBSESSIONOBJ RecordingInterface\fP
+.br
+\fBSESSIONOBJ RecordingLine\fP \fIcommand\fP
 .br
 \fBSESSIONOBJ RecordingMenuState\fP \fImenu\fP
 .br
@@ -1814,6 +1826,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ UnavailableSourceNames\fP
 .br
 \fBSESSIONOBJ UpdatePickHalo\fP
+.br
+\fBSESSIONOBJ UpdateRecordingView\fP \fIcommands ?reset?\fP
 .br
 \fBSESSIONOBJ UpdateViewMenu\fP
 .br
@@ -14820,8 +14834,14 @@ Mark a matching bracket pair next to the cursor, searching at most 1024 characte
 Changed
 Consume the Tk modification notification and invalidate stale search and error markers\&.
 .TP
+detachRecording
+Restore ordinary editing and start an empty undo history at the successful save point\&.
+.TP
 Dispatch
 The application host reports errors through the console\&.
+.TP
+displayRecording
+Append complete commands without changing the active tab or its selection\&.
 .TP
 Find
 Navigate between matches or apply a literal replacement\&.
@@ -14946,6 +14966,16 @@ The Tk flag is cleared to receive the next change\&. \fImodified\fP compares the
 saved document independently, so undoing an edit can also clear the unsaved indicator\&.
 .PP
 .RS -4n
+\fBdetachRecording\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Restore ordinary editing and start an empty undo history at the successful save point\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ detachRecording\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBDispatch\fR (::spicetracesurfer::gui::ScriptDocument)
 .RE
 .PP
@@ -14968,6 +14998,35 @@ Arguments forwarded to the host or the standalone editor\&.
 \fBReturn value\fR
 .PP
 The operation result\&. A standalone editor ignores evaluation requests\&.
+.PP
+.RS -4n
+\fBdisplayRecording\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Append complete commands without changing the active tab or its selection\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ displayRecording\fP \fIscript reset active mode count\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+script
+Replay script fragment with a trailing newline, or empty for a status change\&.
+.TP
+reset
+Replace the contents on open or explicit clear\&.
+.TP
+active
+True while the session is recording\&.
+.TP
+mode
+Selected recorder mode\&.
+.TP
+count
+Total committed commands, including commands spanning multiple lines\&.
+.RE
 .PP
 .RS -4n
 \fBFind\fR (::spicetracesurfer::gui::ScriptDocument)
@@ -15433,6 +15492,9 @@ Check the selected document against its save point\&.
 needsConfirmation
 Return true if any open document requires a save decision\&.
 .TP
+openRecording
+Select the existing live document or create a scratch tab for the recorder\&.
+.TP
 Page
 Resolve an exact public title to a stable page\&.
 .TP
@@ -15444,6 +15506,9 @@ Manage tabs or dispatch an editing action to the selected document\&.
 .TP
 Popup
 Show the Edit menu at the requested screen position\&.
+.TP
+recording
+Return the live title or an empty string when no recording is attached\&.
 .TP
 run
 Evaluate in the selected document and retain its error marker if the script changes tabs\&.
@@ -15511,7 +15576,7 @@ Release the layout and all child documents\&.
 .PP
 Create a separate frame and select it only after a successful load\&.
 .RS 4n
-\fBSCRIPTEDITOROBJ Add\fP \fI?path?\fP
+\fBSCRIPTEDITOROBJ Add\fP \fI?path? ?recording?\fP
 .br
 .RE
 .PP
@@ -15520,6 +15585,9 @@ Create a separate frame and select it only after a successful load\&.
 .TP
 path
 Normalized file path or empty for a new scratch document\&. Optional, default ""\&.
+.TP
+recording
+Reserve a unique recording title and mark the page before selecting it\&. Optional, default 0\&.
 .RE
 .PP
 .RS -4n
@@ -15785,6 +15853,16 @@ Return true if any open document requires a save decision\&.
 .RE
 .PP
 .RS -4n
+\fBopenRecording\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
+.PP
+Select the existing live document or create a scratch tab for the recorder\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ openRecording\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBPage\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
@@ -15862,6 +15940,16 @@ Horizontal root coordinate\&.
 .TP
 y
 Vertical root coordinate\&.
+.RE
+.PP
+.RS -4n
+\fBrecording\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
+.PP
+Return the live title or an empty string when no recording is attached\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ recording\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -15972,7 +16060,7 @@ Find a shared control or a component of the selected script\&.
 .RS 4n
 .TP
 name
-Menubar, menu, layoutManager, text, search, lines or status\&.
+Menubar, menu, layoutManager, recording, text, search, lines or status\&.
 .RE
 .PP
 .RS -4n
@@ -16566,8 +16654,14 @@ Recover a dock destination from the resulting sibling order and split orientatio
 RecordingControl
 Control the session buffer or write its commands as a UTF-8 Tcl script\&.
 .TP
+RecordingEditor
+Show the persistent read-only recording tab in either recorder state\&.
+.TP
 RecordingInterface
 Return true when interface recording can accept an independent native action\&.
+.TP
+RecordingLine
+Serialize one command for both the live document and the UTF-8 replay file\&.
 .TP
 RecordingMenuState
 Refresh the Record menu just before posting it\&.
@@ -16790,6 +16884,9 @@ Reserve the calculation source and default evaluator alias for both opening and 
 .TP
 UpdatePickHalo
 Update hidden and floating plots as well as the visible tab\&.
+.TP
+UpdateRecordingView
+Serialize only new commands unless opening or clearing the tab\&.
 .TP
 UpdateViewMenu
 Refresh menu checkbuttons from the layout, counting floating panes as visible\&.
@@ -20015,18 +20112,35 @@ operation
 One of start, mode, stop, clear, status, commands or save\&.
 .TP
 args
-For start, the recording mode\&. For save, the output path followed by a boolean allowing replacement\&. Otherwise empty\&.
+For start, the recording mode and a flag to discard earlier commands\&. For save, the output path followed by a boolean allowing replacement\&. Otherwise empty\&.
 .RE
 .PP
 \fBDescription\fR
 .PP
-Start resets the buffer\&. Clear preserves the recording mode\&. Stop, commands and save collect
-pending tab and graph changes before reading the buffer\&.
+Flush an active segment before switching modes\&. Discard pending work only on an explicit
+clear\&. A stopped session resumes with a silent baseline, omitting activity during the pause\&.
 .PP
 \fBReturn value\fR
 .PP
 The selected mode for mode, the recording flag for status, command lists for commands or stop, the
 path for save, or an empty string for start or clear\&.
+.PP
+.RS -4n
+\fBRecordingEditor\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Show the persistent read-only recording tab in either recorder state\&.
+.RS 4n
+\fBSESSIONOBJ RecordingEditor\fP \fIclose\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+close
+Dismiss only the live recording tab\&.
+.RE
 .PP
 .RS -4n
 \fBRecordingInterface\fR (::spicetracesurfer::gui::Session)
@@ -20036,6 +20150,23 @@ Return true when interface recording can accept an independent native action\&.
 .RS 4n
 \fBSESSIONOBJ RecordingInterface\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBRecordingLine\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Serialize one command for both the live document and the UTF-8 replay file\&.
+.RS 4n
+\fBSESSIONOBJ RecordingLine\fP \fIcommand\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+command
+Recorded command list with an unqualified group name\&.
 .RE
 .PP
 .RS -4n
@@ -20604,7 +20735,7 @@ Reveal a pane for transient feedback or navigation without recording a layout ed
 .RS 4n
 .TP
 key
-Toggleable pane key, console or dataPanel\&.
+Toggleable pane key, such as console, editor or dataPanel\&.
 .RE
 .PP
 .RS -4n
@@ -21363,6 +21494,26 @@ Update hidden and floating plots as well as the visible tab\&.
 .RE
 .PP
 .RS -4n
+\fBUpdateRecordingView\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Serialize only new commands unless opening or clearing the tab\&.
+.RS 4n
+\fBSESSIONOBJ UpdateRecordingView\fP \fIcommands ?reset?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+commands
+New command lists or the entire recording on open\&.
+.TP
+reset
+Replace the previous contents\&. Optional, default 0\&.
+.RE
+.PP
+.RS -4n
 \fBUpdateViewMenu\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -21437,6 +21588,10 @@ Only the active document has traces, and only during interface recording\&.
 text
 Text widget for the active document, or empty to detach\&.
 .RE
+.PP
+\fBDescription\fR
+.PP
+The live tab is absent during replay\&. Keep the previous ordinary editor as the logical selection\&.
 .PP
 .RS -4n
 \fBWatchGraph\fR (::spicetracesurfer::gui::Session)

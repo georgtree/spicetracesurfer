@@ -66,7 +66,9 @@ panel show {Cursor measurements}
 puts [cursor values $p $c]
 ```
 
-Use Record → Start before interacting with a plot. Stop and save the recording, then source it in a fresh session with
+Choose Record → Start → Mutation or Interface. Use Record → Open in Script Editor to follow the replay script
+as you work. Start appends after Stop. Use Record → Clear to discard earlier commands.
+Stop and save the recording, then source it in a fresh session with
 the same input files. Inspect recordings before running them, as they contain executable Tcl commands.
 
 ## Using the Tcl package

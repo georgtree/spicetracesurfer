@@ -240,7 +240,9 @@
 <li class="toctree-l3"><a class="reference internal" href="#recordaction"><code class="docutils literal notranslate"><span class="pre">RecordAction</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#recorddock"><code class="docutils literal notranslate"><span class="pre">RecordDock</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#recordingcontrol"><code class="docutils literal notranslate"><span class="pre">RecordingControl</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#recordingeditor"><code class="docutils literal notranslate"><span class="pre">RecordingEditor</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#recordinginterface"><code class="docutils literal notranslate"><span class="pre">RecordingInterface</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#recordingline"><code class="docutils literal notranslate"><span class="pre">RecordingLine</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#recordingmenustate"><code class="docutils literal notranslate"><span class="pre">RecordingMenuState</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#recordlegend"><code class="docutils literal notranslate"><span class="pre">RecordLegend</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#recordnamedraft"><code class="docutils literal notranslate"><span class="pre">RecordNameDraft</span></code></a></li>
@@ -315,6 +317,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#tracevector"><code class="docutils literal notranslate"><span class="pre">TraceVector</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#unavailablesourcenames"><code class="docutils literal notranslate"><span class="pre">UnavailableSourceNames</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#updatepickhalo"><code class="docutils literal notranslate"><span class="pre">UpdatePickHalo</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#updaterecordingview"><code class="docutils literal notranslate"><span class="pre">UpdateRecordingView</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#updateviewmenu"><code class="docutils literal notranslate"><span class="pre">UpdateViewMenu</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#watchconsole"><code class="docutils literal notranslate"><span class="pre">WatchConsole</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#watchconsolefind"><code class="docutils literal notranslate"><span class="pre">WatchConsoleFind</span></code></a></li>
@@ -728,7 +731,11 @@ callbacks and supplies their initial options.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordingcontrol"><span class="std std-ref">RecordingControl</span></a></dt><dd><p>Control the session buffer or write its commands as a UTF-8 Tcl script.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordingeditor"><span class="std std-ref">RecordingEditor</span></a></dt><dd><p>Show the persistent read-only recording tab in either recorder state.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordinginterface"><span class="std std-ref">RecordingInterface</span></a></dt><dd><p>Return true when interface recording can accept an independent native action.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordingline"><span class="std std-ref">RecordingLine</span></a></dt><dd><p>Serialize one command for both the live document and the UTF-8 replay file.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordingmenustate"><span class="std std-ref">RecordingMenuState</span></a></dt><dd><p>Refresh the Record menu just before posting it.</p>
 </dd>
@@ -877,6 +884,8 @@ callbacks and supplies their initial options.</p>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aunavailablesourcenames"><span class="std std-ref">UnavailableSourceNames</span></a></dt><dd><p>Reserve the calculation source and default evaluator alias for both opening and renaming.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aupdatepickhalo"><span class="std std-ref">UpdatePickHalo</span></a></dt><dd><p>Update hidden and floating plots as well as the visible tab.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aupdaterecordingview"><span class="std std-ref">UpdateRecordingView</span></a></dt><dd><p>Serialize only new commands unless opening or clearing the tab.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aupdateviewmenu"><span class="std std-ref">UpdateViewMenu</span></a></dt><dd><p>Refresh menu checkbuttons from the layout, counting floating panes as visible.</p>
 </dd>
@@ -2761,23 +2770,43 @@ while Execute is running. A staged draft and its acceptance are appended togethe
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>One of start, mode, stop, clear, status, commands or save.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>For start, the recording mode. For save, the output path followed by a boolean allowing replacement. Otherwise empty.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>For start, the recording mode and a flag to discard earlier commands. For save, the output path followed by a boolean allowing replacement. Otherwise empty.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
-<p>Start resets the buffer. Clear preserves the recording mode. Stop, commands and save collect
-pending tab and graph changes before reading the buffer.</p>
+<p>Flush an active segment before switching modes. Discard pending work only on an explicit
+clear. A stopped session resumes with a silent baseline, omitting activity during the pause.</p>
 <p class="rubric">Return value</p>
 <p>The selected mode for mode, the recording flag for status, command lists for commands or stop, the
 path for save, or an empty string for start or clear.</p>
 </section>
+<section id="recordingeditor">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordingeditor"></span><span id="index-338"></span><span id="index-337"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordingEditor</span></code><a class="headerlink" href="#recordingeditor" title="Link to this heading"></a></h3>
+<p>Show the persistent read-only recording tab in either recorder state.</p>
+<pre class="literal-block"><strong>SESSIONOBJ RecordingEditor</strong> <em>close</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">close</span></code></dt><dd><p>Dismiss only the live recording tab.</p>
+</dd>
+</dl>
+</section>
 <section id="recordinginterface">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordinginterface"></span><span id="index-338"></span><span id="index-337"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordingInterface</span></code><a class="headerlink" href="#recordinginterface" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordinginterface"></span><span id="index-340"></span><span id="index-339"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordingInterface</span></code><a class="headerlink" href="#recordinginterface" title="Link to this heading"></a></h3>
 <p>Return true when interface recording can accept an independent native action.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RecordingInterface</strong></pre>
 </section>
+<section id="recordingline">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordingline"></span><span id="index-342"></span><span id="index-341"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordingLine</span></code><a class="headerlink" href="#recordingline" title="Link to this heading"></a></h3>
+<p>Serialize one command for both the live document and the UTF-8 replay file.</p>
+<pre class="literal-block"><strong>SESSIONOBJ RecordingLine</strong> <em>command</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">command</span></code></dt><dd><p>Recorded command list with an unqualified group name.</p>
+</dd>
+</dl>
+</section>
 <section id="recordingmenustate">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordingmenustate"></span><span id="index-340"></span><span id="index-339"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordingMenuState</span></code><a class="headerlink" href="#recordingmenustate" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordingmenustate"></span><span id="index-344"></span><span id="index-343"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordingMenuState</span></code><a class="headerlink" href="#recordingmenustate" title="Link to this heading"></a></h3>
 <p>Refresh the Record menu just before posting it.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RecordingMenuState</strong> <em>menu</em></pre>
 <p class="rubric">Parameters</p>
@@ -2789,7 +2818,7 @@ path for save, or an empty string for start or clear.</p>
 <p>Collect pending graph changes before deciding whether Clear and Save are available.</p>
 </section>
 <section id="recordlegend">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordlegend"></span><span id="index-342"></span><span id="index-341"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordLegend</span></code><a class="headerlink" href="#recordlegend" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordlegend"></span><span id="index-346"></span><span id="index-345"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordLegend</span></code><a class="headerlink" href="#recordlegend" title="Link to this heading"></a></h3>
 <p>Record the net changes from native legend clicks, including coalesced events.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RecordLegend</strong> <em>title previous current</em></pre>
 <p class="rubric">Parameters</p>
@@ -2806,7 +2835,7 @@ path for save, or an empty string for start or clear.</p>
 Account for both effects before emitting any additional selection or show commands.</p>
 </section>
 <section id="recordnamedraft">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordnamedraft"></span><span id="index-344"></span><span id="index-343"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordNameDraft</span></code><a class="headerlink" href="#recordnamedraft" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordnamedraft"></span><span id="index-348"></span><span id="index-347"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordNameDraft</span></code><a class="headerlink" href="#recordnamedraft" title="Link to this heading"></a></h3>
 <p>Append a draft only when it differs from the last observed name.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RecordNameDraft</strong> <em>edit draft</em></pre>
 <p class="rubric">Parameters</p>
@@ -2818,7 +2847,7 @@ Account for both effects before emitting any additional selection or show comman
 </dl>
 </section>
 <section id="recordtitle">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordtitle"></span><span id="index-346"></span><span id="index-345"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordTitle</span></code><a class="headerlink" href="#recordtitle" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordtitle"></span><span id="index-350"></span><span id="index-349"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordTitle</span></code><a class="headerlink" href="#recordtitle" title="Link to this heading"></a></h3>
 <p>Append a command that takes one literal title, escaping the help switch if necessary.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RecordTitle</strong> <em>group operation title</em></pre>
 <p class="rubric">Parameters</p>
@@ -2832,7 +2861,7 @@ Account for both effects before emitting any additional selection or show comman
 </dl>
 </section>
 <section id="recordvalue">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordvalue"></span><span id="index-348"></span><span id="index-347"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordValue</span></code><a class="headerlink" href="#recordvalue" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordvalue"></span><span id="index-352"></span><span id="index-351"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordValue</span></code><a class="headerlink" href="#recordvalue" title="Link to this heading"></a></h3>
 <p>The single-word help switch is also a valid name or draft.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RecordValue</strong> <em>group operation value ?source?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2848,7 +2877,7 @@ Account for both effects before emitting any additional selection or show comman
 </dl>
 </section>
 <section id="refreshcalculations">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arefreshcalculations"></span><span id="index-350"></span><span id="index-349"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshCalculations</span></code><a class="headerlink" href="#refreshcalculations" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arefreshcalculations"></span><span id="index-354"></span><span id="index-353"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshCalculations</span></code><a class="headerlink" href="#refreshcalculations" title="Link to this heading"></a></h3>
 <p>Reconnect surviving plots and remove unusable bindings without discarding stale samples.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RefreshCalculations</strong> <em>bindings inherited</em></pre>
 <p class="rubric">Parameters</p>
@@ -2860,7 +2889,7 @@ Account for both effects before emitting any additional selection or show comman
 </dl>
 </section>
 <section id="refreshcoordinates">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arefreshcoordinates"></span><span id="index-352"></span><span id="index-351"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshCoordinates</span></code><a class="headerlink" href="#refreshcoordinates" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arefreshcoordinates"></span><span id="index-356"></span><span id="index-355"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshCoordinates</span></code><a class="headerlink" href="#refreshcoordinates" title="Link to this heading"></a></h3>
 <p>Resolve the real coordinate or polar parameter after an axis change.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RefreshCoordinates</strong> <em>window waveforms</em></pre>
 <p class="rubric">Parameters</p>
@@ -2872,12 +2901,12 @@ Account for both effects before emitting any additional selection or show comman
 </dl>
 </section>
 <section id="refreshprojectionnames">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arefreshprojectionnames"></span><span id="index-354"></span><span id="index-353"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshProjectionNames</span></code><a class="headerlink" href="#refreshprojectionnames" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arefreshprojectionnames"></span><span id="index-358"></span><span id="index-357"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshProjectionNames</span></code><a class="headerlink" href="#refreshprojectionnames" title="Link to this heading"></a></h3>
 <p>Update generated names and any plotted copies following an input rename.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RefreshProjectionNames</strong></pre>
 </section>
 <section id="refreshproperties">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arefreshproperties"></span><span id="index-356"></span><span id="index-355"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshProperties</span></code><a class="headerlink" href="#refreshproperties" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arefreshproperties"></span><span id="index-360"></span><span id="index-359"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshProperties</span></code><a class="headerlink" href="#refreshproperties" title="Link to this heading"></a></h3>
 <p>Read metadata without loading trace samples. Keep an unchanged edit in progress.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RefreshProperties</strong> <em>?force?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2887,12 +2916,12 @@ Account for both effects before emitting any additional selection or show comman
 </dl>
 </section>
 <section id="refreshtoolbarfocus">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arefreshtoolbarfocus"></span><span id="index-358"></span><span id="index-357"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshToolbarFocus</span></code><a class="headerlink" href="#refreshtoolbarfocus" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arefreshtoolbarfocus"></span><span id="index-362"></span><span id="index-361"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshToolbarFocus</span></code><a class="headerlink" href="#refreshtoolbarfocus" title="Link to this heading"></a></h3>
 <p>Enable navigation only while a visible plot has keyboard focus.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RefreshToolbarFocus</strong></pre>
 </section>
 <section id="refreshtracksize">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arefreshtracksize"></span><span id="index-360"></span><span id="index-359"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshTrackSize</span></code><a class="headerlink" href="#refreshtracksize" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arefreshtracksize"></span><span id="index-364"></span><span id="index-363"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshTrackSize</span></code><a class="headerlink" href="#refreshtracksize" title="Link to this heading"></a></h3>
 <p>Refresh the active track after a native or scripted separator movement.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RefreshTrackSize</strong> <em>window</em></pre>
 <p class="rubric">Parameters</p>
@@ -2902,7 +2931,7 @@ Account for both effects before emitting any additional selection or show comman
 </dl>
 </section>
 <section id="reloadfilesource">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3areloadfilesource"></span><span id="index-362"></span><span id="index-361"></span><h3><code class="docutils literal notranslate"><span class="pre">ReloadFileSource</span></code><a class="headerlink" href="#reloadfilesource" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3areloadfilesource"></span><span id="index-366"></span><span id="index-365"></span><h3><code class="docutils literal notranslate"><span class="pre">ReloadFileSource</span></code><a class="headerlink" href="#reloadfilesource" title="Link to this heading"></a></h3>
 <p>Capture vector dependencies before the model can replace or destroy them.</p>
 <pre class="literal-block"><strong>SESSIONOBJ ReloadFileSource</strong> <em>source</em></pre>
 <p class="rubric">Parameters</p>
@@ -2912,7 +2941,7 @@ Account for both effects before emitting any additional selection or show comman
 </dl>
 </section>
 <section id="rememberinterface">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arememberinterface"></span><span id="index-364"></span><span id="index-363"></span><h3><code class="docutils literal notranslate"><span class="pre">RememberInterface</span></code><a class="headerlink" href="#rememberinterface" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arememberinterface"></span><span id="index-368"></span><span id="index-367"></span><h3><code class="docutils literal notranslate"><span class="pre">RememberInterface</span></code><a class="headerlink" href="#rememberinterface" title="Link to this heading"></a></h3>
 <p>Snapshot only replayable input. A page change must not consume unsubmitted field edits.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RememberInterface</strong> <em>?group? ?operation? ?before?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2926,7 +2955,7 @@ Account for both effects before emitting any additional selection or show comman
 </dl>
 </section>
 <section id="rememberlayout">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arememberlayout"></span><span id="index-366"></span><span id="index-365"></span><h3><code class="docutils literal notranslate"><span class="pre">RememberLayout</span></code><a class="headerlink" href="#rememberlayout" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arememberlayout"></span><span id="index-370"></span><span id="index-369"></span><h3><code class="docutils literal notranslate"><span class="pre">RememberLayout</span></code><a class="headerlink" href="#rememberlayout" title="Link to this heading"></a></h3>
 <p>Index pane frames and split nodes before a layout operation can invalidate their IDs.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RememberLayout</strong> <em>kind</em></pre>
 <p class="rubric">Parameters</p>
@@ -2939,7 +2968,7 @@ Account for both effects before emitting any additional selection or show comman
 number of levels to climb from that leaf.</p>
 </section>
 <section id="removecalculation">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aremovecalculation"></span><span id="index-368"></span><span id="index-367"></span><h3><code class="docutils literal notranslate"><span class="pre">RemoveCalculation</span></code><a class="headerlink" href="#removecalculation" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aremovecalculation"></span><span id="index-372"></span><span id="index-371"></span><h3><code class="docutils literal notranslate"><span class="pre">RemoveCalculation</span></code><a class="headerlink" href="#removecalculation" title="Link to this heading"></a></h3>
 <p>Remove a result from this session and reconcile plots using it on either coordinate.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RemoveCalculation</strong> <em>trace ?force?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2951,7 +2980,7 @@ number of levels to climb from that leaf.</p>
 </dl>
 </section>
 <section id="removefilesource">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aremovefilesource"></span><span id="index-370"></span><span id="index-369"></span><h3><code class="docutils literal notranslate"><span class="pre">RemoveFileSource</span></code><a class="headerlink" href="#removefilesource" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aremovefilesource"></span><span id="index-374"></span><span id="index-373"></span><h3><code class="docutils literal notranslate"><span class="pre">RemoveFileSource</span></code><a class="headerlink" href="#removefilesource" title="Link to this heading"></a></h3>
 <p>Close a session-owned file and reconnect surviving traces to their fallback axes.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RemoveFileSource</strong> <em>source ?force?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2963,7 +2992,7 @@ number of levels to climb from that leaf.</p>
 </dl>
 </section>
 <section id="renamecalculation">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arenamecalculation"></span><span id="index-372"></span><span id="index-371"></span><h3><code class="docutils literal notranslate"><span class="pre">RenameCalculation</span></code><a class="headerlink" href="#renamecalculation" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arenamecalculation"></span><span id="index-376"></span><span id="index-375"></span><h3><code class="docutils literal notranslate"><span class="pre">RenameCalculation</span></code><a class="headerlink" href="#renamecalculation" title="Link to this heading"></a></h3>
 <p>Rename a result and update rows and labels referencing that particular object.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RenameCalculation</strong> <em>trace name</em></pre>
 <p class="rubric">Parameters</p>
@@ -2977,7 +3006,7 @@ number of levels to climb from that leaf.</p>
 <p>The accepted local name.</p>
 </section>
 <section id="renameitem">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arenameitem"></span><span id="index-374"></span><span id="index-373"></span><h3><code class="docutils literal notranslate"><span class="pre">RenameItem</span></code><a class="headerlink" href="#renameitem" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arenameitem"></span><span id="index-378"></span><span id="index-377"></span><h3><code class="docutils literal notranslate"><span class="pre">RenameItem</span></code><a class="headerlink" href="#renameitem" title="Link to this heading"></a></h3>
 <p>Resolve the edited row at submission time and dispatch the same command as TkCon.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RenameItem</strong> <em>item name</em></pre>
 <p class="rubric">Parameters</p>
@@ -2989,7 +3018,7 @@ number of levels to climb from that leaf.</p>
 </dl>
 </section>
 <section id="reporterror">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3areporterror"></span><span id="index-376"></span><span id="index-375"></span><h3><code class="docutils literal notranslate"><span class="pre">ReportError</span></code><a class="headerlink" href="#reporterror" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3areporterror"></span><span id="index-380"></span><span id="index-379"></span><h3><code class="docutils literal notranslate"><span class="pre">ReportError</span></code><a class="headerlink" href="#reporterror" title="Link to this heading"></a></h3>
 <p>Display one diagnostic with the original stack available through TkCon’s error link.</p>
 <pre class="literal-block"><strong>SESSIONOBJ ReportError</strong> <em>message options ?category? ?level?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3005,7 +3034,7 @@ number of levels to climb from that leaf.</p>
 </dl>
 </section>
 <section id="requestfileaction">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arequestfileaction"></span><span id="index-378"></span><span id="index-377"></span><h3><code class="docutils literal notranslate"><span class="pre">RequestFileAction</span></code><a class="headerlink" href="#requestfileaction" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arequestfileaction"></span><span id="index-382"></span><span id="index-381"></span><h3><code class="docutils literal notranslate"><span class="pre">RequestFileAction</span></code><a class="headerlink" href="#requestfileaction" title="Link to this heading"></a></h3>
 <p>Resolve the clicked object’s current name only if it still belongs to this session.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RequestFileAction</strong> <em>operation source</em></pre>
 <p class="rubric">Parameters</p>
@@ -3017,7 +3046,7 @@ number of levels to climb from that leaf.</p>
 </dl>
 </section>
 <section id="requestproperties">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arequestproperties"></span><span id="index-380"></span><span id="index-379"></span><h3><code class="docutils literal notranslate"><span class="pre">RequestProperties</span></code><a class="headerlink" href="#requestproperties" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arequestproperties"></span><span id="index-384"></span><span id="index-383"></span><h3><code class="docutils literal notranslate"><span class="pre">RequestProperties</span></code><a class="headerlink" href="#requestproperties" title="Link to this heading"></a></h3>
 <p>Convert an explicit GUI request into a public session command.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RequestProperties</strong> <em>kind object ?member?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3031,7 +3060,7 @@ number of levels to climb from that leaf.</p>
 </dl>
 </section>
 <section id="requesttraceremoval">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arequesttraceremoval"></span><span id="index-382"></span><span id="index-381"></span><h3><code class="docutils literal notranslate"><span class="pre">RequestTraceRemoval</span></code><a class="headerlink" href="#requesttraceremoval" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arequesttraceremoval"></span><span id="index-386"></span><span id="index-385"></span><h3><code class="docutils literal notranslate"><span class="pre">RequestTraceRemoval</span></code><a class="headerlink" href="#requesttraceremoval" title="Link to this heading"></a></h3>
 <p>Resolve the clicked object at invocation time so an old menu cannot delete a replacement.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RequestTraceRemoval</strong> <em>trace</em></pre>
 <p class="rubric">Parameters</p>
@@ -3041,7 +3070,7 @@ number of levels to climb from that leaf.</p>
 </dl>
 </section>
 <section id="requesttreeedit">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arequesttreeedit"></span><span id="index-384"></span><span id="index-383"></span><h3><code class="docutils literal notranslate"><span class="pre">RequestTreeEdit</span></code><a class="headerlink" href="#requesttreeedit" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arequesttreeedit"></span><span id="index-388"></span><span id="index-387"></span><h3><code class="docutils literal notranslate"><span class="pre">RequestTreeEdit</span></code><a class="headerlink" href="#requesttreeedit" title="Link to this heading"></a></h3>
 <p>Resolve the clicked row at invocation time, ignoring a removed object.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RequestTreeEdit</strong> <em>group operation item</em></pre>
 <p class="rubric">Parameters</p>
@@ -3055,25 +3084,25 @@ number of levels to climb from that leaf.</p>
 </dl>
 </section>
 <section id="resetinterface">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetinterface"></span><span id="index-386"></span><span id="index-385"></span><h3><code class="docutils literal notranslate"><span class="pre">ResetInterface</span></code><a class="headerlink" href="#resetinterface" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetinterface"></span><span id="index-390"></span><span id="index-389"></span><h3><code class="docutils literal notranslate"><span class="pre">ResetInterface</span></code><a class="headerlink" href="#resetinterface" title="Link to this heading"></a></h3>
 <p>Start and Clear use the same teardown and silent baseline. Do not leave
 partially attached observers if a widget disappears during setup.</p>
 <pre class="literal-block"><strong>SESSIONOBJ ResetInterface</strong></pre>
 </section>
 <section id="resetpreferences">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetpreferences"></span><span id="index-387"></span><h3><code class="docutils literal notranslate"><span class="pre">resetPreferences</span></code><a class="headerlink" href="#resetpreferences" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetpreferences"></span><span id="index-391"></span><h3><code class="docutils literal notranslate"><span class="pre">resetPreferences</span></code><a class="headerlink" href="#resetpreferences" title="Link to this heading"></a></h3>
 <p>Submit the complete set of defaults through the normal preference update path.</p>
 <pre class="literal-block"><strong>SESSIONOBJ resetPreferences</strong></pre>
 <p class="rubric">Return value</p>
 <p>The resulting preferences dictionary.</p>
 </section>
 <section id="resetproperties">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetproperties"></span><span id="index-389"></span><span id="index-388"></span><h3><code class="docutils literal notranslate"><span class="pre">ResetProperties</span></code><a class="headerlink" href="#resetproperties" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetproperties"></span><span id="index-393"></span><span id="index-392"></span><h3><code class="docutils literal notranslate"><span class="pre">ResetProperties</span></code><a class="headerlink" href="#resetproperties" title="Link to this heading"></a></h3>
 <p>Resolve the pinned target again, including its current plot name and track scope.</p>
 <pre class="literal-block"><strong>SESSIONOBJ ResetProperties</strong></pre>
 </section>
 <section id="restorepanelfocus">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arestorepanelfocus"></span><span id="index-391"></span><span id="index-390"></span><h3><code class="docutils literal notranslate"><span class="pre">RestorePanelFocus</span></code><a class="headerlink" href="#restorepanelfocus" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arestorepanelfocus"></span><span id="index-395"></span><span id="index-394"></span><h3><code class="docutils literal notranslate"><span class="pre">RestorePanelFocus</span></code><a class="headerlink" href="#restorepanelfocus" title="Link to this heading"></a></h3>
 <p>Reverse activation of a floating pane without overriding a later user focus change.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RestorePanelFocus</strong> <em>frame previous</em></pre>
 <p class="rubric">Parameters</p>
@@ -3085,12 +3114,12 @@ partially attached observers if a widget disappears during setup.</p>
 </dl>
 </section>
 <section id="revealconsole">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arevealconsole"></span><span id="index-393"></span><span id="index-392"></span><h3><code class="docutils literal notranslate"><span class="pre">RevealConsole</span></code><a class="headerlink" href="#revealconsole" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arevealconsole"></span><span id="index-397"></span><span id="index-396"></span><h3><code class="docutils literal notranslate"><span class="pre">RevealConsole</span></code><a class="headerlink" href="#revealconsole" title="Link to this heading"></a></h3>
 <p>Restore a hidden console in its previous docking state after TkCon displays an error.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RevealConsole</strong></pre>
 </section>
 <section id="revealdata">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arevealdata"></span><span id="index-395"></span><span id="index-394"></span><h3><code class="docutils literal notranslate"><span class="pre">RevealData</span></code><a class="headerlink" href="#revealdata" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arevealdata"></span><span id="index-399"></span><span id="index-398"></span><h3><code class="docutils literal notranslate"><span class="pre">RevealData</span></code><a class="headerlink" href="#revealdata" title="Link to this heading"></a></h3>
 <p>Share tree navigation between data see and data activate without changing selection.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RevealData</strong> <em>row activate</em></pre>
 <p class="rubric">Parameters</p>
@@ -3102,17 +3131,17 @@ partially attached observers if a widget disappears during setup.</p>
 </dl>
 </section>
 <section id="revealpanel">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arevealpanel"></span><span id="index-397"></span><span id="index-396"></span><h3><code class="docutils literal notranslate"><span class="pre">RevealPanel</span></code><a class="headerlink" href="#revealpanel" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arevealpanel"></span><span id="index-401"></span><span id="index-400"></span><h3><code class="docutils literal notranslate"><span class="pre">RevealPanel</span></code><a class="headerlink" href="#revealpanel" title="Link to this heading"></a></h3>
 <p>Reveal a pane for transient feedback or navigation without recording a layout edit.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RevealPanel</strong> <em>key</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Toggleable pane key, console or dataPanel.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Toggleable pane key, such as console, editor or dataPanel.</p>
 </dd>
 </dl>
 </section>
 <section id="runcursorscript">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aruncursorscript"></span><span id="index-399"></span><span id="index-398"></span><h3><code class="docutils literal notranslate"><span class="pre">RunCursorScript</span></code><a class="headerlink" href="#runcursorscript" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aruncursorscript"></span><span id="index-403"></span><span id="index-402"></span><h3><code class="docutils literal notranslate"><span class="pre">RunCursorScript</span></code><a class="headerlink" href="#runcursorscript" title="Link to this heading"></a></h3>
 <p>Run a Tcl body or invoke a command prefix in the selected namespace.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RunCursorScript</strong> <em>operation spec context ?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3128,7 +3157,7 @@ partially attached observers if a widget disappears during setup.</p>
 </dl>
 </section>
 <section id="runeditor">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aruneditor"></span><span id="index-401"></span><span id="index-400"></span><h3><code class="docutils literal notranslate"><span class="pre">RunEditor</span></code><a class="headerlink" href="#runeditor" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aruneditor"></span><span id="index-405"></span><span id="index-404"></span><h3><code class="docutils literal notranslate"><span class="pre">RunEditor</span></code><a class="headerlink" href="#runeditor" title="Link to this heading"></a></h3>
 <p>Keep the original Tcl error stack for the console and the editor’s line marker.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RunEditor</strong> <em>target selection</em></pre>
 <p class="rubric">Parameters</p>
@@ -3142,7 +3171,7 @@ partially attached observers if a widget disappears during setup.</p>
 <p>The result of evaluating the requested range.</p>
 </section>
 <section id="samplegraphs">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asamplegraphs"></span><span id="index-403"></span><span id="index-402"></span><h3><code class="docutils literal notranslate"><span class="pre">SampleGraphs</span></code><a class="headerlink" href="#samplegraphs" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asamplegraphs"></span><span id="index-407"></span><span id="index-406"></span><h3><code class="docutils literal notranslate"><span class="pre">SampleGraphs</span></code><a class="headerlink" href="#samplegraphs" title="Link to this heading"></a></h3>
 <p>Synchronize all plot windows at a command or recording boundary.</p>
 <pre class="literal-block"><strong>SESSIONOBJ SampleGraphs</strong> <em>emit</em></pre>
 <p class="rubric">Parameters</p>
@@ -3152,7 +3181,7 @@ partially attached observers if a widget disappears during setup.</p>
 </dl>
 </section>
 <section id="sampleinterface">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asampleinterface"></span><span id="index-405"></span><span id="index-404"></span><h3><code class="docutils literal notranslate"><span class="pre">SampleInterface</span></code><a class="headerlink" href="#sampleinterface" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asampleinterface"></span><span id="index-409"></span><span id="index-408"></span><h3><code class="docutils literal notranslate"><span class="pre">SampleInterface</span></code><a class="headerlink" href="#sampleinterface" title="Link to this heading"></a></h3>
 <p>Consume each pending surface once in notification order. Any new notification
 generated by sampling remains pending for the next boundary.</p>
 <pre class="literal-block"><strong>SESSIONOBJ SampleInterface</strong> <em>emit</em></pre>
@@ -3163,7 +3192,7 @@ generated by sampling remains pending for the next boundary.</p>
 </dl>
 </section>
 <section id="samplewindow">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asamplewindow"></span><span id="index-407"></span><span id="index-406"></span><h3><code class="docutils literal notranslate"><span class="pre">SampleWindow</span></code><a class="headerlink" href="#samplewindow" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asamplewindow"></span><span id="index-411"></span><span id="index-410"></span><h3><code class="docutils literal notranslate"><span class="pre">SampleWindow</span></code><a class="headerlink" href="#samplewindow" title="Link to this heading"></a></h3>
 <p>Compare a plot’s selection, visibility, track sizes, axis ranges and crosshair settings.</p>
 <pre class="literal-block"><strong>SESSIONOBJ SampleWindow</strong> <em>w emit</em></pre>
 <p class="rubric">Parameters</p>
@@ -3178,7 +3207,7 @@ generated by sampling remains pending for the next boundary.</p>
 produce no additional commands.</p>
 </section>
 <section id="saveactivity">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asaveactivity"></span><span id="index-409"></span><span id="index-408"></span><h3><code class="docutils literal notranslate"><span class="pre">SaveActivity</span></code><a class="headerlink" href="#saveactivity" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asaveactivity"></span><span id="index-413"></span><span id="index-412"></span><h3><code class="docutils literal notranslate"><span class="pre">SaveActivity</span></code><a class="headerlink" href="#saveactivity" title="Link to this heading"></a></h3>
 <p>Write the filtered view, using the file dialog’s overwrite confirmation when interactive.</p>
 <pre class="literal-block"><strong>SESSIONOBJ SaveActivity</strong> <em>opts</em></pre>
 <p class="rubric">Parameters</p>
@@ -3188,7 +3217,7 @@ produce no additional commands.</p>
 </dl>
 </section>
 <section id="savepreferences">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asavepreferences"></span><span id="index-411"></span><span id="index-410"></span><h3><code class="docutils literal notranslate"><span class="pre">SavePreferences</span></code><a class="headerlink" href="#savepreferences" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asavepreferences"></span><span id="index-415"></span><span id="index-414"></span><h3><code class="docutils literal notranslate"><span class="pre">SavePreferences</span></code><a class="headerlink" href="#savepreferences" title="Link to this heading"></a></h3>
 <p>Write committed changes only. Draft edits and local plot overrides stay out of the file.</p>
 <pre class="literal-block"><strong>SESSIONOBJ SavePreferences</strong> <em>file</em></pre>
 <p class="rubric">Parameters</p>
@@ -3198,14 +3227,14 @@ produce no additional commands.</p>
 </dl>
 </section>
 <section id="saverecording">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asaverecording"></span><span id="index-413"></span><span id="index-412"></span><h3><code class="docutils literal notranslate"><span class="pre">SaveRecording</span></code><a class="headerlink" href="#saverecording" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asaverecording"></span><span id="index-417"></span><span id="index-416"></span><h3><code class="docutils literal notranslate"><span class="pre">SaveRecording</span></code><a class="headerlink" href="#saverecording" title="Link to this heading"></a></h3>
 <p>Ask for a script path and submit the save command after the user confirms replacement.</p>
 <pre class="literal-block"><strong>SESSIONOBJ SaveRecording</strong></pre>
 <p class="rubric">Description</p>
 <p>Cancellation leaves the buffer untouched. Report file errors in the console.</p>
 </section>
 <section id="savesnapshot">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asavesnapshot"></span><span id="index-415"></span><span id="index-414"></span><h3><code class="docutils literal notranslate"><span class="pre">SaveSnapshot</span></code><a class="headerlink" href="#savesnapshot" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asavesnapshot"></span><span id="index-419"></span><span id="index-418"></span><h3><code class="docutils literal notranslate"><span class="pre">SaveSnapshot</span></code><a class="headerlink" href="#savesnapshot" title="Link to this heading"></a></h3>
 <p>Choose a PNG destination for the same plot even if it is renamed while the chooser is open.</p>
 <pre class="literal-block"><strong>SESSIONOBJ SaveSnapshot</strong> <em>window</em></pre>
 <p class="rubric">Parameters</p>
@@ -3215,12 +3244,12 @@ produce no additional commands.</p>
 </dl>
 </section>
 <section id="scrolltracedrop">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3ascrolltracedrop"></span><span id="index-417"></span><span id="index-416"></span><h3><code class="docutils literal notranslate"><span class="pre">ScrollTraceDrop</span></code><a class="headerlink" href="#scrolltracedrop" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3ascrolltracedrop"></span><span id="index-421"></span><span id="index-420"></span><h3><code class="docutils literal notranslate"><span class="pre">ScrollTraceDrop</span></code><a class="headerlink" href="#scrolltracedrop" title="Link to this heading"></a></h3>
 <p>Continue scrolling under a stationary pointer, only in the original document.</p>
 <pre class="literal-block"><strong>SESSIONOBJ ScrollTraceDrop</strong></pre>
 </section>
 <section id="searchchanged">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asearchchanged"></span><span id="index-419"></span><span id="index-418"></span><h3><code class="docutils literal notranslate"><span class="pre">SearchChanged</span></code><a class="headerlink" href="#searchchanged" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asearchchanged"></span><span id="index-423"></span><span id="index-422"></span><h3><code class="docutils literal notranslate"><span class="pre">SearchChanged</span></code><a class="headerlink" href="#searchchanged" title="Link to this heading"></a></h3>
 <p>Schedule a script editor snapshot after a search field changes.</p>
 <pre class="literal-block"><strong>SESSIONOBJ SearchChanged</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3230,7 +3259,7 @@ produce no additional commands.</p>
 </dl>
 </section>
 <section id="selectaxis">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aselectaxis"></span><span id="index-421"></span><span id="index-420"></span><h3><code class="docutils literal notranslate"><span class="pre">SelectAxis</span></code><a class="headerlink" href="#selectaxis" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aselectaxis"></span><span id="index-425"></span><span id="index-424"></span><h3><code class="docutils literal notranslate"><span class="pre">SelectAxis</span></code><a class="headerlink" href="#selectaxis" title="Link to this heading"></a></h3>
 <p>Resolve the original objects at acceptance even after a source rename.</p>
 <pre class="literal-block"><strong>SESSIONOBJ SelectAxis</strong> <em>trace targets selected ?operation?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3246,12 +3275,12 @@ produce no additional commands.</p>
 </dl>
 </section>
 <section id="setfonts">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asetfonts"></span><span id="index-422"></span><h3><code class="docutils literal notranslate"><span class="pre">setFonts</span></code><a class="headerlink" href="#setfonts" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asetfonts"></span><span id="index-426"></span><h3><code class="docutils literal notranslate"><span class="pre">setFonts</span></code><a class="headerlink" href="#setfonts" title="Link to this heading"></a></h3>
 <p>Apply the current interface and fixed-width font preferences to the named fonts and plots.</p>
 <pre class="literal-block"><strong>SESSIONOBJ setFonts</strong></pre>
 </section>
 <section id="setmenustheme">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asetmenustheme"></span><span id="index-424"></span><span id="index-423"></span><h3><code class="docutils literal notranslate"><span class="pre">SetMenusTheme</span></code><a class="headerlink" href="#setmenustheme" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asetmenustheme"></span><span id="index-428"></span><span id="index-427"></span><h3><code class="docutils literal notranslate"><span class="pre">SetMenusTheme</span></code><a class="headerlink" href="#setmenustheme" title="Link to this heading"></a></h3>
 <p>Apply the active theme colours to all menus in a widget subtree.</p>
 <pre class="literal-block"><strong>SESSIONOBJ SetMenusTheme</strong> <em>w</em></pre>
 <p class="rubric">Parameters</p>
@@ -3261,12 +3290,12 @@ produce no additional commands.</p>
 </dl>
 </section>
 <section id="settheme">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asettheme"></span><span id="index-426"></span><span id="index-425"></span><h3><code class="docutils literal notranslate"><span class="pre">setTheme</span></code><a class="headerlink" href="#settheme" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asettheme"></span><span id="index-430"></span><span id="index-429"></span><h3><code class="docutils literal notranslate"><span class="pre">setTheme</span></code><a class="headerlink" href="#settheme" title="Link to this heading"></a></h3>
 <p>Apply the selected theme to the existing menus, tooltips and embedded console.</p>
 <pre class="literal-block"><strong>SESSIONOBJ setTheme</strong></pre>
 </section>
 <section id="settraceaxis">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asettraceaxis"></span><span id="index-428"></span><span id="index-427"></span><h3><code class="docutils literal notranslate"><span class="pre">SetTraceAxis</span></code><a class="headerlink" href="#settraceaxis" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asettraceaxis"></span><span id="index-432"></span><span id="index-431"></span><h3><code class="docutils literal notranslate"><span class="pre">SetTraceAxis</span></code><a class="headerlink" href="#settraceaxis" title="Link to this heading"></a></h3>
 <p>Submit one axis command from the inspector or dialog.</p>
 <pre class="literal-block"><strong>SESSIONOBJ SetTraceAxis</strong> <em>trace axis operation</em></pre>
 <p class="rubric">Parameters</p>
@@ -3280,12 +3309,12 @@ produce no additional commands.</p>
 </dl>
 </section>
 <section id="setwindowgeometry">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asetwindowgeometry"></span><span id="index-430"></span><span id="index-429"></span><h3><code class="docutils literal notranslate"><span class="pre">SetWindowGeometry</span></code><a class="headerlink" href="#setwindowgeometry" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asetwindowgeometry"></span><span id="index-434"></span><span id="index-433"></span><h3><code class="docutils literal notranslate"><span class="pre">SetWindowGeometry</span></code><a class="headerlink" href="#setwindowgeometry" title="Link to this heading"></a></h3>
 <p>Set the normal and minimum sizes while the window is still withdrawn.</p>
 <pre class="literal-block"><strong>SESSIONOBJ SetWindowGeometry</strong></pre>
 </section>
 <section id="showactivity">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3ashowactivity"></span><span id="index-432"></span><span id="index-431"></span><h3><code class="docutils literal notranslate"><span class="pre">ShowActivity</span></code><a class="headerlink" href="#showactivity" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3ashowactivity"></span><span id="index-436"></span><span id="index-435"></span><h3><code class="docutils literal notranslate"><span class="pre">ShowActivity</span></code><a class="headerlink" href="#showactivity" title="Link to this heading"></a></h3>
 <p>Float once, then honour the user’s last placement.</p>
 <pre class="literal-block"><strong>SESSIONOBJ ShowActivity</strong> <em>manager id state</em></pre>
 <p class="rubric">Parameters</p>
@@ -3299,17 +3328,17 @@ produce no additional commands.</p>
 </dl>
 </section>
 <section id="showinspectorpage">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3ashowinspectorpage"></span><span id="index-434"></span><span id="index-433"></span><h3><code class="docutils literal notranslate"><span class="pre">ShowInspectorPage</span></code><a class="headerlink" href="#showinspectorpage" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3ashowinspectorpage"></span><span id="index-438"></span><span id="index-437"></span><h3><code class="docutils literal notranslate"><span class="pre">ShowInspectorPage</span></code><a class="headerlink" href="#showinspectorpage" title="Link to this heading"></a></h3>
 <p>Switch tools without ever unmapping the viewport or rebuilding either tool.</p>
 <pre class="literal-block"><strong>SESSIONOBJ ShowInspectorPage</strong></pre>
 </section>
 <section id="showpreferences">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3ashowpreferences"></span><span id="index-436"></span><span id="index-435"></span><h3><code class="docutils literal notranslate"><span class="pre">showPreferences</span></code><a class="headerlink" href="#showpreferences" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3ashowpreferences"></span><span id="index-440"></span><span id="index-439"></span><h3><code class="docutils literal notranslate"><span class="pre">showPreferences</span></code><a class="headerlink" href="#showpreferences" title="Link to this heading"></a></h3>
 <p>Create the preferences window on first use and show it with the current session values.</p>
 <pre class="literal-block"><strong>SESSIONOBJ showPreferences</strong></pre>
 </section>
 <section id="showproperties">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3ashowproperties"></span><span id="index-438"></span><span id="index-437"></span><h3><code class="docutils literal notranslate"><span class="pre">ShowProperties</span></code><a class="headerlink" href="#showproperties" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3ashowproperties"></span><span id="index-442"></span><span id="index-441"></span><h3><code class="docutils literal notranslate"><span class="pre">ShowProperties</span></code><a class="headerlink" href="#showproperties" title="Link to this heading"></a></h3>
 <p>Pin the requested object and reveal the shared page, even in a hidden data pane.</p>
 <pre class="literal-block"><strong>SESSIONOBJ ShowProperties</strong> <em>kind object member</em></pre>
 <p class="rubric">Parameters</p>
@@ -3323,12 +3352,12 @@ produce no additional commands.</p>
 </dl>
 </section>
 <section id="showwindow">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3ashowwindow"></span><span id="index-440"></span><span id="index-439"></span><h3><code class="docutils literal notranslate"><span class="pre">ShowWindow</span></code><a class="headerlink" href="#showwindow" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3ashowwindow"></span><span id="index-444"></span><span id="index-443"></span><h3><code class="docutils literal notranslate"><span class="pre">ShowWindow</span></code><a class="headerlink" href="#showwindow" title="Link to this heading"></a></h3>
 <p>Process pending startup geometry and theme changes before showing the session window.</p>
 <pre class="literal-block"><strong>SESSIONOBJ ShowWindow</strong></pre>
 </section>
 <section id="sourcerenameenabled">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asourcerenameenabled"></span><span id="index-442"></span><span id="index-441"></span><h3><code class="docutils literal notranslate"><span class="pre">sourceRenameEnabled</span></code><a class="headerlink" href="#sourcerenameenabled" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asourcerenameenabled"></span><span id="index-446"></span><span id="index-445"></span><h3><code class="docutils literal notranslate"><span class="pre">sourceRenameEnabled</span></code><a class="headerlink" href="#sourcerenameenabled" title="Link to this heading"></a></h3>
 <p>Query or change whether this session allows a source to be renamed from the tree.</p>
 <pre class="literal-block"><strong>SESSIONOBJ sourceRenameEnabled</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3343,7 +3372,7 @@ follow object identity, including when the source display name changes.</p>
 <p>The effective boolean setting.</p>
 </section>
 <section id="sourcesummary">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asourcesummary"></span><span id="index-444"></span><span id="index-443"></span><h3><code class="docutils literal notranslate"><span class="pre">SourceSummary</span></code><a class="headerlink" href="#sourcesummary" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asourcesummary"></span><span id="index-448"></span><span id="index-447"></span><h3><code class="docutils literal notranslate"><span class="pre">SourceSummary</span></code><a class="headerlink" href="#sourcesummary" title="Link to this heading"></a></h3>
 <p>Count metadata without materialising lazy vectors.</p>
 <pre class="literal-block"><strong>SESSIONOBJ SourceSummary</strong> <em>source verb started</em></pre>
 <p class="rubric">Parameters</p>
@@ -3357,7 +3386,7 @@ follow object identity, including when the source display name changes.</p>
 </dl>
 </section>
 <section id="startuppreference">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3astartuppreference"></span><span id="index-446"></span><span id="index-445"></span><h3><code class="docutils literal notranslate"><span class="pre">StartupPreference</span></code><a class="headerlink" href="#startuppreference" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3astartuppreference"></span><span id="index-450"></span><span id="index-449"></span><h3><code class="docutils literal notranslate"><span class="pre">StartupPreference</span></code><a class="headerlink" href="#startuppreference" title="Link to this heading"></a></h3>
 <p>Validate an individual saved value against the same definition used by prefs set.</p>
 <pre class="literal-block"><strong>SESSIONOBJ StartupPreference</strong> <em>key value</em></pre>
 <p class="rubric">Parameters</p>
@@ -3369,7 +3398,7 @@ follow object identity, including when the source display name changes.</p>
 </dl>
 </section>
 <section id="startuppreferences">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3astartuppreferences"></span><span id="index-448"></span><span id="index-447"></span><h3><code class="docutils literal notranslate"><span class="pre">StartupPreferences</span></code><a class="headerlink" href="#startuppreferences" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3astartuppreferences"></span><span id="index-452"></span><span id="index-451"></span><h3><code class="docutils literal notranslate"><span class="pre">StartupPreferences</span></code><a class="headerlink" href="#startuppreferences" title="Link to this heading"></a></h3>
 <p>Read startup overrides. Defer capability-dependent values until the first graph exists.</p>
 <pre class="literal-block"><strong>SESSIONOBJ StartupPreferences</strong> <em>warningsVar</em></pre>
 <p class="rubric">Parameters</p>
@@ -3379,34 +3408,34 @@ follow object identity, including when the source display name changes.</p>
 </dl>
 </section>
 <section id="stoptracescroll">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3astoptracescroll"></span><span id="index-450"></span><span id="index-449"></span><h3><code class="docutils literal notranslate"><span class="pre">StopTraceScroll</span></code><a class="headerlink" href="#stoptracescroll" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3astoptracescroll"></span><span id="index-454"></span><span id="index-453"></span><h3><code class="docutils literal notranslate"><span class="pre">StopTraceScroll</span></code><a class="headerlink" href="#stoptracescroll" title="Link to this heading"></a></h3>
 <p>Cancel pending edge scrolling before a drop, cancellation or session shutdown.</p>
 <pre class="literal-block"><strong>SESSIONOBJ StopTraceScroll</strong></pre>
 </section>
 <section id="stylecursors">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3astylecursors"></span><span id="index-452"></span><span id="index-451"></span><h3><code class="docutils literal notranslate"><span class="pre">StyleCursors</span></code><a class="headerlink" href="#stylecursors" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3astylecursors"></span><span id="index-456"></span><span id="index-455"></span><h3><code class="docutils literal notranslate"><span class="pre">StyleCursors</span></code><a class="headerlink" href="#stylecursors" title="Link to this heading"></a></h3>
 <p>Update overlays across all plots, including hidden and floating ones.</p>
 <pre class="literal-block"><strong>SESSIONOBJ StyleCursors</strong></pre>
 </section>
 <section id="stylecursortable">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3astylecursortable"></span><span id="index-454"></span><span id="index-453"></span><h3><code class="docutils literal notranslate"><span class="pre">StyleCursorTable</span></code><a class="headerlink" href="#stylecursortable" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3astylecursortable"></span><span id="index-458"></span><span id="index-457"></span><h3><code class="docutils literal notranslate"><span class="pre">StyleCursorTable</span></code><a class="headerlink" href="#stylecursortable" title="Link to this heading"></a></h3>
 <p>Refresh the measurement view without changing stored or exported readings.</p>
 <pre class="literal-block"><strong>SESSIONOBJ StyleCursorTable</strong></pre>
 </section>
 <section id="styleeditor">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3astyleeditor"></span><span id="index-456"></span><span id="index-455"></span><h3><code class="docutils literal notranslate"><span class="pre">StyleEditor</span></code><a class="headerlink" href="#styleeditor" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3astyleeditor"></span><span id="index-460"></span><span id="index-459"></span><h3><code class="docutils literal notranslate"><span class="pre">StyleEditor</span></code><a class="headerlink" href="#styleeditor" title="Link to this heading"></a></h3>
 <p>Apply editor options after the named fixed-width font has been updated.</p>
 <pre class="literal-block"><strong>SESSIONOBJ StyleEditor</strong></pre>
 </section>
 <section id="tabselected">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atabselected"></span><span id="index-458"></span><span id="index-457"></span><h3><code class="docutils literal notranslate"><span class="pre">TabSelected</span></code><a class="headerlink" href="#tabselected" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atabselected"></span><span id="index-462"></span><span id="index-461"></span><h3><code class="docutils literal notranslate"><span class="pre">TabSelected</span></code><a class="headerlink" href="#tabselected" title="Link to this heading"></a></h3>
 <p>Record the selected tab by title when its page differs from the remembered page.</p>
 <pre class="literal-block"><strong>SESSIONOBJ TabSelected</strong></pre>
 <p class="rubric">Description</p>
 <p>Check the live page so delayed notifications for a command already recorded are harmless.</p>
 </section>
 <section id="titlemapped">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atitlemapped"></span><span id="index-460"></span><span id="index-459"></span><h3><code class="docutils literal notranslate"><span class="pre">TitleMapped</span></code><a class="headerlink" href="#titlemapped" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atitlemapped"></span><span id="index-464"></span><span id="index-463"></span><h3><code class="docutils literal notranslate"><span class="pre">TitleMapped</span></code><a class="headerlink" href="#titlemapped" title="Link to this heading"></a></h3>
 <p>Recognize a newly mapped inline title editor and capture its initial state.</p>
 <pre class="literal-block"><strong>SESSIONOBJ TitleMapped</strong> <em>entry</em></pre>
 <p class="rubric">Parameters</p>
@@ -3416,7 +3445,7 @@ follow object identity, including when the source display name changes.</p>
 </dl>
 </section>
 <section id="togglepane">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atogglepane"></span><span id="index-462"></span><span id="index-461"></span><h3><code class="docutils literal notranslate"><span class="pre">TogglePane</span></code><a class="headerlink" href="#togglepane" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atogglepane"></span><span id="index-466"></span><span id="index-465"></span><h3><code class="docutils literal notranslate"><span class="pre">TogglePane</span></code><a class="headerlink" href="#togglepane" title="Link to this heading"></a></h3>
 <p>Resolve the menu entry by its stable frame, including an undocked console.</p>
 <pre class="literal-block"><strong>SESSIONOBJ TogglePane</strong> <em>frame</em></pre>
 <p class="rubric">Parameters</p>
@@ -3426,14 +3455,14 @@ follow object identity, including when the source display name changes.</p>
 </dl>
 </section>
 <section id="toolbartarget">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atoolbartarget"></span><span id="index-464"></span><span id="index-463"></span><h3><code class="docutils literal notranslate"><span class="pre">ToolbarTarget</span></code><a class="headerlink" href="#toolbartarget" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atoolbartarget"></span><span id="index-468"></span><span id="index-467"></span><h3><code class="docutils literal notranslate"><span class="pre">ToolbarTarget</span></code><a class="headerlink" href="#toolbartarget" title="Link to this heading"></a></h3>
 <p>Read live focus for both the button states and their commands.</p>
 <pre class="literal-block"><strong>SESSIONOBJ ToolbarTarget</strong></pre>
 <p class="rubric">Return value</p>
 <p>Plot title, type and cursor group state, or an empty list outside a plot.</p>
 </section>
 <section id="toolbarview">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atoolbarview"></span><span id="index-466"></span><span id="index-465"></span><h3><code class="docutils literal notranslate"><span class="pre">ToolbarView</span></code><a class="headerlink" href="#toolbarview" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atoolbarview"></span><span id="index-470"></span><span id="index-469"></span><h3><code class="docutils literal notranslate"><span class="pre">ToolbarView</span></code><a class="headerlink" href="#toolbarview" title="Link to this heading"></a></h3>
 <p>Resolve the current title at invocation so renames and tab changes are respected.</p>
 <pre class="literal-block"><strong>SESSIONOBJ ToolbarView</strong> <em>operation</em></pre>
 <p class="rubric">Parameters</p>
@@ -3443,7 +3472,7 @@ follow object identity, including when the source display name changes.</p>
 </dl>
 </section>
 <section id="tracearguments">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracearguments"></span><span id="index-468"></span><span id="index-467"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceArguments</span></code><a class="headerlink" href="#tracearguments" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracearguments"></span><span id="index-472"></span><span id="index-471"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceArguments</span></code><a class="headerlink" href="#tracearguments" title="Link to this heading"></a></h3>
 <p>Encode current names without inferring nesting from possibly list-shaped names.</p>
 <pre class="literal-block"><strong>SESSIONOBJ TraceArguments</strong> <em>traces</em></pre>
 <p class="rubric">Parameters</p>
@@ -3453,7 +3482,7 @@ follow object identity, including when the source display name changes.</p>
 </dl>
 </section>
 <section id="tracedrag">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracedrag"></span><span id="index-470"></span><span id="index-469"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceDrag</span></code><a class="headerlink" href="#tracedrag" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracedrag"></span><span id="index-474"></span><span id="index-473"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceDrag</span></code><a class="headerlink" href="#tracedrag" title="Link to this heading"></a></h3>
 <p>Handle one transition of the trace drag gesture.</p>
 <pre class="literal-block"><strong>SESSIONOBJ TraceDrag</strong> <em>action ?x? ?y? ?X? ?Y? ?modifiers?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3476,7 +3505,7 @@ follow object identity, including when the source display name changes.</p>
 resolves the target again. Cancellation restores the saved cursor and clears the gesture.</p>
 </section>
 <section id="tracedropcaret">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracedropcaret"></span><span id="index-472"></span><span id="index-471"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceDropCaret</span></code><a class="headerlink" href="#tracedropcaret" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracedropcaret"></span><span id="index-476"></span><span id="index-475"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceDropCaret</span></code><a class="headerlink" href="#tracedropcaret" title="Link to this heading"></a></h3>
 <p>Let Tk redraw the caret with the text instead of moving a child window over it.</p>
 <pre class="literal-block"><strong>SESSIONOBJ TraceDropCaret</strong> <em>target</em></pre>
 <p class="rubric">Parameters</p>
@@ -3486,7 +3515,7 @@ resolves the target again. Cancellation restores the saved cursor and clears the
 </dl>
 </section>
 <section id="tracehover">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracehover"></span><span id="index-474"></span><span id="index-473"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceHover</span></code><a class="headerlink" href="#tracehover" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracehover"></span><span id="index-478"></span><span id="index-477"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceHover</span></code><a class="headerlink" href="#tracehover" title="Link to this heading"></a></h3>
 <p>Refresh the hit target after either pointer motion or an editor scroll.</p>
 <pre class="literal-block"><strong>SESSIONOBJ TraceHover</strong> <em>X Y</em></pre>
 <p class="rubric">Parameters</p>
@@ -3498,7 +3527,7 @@ resolves the target again. Cancellation restores the saved cursor and clears the
 </dl>
 </section>
 <section id="tracescrollsteps">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracescrollsteps"></span><span id="index-476"></span><span id="index-475"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceScrollSteps</span></code><a class="headerlink" href="#tracescrollsteps" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracescrollsteps"></span><span id="index-480"></span><span id="index-479"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceScrollSteps</span></code><a class="headerlink" href="#tracescrollsteps" title="Link to this heading"></a></h3>
 <p>Compute signed character and display-line steps inside the editor’s edge bands.</p>
 <pre class="literal-block"><strong>SESSIONOBJ TraceScrollSteps</strong> <em>text X Y</em></pre>
 <p class="rubric">Parameters</p>
@@ -3514,7 +3543,7 @@ resolves the target again. Cancellation restores the saved cursor and clears the
 <p>View commands and step counts for axes with more content in that direction.</p>
 </section>
 <section id="traceselection">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atraceselection"></span><span id="index-478"></span><span id="index-477"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceSelection</span></code><a class="headerlink" href="#traceselection" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atraceselection"></span><span id="index-482"></span><span id="index-481"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceSelection</span></code><a class="headerlink" href="#traceselection" title="Link to this heading"></a></h3>
 <p>Capture selected traces in tree order only when the pointer is on a selected trace.</p>
 <pre class="literal-block"><strong>SESSIONOBJ TraceSelection</strong> <em>item</em></pre>
 <p class="rubric">Parameters</p>
@@ -3524,7 +3553,7 @@ resolves the target again. Cancellation restores the saved cursor and clears the
 </dl>
 </section>
 <section id="tracevector">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracevector"></span><span id="index-480"></span><span id="index-479"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceVector</span></code><a class="headerlink" href="#tracevector" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracevector"></span><span id="index-484"></span><span id="index-483"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceVector</span></code><a class="headerlink" href="#tracevector" title="Link to this heading"></a></h3>
 <p>Use the evaluator’s own lookup to preserve input and axis tracking inside derive.</p>
 <pre class="literal-block"><strong>SESSIONOBJ TraceVector</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -3534,24 +3563,36 @@ resolves the target again. Cancellation restores the saved cursor and clears the
 </dl>
 </section>
 <section id="unavailablesourcenames">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aunavailablesourcenames"></span><span id="index-482"></span><span id="index-481"></span><h3><code class="docutils literal notranslate"><span class="pre">UnavailableSourceNames</span></code><a class="headerlink" href="#unavailablesourcenames" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aunavailablesourcenames"></span><span id="index-486"></span><span id="index-485"></span><h3><code class="docutils literal notranslate"><span class="pre">UnavailableSourceNames</span></code><a class="headerlink" href="#unavailablesourcenames" title="Link to this heading"></a></h3>
 <p>Reserve the calculation source and default evaluator alias for both opening and renaming.</p>
 <pre class="literal-block"><strong>SESSIONOBJ UnavailableSourceNames</strong></pre>
 <p class="rubric">Return value</p>
 <p>Current and reserved source names.</p>
 </section>
 <section id="updatepickhalo">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aupdatepickhalo"></span><span id="index-484"></span><span id="index-483"></span><h3><code class="docutils literal notranslate"><span class="pre">UpdatePickHalo</span></code><a class="headerlink" href="#updatepickhalo" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aupdatepickhalo"></span><span id="index-488"></span><span id="index-487"></span><h3><code class="docutils literal notranslate"><span class="pre">UpdatePickHalo</span></code><a class="headerlink" href="#updatepickhalo" title="Link to this heading"></a></h3>
 <p>Update hidden and floating plots as well as the visible tab.</p>
 <pre class="literal-block"><strong>SESSIONOBJ UpdatePickHalo</strong></pre>
 </section>
+<section id="updaterecordingview">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aupdaterecordingview"></span><span id="index-490"></span><span id="index-489"></span><h3><code class="docutils literal notranslate"><span class="pre">UpdateRecordingView</span></code><a class="headerlink" href="#updaterecordingview" title="Link to this heading"></a></h3>
+<p>Serialize only new commands unless opening or clearing the tab.</p>
+<pre class="literal-block"><strong>SESSIONOBJ UpdateRecordingView</strong> <em>commands ?reset?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">commands</span></code></dt><dd><p>New command lists or the entire recording on open.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">reset</span></code></dt><dd><p>Replace the previous contents. Optional, default <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
+</dd>
+</dl>
+</section>
 <section id="updateviewmenu">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aupdateviewmenu"></span><span id="index-486"></span><span id="index-485"></span><h3><code class="docutils literal notranslate"><span class="pre">UpdateViewMenu</span></code><a class="headerlink" href="#updateviewmenu" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aupdateviewmenu"></span><span id="index-492"></span><span id="index-491"></span><h3><code class="docutils literal notranslate"><span class="pre">UpdateViewMenu</span></code><a class="headerlink" href="#updateviewmenu" title="Link to this heading"></a></h3>
 <p>Refresh menu checkbuttons from the layout, counting floating panes as visible.</p>
 <pre class="literal-block"><strong>SESSIONOBJ UpdateViewMenu</strong></pre>
 </section>
 <section id="watchconsole">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchconsole"></span><span id="index-488"></span><span id="index-487"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchConsole</span></code><a class="headerlink" href="#watchconsole" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchconsole"></span><span id="index-494"></span><span id="index-493"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchConsole</span></code><a class="headerlink" href="#watchconsole" title="Link to this heading"></a></h3>
 <p>Attach only while recording an interface. TkCon shares its procedures
 between sessions, so remove exactly this session’s callbacks.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WatchConsole</strong> <em>enabled</em></pre>
@@ -3562,12 +3603,12 @@ between sessions, so remove exactly this session’s callbacks.</p>
 </dl>
 </section>
 <section id="watchconsolefind">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchconsolefind"></span><span id="index-490"></span><span id="index-489"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchConsoleFind</span></code><a class="headerlink" href="#watchconsolefind" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchconsolefind"></span><span id="index-496"></span><span id="index-495"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchConsoleFind</span></code><a class="headerlink" href="#watchconsolefind" title="Link to this heading"></a></h3>
 <p>Observe the buttons and window manager closure of an existing TkCon Find dialog.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WatchConsoleFind</strong></pre>
 </section>
 <section id="watchdraft">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchdraft"></span><span id="index-492"></span><span id="index-491"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchDraft</span></code><a class="headerlink" href="#watchdraft" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchdraft"></span><span id="index-498"></span><span id="index-497"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchDraft</span></code><a class="headerlink" href="#watchdraft" title="Link to this heading"></a></h3>
 <p>Temporary entries can also be edited by paste, input methods or widget commands.
 The trace belongs to the entry command and disappears with it.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WatchDraft</strong> <em>surface entry</em></pre>
@@ -3580,7 +3621,7 @@ The trace belongs to the entry command and disappears with it.</p>
 </dl>
 </section>
 <section id="watcheditor">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatcheditor"></span><span id="index-494"></span><span id="index-493"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchEditor</span></code><a class="headerlink" href="#watcheditor" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatcheditor"></span><span id="index-500"></span><span id="index-499"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchEditor</span></code><a class="headerlink" href="#watcheditor" title="Link to this heading"></a></h3>
 <p>Only the active document has traces, and only during interface recording.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WatchEditor</strong> <em>text</em></pre>
 <p class="rubric">Parameters</p>
@@ -3588,9 +3629,11 @@ The trace belongs to the entry command and disappears with it.</p>
 <dt><code class="docutils literal notranslate"><span class="pre">text</span></code></dt><dd><p>Text widget for the active document, or empty to detach.</p>
 </dd>
 </dl>
+<p class="rubric">Description</p>
+<p>The live tab is absent during replay. Keep the previous ordinary editor as the logical selection.</p>
 </section>
 <section id="watchgraph">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchgraph"></span><span id="index-496"></span><span id="index-495"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchGraph</span></code><a class="headerlink" href="#watchgraph" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchgraph"></span><span id="index-502"></span><span id="index-501"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchGraph</span></code><a class="headerlink" href="#watchgraph" title="Link to this heading"></a></h3>
 <p>Connect property requests, committed edits and graphtoolbar notifications to the session.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WatchGraph</strong> <em>w</em></pre>
 <p class="rubric">Parameters</p>
@@ -3600,7 +3643,7 @@ The trace belongs to the entry command and disappears with it.</p>
 </dl>
 </section>
 <section id="watchtitleeditors">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchtitleeditors"></span><span id="index-498"></span><span id="index-497"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchTitleEditors</span></code><a class="headerlink" href="#watchtitleeditors" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchtitleeditors"></span><span id="index-504"></span><span id="index-503"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchTitleEditors</span></code><a class="headerlink" href="#watchtitleeditors" title="Link to this heading"></a></h3>
 <p>Splitlayout promotes existing frames to toplevels. Install the binding once per frame.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WatchTitleEditors</strong> <em>top</em></pre>
 <p class="rubric">Parameters</p>
@@ -3610,7 +3653,7 @@ The trace belongs to the entry command and disappears with it.</p>
 </dl>
 </section>
 <section id="watchtitleentry">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchtitleentry"></span><span id="index-500"></span><span id="index-499"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchTitleEntry</span></code><a class="headerlink" href="#watchtitleentry" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchtitleentry"></span><span id="index-506"></span><span id="index-505"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchTitleEntry</span></code><a class="headerlink" href="#watchtitleentry" title="Link to this heading"></a></h3>
 <p>Observe title edits and intercept Escape before splitlayout removes the entry.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WatchTitleEntry</strong> <em>entry</em></pre>
 <p class="rubric">Parameters</p>
@@ -3620,7 +3663,7 @@ The trace belongs to the entry command and disappears with it.</p>
 </dl>
 </section>
 <section id="watchtoolbarfocus">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchtoolbarfocus"></span><span id="index-502"></span><span id="index-501"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchToolbarFocus</span></code><a class="headerlink" href="#watchtoolbarfocus" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchtoolbarfocus"></span><span id="index-508"></span><span id="index-507"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchToolbarFocus</span></code><a class="headerlink" href="#watchtoolbarfocus" title="Link to this heading"></a></h3>
 <p>A pane frame becomes a toplevel when floated.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WatchToolbarFocus</strong> <em>frame</em></pre>
 <p class="rubric">Parameters</p>
@@ -3630,7 +3673,7 @@ The trace belongs to the entry command and disappears with it.</p>
 </dl>
 </section>
 <section id="waveformaxischoices">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awaveformaxischoices"></span><span id="index-504"></span><span id="index-503"></span><h3><code class="docutils literal notranslate"><span class="pre">WaveformAxisChoices</span></code><a class="headerlink" href="#waveformaxischoices" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awaveformaxischoices"></span><span id="index-510"></span><span id="index-509"></span><h3><code class="docutils literal notranslate"><span class="pre">WaveformAxisChoices</span></code><a class="headerlink" href="#waveformaxischoices" title="Link to this heading"></a></h3>
 <p>Resolve public axis names when the inspector opens the picker.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WaveformAxisChoices</strong> <em>window waveform dimension</em></pre>
 <p class="rubric">Parameters</p>
@@ -3644,12 +3687,12 @@ The trace belongs to the entry command and disappears with it.</p>
 </dl>
 </section>
 <section id="waveformcount">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awaveformcount"></span><span id="index-506"></span><span id="index-505"></span><h3><code class="docutils literal notranslate"><span class="pre">WaveformCount</span></code><a class="headerlink" href="#waveformcount" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awaveformcount"></span><span id="index-512"></span><span id="index-511"></span><h3><code class="docutils literal notranslate"><span class="pre">WaveformCount</span></code><a class="headerlink" href="#waveformcount" title="Link to this heading"></a></h3>
 <p>Count plotted copies, including stale results removed by a source change.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WaveformCount</strong></pre>
 </section>
 <section id="windowstate">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awindowstate"></span><span id="index-508"></span><span id="index-507"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowState</span></code><a class="headerlink" href="#windowstate" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awindowstate"></span><span id="index-514"></span><span id="index-513"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowState</span></code><a class="headerlink" href="#windowstate" title="Link to this heading"></a></h3>
 <p>Query the window manager or request a state without caching asynchronous results.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WindowState</strong> <em>window state</em></pre>
 <p class="rubric">Parameters</p>
@@ -3664,7 +3707,7 @@ The trace belongs to the entry command and disappears with it.</p>
 Keep a withdrawn startup window unmapped until ShowWindow deiconifies it.</p>
 </section>
 <section id="writableindex">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awritableindex"></span><span id="index-510"></span><span id="index-509"></span><h3><code class="docutils literal notranslate"><span class="pre">WritableIndex</span></code><a class="headerlink" href="#writableindex" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awritableindex"></span><span id="index-516"></span><span id="index-515"></span><h3><code class="docutils literal notranslate"><span class="pre">WritableIndex</span></code><a class="headerlink" href="#writableindex" title="Link to this heading"></a></h3>
 <p>Reject protected TkCon output and disabled widgets before moving the insertion cursor.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WritableIndex</strong> <em>destination text index</em></pre>
 <p class="rubric">Parameters</p>
@@ -3679,14 +3722,14 @@ Keep a withdrawn startup window unmapped until ShowWindow deiconifies it.</p>
 </section>
 </section>
 <section id="settingsstore">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asettingsstore"></span><span id="index-512"></span><span id="index-511"></span><h2><code class="docutils literal notranslate"><span class="pre">SettingsStore</span></code><a class="headerlink" href="#settingsstore" title="Link to this heading"></a></h2>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asettingsstore"></span><span id="index-518"></span><span id="index-517"></span><h2><code class="docutils literal notranslate"><span class="pre">SettingsStore</span></code><a class="headerlink" href="#settingsstore" title="Link to this heading"></a></h2>
 <p>Resolve the user preferences file from platform settings or a session override. The class
 reads and writes preference dictionaries as data. The session validates their values and
 decides when to save them, including when running from a standalone executable.</p>
 <p class="rubric">Method summary</p>
 </section>
 <section id="windowreveal">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal"></span><span id="index-514"></span><span id="index-513"></span><h2><code class="docutils literal notranslate"><span class="pre">WindowReveal</span></code><a class="headerlink" href="#windowreveal" title="Link to this heading"></a></h2>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal"></span><span id="index-520"></span><span id="index-519"></span><h2><code class="docutils literal notranslate"><span class="pre">WindowReveal</span></code><a class="headerlink" href="#windowreveal" title="Link to this heading"></a></h2>
 <p>Prepare a Windows toplevel for its first paint before mapping it. Each instance tracks one
 window with a private bindtag, cancels pending callbacks when it is hidden and can repeat
 the reveal for reusable dialogs. The class also watches registered parents for new dialogs.</p>
@@ -3708,7 +3751,7 @@ the reveal for reusable dialogs. The class also watches registered parents for n
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aconstructor">
-<span id="index-515"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aconstructor" title="Link to this heading"></a></h3>
+<span id="index-521"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aconstructor" title="Link to this heading"></a></h3>
 <p>Attach only to the toplevel so child map events cannot start the timer.</p>
 <pre class="literal-block"><strong>WindowReveal create OBJNAME</strong> <em>w repeat</em>
 <strong>WindowReveal new</strong> <em>w repeat</em></pre>
@@ -3721,32 +3764,32 @@ the reveal for reusable dialogs. The class also watches registered parents for n
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3adestructor">
-<span id="index-516"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3adestructor" title="Link to this heading"></a></h3>
+<span id="index-522"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3adestructor" title="Link to this heading"></a></h3>
 <p>Preserve the other bindtags and their order even when the toplevel outlives us.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ destroy</strong></pre>
 </section>
 <section id="cancel">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3acancel"></span><span id="index-518"></span><span id="index-517"></span><h3><code class="docutils literal notranslate"><span class="pre">Cancel</span></code><a class="headerlink" href="#cancel" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3acancel"></span><span id="index-524"></span><span id="index-523"></span><h3><code class="docutils literal notranslate"><span class="pre">Cancel</span></code><a class="headerlink" href="#cancel" title="Link to this heading"></a></h3>
 <p>Cancel either the idle callback or the subsequent timer.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ Cancel</strong></pre>
 </section>
 <section id="hidden">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3ahidden"></span><span id="index-520"></span><span id="index-519"></span><h3><code class="docutils literal notranslate"><span class="pre">Hidden</span></code><a class="headerlink" href="#hidden" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3ahidden"></span><span id="index-526"></span><span id="index-525"></span><h3><code class="docutils literal notranslate"><span class="pre">Hidden</span></code><a class="headerlink" href="#hidden" title="Link to this heading"></a></h3>
 <p>Prevent an old callback from revealing a subsequent opening of the dialog.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ Hidden</strong></pre>
 </section>
 <section id="mapped">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3amapped"></span><span id="index-522"></span><span id="index-521"></span><h3><code class="docutils literal notranslate"><span class="pre">Mapped</span></code><a class="headerlink" href="#mapped" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3amapped"></span><span id="index-528"></span><span id="index-527"></span><h3><code class="docutils literal notranslate"><span class="pre">Mapped</span></code><a class="headerlink" href="#mapped" title="Link to this heading"></a></h3>
 <p>Begin a single reveal sequence for this mapping.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ Mapped</strong></pre>
 </section>
 <section id="reveal">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3areveal"></span><span id="index-524"></span><span id="index-523"></span><h3><code class="docutils literal notranslate"><span class="pre">Reveal</span></code><a class="headerlink" href="#reveal" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3areveal"></span><span id="index-530"></span><span id="index-529"></span><h3><code class="docutils literal notranslate"><span class="pre">Reveal</span></code><a class="headerlink" href="#reveal" title="Link to this heading"></a></h3>
 <p>Finish painting and release the one-shot startup helper.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ Reveal</strong></pre>
 </section>
 <section id="schedule">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aschedule"></span><span id="index-526"></span><span id="index-525"></span><h3><code class="docutils literal notranslate"><span class="pre">Schedule</span></code><a class="headerlink" href="#schedule" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aschedule"></span><span id="index-532"></span><span id="index-531"></span><h3><code class="docutils literal notranslate"><span class="pre">Schedule</span></code><a class="headerlink" href="#schedule" title="Link to this heading"></a></h3>
 <p>A zero-delay timer can run before Windows paints the newly mapped children.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ Schedule</strong></pre>
 <hr class="docutils" />

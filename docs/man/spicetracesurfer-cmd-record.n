@@ -13,13 +13,15 @@ spicetracesurfer-cmd-record \- Record commands
 .br
 \fBrecord commands\fP
 .br
+\fBrecord editor\fP \fI?-close?\fP
+.br
 \fBrecord mode\fP
 .br
 \fBrecord save\fP \fIfile ?-force boolean?\fP
 .br
 \fBrecord saveas\fP
 .br
-\fBrecord start\fP
+\fBrecord start\fP \fI?-mode mutation|interface? ?-clear?\fP
 .br
 \fBrecord status\fP
 .br
@@ -55,6 +57,9 @@ Discard recorded commands without changing the recording state\&.
 \fIcommands\fP
 Inspect the recording without stopping it\&.
 .TP
+\fIeditor\fP
+Open or select the read-only recording tab\&. It follows the buffer across Stop, Start and Clear\&. Use editor saveas to detach the tab as an editable file or record save to export without detaching\&.
+.TP
 \fImode\fP
 Return the mode of the current or most recent recording\&.
 .TP
@@ -65,7 +70,7 @@ Write a replay script using fully qualified application commands\&.
 Choose a replay script destination and submit it to record save\&.
 .TP
 \fIstart\fP
-Start a fresh recording from the current application state\&.
+Start or resume recording, appending commands to the session buffer\&.
 .TP
 \fIstatus\fP
 Check whether the current session is recording\&.
@@ -132,6 +137,32 @@ Command kind: query\&.
 \fBReturn value\fR
 .PP
 A list of Tcl command lists using the short names available in the application console\&.
+.PP
+.RS -4n
+\fBrecord editor\fR
+.RE
+.PP
+Open or select the read-only recording tab\&. It follows the buffer across Stop, Start and Clear\&.
+Use editor saveas to detach the tab as an editable file or record save to export without detaching\&.
+.RS 4n
+\fBrecord editor\fP \fI?-close?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-close
+Close only the live tab without stopping recording or clearing the buffer\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
 .PP
 .RS -4n
 \fBrecord mode\fR
@@ -202,14 +233,17 @@ The chosen path, or an empty string on cancellation\&.
 \fBrecord start\fR
 .RE
 .PP
-Start a fresh recording from the current application state\&.
+Start or resume recording, appending commands to the session buffer\&.
 .RS 4n
-\fBrecord start\fP
+\fBrecord start\fP \fI?-mode mutation|interface? ?-clear?\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
+.TP
+-clear
+Discard previous commands and begin a fresh recording\&.
 .TP
 -mode mode
 Record mutations (default) or include interface actions with interface\&.
@@ -217,8 +251,7 @@ Record mutations (default) or include interface actions with interface\&.
 .PP
 \fBDescription\fR
 .PP
-Discards the previous recording\&. Replay requires the same starting tabs, plots, data and preferences\&.
-Start in a new session to build a script for another fresh session\&.
+Resuming samples the current state silently\&. Changes made while stopped are omitted\&.
 .PP
 Command kind: control\&.
 .PP

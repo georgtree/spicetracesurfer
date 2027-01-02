@@ -1487,7 +1487,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method RevealPanel {key} {
         # Reveal a pane for transient feedback or navigation without recording a layout edit.
-        #  key - Toggleable pane key, console or dataPanel.
+        #  key - Toggleable pane key, such as console, editor or dataPanel.
         set manager $WidgetsPaths(topLayout)
         set frame [dict get $ToggleablePanes $key frame]
         if {[$manager state $frame] ne {hidden}} {
@@ -4031,6 +4031,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return
         }
         if {$target eq [$WidgetsPaths(editor) subwidget text]} {
+            if {[$target cget -state] eq {disabled}} {
+                return
+            }
             set destination editor
         } elseif {$target eq $::tkcon::PRIV(console)} {
             set destination console
@@ -4120,10 +4123,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set menu [menu $model.record -tearoff 0\
                           -postcommand [namespace code [list my RecordingMenuState $model.record]]]
         $model add cascade -label Record -menu $menu
-        $menu add command -label Start -command [namespace code {my GuiAction record start}]
-        $menu add command -label {Start interface} -command [namespace code {my GuiAction record start -mode interface}]
+        set start [menu $menu.start -tearoff 0]
+        $menu add cascade -label Start -menu $start
+        foreach mode {mutation interface} {
+            $start add command -label [string totitle $mode]\
+                    -command [namespace code [list my GuiAction record start -mode $mode]]
+        }
         $menu add command -label Stop -command [namespace code {my GuiAction record stop}]
         $menu add command -label Clear -command [namespace code {my GuiAction record clear}]
+        $menu add separator
+        $menu add command -label {Open in Script Editor} -command [namespace code {my GuiAction record editor}]
         $menu add command -label Save... -command [namespace code {my GuiAction record saveas}]
     }
     method RecordingMenuState {menu} {
@@ -4133,13 +4142,50 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Collect pending graph changes before deciding whether Clear and Save are available.
         my SampleInterface 1
         my SampleGraphs 1
-        foreach label {Start {Start interface}} {
-            $menu entryconfigure $label -state [expr {$Recording ? {disabled} : {normal}}]
-        }
+        $menu entryconfigure Start -state [expr {$Recording ? {disabled} : {normal}}]
         $menu entryconfigure Stop -state [expr {$Recording ? {normal} : {disabled}}]
         foreach label {Clear Save...} {
             $menu entryconfigure $label -state [expr {[llength $Recorded] ? {normal} : {disabled}}]
         }
+    }
+    method RecordingLine {command} {
+        # Serialize one command for both the live document and the UTF-8 replay file.
+        #  command - Recorded command list with an unqualified group name.
+        return [list ::app::[lindex $command 0] {*}[lrange $command 1 end]]
+    }
+    method RecordingEditor {close} {
+        # Show the persistent read-only recording tab in either recorder state.
+        #  close - Dismiss only the live recording tab.
+        set editor $WidgetsPaths(editor)
+        set title [$editor recording]
+        if {$close} {
+            if {$title ne {}} {
+                $editor close true $title
+            }
+            return
+        }
+        my RecordingControl commands
+        my RevealPanel editor
+        $editor openRecording
+        if {$title eq {}} {
+            my UpdateRecordingView $Recorded 1
+        }
+        my FocusWidget [dict get $ToggleablePanes editor frame]
+        return
+    }
+    method UpdateRecordingView {commands {reset 0}} {
+        # Serialize only new commands unless opening or clearing the tab.
+        #  commands - New command lists or the entire recording on open.
+        #  reset - Replace the previous contents.
+        set doc [$WidgetsPaths(editor) subwidget recording]
+        if {$doc eq {}} {
+            return
+        }
+        set script {}
+        foreach command $commands {
+            append script [my RecordingLine $command] "\n"
+        }
+        $doc displayRecording $script $reset $Recording $RecordingMode [llength $Recorded]
     }
     method SaveRecording {} {
         # Ask for a script path and submit the save command after the user confirms replacement.
@@ -4379,6 +4425,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return
         }
         lappend Recorded {*}$args
+        my UpdateRecordingView $args
     }
     method RecordValue {group operation value {source native}} {
         # The single-word help switch is also a valid name or draft.
@@ -4982,6 +5029,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method WatchEditor {text} {
         # Only the active document has traces, and only during interface recording.
         #  text - Text widget for the active document, or empty to detach.
+        # The live tab is absent during replay. Keep the previous ordinary editor as the logical selection.
+        if {($text ne {}) && ([winfo parent $text] eq [$WidgetsPaths(editor) subwidget recording])} {
+            set EditorClosing 0
+            if {[winfo exists $EditorText]} {
+                return
+            }
+            set text {}
+        }
         if {[info exists EditorText] && ($EditorText ne {}) && [winfo exists $EditorText]} {
             trace remove execution $EditorText {enter leave} [namespace code {my EditorCommand}]
             ::spicetracesurfer::gui::commands::Call [winfo parent $EditorText] WatchSearch {}
@@ -5250,6 +5305,23 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 return
             }
         }
+        set live [$editor recording]
+        if {($operation eq {deletetab}) && ($EditorClosing eq {live})} {
+            # The layout already removed the live page. Its selection notification will
+            # identify any real change of ordinary document.
+            set EditorClosing 0
+            return
+        }
+        if {$live ne {}} {
+            if {($operation eq {closing}) && ([lindex $data 0] eq $live)} {
+                set EditorClosing live
+                return
+            }
+            if {($operation eq {select}) && ([$editor perform current] eq $live)} {
+                my SampleInterface 1
+                return
+            }
+        }
         if {$operation eq {closing}} {
             # A Save chosen in the close prompt can rename a background tab.
             # Stage its resolved path until splitlayout confirms the removal.
@@ -5257,11 +5329,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set EditorSave {}
             if {$path ne {}} {
                 set active [$editor perform current]
+                if {$background && ($active eq $live) && [winfo exists $EditorText]} {
+                    set active [[winfo parent $EditorText] perform title]
+                }
                 if {$background} {
                     lappend EditorSave [list editor selecttab $title]
                 }
                 lappend EditorSave [list editor saveas $path]
-                if {$background} {
+                if {$background && ($active ne $live)} {
                     lappend EditorSave [list editor selecttab $active]
                 }
             }
@@ -5275,7 +5350,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             return
         }
-        if {($operation eq {select}) && $EditorClosing} {
+        if {($operation eq {select}) && ($EditorClosing ne {0})} {
             return
         }
         # The old text widget is still available when selection moves to another page.
@@ -5292,8 +5367,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 my RecordValue editor selecttab [$editor perform current]
             }
             movetab {
-                set i [dict get $data index]
                 set titles [$editor perform tabs]
+                set moved [lindex $titles [dict get $data index]]
+                if {$live ne {}} {
+                    if {$moved eq $live} {
+                        return
+                    }
+                    set titles [lsearch -all -inline -not -exact $titles $live]
+                    if {[llength $titles] < 2} {
+                        return
+                    }
+                }
+                set i [lsearch -exact $titles $moved]
                 set target [lindex $titles [expr {$i ? $i-1 : 1}]]
                 my RecordAction native [list editor movetab [lindex $titles $i] $target\
                                                 -side [expr {$i ? "after" : "before"}]]
@@ -5370,6 +5455,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         } on error {message options} {
             set Recording 0
             my DetachObservers
+            my UpdateRecordingView $Recorded 1
             return -options $options $message
         }
     }
@@ -5481,6 +5567,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[info exists ::tkcon::PRIV(popup)] && $root eq $::tkcon::PRIV(popup)} {return console}
         foreach {target model} [list main [$WidgetsPaths(menubarPath) cget -menu]\
                                         editor [$WidgetsPaths(editor) subwidget menu] console $::tkcon::PRIV(menubar)] {
+            if {($target eq {editor}) && ([$WidgetsPaths(editor) subwidget recording] eq
+                    [winfo parent [$WidgetsPaths(editor) subwidget text]])} {
+                continue
+            }
             if {[winfo parent $root] ne $model} {
                 continue
             }
@@ -5607,10 +5697,43 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {($group in {dialog dropdown}) && ([my ActiveDialog] eq "$WidgetsPaths(dataPanel).rawDialect")} {
             return 0
         }
-        if {($group eq {menu}) && ($operation in {invoke close})} {
-            set root [::spicetracesurfer::gui::commands::menu::Root [self]]
-            if {$root eq "[$WidgetsPaths(menubarPath) cget -menu].record"} {
+        if {$group eq {editor}} {
+            set editor $WidgetsPaths(editor)
+            set live [$editor recording]
+            if {$live ne {}} {
+                # Let ordinary tab notifications resolve gestures involving the extra page.
+                switch -- $operation {
+                    selecttab - movetab - gesture {return 0}
+                    close {
+                        if {($live in $argv) || (($argv in {{} -force}) && ([$editor perform current] eq $live))} {
+                            return 0
+                        }
+                    }
+                    new - open - saveas - rename - editname - tabscroll {}
+                    default {
+                        if {[$editor perform current] eq $live} {
+                            return 0
+                        }
+                    }
+                }
+            }
+        }
+        if {$group eq {menu}} {
+            set editor $WidgetsPaths(editor)
+            set live [$editor recording]
+            if {($live ne {}) && ([$editor perform current] eq $live) && ($operation eq {post}) &&
+                    ([lindex $argv 0] eq {editor})} {
                 return 0
+            }
+            if {$operation in {invoke close}} {
+                set root [::spicetracesurfer::gui::commands::menu::Root [self]]
+                if {$root eq "[$WidgetsPaths(menubarPath) cget -menu].record"} {
+                    return 0
+                }
+                if {($live ne {}) && ($root ne {}) && ([winfo parent $root] eq [$editor subwidget menu]) &&
+                        ([$editor perform current] eq $live)} {
+                    return 0
+                }
             }
         }
         return [::spicetracesurfer::gui::commands::RecordInterface $group $operation $argv]
@@ -5782,6 +5905,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 lappend pending [list prefs draft {*}$changes]
             }
         }
+        set detach [expr {($group eq {editor}) && ($operation eq {saveas}) &&
+                          ([$WidgetsPaths(editor) recording] eq [$WidgetsPaths(editor) perform current])}]
         set result [$ensemble [self] $operation {*}$argv]
         if {$RecordingOwner eq {}} {
             return $result
@@ -5791,7 +5916,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 return $result
             }
             set argv [list $result]
-            if {$operation eq {save}} {
+            if {$detach} {
+                # Replay needs the new file as the active document, without repeating the write.
+                set operation open
+                my DirtyInterface editor
+            } elseif {$operation eq {save}} {
                 set operation saveas
             }
         }
@@ -5859,15 +5988,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method RecordingControl {operation args} {
         # Control the session buffer or write its commands as a UTF-8 Tcl script.
         #  operation - One of start, mode, stop, clear, status, commands or save.
-        # args - For start, the recording mode. For save, the output path followed by a boolean allowing
-        #  replacement. Otherwise empty.
+        # args - For start, the recording mode and a flag to discard earlier commands. For save, the output path
+        #  followed by a boolean allowing replacement. Otherwise empty.
         #
-        # Start resets the buffer. Clear preserves the recording mode. Stop, commands and save collect
-        # pending tab and graph changes before reading the buffer.
+        # Flush an active segment before switching modes. Discard pending work only on an explicit
+        # clear. A stopped session resumes with a silent baseline, omitting activity during the pause.
         #
         # Returns: The selected mode for mode, the recording flag for status, command lists for commands or stop, the
         # path for save, or an empty string for start or clear.
-        if {$Recording && $operation in {stop commands save}} {
+        if {$operation eq {start}} {
+            lassign $args mode clear
+        }
+        if {$Recording && (($operation in {stop commands save}) || (($operation eq {start}) && !$clear))} {
             my SampleInterface 1
             my TabSelected
             my SampleGraphs 1
@@ -5880,16 +6012,20 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 return $RecordingMode
             }
             start {
-                set RecordingMode [lindex $args 0]
+                set RecordingMode $mode
                 my Baseline
-                set Recorded {}
                 set Recording 1
                 my ResetInterface
+                if {$clear} {
+                    set Recorded {}
+                }
+                my UpdateRecordingView {} $clear
                 my Log notice record {Started command recording}
             }
             stop {
                 set Recording 0
                 my DetachObservers
+                my UpdateRecordingView {}
                 my Log notice record "Stopped recording — [llength $Recorded] commands"\
                         [dict create count [llength $Recorded]]
                 return $Recorded
@@ -5900,6 +6036,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     my ResetInterface
                 }
                 set Recorded {}
+                my UpdateRecordingView {} 1
                 my Log info record {Cleared recording}
             }
             status {
@@ -5916,7 +6053,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 try {
                     fconfigure $channel -encoding utf-8 -translation lf
                     foreach command $Recorded {
-                        puts $channel [list ::app::[lindex $command 0] {*}[lrange $command 1 end]]
+                        puts $channel [my RecordingLine $command]
                     }
                 } finally {
                     close $channel

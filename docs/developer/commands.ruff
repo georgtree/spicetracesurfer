@@ -122,7 +122,7 @@ open and adds no commit.
 
 The session attaches recording-only callbacks for the duration of a recording. An early return inside a permanent
 observer would still make Tk dispatch the binding or Tcl invoke the execution trace on every matching operation.
-Attaching at start moves that wo rk to a mode transition. This matters especially for text commands, entry queries and
+Attaching at start moves that work to a mode transition. This matters especially for text commands, entry queries and
 graph notifications during interactive work.
 
 | State     | Recording observers                                                                                                 |
@@ -137,10 +137,29 @@ GUI behaviour. Widgets can still emit their ordinary virtual events. Shared comm
 state before doing recorder work. Logging and export callbacks have independent lifetimes.
 
 `RecordingControl` takes a graph and layout baseline at start. `ResetInterface` detaches the previous subscriptions,
-calls `AttachObservers` for the requested mode and silently samples the interface when applicable. Restarting in another
-mode replaces the previous recording. Clear follows the same path in the current mode, discarding pending edits. Stop
-flushes pending changes before `DetachObservers` releases callbacks. Destruction and failed observer setup also detach
+calls `AttachObservers` for the requested mode and silently samples the interface when applicable. A start during recording
+flushes pending edits and graph changes under the outgoing mode before switching. Resuming after Stop samples
+the current state without emitting changes made during the pause. Both paths retain the command list and refresh
+only the recording tab status. Explicit Clear and `record start -clear` discard pending edits and clear the buffer
+after successful observer setup. Stop flushes pending changes before `DetachObservers` releases callbacks. Destruction and failed observer setup also detach
 without committing pending edits. Reading or saving a stopped recording does not reattach anything.
+
+The optional recording tab consumes commands from `RecordAction`. Opening it snapshots the current buffer
+once. Later writes append only new commands. Both the tab and `record save` use `RecordingLine` to quote
+arguments and qualify command names. No polling or extra observer is needed.
+
+`ScriptEditor` identifies the live document by its splitlayout page, so the title can coexist with a user's
+Recording script. `WatchEditor` keeps the last ordinary document as the logical replay selection. `EditorTab`
+filters live-page events and computes move targets among ordinary tabs. The page stays attached across
+Start, Stop and Clear. Stop flushes pending commands and changes only the status after detaching observers.
+The status count comes from the command list because a command can contain several newlines. The document
+keeps this status separate from search messages.
+
+The read-only page has no editing trace or undo history. Closing it discards only the view. Save As releases
+the page after the file write and title change succeed. Editing starts with an empty undo stack at the save
+point. During interface recording, `ExecuteInterface` normalizes this transition to `editor open` with the
+resolved path and refreshes the editor observer. Replay can then target the detached file without repeating
+the write. `record save` leaves both the attachment and the editor selection unchanged.
 
 When adding a new observer, follow these rules.
 
@@ -394,10 +413,9 @@ crosshairs` command. Updating the baseline after a command or plot reset suppres
 runs before recording another command and when reading, stopping or saving the buffer. Several changes between
 observations can collapse into one command. Replays reproduce axis ranges independently of the navigation history.
 
-The recording contains actions since Start or Clear. It does not serialize the initial layout, input samples, arbitrary
+The recording retains commands across pauses and mode changes until explicitly cleared. It does not serialize the initial layout, input samples, arbitrary
 Tcl code, native window gestures or custom widget contents. Keep the starting titles, preferences and input files
-consistent. A script stops at the first Tcl error and leaves earlier actions in place. A new recording replaces the old
-buffer.
+consistent. A script stops at the first Tcl error and leaves earlier actions in place. Use `record start -clear` for an independent recording.
 
 ## Settings queries
 
