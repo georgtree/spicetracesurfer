@@ -48,6 +48,44 @@ usable on a failed read\&.
 For a calculation, distinguish dependencies of the expression from the trace used for display coordinates\&. A changed
 input can invalidate a result while its previously calculated samples remain available\&. See the Evaluator API for
 publication, asynchronous checkpoints, error handling and reset semantics\&.
+.SH "LINKED SESSION ARCHIVES"
+.PP
+\fISessionFile\fP binds a normalized path to the archive reader and writer\&.
+Its public methods are path, save, inspect and load\&. Save borrows the evaluator\&. Each load stages a new
+graph of objects and transfers ownership to a \fISessionModel\fP after all
+links have been resolved\&. Failed loads release staged objects and unmount the archive\&.
+.PP
+Use $model evaluator to borrow the restored evaluator\&. The sources and traces methods return dictionaries
+mapping archive IDs to objects at load time\&. These maps are for reconnecting references during restoration\&.
+Use the evaluator and the source collections for subsequent live queries\&. The changed method returns
+the IDs accepted under the stale policy\&.
+.PP
+Create restored vectors in the calculation source namespace so destroying the archive handle leaves them
+intact\&. The model checks for active evaluations before destruction, then releases its evaluator and each
+distinct loaded source once\&. Any additional sources attached later remain the caller's responsibility\&.
+.PP
+Version 1 is a linked classic ZIP\&. The UTF-8 manifest\&.tcldict is parsed as data and limited to 64 MiB\&.
+The format, version, storage policy and byte order precede source, alias, RAW analysis and trace tables\&.
+IDs are local to one snapshot\&. Never serialize TclOO commands, creation IDs or RBC command names as links\&.
+Build the full identity map before resolving references\&. Restore the original axis separately from any
+display override so clearing the override can recover inheritance\&. Links may be cyclic\&. Rebind projection
+metadata to the new input's creation ID so subsequent projection requests can reuse stored results\&.
+.PP
+Each calculation owns zero or more vectors/tN-K\&.bin entries numbered from zero\&. Each holds at most
+8 MiB of native binary64 samples\&. Complex components alternate real and imaginary\&. Use RBC binwrite
+with logical counts and offset-adjusted indices\&. Load checks the entry sizes and CRC-32 values and uses
+binread -swap when required\&. Restore the offset and read-only flag after filling the vector\&. No Tcl list
+of sample values is constructed\&. CRC-32 detects accidental changes and provides no authentication\&.
+.PP
+File signatures captured during acquisition guard against changes before saving\&. A streaming checksum
+identifies relocated files across machines\&. Record the transitive file dependencies separately from
+direct calculation inputs, as an intermediate result may already have been deleted\&. Rebind dependencies
+to current file versions and retain a separate stale flag for changes that predate restoration\&.
+.PP
+Temporary entries and the new archive are staged beside the destination\&. Allow space for both during save\&.
+Classic ZIP limits apply (under 4 GiB including overhead and fewer than 65,535 members)\&. The writer
+conservatively checks uncompressed sizes and verifies the manifest before replacing the destination\&.
+Run make test TESTFLAGS="-file sessionFile\&.test" for headless round trips and error-path coverage\&.
 
 
 .SH SEE ALSO

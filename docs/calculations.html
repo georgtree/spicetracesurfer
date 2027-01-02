@@ -65,6 +65,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#renaming-a-calculation">Renaming a calculation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#removing-a-calculation">Removing a calculation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#axis-compatibility">Axis compatibility</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#saving-a-linked-data-model">Saving a linked data model</a></li>
 </ul>
 </li>
 </ul>
@@ -238,6 +239,70 @@ axis without recomputation. Reassigning the axis of a stale result cannot make i
 <p>Evaluation runs synchronously in the application interpreter. Run only trusted commands. The action recorder skips
 context changes and evaluator scripts. Recreate any required calculations before replaying plot commands that reference
 them.</p>
+</section>
+<section id="saving-a-linked-data-model">
+<span id="r-guide-calculations-saving-a-linked-data-model"></span><span id="r-3a3aguide3a3acalculationsqzsaving20a20linked20data20model"></span><h2>Saving a linked data model<a class="headerlink" href="#saving-a-linked-data-model" title="Link to this heading"></a></h2>
+<p>Tcl applications can save an idle evaluator and all its attached sources in a single <code class="docutils literal notranslate"><span class="pre">.sts</span></code> archive.
+Use Tcl 9.1 and an <a class="reference external" href="https://github.com/georgtree/rbc-tk9/commit/05801e5bf662728d40ea6893b7bbd24c7ba6fdc5">RBC build with binwrite</a>.
+This API covers the data model. Plot layouts, cursor positions, editor documents, GUI commands and menus
+are outside this version of the format.</p>
+<p>The following script runs from the project root without a display.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nb">package</span><span class="w"> </span>require<span class="w"> </span>spicetracesurfer
+<span class="k">set</span><span class="w"> </span>archive<span class="w"> </span><span class="k">[</span><span class="o">::</span><span class="nv">spicetracesurfer</span><span class="o">::</span>SessionFile<span class="w"> </span>new<span class="w"> </span>analysis.sts<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>results<span class="w"> </span><span class="k">[</span><span class="o">::</span><span class="nv">spicetracesurfer</span><span class="o">::</span>DataSource<span class="w"> </span>new<span class="w"> </span>calculation<span class="w"> </span>calculation<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>file<span class="w"> </span><span class="k">[</span><span class="o">::</span><span class="nv">spicetracesurfer</span><span class="o">::</span>DataSource<span class="w"> </span>new<span class="w"> </span>simulation<span class="w"> </span>file<span class="w"> </span><span class="o">-</span>filepath<span class="w"> </span>test<span class="o">/</span>tran.raw<span class="w"> </span><span class="o">-</span>filetype<span class="w"> </span>raw<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>evaluator<span class="w"> </span><span class="k">[</span><span class="o">::</span><span class="nv">spicetracesurfer</span><span class="o">::</span>Evaluator<span class="w"> </span>new<span class="w"> </span><span class="o">-</span>resultsource<span class="w"> </span><span class="nv">$results</span><span class="k">]</span>
+<span class="nv">try</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nv">$evaluator</span><span class="w"> </span><span class="nv">attach</span><span class="w"> </span><span class="nv">$file</span>
+<span class="w">    </span><span class="nv">$evaluator</span><span class="w"> </span><span class="nv">derive</span><span class="w"> </span>scaled<span class="w"> </span><span class="o">{</span><span class="nv">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">[trace</span><span class="w"> </span>simulation<span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)]</span><span class="o">}</span><span class="w"> </span><span class="o">-</span>type<span class="w"> </span>voltage
+<span class="w">    </span><span class="nv">$archive</span><span class="w"> </span><span class="nv">save</span><span class="w"> </span><span class="nv">$evaluator</span>
+<span class="o">}</span><span class="w"> </span>finally<span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nv">$evaluator</span><span class="w"> </span><span class="nv">destroy</span>
+<span class="w">    </span><span class="nv">$file</span><span class="w"> </span><span class="nv">destroy</span>
+<span class="w">    </span><span class="nv">$results</span><span class="w"> </span><span class="nv">destroy</span>
+<span class="o">}</span>
+
+<span class="k">set</span><span class="w"> </span>model<span class="w"> </span><span class="k">[</span><span class="nv">$archive</span><span class="w"> </span><span class="nb">load</span><span class="k">]</span>
+<span class="nv">$archive</span><span class="w"> </span><span class="nv">destroy</span>
+<span class="nv">try</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>evaluator<span class="w"> </span><span class="k">[</span><span class="nv">$model</span><span class="w"> </span><span class="nv">evaluator</span><span class="k">]</span>
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>result<span class="w"> </span><span class="k">[[</span><span class="nv">$evaluator</span><span class="w"> </span><span class="nv">configure</span><span class="w"> </span><span class="o">-</span>resultsource<span class="k">]</span><span class="w"> </span><span class="nv">getTrace</span><span class="w"> </span>scaled<span class="k">]</span>
+<span class="w">    </span><span class="nb">puts</span><span class="w"> </span><span class="k">[</span><span class="nv">$result</span><span class="w"> </span><span class="nv">provenance</span><span class="k">]</span>
+<span class="w">    </span><span class="nb">puts</span><span class="w"> </span><span class="k">[[</span><span class="nv">$result</span><span class="w"> </span><span class="nv">getVector</span><span class="k">]</span><span class="w"> </span><span class="nv">index</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
+<span class="o">}</span><span class="w"> </span>finally<span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nv">$model</span><span class="w"> </span><span class="nv">destroy</span>
+<span class="o">}</span>
+</pre></div>
+</div>
+<p>A SessionFile remembers the absolute path from construction. Use <code class="docutils literal notranslate"><span class="pre">$archive</span> <span class="pre">path</span></code> to see it. Each
+<code class="docutils literal notranslate"><span class="pre">$archive</span> <span class="pre">load</span></code> creates an independent SessionModel. You can destroy the archive handle immediately
+after loading. The model owns the restored evaluator and sources. Use <code class="docutils literal notranslate"><span class="pre">$model</span> <span class="pre">destroy</span></code> when finished.</p>
+<p>Keep the original RAW and CSV files. Saving records their import settings, paths and checksums. Loading
+tries a relative path first and then the original path. Moving a directory containing the session and its
+inputs together normally requires no changes. Checking the files reads their bytes, including for lazy
+RAW sources. Only requested RAW sample vectors are materialized.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">$archive</span> <span class="pre">inspect</span></code> to read the manifest without opening linked files.
+The <code class="docutils literal notranslate"><span class="pre">aliases</span></code> dictionary maps evaluator names to IDs in <code class="docutils literal notranslate"><span class="pre">sources</span></code>. To supply a replacement path for a missing
+file, pass <code class="docutils literal notranslate"><span class="pre">-relink</span></code> with a dictionary of source IDs and filenames.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>archive<span class="w"> </span><span class="k">[</span><span class="o">::</span><span class="nv">spicetracesurfer</span><span class="o">::</span>SessionFile<span class="w"> </span>new<span class="w"> </span>analysis.sts<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>metadata<span class="w"> </span><span class="k">[</span><span class="nv">$archive</span><span class="w"> </span><span class="nv">inspect</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>id<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$metadata</span><span class="w"> </span>aliases<span class="w"> </span>simulation<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>model<span class="w"> </span><span class="k">[</span><span class="nv">$archive</span><span class="w"> </span><span class="nb">load</span><span class="w"> </span><span class="o">-</span>relink<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>create<span class="w"> </span><span class="nv">$id</span><span class="w"> </span>new<span class="o">/</span>tran.raw<span class="k">]]</span>
+<span class="nv">$archive</span><span class="w"> </span><span class="nv">destroy</span>
+<span class="nv">$model</span><span class="w"> </span><span class="nv">destroy</span>
+</pre></div>
+</div>
+<p>By default a missing or changed source stops the load. Use <code class="docutils literal notranslate"><span class="pre">-changed</span> <span class="pre">stale</span></code> to explicitly accept changed files
+with compatible analyses and trace metadata. Use <code class="docutils literal notranslate"><span class="pre">$model</span> <span class="pre">changed</span></code> to list their IDs. Calculations
+with known dependencies on them retain their old samples and become stale. Reload a file that has changed
+on disk before saving. A failed save leaves an existing archive in place.</p>
+<p>All calculated samples are embedded, including arbitrary <code class="docutils literal notranslate"><span class="pre">publish</span></code> results. The Trace method <code class="docutils literal notranslate"><span class="pre">provenance</span></code>
+returns a dictionary with <code class="docutils literal notranslate"><span class="pre">kind</span></code> (<code class="docutils literal notranslate"><span class="pre">snapshot</span></code>, <code class="docutils literal notranslate"><span class="pre">derive</span></code> or <code class="docutils literal notranslate"><span class="pre">projection</span></code>) and direct <code class="docutils literal notranslate"><span class="pre">inputs</span></code> as live trace objects.
+A removed input leaves an empty slot. A derived trace includes its expression as received by the evaluator.
+Only accesses observed during derivation are tracked. An existing vector handle or an arbitrary published
+vector does not identify its generating script. Loading never runs saved expressions. Evaluator variables,
+procedures and custom command imports are not serialized. Treat expressions as untrusted text when inspecting
+a session from someone else.</p>
 <hr class="docutils" />
 <p class="centered">
 <strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">

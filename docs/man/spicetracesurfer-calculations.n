@@ -112,6 +112,82 @@ axis without recomputation\&. Reassigning the axis of a stale result cannot make
 Evaluation runs synchronously in the application interpreter\&. Run only trusted commands\&. The action recorder skips
 context changes and evaluator scripts\&. Recreate any required calculations before replaying plot commands that reference
 them\&.
+.SH "SAVING A LINKED DATA MODEL"
+.PP
+Tcl applications can save an idle evaluator and all its attached sources in a single \&.sts archive\&.
+.na
+Use Tcl 9\&.1 and an \fIRBC build with binwrite\fP [URL: https:/\:/\:github\&.com/\:georgtree/\:rbc-tk9/\:commit/\:05801e5bf662728d40ea6893b7bbd24c7ba6fdc5]\&.
+This API covers the data model\&. Plot layouts, cursor positions, editor documents, GUI commands and menus
+are outside this version of the format\&.
+.PP
+The following script runs from the project root without a display\&.
+.PP
+.RS 4n
+.nf
+package require spicetracesurfer
+set archive [::spicetracesurfer::SessionFile new analysis\&.sts]
+set results [::spicetracesurfer::DataSource new calculation calculation]
+set file [::spicetracesurfer::DataSource new simulation file -filepath test/tran\&.raw -filetype raw]
+set evaluator [::spicetracesurfer::Evaluator new -resultsource $results]
+try {
+    $evaluator attach $file
+    $evaluator derive scaled {2 * [trace simulation plot0 v(vdd)]} -type voltage
+    $archive save $evaluator
+} finally {
+    $evaluator destroy
+    $file destroy
+    $results destroy
+}
+
+set model [$archive load]
+$archive destroy
+try {
+    set evaluator [$model evaluator]
+    set result [[$evaluator configure -resultsource] getTrace scaled]
+    puts [$result provenance]
+    puts [[$result getVector] index 0]
+} finally {
+    $model destroy
+}
+.fi
+.RE
+.PP
+A SessionFile remembers the absolute path from construction\&. Use $archive path to see it\&. Each
+$archive load creates an independent SessionModel\&. You can destroy the archive handle immediately
+after loading\&. The model owns the restored evaluator and sources\&. Use $model destroy when finished\&.
+.PP
+Keep the original RAW and CSV files\&. Saving records their import settings, paths and checksums\&. Loading
+tries a relative path first and then the original path\&. Moving a directory containing the session and its
+inputs together normally requires no changes\&. Checking the files reads their bytes, including for lazy
+RAW sources\&. Only requested RAW sample vectors are materialized\&.
+.PP
+Use $archive inspect to read the manifest without opening linked files\&.
+The aliases dictionary maps evaluator names to IDs in sources\&. To supply a replacement path for a missing
+file, pass -relink with a dictionary of source IDs and filenames\&.
+.PP
+.RS 4n
+.nf
+set archive [::spicetracesurfer::SessionFile new analysis\&.sts]
+set metadata [$archive inspect]
+set id [dict get $metadata aliases simulation]
+set model [$archive load -relink [dict create $id new/tran\&.raw]]
+$archive destroy
+$model destroy
+.fi
+.RE
+.PP
+By default a missing or changed source stops the load\&. Use -changed stale to explicitly accept changed files
+with compatible analyses and trace metadata\&. Use $model changed to list their IDs\&. Calculations
+with known dependencies on them retain their old samples and become stale\&. Reload a file that has changed
+on disk before saving\&. A failed save leaves an existing archive in place\&.
+.PP
+All calculated samples are embedded, including arbitrary publish results\&. The Trace method provenance
+returns a dictionary with kind (snapshot, derive or projection) and direct inputs as live trace objects\&.
+A removed input leaves an empty slot\&. A derived trace includes its expression as received by the evaluator\&.
+Only accesses observed during derivation are tracked\&. An existing vector handle or an arbitrary published
+vector does not identify its generating script\&. Loading never runs saved expressions\&. Evaluator variables,
+procedures and custom command imports are not serialized\&. Treat expressions as untrusted text when inspecting
+a session from someone else\&.
 
 
 .SH SEE ALSO

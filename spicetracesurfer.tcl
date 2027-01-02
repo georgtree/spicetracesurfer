@@ -26,6 +26,7 @@ package require tclmeasure
 namespace eval ::spicetracesurfer::gui {}
 
 source [file join $::spicetracesurfer::sourceDir generalClasses.tcl]
+source [file join $::spicetracesurfer::sourceDir sessionFile.tcl]
 source [file join $::spicetracesurfer::sourceDir guiClasses.tcl]
 
 proc ::spicetracesurfer::launchGui {args} {

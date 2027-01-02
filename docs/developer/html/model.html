@@ -50,6 +50,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#object-lifetime">Object lifetime</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#acquisition-and-identity">Acquisition and identity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#changes-to-live-data">Changes to live data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#linked-session-archives">Linked session archives</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="commands.html">Command dispatch</a></li>
@@ -175,6 +176,39 @@ usable on a failed read.</p>
 <p>For a calculation, distinguish dependencies of the expression from the trace used for display coordinates. A changed
 input can invalidate a result while its previously calculated samples remain available. See the Evaluator API for
 publication, asynchronous checkpoints, error handling and reset semantics.</p>
+</section>
+<section id="linked-session-archives">
+<span id="r-guide-model-linked-session-archives"></span><span id="r-3a3aguide3a3amodelqzlinked20session20archives"></span><h2>Linked session archives<a class="headerlink" href="#linked-session-archives" title="Link to this heading"></a></h2>
+<p><a class="reference internal" href="api-model.html#r-symbolqz3a3aspicetracesurfer3a3asessionfile"><span class="std std-ref">SessionFile</span></a> binds a normalized path to the archive reader and writer.
+Its public methods are <code class="docutils literal notranslate"><span class="pre">path</span></code>, <code class="docutils literal notranslate"><span class="pre">save</span></code>, <code class="docutils literal notranslate"><span class="pre">inspect</span></code> and <code class="docutils literal notranslate"><span class="pre">load</span></code>. Save borrows the evaluator. Each load stages a new
+graph of objects and transfers ownership to a <a class="reference internal" href="api-model.html#r-symbolqz3a3aspicetracesurfer3a3asessionmodel"><span class="std std-ref">SessionModel</span></a> after all
+links have been resolved. Failed loads release staged objects and unmount the archive.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">$model</span> <span class="pre">evaluator</span></code> to borrow the restored evaluator. The <code class="docutils literal notranslate"><span class="pre">sources</span></code> and <code class="docutils literal notranslate"><span class="pre">traces</span></code> methods return dictionaries
+mapping archive IDs to objects at load time. These maps are for reconnecting references during restoration.
+Use the evaluator and the source collections for subsequent live queries. The <code class="docutils literal notranslate"><span class="pre">changed</span></code> method returns
+the IDs accepted under the stale policy.</p>
+<p>Create restored vectors in the calculation source namespace so destroying the archive handle leaves them
+intact. The model checks for active evaluations before destruction, then releases its evaluator and each
+distinct loaded source once. Any additional sources attached later remain the caller’s responsibility.</p>
+<p>Version 1 is a linked classic ZIP. The UTF-8 <code class="docutils literal notranslate"><span class="pre">manifest.tcldict</span></code> is parsed as data and limited to 64 MiB.
+The format, version, storage policy and byte order precede source, alias, RAW analysis and trace tables.
+IDs are local to one snapshot. Never serialize TclOO commands, creation IDs or RBC command names as links.
+Build the full identity map before resolving references. Restore the original axis separately from any
+display override so clearing the override can recover inheritance. Links may be cyclic. Rebind projection
+metadata to the new input’s creation ID so subsequent projection requests can reuse stored results.</p>
+<p>Each calculation owns zero or more <code class="docutils literal notranslate"><span class="pre">vectors/tN-K.bin</span></code> entries numbered from zero. Each holds at most
+8 MiB of native binary64 samples. Complex components alternate real and imaginary. Use RBC <code class="docutils literal notranslate"><span class="pre">binwrite</span></code>
+with logical counts and offset-adjusted indices. Load checks the entry sizes and CRC-32 values and uses
+<code class="docutils literal notranslate"><span class="pre">binread</span> <span class="pre">-swap</span></code> when required. Restore the offset and read-only flag after filling the vector. No Tcl list
+of sample values is constructed. CRC-32 detects accidental changes and provides no authentication.</p>
+<p>File signatures captured during acquisition guard against changes before saving. A streaming checksum
+identifies relocated files across machines. Record the transitive file dependencies separately from
+direct calculation inputs, as an intermediate result may already have been deleted. Rebind dependencies
+to current file versions and retain a separate stale flag for changes that predate restoration.</p>
+<p>Temporary entries and the new archive are staged beside the destination. Allow space for both during save.
+Classic ZIP limits apply (under 4 GiB including overhead and fewer than 65,535 members). The writer
+conservatively checks uncompressed sizes and verifies the manifest before replacing the destination.
+Run <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">test</span> <span class="pre">TESTFLAGS=&quot;-file</span> <span class="pre">sessionFile.test&quot;</span></code> for headless round trips and error-path coverage.</p>
 <hr class="docutils" />
 <p class="centered">
 <strong>Copyright (c) George Yashin</strong></p></section>

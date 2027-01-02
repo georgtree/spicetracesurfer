@@ -71,6 +71,8 @@ spicetracesurfer-dev-api-model \- Data model API
 .br
 \fBDATASOURCEOBJ sealFileData\fP
 .br
+\fBDATASOURCEOBJ SessionPath\fP
+.br
 \fBDATASOURCEOBJ StageCsv\fP \fIstageVar\fP
 .br
 \fBDATASOURCEOBJ StageFile\fP
@@ -151,6 +153,8 @@ spicetracesurfer-dev-api-model \- Data model API
 .br
 \fBEVALUATOROBJ ResolveTrace\fP \fI?args?\fP
 .br
+\fBEVALUATOROBJ RestoreDefaultAxis\fP \fIpath\fP
+.br
 \fBEVALUATOROBJ ResultAxis\fP \fIarguments vector inputs\fP
 .br
 \fBEVALUATOROBJ ResumeAsync\fP \fIid\fP
@@ -191,6 +195,66 @@ spicetracesurfer-dev-api-model \- Data model API
 .br
 \fBRAWPLOTOBJ updateIndex\fP \fIvalue ?rawName?\fP
 .br
+\fBSessionFile create OBJNAME\fP \fIpath\fP
+.br
+\fBSessionFile new\fP \fIpath\fP
+.br
+\fBSESSIONFILEOBJ Calculation\fP \fIdir id trace sources ids\fP
+.br
+\fBSESSIONFILEOBJ Checksum\fP \fIpath\fP
+.br
+\fBSESSIONFILEOBJ inspect\fP
+.br
+\fBSESSIONFILEOBJ Invalid\fP \fImessage\fP
+.br
+\fBSESSIONFILEOBJ load\fP \fI?-relink paths? ?-changed error|stale?\fP
+.br
+\fBSESSIONFILEOBJ Lookup\fP \fItraces id\fP
+.br
+\fBSESSIONFILEOBJ Manifest\fP \fIroot\fP
+.br
+\fBSESSIONFILEOBJ NewResult\fP \fIroot id t source order\fP
+.br
+\fBSESSIONFILEOBJ path\fP
+.br
+\fBSESSIONFILEOBJ ReadManifest\fP \fIpath\fP
+.br
+\fBSESSIONFILEOBJ ReadSamples\fP \fIroot id t order source\fP
+.br
+\fBSESSIONFILEOBJ Reference\fP \fIids object\fP
+.br
+\fBSESSIONFILEOBJ Relative\fP \fIdirectory path\fP
+.br
+\fBSESSIONFILEOBJ Resolve\fP \fIdir sid record relink policy\fP
+.br
+\fBSESSIONFILEOBJ Restore\fP \fIroot dir data relink policy\fP
+.br
+\fBSESSIONFILEOBJ RestoreLinks\fP \fIt trace traces sources changed\fP
+.br
+\fBSESSIONFILEOBJ save\fP \fIevaluator\fP
+.br
+\fBSESSIONFILEOBJ Snapshot\fP \fIdir evaluator\fP
+.br
+\fBSESSIONFILEOBJ SourceRecord\fP \fIsource\fP
+.br
+\fBSESSIONFILEOBJ WriteSamples\fP \fIdir id vector\fP
+.br
+\fBSessionModel create OBJNAME\fP \fIevaluator sources traces changed\fP
+.br
+\fBSessionModel new\fP \fIevaluator sources traces changed\fP
+.br
+\fBSESSIONMODELOBJ destroy\fP
+.br
+\fBSESSIONMODELOBJ changed\fP
+.br
+\fBSESSIONMODELOBJ destroy\fP
+.br
+\fBSESSIONMODELOBJ evaluator\fP
+.br
+\fBSESSIONMODELOBJ sources\fP
+.br
+\fBSESSIONMODELOBJ traces\fP
+.br
 \fBTrace create OBJNAME\fP \fIname type source ?-vector vectorName? ?-inputs traces? ?-representation kind?\fP
 .br
 \fBTrace new\fP \fIname type source ?-vector vectorName? ?-inputs traces? ?-representation kind?\fP
@@ -227,13 +291,21 @@ spicetracesurfer-dev-api-model \- Data model API
 .br
 \fBTRACEOBJ projectionName\fP \fIoperation results ?units?\fP
 .br
+\fBTRACEOBJ provenance\fP
+.br
 \fBTRACEOBJ refreshProjectionName\fP
 .br
 \fBTRACEOBJ registerOwner\fP \fIowner\fP
 .br
+\fBTRACEOBJ RestoreOverride\fP \fIinput operation units\fP
+.br
 \fBTRACEOBJ sealFileData\fP
 .br
+\fBTRACEOBJ SessionAxes\fP
+.br
 \fBTRACEOBJ setAxisOverride\fP \fIvalue ?operation? ?units?\fP
+.br
+\fBTRACEOBJ SetCalculation\fP \fIrecipe inputs versions stale projection\fP
 .br
 \fBTRACEOBJ SetDefaultAxis\fP \fIvalue\fP
 .br
@@ -442,7 +514,7 @@ NewStage
 Allocates a private staging dictionary and a namespace for temporary vector commands\&.
 .TP
 RawSignature
-Reads inexpensive filesystem metadata for a RAW path\&.
+Reads inexpensive filesystem metadata for a RAW or CSV path\&.
 .TP
 readRawVector
 Reads one RAW variable into a named RBC vector\&.
@@ -464,6 +536,9 @@ Rename a directly owned calculation without changing its position or vector\&.
 .TP
 sealFileData
 Locks registered metadata and any already loaded file vectors\&.
+.TP
+SessionPath
+Resolve the path actually loaded, even after a working directory change\&.
 .TP
 StageCsv
 Parses numeric CSV data in batches into staged column vectors and metadata\&.
@@ -1010,7 +1085,7 @@ A staging dictionary with namespace, traces, plots and reader fields\&.
 \fBRawSignature\fR (::spicetracesurfer::DataSource)
 .RE
 .PP
-Reads inexpensive filesystem metadata for a RAW path\&.
+Reads inexpensive filesystem metadata for a RAW or CSV path\&.
 .RS 4n
 \fBDATASOURCEOBJ RawSignature\fP \fI?path?\fP
 .br
@@ -1207,6 +1282,16 @@ Locks registered metadata and any already loaded file vectors\&.
 \fBReturn value\fR
 .PP
 Nothing\&.
+.PP
+.RS -4n
+\fBSessionPath\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Resolve the path actually loaded, even after a working directory change\&.
+.RS 4n
+\fBDATASOURCEOBJ SessionPath\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBStageCsv\fR (::spicetracesurfer::DataSource)
@@ -1590,6 +1675,9 @@ Resolve an explicit axis reference relative to the calculation source or a named
 .TP
 ResolveTrace
 Resolves the same literal path as trace, without reading samples\&.
+.TP
+RestoreDefaultAxis
+Restore a previously accepted path even if its trace has since been removed\&.
 .TP
 ResultAxis
 Choose an explicit axis, a default for a calculation without input axes, or a single shared input axis\&.
@@ -2535,6 +2623,23 @@ Source alias, optional RAW plot name and local trace name\&.
 The matching Trace object\&.
 .PP
 .RS -4n
+\fBRestoreDefaultAxis\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Restore a previously accepted path even if its trace has since been removed\&.
+.RS 4n
+\fBEVALUATOROBJ RestoreDefaultAxis\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Saved evaluator-relative trace path, resolved on demand by ResultAxis\&.
+.RE
+.PP
+.RS -4n
 \fBResultAxis\fR (::spicetracesurfer::Evaluator)
 .RE
 .PP
@@ -3025,6 +3130,645 @@ Owner protocol: callable only from a method of this plot's source\&.
 Nothing\&.
 .PP
 .RS -4n
+\fBSessionFile\fR (::spicetracesurfer)
+.RE
+.PP
+Read and write version 1 linked session archives without Tk\&. An instance remembers a
+normalized filename\&. It opens files only for the duration of an operation\&. A save borrows
+an evaluator\&. Each load returns a separately owned SessionModel\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+Calculation
+Capture sample storage, dependencies and inert provenance for a result\&.
+.TP
+Checksum
+Compute CRC-32 incrementally without loading the entire file\&.
+.TP
+inspect
+Return the manifest dictionary without opening any linked sources\&.
+.TP
+Invalid
+Report malformed archive data with a common error code\&.
+.TP
+.na
+\fIload\fP [URL: https:/\:/\:www\&.tcl-lang\&.org/\:man/\:tcl9\&.0/\:TclCmd/\:index\&.html]
+Open an independent model\&. Destroy the returned SessionModel when finished\&.
+.TP
+Lookup
+Resolve an optional trace ID in the staged model\&.
+.TP
+Manifest
+Read and validate the versioned UTF-8 dictionary without evaluating Tcl\&.
+.TP
+NewResult
+Register a calculation and transfer ownership of its restored vector\&.
+.TP
+path
+Return the absolute archive filename\&.
+.TP
+ReadManifest
+Temporarily mount an archive to inspect its manifest\&.
+.TP
+ReadSamples
+Check chunk sizes and checksums while filling a newly allocated vector\&.
+.TP
+Reference
+Convert a live object link to a local trace ID, preserving empty links\&.
+.TP
+Relative
+Build a relocatable link, returning empty for different filesystem roots\&.
+.TP
+Resolve
+Locate an explicit replacement or try the relative and original file paths in order\&.
+.TP
+Restore
+Build an independent model, rolling back all staged resources on failure\&.
+.TP
+RestoreLinks
+Reconnect axes, versions and projection metadata after all traces exist\&.
+.TP
+save
+Save an idle evaluator and its attached sources, replacing the archive only after verification\&.
+.TP
+Snapshot
+Assign all identities before resolving links, which may contain cycles\&.
+.TP
+SourceRecord
+Capture acquisition settings and check that the original file has not changed\&.
+.TP
+WriteSamples
+Stream binary64 samples into bounded members and return their metadata\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Bind the archive to a filename without reading or creating it\&.
+.RS 4n
+\fBSessionFile create OBJNAME\fP \fIpath\fP
+.br
+\fBSessionFile new\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Session filename, resolved against the current directory once\&.
+.RE
+.PP
+.RS -4n
+\fBCalculation\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Capture sample storage, dependencies and inert provenance for a result\&.
+.RS 4n
+\fBSESSIONFILEOBJ Calculation\fP \fIdir id trace sources ids\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+dir
+Temporary directory for archive members\&.
+.TP
+id
+Archive trace ID\&.
+.TP
+trace
+Trace object\&.
+.TP
+sources
+Source object to archive ID map\&.
+.TP
+ids
+Trace object to archive ID map\&.
+.RE
+.PP
+.RS -4n
+\fBChecksum\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Compute CRC-32 incrementally without loading the entire file\&.
+.RS 4n
+\fBSESSIONFILEOBJ Checksum\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Filename to read\&.
+.RE
+.PP
+.RS -4n
+\fBinspect\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Return the manifest dictionary without opening any linked sources\&.
+.RS 4n
+\fBSESSIONFILEOBJ inspect\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBInvalid\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Report malformed archive data with a common error code\&.
+.RS 4n
+\fBSESSIONFILEOBJ Invalid\fP \fImessage\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+message
+Reason for rejection\&.
+.RE
+.PP
+.RS -4n
+\fBload\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Open an independent model\&. Destroy the returned SessionModel when finished\&.
+.RS 4n
+\fBSESSIONFILEOBJ load\fP \fI?-relink paths? ?-changed error|stale?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-changed
+Reject changed files (error) or mark dependent results stale (stale)\&.
+.TP
+-relink
+Dictionary of replacement filenames keyed by saved source ID\&.
+.RE
+.PP
+.RS -4n
+\fBLookup\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Resolve an optional trace ID in the staged model\&.
+.RS 4n
+\fBSESSIONFILEOBJ Lookup\fP \fItraces id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+traces
+Trace objects indexed by archive ID\&.
+.TP
+id
+Archive trace ID\&.
+.RE
+.PP
+.RS -4n
+\fBManifest\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Read and validate the versioned UTF-8 dictionary without evaluating Tcl\&.
+.RS 4n
+\fBSESSIONFILEOBJ Manifest\fP \fIroot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+root
+Mounted archive root\&.
+.RE
+.PP
+.RS -4n
+\fBNewResult\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Register a calculation and transfer ownership of its restored vector\&.
+.RS 4n
+\fBSESSIONFILEOBJ NewResult\fP \fIroot id t source order\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+root
+Mounted archive root\&.
+.TP
+id
+Archive trace ID\&.
+.TP
+t
+Saved trace record\&.
+.TP
+source
+Owning data source\&.
+.TP
+order
+Stored byte order\&.
+.RE
+.PP
+.RS -4n
+\fBpath\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Return the absolute archive filename\&.
+.RS 4n
+\fBSESSIONFILEOBJ path\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBReadManifest\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Temporarily mount an archive to inspect its manifest\&.
+.RS 4n
+\fBSESSIONFILEOBJ ReadManifest\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Filename to read\&.
+.RE
+.PP
+.RS -4n
+\fBReadSamples\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Check chunk sizes and checksums while filling a newly allocated vector\&.
+.RS 4n
+\fBSESSIONFILEOBJ ReadSamples\fP \fIroot id t order source\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+root
+Mounted archive root\&.
+.TP
+id
+Archive trace ID\&.
+.TP
+t
+Saved trace record\&.
+.TP
+order
+Stored byte order\&.
+.TP
+source
+Calculation source whose namespace must outlive the archive handle\&.
+.RE
+.PP
+.RS -4n
+\fBReference\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Convert a live object link to a local trace ID, preserving empty links\&.
+.RS 4n
+\fBSESSIONFILEOBJ Reference\fP \fIids object\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+ids
+Trace object to archive ID map\&.
+.TP
+object
+Trace object or empty\&.
+.RE
+.PP
+.RS -4n
+\fBRelative\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Build a relocatable link, returning empty for different filesystem roots\&.
+.RS 4n
+\fBSESSIONFILEOBJ Relative\fP \fIdirectory path\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+directory
+Directory containing the archive\&.
+.TP
+path
+Filename to read\&.
+.RE
+.PP
+.RS -4n
+\fBResolve\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Locate an explicit replacement or try the relative and original file paths in order\&.
+.RS 4n
+\fBSESSIONFILEOBJ Resolve\fP \fIdir sid record relink policy\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+dir
+Directory containing the archive\&.
+.TP
+sid
+Archive source ID\&.
+.TP
+record
+Source metadata\&.
+.TP
+relink
+Replacement paths keyed by source ID\&.
+.TP
+policy
+Changed file policy\&.
+.RE
+.PP
+.RS -4n
+\fBRestore\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Build an independent model, rolling back all staged resources on failure\&.
+.RS 4n
+\fBSESSIONFILEOBJ Restore\fP \fIroot dir data relink policy\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+root
+Mounted archive root\&.
+.TP
+dir
+Directory containing the archive\&.
+.TP
+data
+Validated manifest dictionary\&.
+.TP
+relink
+Replacement paths keyed by source ID\&.
+.TP
+policy
+Changed file policy\&.
+.RE
+.PP
+.RS -4n
+\fBRestoreLinks\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Reconnect axes, versions and projection metadata after all traces exist\&.
+.RS 4n
+\fBSESSIONFILEOBJ RestoreLinks\fP \fIt trace traces sources changed\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+t
+Saved trace record\&.
+.TP
+trace
+Trace object\&.
+.TP
+traces
+Trace objects indexed by archive ID\&.
+.TP
+sources
+Source objects indexed by archive ID\&.
+.TP
+changed
+Sources accepted with modified contents\&.
+.RE
+.PP
+.RS -4n
+\fBsave\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Save an idle evaluator and its attached sources, replacing the archive only after verification\&.
+.RS 4n
+\fBSESSIONFILEOBJ save\fP \fIevaluator\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+evaluator
+Borrowed evaluator to snapshot\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Absolute path to the saved archive\&.
+.PP
+.RS -4n
+\fBSnapshot\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Assign all identities before resolving links, which may contain cycles\&.
+.RS 4n
+\fBSESSIONFILEOBJ Snapshot\fP \fIdir evaluator\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+dir
+Temporary directory for archive members\&.
+.TP
+evaluator
+Borrowed evaluator to snapshot\&.
+.RE
+.PP
+.RS -4n
+\fBSourceRecord\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Capture acquisition settings and check that the original file has not changed\&.
+.RS 4n
+\fBSESSIONFILEOBJ SourceRecord\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Owning data source\&.
+.RE
+.PP
+.RS -4n
+\fBWriteSamples\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Stream binary64 samples into bounded members and return their metadata\&.
+.RS 4n
+\fBSESSIONFILEOBJ WriteSamples\fP \fIdir id vector\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+dir
+Temporary directory for archive members\&.
+.TP
+id
+Archive trace ID\&.
+.TP
+vector
+Borrowed RBC vector\&.
+.RE
+.PP
+.RS -4n
+\fBSessionModel\fR (::spicetracesurfer)
+.RE
+.PP
+Own the evaluator and distinct sources produced by SessionFile load\&. The trace map
+contains borrowed references\&. Destroying this object releases the model and its vectors\&.
+Objects attached by the caller after loading remain caller-owned\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+changed
+Return the source IDs accepted under the stale policy\&.
+.TP
+destroy
+Reject destruction before releasing anything if the model is busy\&.
+.TP
+evaluator
+Return the borrowed evaluator\&.
+.TP
+sources
+Return the mapping of source IDs to source objects established at load time\&.
+.TP
+traces
+Return the mapping of trace IDs to trace objects established at load time\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::SessionModel)
+.RE
+.PP
+Adopt a complete staged model\&. Applications obtain instances from SessionFile load\&.
+.RS 4n
+\fBSessionModel create OBJNAME\fP \fIevaluator sources traces changed\fP
+.br
+\fBSessionModel new\fP \fIevaluator sources traces changed\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+evaluator
+Restored evaluator\&.
+.TP
+sources
+Owned sources keyed by archive ID\&.
+.TP
+traces
+Borrowed traces keyed by archive ID\&.
+.TP
+changed
+IDs of linked files accepted with modified contents\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::SessionModel)
+.RE
+.PP
+Release the evaluator before the distinct sources it borrows\&.
+.RS 4n
+\fBSESSIONMODELOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBchanged\fR (::spicetracesurfer::SessionModel)
+.RE
+.PP
+Return the source IDs accepted under the stale policy\&.
+.RS 4n
+\fBSESSIONMODELOBJ changed\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBdestroy\fR (::spicetracesurfer::SessionModel)
+.RE
+.PP
+Reject destruction before releasing anything if the model is busy\&.
+.RS 4n
+\fBSESSIONMODELOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBevaluator\fR (::spicetracesurfer::SessionModel)
+.RE
+.PP
+Return the borrowed evaluator\&.
+.RS 4n
+\fBSESSIONMODELOBJ evaluator\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBsources\fR (::spicetracesurfer::SessionModel)
+.RE
+.PP
+Return the mapping of source IDs to source objects established at load time\&.
+.RS 4n
+\fBSESSIONMODELOBJ sources\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBtraces\fR (::spicetracesurfer::SessionModel)
+.RE
+.PP
+Return the mapping of trace IDs to trace objects established at load time\&.
+.RS 4n
+\fBSESSIONMODELOBJ traces\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBTrace\fR (::spicetracesurfer)
 .RE
 .PP
@@ -3109,17 +3853,29 @@ Resolve an automatic calculation's input, checking identity after deletion\&.
 projectionName
 Allocate a literal calculation name without interpreting hierarchy components\&.
 .TP
+provenance
+Describe the calculation without evaluating its expression\&.
+.TP
 refreshProjectionName
 Follow an input rename while preserving manually named and stale results\&.
 .TP
 registerOwner
 Accepts ownership as part of the owner's registration operation\&.
 .TP
+RestoreOverride
+Reconnect a previously accepted association, including one invalidated by a later reload\&.
+.TP
 sealFileData
 Protects metadata and already loaded vector data using RBC readonly\&.
 .TP
+SessionAxes
+Distinguish explicit defaults from inheritance without loading RAW samples\&.
+.TP
 setAxisOverride
 Validate and install the association and representation together\&.
+.TP
+SetCalculation
+Capture identities and dependencies for a new or restored trace\&.
 .TP
 SetDefaultAxis
 Store the default separately from any user selection\&.
@@ -3206,6 +3962,9 @@ Traces: Input trace objects whose file versions are captured for this calculatio
 .TP
 -projection
 Internal origin and naming metadata for a projected result\&.
+.TP
+-recipe
+Inert provenance metadata supplied by the evaluator\&.
 .TP
 -representation
 Kind: Sample interpretation, initially default\&.
@@ -3505,6 +4264,20 @@ Phase units when generating a phase name\&. Optional, default ""\&.
 The unique name and its optional collision suffix\&.
 .PP
 .RS -4n
+\fBprovenance\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Describe the calculation without evaluating its expression\&.
+.RS 4n
+\fBTRACEOBJ provenance\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with kind, direct input objects (empty for deleted inputs) and optional expression\&.
+.PP
+.RS -4n
 \fBrefreshProjectionName\fR (::spicetracesurfer::Trace)
 .RE
 .PP
@@ -3545,6 +4318,29 @@ should use attachTo or owner addTrace, which also maintain the collection dictio
 Nothing\&. An already assigned different owner is rejected without mutation\&.
 .PP
 .RS -4n
+\fBRestoreOverride\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Reconnect a previously accepted association, including one invalidated by a later reload\&.
+.RS 4n
+\fBTRACEOBJ RestoreOverride\fP \fIinput operation units\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+input
+Restored trace\&.
+.TP
+operation
+Saved projection or empty\&.
+.TP
+units
+Saved phase units\&.
+.RE
+.PP
+.RS -4n
 \fBsealFileData\fR (::spicetracesurfer::Trace)
 .RE
 .PP
@@ -3557,6 +4353,16 @@ Protects metadata and already loaded vector data using RBC readonly\&.
 \fBReturn value\fR
 .PP
 Nothing\&.
+.PP
+.RS -4n
+\fBSessionAxes\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Distinguish explicit defaults from inheritance without loading RAW samples\&.
+.RS 4n
+\fBTRACEOBJ SessionAxes\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBsetAxisOverride\fR (::spicetracesurfer::Trace)
@@ -3579,6 +4385,35 @@ Optional real, imag, mag or ph projection\&. Optional, default ""\&.
 .TP
 units
 Capture the phase unit when the axis is chosen\&. Optional, default degrees\&.
+.RE
+.PP
+.RS -4n
+\fBSetCalculation\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Capture identities and dependencies for a new or restored trace\&.
+.RS 4n
+\fBTRACEOBJ SetCalculation\fP \fIrecipe inputs versions stale projection\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+recipe
+Inert calculation description\&.
+.TP
+inputs
+Direct trace objects or empty slots for removed inputs\&.
+.TP
+versions
+Live source versions for transitive dependencies\&.
+.TP
+stale
+Whether a prior reload or removal already invalidated the result\&.
+.TP
+projection
+Projection metadata with remapped runtime identities\&.
 .RE
 .PP
 .RS -4n

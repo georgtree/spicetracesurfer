@@ -232,7 +232,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
         set csvnametemplate $value
     }
     variable name type filepath filetype dialect FileHandle RawPlots Traces csvbatchsize csvdelimiter csvencoding\
-            csvheader csvnametemplate FileLocked RawFileStamp RawPath StageSerial Reloading Users Revision
+            csvheader csvnametemplate FileLocked RawFileStamp RawPath CsvPath CsvStamp StageSerial Reloading Users Revision
     initialize {
         variable SourceTypes
         const SourceTypes {file calculation network spreadsheet}
@@ -484,7 +484,13 @@ oo::configurable create ::spicetracesurfer::DataSource {
             if {$filetype eq {raw}} {
                 my StageRaw stage
             } else {
+                set path [file normalize $filepath]
+                dict set stage csvpath $path
+                dict set stage csvstamp [my RawSignature $path]
                 my StageCsv stage
+                if {[my RawSignature $path] ne [dict get $stage csvstamp]} {
+                    error "CSV changed while reading '$path'"
+                }
             }
             return $stage
         } on error {message options} {
@@ -519,6 +525,10 @@ oo::configurable create ::spicetracesurfer::DataSource {
                 $current disposeOwned
                 dict unset RawPlots $key
             }
+        }
+        if {[dict exists $stage csvpath]} {
+            set CsvPath [dict get $stage csvpath]
+            set CsvStamp [dict get $stage csvstamp]
         }
         set reader [dict get $stage reader]
         if {$reader ne {}} {
@@ -621,8 +631,22 @@ oo::configurable create ::spicetracesurfer::DataSource {
                     {RAW file changed during staging; retry reload with a stable file}
         }
     }
+    method SessionPath {} {
+        # Resolve the path actually loaded, even after a working directory change.
+        if {$filetype eq {raw}} {
+            set path $RawPath
+            set stamp $RawFileStamp
+        } else {
+            set path $CsvPath
+            set stamp $CsvStamp
+        }
+        if {[my RawSignature $path] ne $stamp} {
+            return -code error -errorcode {SPICETRACESURFER SESSION CHANGED} "Reload changed file '$path' before saving"
+        }
+        return $path
+    }
     method RawSignature {{path {}}} {
-        # Reads inexpensive filesystem metadata for a RAW path.
+        # Reads inexpensive filesystem metadata for a RAW or CSV path.
         # path - Optional filename; defaults to the current source RAW path.
         #
         # Internal method. Excludes access time, which reads may change. File identity fields are platform
@@ -1412,8 +1436,43 @@ oo::configurable create ::spicetracesurfer::Trace {
             set source $value
         }
     }
-    variable FileVersions
+    variable FileVersions Recipe DirectInputs SavedStale
+    method provenance {} {
+        # Describe the calculation without evaluating its expression.
+        #
+        # Returns: A dictionary with kind, direct input objects (empty for deleted inputs) and optional expression.
+        set inputs {}
+        foreach pair $DirectInputs {
+            lassign $pair input id
+            if {![info object isa object $input] || [info object creationid $input] != $id} {
+                set input {}
+            }
+            lappend inputs $input
+        }
+        return [dict merge $Recipe [dict create inputs $inputs]]
+    }
+    method SetCalculation {recipe inputs versions stale projection} {
+        # Capture identities and dependencies for a new or restored trace.
+        # recipe - Inert calculation description.
+        # inputs - Direct trace objects or empty slots for removed inputs.
+        # versions - Live source versions for transitive dependencies.
+        # stale - Whether a prior reload or removal already invalidated the result.
+        # projection - Projection metadata with remapped runtime identities.
+        set Recipe $recipe
+        set DirectInputs {}
+        foreach input $inputs {
+            if {$input eq {}} {
+                lappend DirectInputs [list {} -1]
+            } else {
+                lappend DirectInputs [list $input [info object creationid $input]]
+            }
+        }
+        set FileVersions $versions
+        set SavedStale $stale
+        set Projection $projection
+    }
     property stale -kind readable -get {
+        if {$SavedStale} {return 1}
         dict for {input version} $FileVersions {
             if {![info object isa typeof $input ::spicetracesurfer::DataSource] || ([$input fileVersion] ne $version)} {
                 return 1
@@ -1514,11 +1573,31 @@ oo::configurable create ::spicetracesurfer::Trace {
                 return -code error -errorcode [list SPICETRACESURFER AXIS $status]\
                         "Cannot use this axis for '$name' (status: $status)"
             }
-            set OverrideUnits $units
-            set OverrideOperation $operation
-            set Override $value
-            set OverrideId [info object creationid $value]
+            my RestoreOverride $value $operation $units
         }
+    }
+    method SessionAxes {} {
+        # Distinguish explicit defaults from inheritance without loading RAW samples.
+        set links {}
+        if {[info exists axis]} {dict set links axis [my defaultAxis]}
+        set override [my configure -axisoverride]
+        if {$override ne {}} {
+            dict set links override [list $override $OverrideOperation $OverrideUnits]
+        }
+        return $links
+    }
+    method RestoreOverride {input operation units} {
+        # Reconnect a previously accepted association, including one invalidated by a later reload.
+        # input - Restored trace.
+        # operation - Saved projection or empty.
+        # units - Saved phase units.
+        if {$operation ni {{} real imag mag ph} || ($operation eq {ph} && $units ni {degrees radians})} {
+            error "Invalid saved axis representation"
+        }
+        set Override $input
+        set OverrideId [info object creationid $input]
+        set OverrideOperation $operation
+        set OverrideUnits $units
     }
     method defaultAxis {} {
         # Resolve the axis that would be used after clearing the display override.
@@ -1600,6 +1679,7 @@ oo::configurable create ::spicetracesurfer::Trace {
         # -vector - vectorName: Optional existing RBC vector whose ownership is assigned to the trace.
         # -representation - kind: Sample interpretation, initially `default`.
         # -projection - Internal origin and naming metadata for a projected result.
+        # -recipe - Inert provenance metadata supplied by the evaluator.
         # -inputs - traces: Input trace objects whose file versions are captured for this calculation.
         #
         # The constructor validates the source through its setter. Registration with a source or plot is a separate
@@ -1614,6 +1694,7 @@ oo::configurable create ::spicetracesurfer::Trace {
             -vector=
             {-inputs= -type list -default {}}
             {-projection= -default {}}
+            {-recipe= -default {kind snapshot}}
             {-representation= -default default}
         }]
         set Projection [dict get $arguments projection]
@@ -1621,14 +1702,16 @@ oo::configurable create ::spicetracesurfer::Trace {
         my configure -representation [dict get $arguments representation]
         dict unset arguments representation
         dict unset arguments projection
-        set FileVersions {}
+        set versions {}
         foreach input [dict get $arguments inputs] {
             if {[$input configure -stale]} {
                 return -code error -errorcode {SPICETRACESURFER TRACE STALE}\
                         "Calculation '[$input configure -name]' is stale"
             }
-            set FileVersions [dict merge $FileVersions [$input fileVersions]]
+            set versions [dict merge $versions [$input fileVersions]]
         }
+        my SetCalculation [dict get $arguments recipe] [dict get $arguments inputs] $versions 0 $Projection
+        dict unset arguments recipe
         dict unset arguments inputs
         dict for {elName elValue} $arguments {
             my configure -$elName $elValue
@@ -2032,6 +2115,12 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 }
             }
         }
+    }
+    method RestoreDefaultAxis {path} {
+        # Restore a previously accepted path even if its trace has since been removed.
+        # path - Saved evaluator-relative trace path, resolved on demand by ResultAxis.
+        if {[llength $path] > 3} {error "Invalid saved default axis path"}
+        set defaultaxis $path
     }
     property defaultaxis -set {
         my ResolveAxis $value
@@ -2918,7 +3007,14 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         if {$representation ne {default} && [$vector type] ne {real}} {
             return -code error {Non-default representations require real samples}
         }
-        set object [::spicetracesurfer::Trace new -inputs [dict keys $traces] -projection $projection\
+        set recipe [dict create kind snapshot]
+        if {$projection ne {}} {
+            set recipe [dict create kind projection operation [dict get $projection operation]]
+        } elseif {[dict exists $arguments expression]} {
+            set recipe [dict create kind derive expression [dict get $arguments expression]\
+                                numtype [dict get $arguments numtype]]
+        }
+        set object [::spicetracesurfer::Trace new -recipe $recipe -inputs [dict keys $traces] -projection $projection\
                             -representation $representation -- [dict get $arguments name]\
                             [dict get $arguments type] $ResultSource]
         set original $vector

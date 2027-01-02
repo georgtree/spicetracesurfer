@@ -1,0 +1,309 @@
+# Linked model persistence, without Tk or a Session widget.
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+set project [file dirname [file dirname [file normalize [info script]]]]
+lappend ::auto_path $project
+package require spicetracesurfer
+
+namespace eval ::filetest {
+    namespace import ::tcltest::*
+    proc put {path text} {
+        set ch [open $path wb]
+        try {puts -nonewline $ch [encoding convertto utf-8 $text]} finally {close $ch}
+    }
+    proc setup {} {
+        variable dir
+        variable path
+        variable csv
+        variable e
+        variable c
+        variable s
+        variable archive
+        variable models
+        set models {}
+        set dir [file tempdir]
+        set path [file join $dir {working Ω.sts}]
+        set archive [::spicetracesurfer::SessionFile new $path]
+        set csv [file join $dir {input data.csv}]
+        put $csv "0;2\n1;4\n2;6\n"
+        set s [::spicetracesurfer::DataSource new {input Ω} file -filepath $csv -filetype csv\
+                       -csvheader false -csvdelimiter {;} -csvbatchsize 2 -csvnametemplate v%d]
+        set c [::spicetracesurfer::DataSource new calculation calculation]
+        set e [::spicetracesurfer::Evaluator new -resultsource $c -resultalias out]
+        $e attach $c
+        $e attach $s -name input
+        $e attach $s -name other
+        $e configure -defaultaxis {input v1}
+    }
+    proc reopen {args} {
+        variable archive
+        variable models
+        set model [$archive load {*}$args]
+        lappend models $model
+        return [$model evaluator]
+    }
+    proc cleanup {} {
+        variable dir
+        variable e
+        variable c
+        variable s
+        variable archive
+        variable models
+        if {[info object isa object $archive]} {$archive destroy}
+        foreach m $models {$m destroy}
+        foreach obj [list $e $c $s] {
+            if {[info object isa object $obj]} {$obj destroy}
+        }
+        file delete -force $dir
+    }
+    proc inventory {} {
+        set result [list [lsort [::rbc::vector names]] [zipfs mount]]
+        foreach class {DataSource RawPlot Trace Evaluator SessionFile SessionModel} {
+            lappend result [lsort [info class instances ::spicetracesurfer::$class]]
+        }
+        return $result
+    }
+    test sessionFile-1.1 {aliases, expressions, transitive dependencies, removed results and resave} -setup setup -body {
+        set a [$e derive original {2*[trace input v2]} -type voltage]
+        set b [$e derive b {3*[trace out original]}]
+        $e renameResult original {renamed Ω}
+        $a setAxisOverride [$s getTrace v2]
+        $archive save $e
+        set restored [reopen]
+        set file [dict get [$restored getSources] input]
+        set results [$restored configure -resultsource]
+        set r [$results getTrace {renamed Ω}]
+        set child [$results getTrace b]
+        set result [list [$file configure -name] [$file configure -csvbatchsize] [$restored configure -defaultaxis]\
+                [expr {$file eq [dict get [$restored getSources] other]}] [dict get [$r provenance] expression]\
+                [expr {[dict get [$child provenance] inputs] eq $r}] [[$r configure -axis] configure -name]\
+                [[$r defaultAxis] configure -name] [[$child getVector] range 0 end]]
+        $restored removeResult {renamed Ω}
+        $archive save $restored
+        set again [reopen]
+        set child [[$again configure -resultsource] getTrace b]
+        lappend result [$child configure -stale] [dict get [$child provenance] inputs]
+        [dict get [$again getSources] input] reload
+        lappend result [$child configure -stale]
+    } -cleanup cleanup -result {{input Ω} 2 {input v1} 1 {2*[trace input v2]} 1 v2 v1 {12.0 24.0 36.0} 0 {{}} 1}
+
+    test sessionFile-1.2 {raw analyses remain lazy, projections are reused and overrides retain phase units} -setup setup -body {
+        set raw [::spicetracesurfer::DataSource new ac -filepath [file join $::project test ac_multiplot.raw] -filetype raw]
+        try {
+            $e attach $raw
+            set plot [$raw getRawPlot plot0]
+            set z [$plot getTrace v(1)]
+            set phase [$e projection $z ph radians]
+            $e renameResult [$phase configure -name] angle
+            [$plot getTrace v(2)] setAxisOverride $z ph radians
+            $archive save $e
+        } finally {
+            $raw destroy
+        }
+        set restored [reopen]
+        set raw [dict get [$restored getSources] ac]
+        set plot [$raw getRawPlot plot0]
+        set z [$plot getTrace v(1)]
+        set y [$plot getTrace v(2)]
+        set phase [[$restored configure -resultsource] getTrace angle]
+        list [dict size [$raw getRawPlots]] [$z getLoadedVector] [$y getLoadedVector] [$y configure -axisphaseunits]\
+                [expr {[$y configure -axisoverride] eq $z}] [expr {[$restored projection $z ph radians] eq $phase}]\
+                [expr {[$phase projectionInput] eq $z}] [$phase configure -phaseunits]
+    } -cleanup cleanup -result {6 {} {} radians 1 1 1 radians}
+
+    test sessionFile-1.3 {opaque, empty, protected complex, offset, shared and circular axes} -setup setup -body {
+        set v [::rbc::vector create #auto -type complex -variable {}]
+        $v set {{1 -2} {3 4} {5 -6}}
+        $v offset -2
+        $v readonly true
+        $e publish z $v
+        $e publish empty [::rbc::vector create #auto -variable {}]
+        set x [$s getTrace v1]
+        set y [$s getTrace v2]
+        $x setAxisOverride $y
+        $y setAxisOverride $x
+        $archive save $e
+        set r [reopen]
+        set results [$r configure -resultsource]
+        set z [$results getTrace z]
+        set v [$z getVector]
+        set x [$z defaultAxis]
+        list [dict get [$z provenance] kind] [$v readonly] [$v offset] [$v range -2 end]\
+                [[$results getTrace empty] configure -length] [expr {[[$x configure -axis] configure -axis] eq $x}]
+    } -cleanup cleanup -result {snapshot 1 -2 {{1.0 -2.0} {3.0 4.0} {5.0 -6.0}} 0 1}
+
+    test sessionFile-1.4 {changed files require opt-in, missing files support explicit relocation} -setup setup -body {
+        $e derive d {2*[trace input v2]}
+        $archive save $e
+        set id [dict get [$archive inspect] aliases input]
+        file rename $csv $dir/moved.csv
+        catch {$archive load} msg opts
+        set result [list [lindex [dict get $opts -errorcode] 2]]
+        set r [reopen -relink [dict create $id $dir/moved.csv]]
+        lappend result [[[$r configure -resultsource] getTrace d] configure -stale]
+        put $csv "0;3\n1;4\n2;6\n"
+        catch {$archive load} msg opts
+        lappend result [lindex [dict get $opts -errorcode] 2]
+        set r [reopen -changed stale]
+        set d [[$r configure -resultsource] getTrace d]
+        lappend result [$d configure -stale] [[$d getVector] range 0 end] [catch {$r derive bad {[trace out d]}}]
+        $archive save $r
+        set again [reopen]
+        lappend result [[[$again configure -resultsource] getTrace d] configure -stale]
+    } -cleanup cleanup -result {MISSING 0 CHANGED 1 {4.0 8.0 12.0} 1 1}
+
+    test sessionFile-1.5 {destroyed dependencies cannot become current after restore} -setup setup -body {
+        $e derive d {[trace input v2]}
+        $e configure -defaultaxis {}
+        $e detach input
+        $e detach other
+        $s destroy
+        $archive save $e
+        set r [reopen]
+        set d [[$r configure -resultsource] getTrace d]
+        list [$d configure -stale] [[$d getVector] range 0 end] [$d configure -axis]
+    } -cleanup cleanup -result {1 {2.0 4.0 6.0} {}}
+
+    test sessionFile-1.6 {failed save leaves previous archive intact and removes temporary files} -setup setup -body {
+        $archive save $e
+        set before [$archive inspect]
+        put $csv "0;30\n"
+        list [catch {$archive save $e}] [expr {[$archive inspect] eq $before}] [glob -nocomplain -directory $dir sts*]
+    } -cleanup cleanup -result {1 1 {}}
+
+    test sessionFile-1.7 {rejected archive rolls back staged vectors, sources, reader and mount} -setup setup -body {
+        $e derive a {2+1}
+        $e derive b {3+1}
+        $archive save $e
+        set data [$archive inspect]
+        set before [inventory]
+        set errors {}
+        foreach what {version id crc axis} {
+            set bad $data
+            switch $what {
+                version {dict set bad version 99}
+                id {dict set bad traces ../t0 {}}
+                crc {dict set bad traces t1 samples checks 0}
+                axis {dict set bad traces t0 axis nowhere}
+            }
+            put $dir/meta $bad
+            put $dir/one [binary format d 3]
+            put $dir/two [binary format d 4]
+            file delete $path
+            zipfs lmkzip $path [list $dir/meta manifest.tcldict $dir/one vectors/t0-0.bin $dir/two vectors/t1-0.bin]
+            lappend errors [catch {$archive load}] [expr {[inventory] eq $before}]
+        }
+        set errors
+    } -cleanup cleanup -result {1 1 1 1 1 1 1 1}
+
+    test sessionFile-1.8 {reopen in a new process without executing a saved expression} -setup setup -body {
+        set ::ran 0
+        $e derive safe {[incr ::ran]+2}
+        $archive save $e
+        put $dir/load.tcl {
+            lappend auto_path [lindex $argv 0]
+            package require spicetracesurfer
+            set ::ran 0
+            set archive [::spicetracesurfer::SessionFile new [lindex $argv 1]]
+            set model [$archive load]
+            $archive destroy
+            set trace [[[$model evaluator] configure -resultsource] getTrace safe]
+            puts [list $::ran [[$trace getVector] range 0 end] [dict get [$trace provenance] expression]]
+            $model destroy
+        }
+        exec [info nameofexecutable] $dir/load.tcl $::project $path
+    } -cleanup {unset -nocomplain ::ran; cleanup} -result {0 3.0 {[incr ::ran]+2}}
+    test sessionFile-2.1 {multiple binary members preserve offsets, boundaries and values} -setup setup -body {
+        set v [::rbc::vector create #auto -variable {}]
+        $v length 1048580
+        $v index 1048575 -1
+        $v index 1048576 789
+        $v index end 123
+        $v offset 9
+        $e publish big $v
+        $archive save $e
+        set r [reopen]
+        set v [[[$r configure -resultsource] getTrace big] getVector]
+        list [$v length] [$v range 1048584 end]
+    } -cleanup cleanup -result {1048580 {-1.0 789.0 0.0 0.0 123.0}}
+
+    test sessionFile-2.2 {foreign byte order, complex pairs and relative relocation} -setup setup -body {
+        set v [::rbc::vector create #auto -type complex -variable {}]
+        $v set {{1.25 3.5} {-2.5 0}}
+        $e publish test $v
+        $archive save $e
+        set data [$archive inspect]
+        set order [expr {$::tcl_platform(byteOrder) eq {littleEndian} ? "bigEndian" : "littleEndian"}]
+        dict set data byteorder $order
+        set bytes [binary format [expr {$order eq {bigEndian} ? "Q*" : "q*"}] {1.25 3.5 -2.5 0}]
+        dict set data traces t0 samples checks [list [zlib crc32 $bytes]]
+        put $dir/meta $data
+        set ch [open $dir/bin wb]
+        try {puts -nonewline $ch $bytes} finally {close $ch}
+        file mkdir $dir/moved
+        file rename $csv $dir/moved
+        set path $dir/moved/new.sts
+        $archive destroy
+        set archive [::spicetracesurfer::SessionFile new $path]
+        zipfs lmkzip $path [list $dir/meta manifest.tcldict $dir/bin vectors/t0-0.bin]
+        set r [reopen]
+        set v [[[$r configure -resultsource] getTrace test] getVector]
+        $v range 0 end
+    } -cleanup cleanup -result {{1.25 3.5} {-2.5 0.0}}
+
+    test sessionFile-2.3 {stale calculation used as explicit display axis stays stale} -setup setup -body {
+        set old [$e derive old {[trace input v2]}]
+        [$s getTrace v1] setAxisOverride $old
+        $s reload
+        $archive save $e
+        set r [reopen]
+        set axis [[dict get [$r getSources] input] getTrace v1]
+        list [$axis configure -axisstatus] [[$axis configure -axisoverride] configure -stale]
+    } -cleanup cleanup -result {stale 1}
+
+    test sessionFile-2.4 {saving during evaluation is rejected and cleans up staging} -setup setup -body {
+        catch {$e evaluate [list $archive save $e]} message opts
+        list [dict get $opts -errorcode] [file exists $path] [glob -nocomplain -directory $dir sts*]
+    } -cleanup cleanup -result {{SPICETRACESURFER EVALUATOR BUSY} 0 {}}
+
+    test sessionFile-2.5 {a removed default axis may be published again later} -setup setup -body {
+        $e derive grid 1
+        $e configure -defaultaxis grid
+        $e removeResult grid
+        $archive save $e
+        set r [reopen]
+        set grid [$r derive grid 2]
+        set y [$r derive y 3]
+        list [$r configure -defaultaxis] [expr {[$y defaultAxis] eq $grid}]
+    } -cleanup cleanup -result {grid 1}
+
+    test sessionFile-3.1 {archive and repeated loads have independent lifetimes} -setup setup -body {
+        $e derive a {2*[trace input v2]}
+        set before [inventory]
+        set saved [$archive save $e]
+        set metadata [$archive inspect]
+        set first [$archive load]
+        set second [$archive load]
+        set id [dict get $metadata aliases input]
+        set file [dict get [$first sources] $id]
+        set result [list [expr {$saved eq [$archive path]}] [dict size [$first sources]] [$first changed]\
+                [expr {$file eq [dict get [[$first evaluator] getSources] other]}]\
+                [expr {[$file getTrace v1] in [dict values [$first traces]]}]\
+                [expr {$file ne [dict get [$second sources] $id]}]]
+        $first destroy
+        lappend result [expr {![info object isa object $file]}] [[$second evaluator] evaluate {[trace out a] range 0 end}]
+        $second destroy
+        lappend result [expr {$before eq [inventory]}]
+    } -cleanup cleanup -result {1 2 {} 1 1 1 1 {4.0 8.0 12.0} 1}
+
+    test sessionFile-3.2 {a busy evaluator prevents partial teardown} -setup setup -body {
+        $archive save $e
+        set r [reopen]
+        set model [lindex $models end]
+        set status [catch {$r evaluate [list $model destroy]} message opts]
+        list $status [dict get $opts -errorcode] [$r evaluate {[trace input v2] range 0 end}]
+    } -cleanup cleanup -result {1 {SPICETRACESURFER EVALUATOR BUSY} {2.0 4.0 6.0}}
+
+    cleanupTests
+}
