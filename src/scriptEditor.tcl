@@ -1023,6 +1023,7 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
     }
     method WatchSearch {prefix} {
         # Each field is a Tk textvariable or checkbutton variable on this document.
+        #  prefix - Callback for changes to search and navigation fields, or empty to stop watching.
         my variable SearchWatcher
         foreach name {Pattern Replacement MatchCase Regexp Wrap GoLine} {
             if {[info exists SearchWatcher] && ($SearchWatcher ne {})} {
@@ -1036,6 +1037,7 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
     }
     method SearchDraft {options} {
         # Keep incomplete patterns and line numbers editable without starting a search.
+        #  options - Dictionary of fields to update. An empty dictionary reads the current draft.
         set result [dict create]
         foreach {key name} {pattern Pattern replacement Replacement case MatchCase regexp Regexp wrap Wrap\
                                     line GoLine} {

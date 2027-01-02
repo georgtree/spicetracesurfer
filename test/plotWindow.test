@@ -1140,6 +1140,21 @@ if {[testConstraint displayAvailable]} {
     destroy .probe
 }
 
+proc ::tracktest::markerOrder {g} {
+    # BeginCursor clears temporary toolbar readouts. Keep every other marker,
+    # including the unrelated application marker placed between the guides.
+    return [lsearch -all -inline -not -glob [$g marker names] gtbCrosshairs*]
+}
+
+proc ::tracktest::hoverWaveform {g} {
+    # Force a hit independently of the runner's physical pointer position.
+    lassign [$g track transform track1 2 2] x y
+    [.plot subwidget graphtoolbar] cursor set [expr {round($x)}] [expr {round($y)}]
+    if {![llength [$g marker names gtbCrosshairs*]]} {
+        error {Expected a closest-point annotation at the middle sample}
+    }
+}
+
 proc ::tracktest::dragSetup {} {
     lassign [setup] g
     .plot addTrace ::tracktest::trace
@@ -1167,7 +1182,8 @@ proc ::tracktest::moving {g} {
 test plotDrag-1.1 {raise just the moving group, reuse stationary pairs and restore order on commit} \
         -constraints {displayAvailable transientMarkers} -setup {
     lassign [::tracktest::dragSetup] g m x y to
-    set order [$g marker names]
+    ::tracktest::hoverWaveform $g
+    set order [::tracktest::markerOrder $g]
     set moving [$g marker names stsMeasure_cursor1_* stsMeasure_pair1_*]
     set ::stationaryWrites {}
     set observer [list apply {{cmd op} {
@@ -1177,7 +1193,7 @@ test plotDrag-1.1 {raise just the moving group, reuse stationary pairs and resto
     }}]
 } -body {
     event generate $g <ButtonPress-1> -x $x -y $y
-    set result [list [expr {[::tracktest::moving $g] eq $moving}] \
+    set result [list [llength [$g marker names gtbCrosshairs*]] [expr {[::tracktest::moving $g] eq $moving}] \
             [expr {[lrange [$g marker names] end-[expr {[llength $moving]-1}] end] eq $moving}]]
     trace add execution $g enter $observer
     try {
@@ -1191,12 +1207,12 @@ test plotDrag-1.1 {raise just the moving group, reuse stationary pairs and resto
     lappend result [expr {[::tracktest::moving $g] eq $moving}] $::stationaryWrites [dict get [$m values cursor1] x]
     event generate $g <ButtonRelease-1> -x $to -y $y
     update
-    lappend result [::tracktest::moving $g] [expr {[$g marker names] eq $order}] \
+    lappend result [::tracktest::moving $g] [expr {[::tracktest::markerOrder $g] eq $order}] \
             [expr {abs([dict get [$m values cursor1] x]-1.5) < 0.01}]
 } -cleanup {
     unset ::stationaryWrites
     ::tracktest::cleanup
-} -result {1 1 1 {} 1.3 {} 1 1}
+} -result {0 1 1 1 {} 1.3 {} 1 1}
 
 foreach action {Escape Unmap} {
     test plotDrag-1.2-$action {cancel a preview with a recreated point and restore the original stack} \
@@ -1204,7 +1220,7 @@ foreach action {Escape Unmap} {
         lassign [::tracktest::dragSetup] g m x y to
         focus -force $g
         update
-        set order [$g marker names]
+        set order [::tracktest::markerOrder $g]
         set point stsMeasure_cursor1_pointline1
     } -body {
         event generate $g <ButtonPress-1> -x $x -y $y
@@ -1213,7 +1229,7 @@ foreach action {Escape Unmap} {
         set result [list [$g marker cget $point -transient]]
         event generate $g <$action>
         update
-        lappend result [::tracktest::moving $g] [expr {[$g marker names] eq $order}] \
+        lappend result [::tracktest::moving $g] [expr {[::tracktest::markerOrder $g] eq $order}] \
                 [lindex [$g marker cget stsMeasure_cursor1_line0 -coords] 0]
     } -cleanup ::tracktest::cleanup -result {1 {} 1 1.3}
 }
@@ -1223,14 +1239,14 @@ test plotDrag-1.3 {a locked cursor never enters the transient group} \
     lassign [::tracktest::dragSetup] g m x y to
     $m configure cursor1 {locked true}
     update
-    set order [$g marker names]
+    set order [::tracktest::markerOrder $g]
 } -body {
     event generate $g <ButtonPress-1> -x $x -y $y
     event generate $g <B1-Motion> -x $to -y $y
     set result [list [::tracktest::moving $g]]
     event generate $g <ButtonRelease-1> -x $to -y $y
     update
-    lappend result [expr {[$g marker names] eq $order}] [dict get [$m values cursor1] x]
+    lappend result [expr {[::tracktest::markerOrder $g] eq $order}] [dict get [$m values cursor1] x]
 } -cleanup ::tracktest::cleanup -result {{} 1 1.3}
 
 test plotDrag-1.4 {moving one pair displaces another box on the same edge} \
@@ -1238,7 +1254,7 @@ test plotDrag-1.4 {moving one pair displaces another box on the same edge} \
     lassign [::tracktest::dragSetup] g m x y to
     $m pair configure pair2 top
     update
-    set order [$g marker names]
+    set order [::tracktest::markerOrder $g]
     set box stsMeasure_pair2_box
     set offset [$g marker cget $box -yoffset]
     set to [$g axis transform x 2.98]
@@ -1250,19 +1266,19 @@ test plotDrag-1.4 {moving one pair displaces another box on the same edge} \
             [$g marker cget $box -transient] [$g marker cget ${box}:frame -transient]
     event generate $g <ButtonRelease-1> -x $to -y $y
     update
-    lappend result [::tracktest::moving $g] [expr {[$g marker names] eq $order}]
+    lappend result [::tracktest::moving $g] [expr {[::tracktest::markerOrder $g] eq $order}]
 } -cleanup ::tracktest::cleanup -result {0 1 1 1 {} 1}
 
 test plotDrag-1.5 {removing the dragged endpoint retires its pair without leaving transient markers} \
         -constraints {displayAvailable transientMarkers} -setup {
     lassign [::tracktest::dragSetup] g m x y to
-    set order [lsearch -all -inline -not -regexp [$g marker names] {^stsMeasure_(cursor1|pair1)_}]
+    set order [lsearch -all -inline -not -regexp [::tracktest::markerOrder $g] {^stsMeasure_(cursor1|pair1)_}]
 } -body {
     event generate $g <ButtonPress-1> -x $x -y $y
     event generate $g <B1-Motion> -x $to -y $y
     $m remove cursor1
     update
-    list [::tracktest::moving $g] [expr {[$g marker names] eq $order}] [$m pair list]
+    list [::tracktest::moving $g] [expr {[::tracktest::markerOrder $g] eq $order}] [$m pair list]
 } -cleanup ::tracktest::cleanup -result {{} 1 pair2}
 
 test plotDrag-1.6 {horizontal guide and readings follow vertical pointer motion} \
@@ -1293,7 +1309,7 @@ foreach finish {release escape} {
         lassign [::tracktest::dragSetup] g m x y to
         focus -force $g
         update
-        set order [$g marker names]
+        set order [::tracktest::markerOrder $g]
         event generate $g <ButtonPress-1> -x $x -y $y
         event generate $g <B1-Motion> -x [expr {$to-5}] -y $y
         update
@@ -1312,7 +1328,7 @@ foreach finish {release escape} {
                 [$g marker exists stsMeasure_cursor1_pointline1] [$g marker exists stsMeasure_pair1_box]]
         update
         set position [lindex [$g marker cget stsMeasure_cursor1_line0 -coords] 0]
-        lappend result [expr {abs($position-$expected) < 0.01}] [expr {[$g marker names] eq $order}] \
+        lappend result [expr {abs($position-$expected) < 0.01}] [expr {[::tracktest::markerOrder $g] eq $order}] \
                 [::tracktest::moving $g] $::tracktest::removed
     } -cleanup {
         trace remove execution $g enter ::tracktest::markerChanges
@@ -1460,6 +1476,7 @@ test plotOverlay-2.5 {horizontal guide keeps its measured axis and releases it w
     set m [.plot cursors]
     set id [$m add {y 1.8 waveform line1 mode nearest}]
     update
+    ::tracktest::hoverWaveform $g
     set ::tracktest::removed {}
     trace add execution $g enter ::tracktest::markerChanges
 } -body {
@@ -1470,13 +1487,14 @@ test plotOverlay-2.5 {horizontal guide keeps its measured axis and releases it w
     set result [list [dict get [$m values $id] y] [expr {[$g marker cget stsMeasure_cursor1_line0 -mapy] eq $axis}] \
             [expr {$key ne {} && [.plot axisKey $axis] eq $key}] [.plot axisKey x] \
             [lsearch -exact $::tracktest::removed stsMeasure_cursor1_line0]]
+    lappend result [$g marker names gtbCrosshairs*]
     $m remove $id
     lappend result [.plot axisKey $axis]
 } -cleanup {
     trace remove execution $g enter ::tracktest::markerChanges
     unset ::tracktest::removed
     ::tracktest::cleanup
-} -result {2.0 1 1 {} -1 {}}
+} -result {2.0 1 1 {} -1 {} {}}
 
 test plotOverlay-2.6 {retire repeated crossings and their frames for line1 without disturbing line10} \
         -constraints displayAvailable -setup {

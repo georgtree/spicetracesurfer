@@ -2130,6 +2130,9 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         my ShowColumn $page $id $X $Y
     }
     method PostColumn {title id} {
+        # Validate the requested measurement column and post its menu on the visible sheet.
+        #  title - Plot title identifying the sheet.
+        #  id - Column identifier, or empty for the general menu.
         my Sync
         set page [my Page $title]
         set tree [dict get $Trees $page]
@@ -2142,6 +2145,11 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         my ShowColumn $page $id [winfo rootx $tree] [winfo rooty $tree]
     }
     method ShowColumn {page id X Y} {
+        # Build and post the measurement menu at a screen position.
+        #  page - Measurement page containing the tree.
+        #  id - Selected column identifier, or empty for sheet actions.
+        #  X - Horizontal screen coordinate.
+        #  Y - Vertical screen coordinate.
         set tree [dict get $Trees $page]
         set title [$Layout tabtitle $page]
         set menu $tree.popup

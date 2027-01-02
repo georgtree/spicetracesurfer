@@ -397,6 +397,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     }
     method RecordingCommit {prefix} {
         # Switch the host submission route and report the potential live draft.
+        #  prefix - Host submission callback, or empty to restore the widget's ordinary commit path.
         set NameCommand $prefix
         return $Subwidgets(treeview).rename
     }

@@ -1307,7 +1307,7 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3apopup"><span class="std std-ref">Popup</span></a></dt><dd><p>Resolve the clicked column by ID and route edits to the cursor commands.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3apostcolumn"><span class="std std-ref">PostColumn</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3apostcolumn"><span class="std std-ref">PostColumn</span></a></dt><dd><p>Validate the requested measurement column and post its menu on the visible sheet.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3aqueue"><span class="std std-ref">Queue</span></a></dt><dd><p>Coalesce mouse motion and batch operations while the sheet is visible.</p>
 </dd>
@@ -1319,7 +1319,7 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3asheet"><span class="std std-ref">Sheet</span></a></dt><dd><p>Build the full-precision matrix shared by display, clipboard and commands.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3ashowcolumn"><span class="std std-ref">ShowColumn</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3ashowcolumn"><span class="std std-ref">ShowColumn</span></a></dt><dd><p>Build and post the measurement menu at a screen position.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3asubwidget"><span class="std std-ref">subwidget</span></a></dt><dd><p>Resolve a child for integration and tests.</p>
 </dd>
@@ -1449,12 +1449,13 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </section>
 <section id="postcolumn">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3apostcolumn"></span><span id="index-165"></span><span id="index-164"></span><h3><code class="docutils literal notranslate"><span class="pre">PostColumn</span></code><a class="headerlink" href="#postcolumn" title="Link to this heading"></a></h3>
+<p>Validate the requested measurement column and post its menu on the visible sheet.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ PostColumn</strong> <em>title id</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">title</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">title</span></code></dt><dd><p>Plot title identifying the sheet.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Column identifier, or empty for the general menu.</p>
 </dd>
 </dl>
 </section>
@@ -1508,16 +1509,17 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </section>
 <section id="showcolumn">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3ashowcolumn"></span><span id="index-176"></span><span id="index-175"></span><h3><code class="docutils literal notranslate"><span class="pre">ShowColumn</span></code><a class="headerlink" href="#showcolumn" title="Link to this heading"></a></h3>
+<p>Build and post the measurement menu at a screen position.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ ShowColumn</strong> <em>page id X Y</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">page</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">page</span></code></dt><dd><p>Measurement page containing the tree.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Selected column identifier, or empty for sheet actions.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">X</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">X</span></code></dt><dd><p>Horizontal screen coordinate.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">Y</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">Y</span></code></dt><dd><p>Vertical screen coordinate.</p>
 </dd>
 </dl>
 </section>

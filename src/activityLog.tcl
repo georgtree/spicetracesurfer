@@ -218,6 +218,9 @@ oo::class create ::spicetracesurfer::gui::ActivityLog {
         }
     }
     method WatchSelection {binder script} {
+        # Subscribe to row selection and divider gestures for the duration of interface recording.
+        #  binder - Session callback for registering a removable widget binding.
+        #  script - Script to run when the selection or divider may have changed.
         {*}$binder $Tree <<TreeviewSelect>> $script
         {*}$binder $Path.split <ButtonPress-1> $script
         {*}$binder $Path.split <ButtonRelease-1> $script

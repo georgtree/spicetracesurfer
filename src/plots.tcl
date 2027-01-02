@@ -4017,9 +4017,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             dict unset candidates [$Graph element cget $waveform -mapx]
             dict unset candidates [$Graph element cget $waveform -mapy]
         }
+        if {![dict size $candidates]} {
+            return
+        }
+        # Toolbar readouts follow the pointer. Only durable users can retain an axis.
+        set hoverAxes {}
         foreach marker [$Graph marker names] {
             foreach option {-mapx -mapy} {
                 set axis [$Graph marker cget $marker $option]
+                if {[string match gtbCrosshairs* $marker]} {
+                    dict set hoverAxes $axis 1
+                    continue
+                }
                 # A guide spans the plot using the other dimension's default axis.
                 # That slot can be reset in place. CursorManager protects the measured axis below.
                 if {[string match stsMeasure_* $marker] && [dict getdef $AxisSettings $axis kind {}] eq {default}} {
@@ -4041,12 +4050,21 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 continue
             }
             set track [dict get $placement track]
-            if {[dict get $placement kind] eq {default}} {
+            set default [expr {[dict get $placement kind] eq {default}}]
+            if {!$default && [my GridUsesAxis $axis $track]} {
+                continue
+            }
+            if {[dict exists $hoverAxes $axis]} {
+                # Drop the stale annotation before resetting or deleting its mapped axis.
+                $Graphtoolbar cursor clear
+                set hoverAxes {}
+            }
+            if {$default} {
                 $Graph axis configure $axis -title {} -hide [expr {$side in {right top}}]
                 dict unset AxisSettings $axis name
                 dict set AxisSettings $axis key {}
                 dict set AxisSettings $axis title {}
-            } elseif {![my GridUsesAxis $axis $track]} {
+            } else {
                 my DetachAxis $axis $track $side
             }
         }

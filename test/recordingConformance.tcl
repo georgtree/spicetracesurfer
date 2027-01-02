@@ -443,6 +443,14 @@ test conformance-inventory {required surfaces and declared public operations are
     list [lsort [dict keys $surfaces]] [dict size $::conformance::inventory]
 } -result {{activity console cursor data dialog editor graph inspector layout menu preferences property} 29}
 
+proc ::conformance::findMatches {w} {
+    # Verbose tcltest output is inserted before the prompt between setup and body.
+    # Keep the boundaries and text of every match relative to the editable input.
+    return [lmap {first last} [$w tag ranges find] {
+        list [$w count -chars limit $first] [$w count -chars limit $last] [$w get $first $last]
+    }]
+}
+
 test conformance-find-lifecycle {window closure preserves highlights and reopens with one active observer}\
         -constraints displayAvailable -setup {
     ::conformance::prepare console
@@ -451,11 +459,13 @@ test conformance-find-lifecycle {window closure preserves highlights and reopens
     ::app::console draft {a unique test pattern}
     ::app::console find
     ::app::console find {unique test pattern}
-    set matches [$w tag ranges find]
+    set matches [::conformance::findMatches $w]
     ::app::record start -mode interface
 } -body {
+    # Exercise a transcript shift even when the runner writes to a separate file.
+    ::tkcon::EmbeddedPuts stdout {output before the prompt}
     ::app::console findclose -destroy
-    set preserved [expr {[llength $matches] && $matches eq [$w tag ranges find]}]
+    set preserved [expr {$matches eq {{2 21 {unique test pattern}}} && $matches eq [::conformance::findMatches $w]}]
     ::tkcon::FindBox $w
     $box.btn.dis invoke
     set actions [::app::record stop]

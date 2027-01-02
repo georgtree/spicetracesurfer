@@ -206,6 +206,9 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         return $preferences
     }
     method Request {operation args} {
+        # Route a preference action through the host or use the standalone window implementation.
+        #  operation - Defaults or colour picker request.
+        #  args - Arguments for the operation, including the option to edit for colour requests.
         if {$ActionCommand ne {}} {
             return [uplevel #0 [list {*}$ActionCommand $operation {*}$args]]
         }
@@ -216,6 +219,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         }
     }
     method Dismiss {} {
+        # Hide the standalone preferences window or request dismissal through the session.
         if {$ActionCommand eq {}} {
             my hide
         } else {

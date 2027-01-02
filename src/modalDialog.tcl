@@ -749,6 +749,11 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
     }
     method ActionCommand {prefix {observe {}} {dirty {}} {watch {}} {binder {}}} {
         # Route native form buttons through the same session commands as a scripted submission.
+        #  prefix - Host command prefix for form actions, or empty to resume local handling.
+        #  observe - Callback for discrete changes that require immediate sampling.
+        #  dirty - Callback to flag pending edits.
+        #  watch - Callback to trace an editable input.
+        #  binder - Callback for registering removable event bindings.
         if {$prefix eq {}} {
             unset -nocomplain ActionCommand
             return
@@ -775,6 +780,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         set ActionCommand $prefix
     }
     method Dismiss {} {
+        # Cancel through the host when it owns the form, otherwise destroy the dialog.
         if {[info exists ActionCommand]} {
             uplevel #0 [list {*}$ActionCommand cancel]
         } else {

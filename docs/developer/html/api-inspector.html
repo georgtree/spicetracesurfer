@@ -641,7 +641,7 @@ tooltip follows the icon. Both <a class="reference internal" href="#r-symbolqz3a
 <pre class="literal-block"><strong>DATAPANELOBJ RecordingCommit</strong> <em>prefix</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">prefix</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">prefix</span></code></dt><dd><p>Host submission callback, or empty to restore the widget’s ordinary commit path.</p>
 </dd>
 </dl>
 </section>
@@ -909,7 +909,7 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3arecordingcommit"><span class="std std-ref">RecordingCommit</span></a></dt><dd><p>Switch the host submission route and report the potential live draft.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3arecordingstate"><span class="std std-ref">RecordingState</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3arecordingstate"><span class="std std-ref">RecordingState</span></a></dt><dd><p>Return the active field, current draft, column widths and scroll positions for replay comparison.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3arefreshstyle"><span class="std std-ref">refreshStyle</span></a></dt><dd><p>Match the classic table and its selection tags to the current ttk palette and fonts.</p>
 </dd>
@@ -917,7 +917,7 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aresizecolumn"><span class="std std-ref">ResizeColumn</span></a></dt><dd><p>Use screen coordinates so scrolling the canvas cannot change the drag distance.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3ascrollchanged"><span class="std std-ref">ScrollChanged</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3ascrollchanged"><span class="std std-ref">ScrollChanged</span></a></dt><dd><p>Update the appropriate scrollbar and notify listeners of property navigation.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asetchecks"><span class="std std-ref">SetChecks</span></a></dt><dd><p>Stage a list of stable keys, retaining the filter and the order supplied by a script.</p>
 </dd>
@@ -1178,12 +1178,13 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ RecordingCommit</strong> <em>prefix</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">prefix</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">prefix</span></code></dt><dd><p>Host submission callback, or empty to restore the widget’s ordinary commit path.</p>
 </dd>
 </dl>
 </section>
 <section id="recordingstate">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3arecordingstate"></span><span id="index-148"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordingState</span></code><a class="headerlink" href="#recordingstate" title="Link to this heading"></a></h3>
+<p>Return the active field, current draft, column widths and scroll positions for replay comparison.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ RecordingState</strong></pre>
 </section>
 <section id="refreshstyle">
@@ -1208,14 +1209,15 @@ column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetrace
 </section>
 <section id="scrollchanged">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3ascrollchanged"></span><span id="index-156"></span><span id="index-155"></span><h3><code class="docutils literal notranslate"><span class="pre">ScrollChanged</span></code><a class="headerlink" href="#scrollchanged" title="Link to this heading"></a></h3>
+<p>Update the appropriate scrollbar and notify listeners of property navigation.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ ScrollChanged</strong> <em>axis first last</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Scroll direction, x or y.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">first</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">first</span></code></dt><dd><p>First visible fraction.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">last</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">last</span></code></dt><dd><p>Last visible fraction.</p>
 </dd>
 </dl>
 </section>
@@ -1344,7 +1346,7 @@ array. On reopening, refresh each distinct values provider once before loading t
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3acreatenotebook"><span class="std std-ref">CreateNotebook</span></a></dt><dd><p>Create a notebook tab for each nonempty page in specification order.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adismiss"><span class="std std-ref">Dismiss</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adismiss"><span class="std std-ref">Dismiss</span></a></dt><dd><p>Hide the standalone preferences window or request dismissal through the session.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adraft"><span class="std std-ref">Draft</span></a></dt><dd><p>Update only validated fields and read the same variables as the controls.</p>
 </dd>
@@ -1364,7 +1366,7 @@ array. On reopening, refresh each distinct values provider once before loading t
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3arefreshchoices"><span class="std std-ref">RefreshChoices</span></a></dt><dd><p>Call each distinct provider once and share its choices among the associated controls.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3arequest"><span class="std std-ref">Request</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3arequest"><span class="std std-ref">Request</span></a></dt><dd><p>Route a preference action through the host or use the standalone window implementation.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3asection"><span class="std std-ref">Section</span></a></dt><dd><p>Query or select a top tab on the current page.</p>
 </dd>
@@ -1471,6 +1473,7 @@ validation.</p>
 </section>
 <section id="dismiss">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adismiss"></span><span id="index-188"></span><h3><code class="docutils literal notranslate"><span class="pre">Dismiss</span></code><a class="headerlink" href="#dismiss" title="Link to this heading"></a></h3>
+<p>Hide the standalone preferences window or request dismissal through the session.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Dismiss</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adraft">
@@ -1549,10 +1552,13 @@ validation.</p>
 </section>
 <section id="request">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3arequest"></span><span id="index-205"></span><span id="index-204"></span><h3><code class="docutils literal notranslate"><span class="pre">Request</span></code><a class="headerlink" href="#request" title="Link to this heading"></a></h3>
+<p>Route a preference action through the host or use the standalone window implementation.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Request</strong> <em>operation ?args?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Defaults or colour picker request.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Arguments for the operation, including the option to edit for colour requests.</p>
 </dd>
 </dl>
 </section>

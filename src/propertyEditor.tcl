@@ -397,6 +397,10 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         return [expr {abs([$Table width $id])}]
     }
     method ScrollChanged {axis first last} {
+        # Update the appropriate scrollbar and notify listeners of property navigation.
+        #  axis - Scroll direction, x or y.
+        #  first - First visible fraction.
+        #  last - Last visible fraction.
         $Frame.$axis set $first $last
         event generate $Frame <<PropertyNavigation>>
     }
@@ -636,6 +640,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
     }
     method RecordingCommit {prefix} {
         # Switch the host submission route and report the potential live draft.
+        #  prefix - Host submission callback, or empty to restore the widget's ordinary commit path.
         set CommitCommand $prefix
         return $Table.input
     }
@@ -729,6 +734,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         focus $Table
     }
     method RecordingState {} {
+        # Return the active field, current draft, column widths and scroll positions for replay comparison.
         set state [dict create active [my ActiveField] key $Key widths $ManualWidths]
         foreach axis {x y} {
             dict set state $axis [lindex [my SheetView $axis {}] 0]

@@ -4207,6 +4207,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method ObserverBind {widget event script} {
         # Append one session-owned line. Keep the widget's own binding order and
         # any other listeners installed before or during the recording.
+        #  widget - Widget receiving the binding.
+        #  event - Tk event pattern to observe.
+        #  script - Single line of Tcl to append and later remove.
         set key [list $widget $event $script]
         if {$script ni [split [bind $widget $event] \n]} {
             bind $widget $event +$script
@@ -4214,6 +4217,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method ObserverTag {widget tag} {
+        # Prepend a private bindtag once and remember which widget needs it removed.
+        #  widget - Widget receiving the tag.
+        #  tag - Session tag to run before ordinary bindings.
         if {$tag ni [bindtags $widget]} {
             bindtags $widget [linsert [bindtags $widget] 0 $tag]
             dict set ObserverTags [list $widget $tag] 1
@@ -4276,6 +4282,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set RecordedDraft [dict create]
     }
     method ObserveGraphEvents {w} {
+        # Watch a plot for track sizing, view, legend and crosshair changes in either recording mode.
+        #  w - Plot window whose toolbar reports the changes.
         set toolbar [$w subwidget graphtoolbar]
         my ObserverBind $w <<PlotWindowHeightsInitialized>> [namespace code [list my SampleWindow $w 1]]
         foreach event {GraphtoolbarViewChanged GraphtoolbarLegendChanged GraphtoolbarCrosshairsChanged} {
@@ -4283,6 +4291,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method ObservePreferenceEvents {} {
+        # Track filtering and page navigation in the current Preferences window.
         my ObserverBind $WidgetsPaths(preferences) <<PreferenceFilterChanged>>\
                 [namespace code {my DirtyInterface preferences}]
         my ObserverBind $WidgetsPaths(preferences) <<PreferencePageChanged>>\
@@ -4358,11 +4367,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     ### Native interface recording
     method RecordingInterface {} {
+        # Return true when interface recording can accept an independent native action.
         return [expr {[info exists Recording] && $Recording && !$Executing && ($RecordingMode eq {interface})}]
     }
     method RecordAction {source args} {
         # Sole writer for complete public command lists. Only the current owner may publish
         # while Execute is running. A staged draft and its acceptance are appended together.
+        #  source - Origin of the commands. Only the owner can publish during execution.
+        #  args - Complete replay commands in execution order.
         if {!$Recording || ($Executing && ($source ne {owner}))} {
             return
         }
@@ -4370,6 +4382,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method RecordValue {group operation value {source native}} {
         # The single-word help switch is also a valid name or draft.
+        #  group - Public command group.
+        #  operation - Operation taking a single value.
+        #  value - Literal argument to preserve on replay.
+        #  source - Origin passed to RecordAction.
         if {$value eq {-help}} {
             my RecordAction $source [list $group $operation -- -help]
         } else {
@@ -4378,12 +4394,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method Observe {key value command} {
         # Store widget identities separately from replay arguments. A rename must not reselect a row.
+        #  key - Session state key for this field.
+        #  value - Current widget value to compare and remember.
+        #  command - Replay command to append when the value changes.
         if {$EmitInterface && [dict exists $InterfaceState $key] && ([dict get $InterfaceState $key] ne $value)} {
             my RecordAction native $command
         }
         dict set InterfaceState $key $value
     }
     method ObserveData {} {
+        # Compare selection, focus and scroll positions and resolve changed rows to public data paths.
         set tree [$WidgetsPaths(dataPanel) subwidget treeview]
         set rows [$tree selection]
         set focus [$tree focus]
@@ -4405,6 +4425,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method ObservePreferences {} {
+        # Remember navigation and filter values, emitting section changes only for the active page.
         set window [my OpenPreferencesWindow]
         if {$window eq {}} {
             dict unset InterfaceState preferences
@@ -4429,6 +4450,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         dict set InterfaceState preferences $state
     }
     method ObserveForm {} {
+        # Capture pending edits and list navigation in the active recorded dialog.
         if {($RecordedForm eq {}) || ![winfo exists $RecordedForm] || ([my ActiveDialog] ne $RecordedForm)} {
             return
         }
@@ -4461,6 +4483,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set FormDraft $current
     }
     method ObserveProperties {} {
+        # Track property editing, cell navigation, column widths and scroll positions.
         set state [::spicetracesurfer::gui::commands::Call $WidgetsPaths(properties) RecordingState]
         set old [dict getdef $InterfaceState properties {}]
         dict set InterfaceState properties $state
@@ -4499,6 +4522,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method ObserveName {} {
+        # Follow an inline rename from opening the editor through changes or cancellation.
         set edit [my NameEdit]
         set old [dict getdef $InterfaceState name {}]
         dict set InterfaceState name $edit
@@ -4528,12 +4552,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method RecordNameDraft {edit draft} {
+        # Append a draft only when it differs from the last observed name.
+        #  edit - Previous inline editor state.
+        #  draft - Text to preserve before the editor closes.
         if {$draft ne [dict get $edit draft]} {
             my RecordValue session namedraft $draft
         }
     }
     method NativeTitle {kind old title} {
         # Splitlayout has already destroyed the entry when it reports a committed rename.
+        #  kind - Target kind identifying the tab, plot or script editor.
+        #  old - Title before the change.
+        #  title - Accepted title supplied by the layout.
         set edit [dict getdef $InterfaceState name {}]
         if {![my RecordingInterface] || ([dict getdef $edit kind {}] ne $kind) || ([dict get $edit target] ne $old)} {
             return false
@@ -4545,6 +4575,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method DirtyInterface {args} {
         # Notifications during an owned action also matter. They refresh its silent baseline.
+        #  args - Names of the interface areas to sample at the next boundary.
         if {![info exists Recording] || !$Recording || ($RecordingMode ne {interface})} {
             return
         }
@@ -4554,6 +4585,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method NativeNavigation {surface} {
         # Preserve discrete transitions, such as switching to a page and immediately back.
+        #  surface - Interface area whose pending changes must be sampled immediately.
         my DirtyInterface $surface
         if {[my RecordingInterface]} {
             my SampleInterface 1
@@ -4562,6 +4594,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method CommandSurfaces {group operation} {
         # Some setters have no event, or queue one after Execute returns. Include nested
         # setters so menu and dialog callbacks refresh just the state they changed.
+        #  group - Public command group.
+        #  operation - Setter or action whose effects need a fresh baseline.
         switch -- $group {
             data - trace {
                 my DirtyInterface data
@@ -4618,10 +4652,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method ObserveInspector {} {
+        # Remember the selected Inspector page and record page changes.
         set page [my InspectorPage {}]
         my Observe inspector $page [list session inspector $page]
     }
     method ObserveActivity {} {
+        # Capture the selected activity rows and the visible details divider position.
         lassign [::spicetracesurfer::gui::commands::Call $ActivityView RecordingState] ids position
         my Observe logSelection $ids [list log selection $ids]
         if {$position eq {}} {
@@ -4634,6 +4670,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method WatchConsole {enabled} {
         # Attach only while recording an interface. TkCon shares its procedures
         # between sessions, so remove exactly this session's callbacks.
+        #  enabled - True to install the TkCon observers, false to release them.
         if {[info exists ConsoleHooks]} {
             foreach hook $ConsoleHooks {
                 catch {trace remove {*}$hook}
@@ -4659,6 +4696,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my ObserveConsole 0
     }
     method ConsoleHook {kind name operations method args} {
+        # Register a session trace and retain its exact removal arguments across widget recreation.
+        #  kind - Tcl trace category.
+        #  name - Variable or command to trace.
+        #  operations - Trace operations to subscribe to.
+        #  method - Session method to call.
+        #  args - Fixed arguments to pass before the Tcl trace arguments.
         set hook [list $kind $name $operations [namespace code [list my $method {*}$args]]]
         if {$hook in $ConsoleHooks} {
             # A destroyed Find dialog may have been recreated at the same path.
@@ -4669,6 +4712,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         trace add {*}$hook
     }
     method WatchConsoleFind {} {
+        # Observe the buttons and window manager closure of an existing TkCon Find dialog.
         set box $::tkcon::PRIV(base).find
         if {[winfo exists $box]} {
             # The window manager destroys the toplevel without invoking Dismiss.
@@ -4680,17 +4724,24 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method ConsoleFindDestroyed {widget} {
         # The toplevel also receives destruction events from each child.
+        #  widget - Path from the destroy event, checked against the Find toplevel.
         if {($widget eq "$::tkcon::PRIV(base).find") && !$ConsoleBusy && [my RecordingInterface]} {
             my SampleInterface 1
             my RecordAction native {console findclose -destroy}
         }
     }
     method ConsoleSearchChanged {args} {
+        # Schedule a console snapshot after a Find field changes.
+        #  args - Variable name, array index and operation supplied by the write trace.
         my DirtyInterface console
     }
     method ConsoleChanged {command code result op} {
         # Transcript output and colouring are not input. Only an explicit scroll
         # records a viewport change, never a see issued by puts or Prompt.
+        #  command - Text widget command after execution.
+        #  code - Completion code used to exclude failed operations.
+        #  result - Widget result supplied by Tcl.
+        #  op - Execution trace phase.
         if {$code || $ConsoleBusy} {
             return
         }
@@ -4727,6 +4778,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method ConsoleIndex {index} {
         # Keep draft positions stable across prompts and intervening stdout.
+        #  index - Tk text index to express relative to the prompt when possible.
         set w $ConsoleText
         if {[$w compare $index < limit]} {
             return [$w index $index]
@@ -4738,6 +4790,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         return limit+${n}c
     }
     method ObserveConsole {emit} {
+        # Compare editable text, insertion point, selection, explicit scrolling and search fields.
+        #  emit - True to record differences, false to refresh the baseline only.
         set w $ConsoleText
         if {![winfo exists $w]} {
             return
@@ -4793,6 +4847,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method ConsoleAction {action command args} {
         # Observe completed TkCon actions without calling their public setters.
+        #  action - TkCon procedure or Find button being observed.
+        #  command - Expanded command line supplied by the trace.
+        #  args - Trace phase, preceded on leave by the completion code and result.
         set enter [expr {[lindex $args end] eq {enter}}]
         set words [lrange $command 1 end]
         if {($action in {FindBox Find Copy Cut Paste EvalCmd Expand}) && [lindex $words 0] ne $ConsoleText} {
@@ -4924,6 +4981,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     ### Native script editor recording
     method WatchEditor {text} {
         # Only the active document has traces, and only during interface recording.
+        #  text - Text widget for the active document, or empty to detach.
         if {[info exists EditorText] && ($EditorText ne {}) && [winfo exists $EditorText]} {
             trace remove execution $EditorText {enter leave} [namespace code {my EditorCommand}]
             ::spicetracesurfer::gui::commands::Call [winfo parent $EditorText] WatchSearch {}
@@ -4945,11 +5003,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my ObserveEditor 0
     }
     method SearchChanged {args} {
+        # Schedule a script editor snapshot after a search field changes.
+        #  args - Variable name, element and operation supplied by the write trace.
         my DirtyInterface editor
     }
     method EditorCommand {command args} {
         # Capture indices before an edit invalidates insert, sel.first or end. Ignore
         # the syntax highlighter, gutter, status queries and non-selection tags.
+        #  command - Expanded text widget command.
+        #  args - Trace phase, preceded on leave by the completion code and result.
         set op [lindex $command 1]
         switch -- $op {
             insert -
@@ -5031,6 +5093,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set EditorPending {}
     }
     method EditorRange {t op command} {
+        # Resolve an edit against the original text and return a replay command or an empty result for a no-op.
+        #  t - Document text widget.
+        #  op - Text operation to translate, one of insert, delete or replace.
+        #  command - Widget command with indices and optional tagged text.
         set first [$t index [lindex $command 2]]
         if {[$t compare $first > end-1c]} {
             set first [$t index end-1c]
@@ -5064,6 +5130,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         return
     }
     method FlushEditorRun {} {
+        # Move a pending run of contiguous typing into the ordered edit queue.
         if {$EditorStart eq {}} {
             return
         }
@@ -5074,6 +5141,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method QueueEditorEdit {edit} {
         # Append a typing run in place. Preserve compound selection replacements
         # and separate undo groups without reading any unchanged document text.
+        #  edit - Replay command describing a successful insertion, deletion or replacement.
         lassign $edit group op first value
         if {($EditorStart ne {}) && ($EditorBreak || ($op ne {insert}) || ($first ne $EditorNext))} {
             my FlushEditorRun
@@ -5103,6 +5171,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         lappend EditorEdits $edit
     }
     method ObserveEditor {{emit 1}} {
+        # Drain pending edits and compare the caret, selection, search fields and viewport with the previous snapshot.
+        #  emit - True to publish changes, false to update the baseline silently.
         set t $EditorText
         if {($t eq {}) || ![winfo exists $t]} {
             return
@@ -5167,6 +5237,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set EditorViews {}
     }
     method EditorTab {operation {data {}}} {
+        # Handle tab selection, layout edits, scrolling and closing while preserving pending document edits.
+        #  operation - Kind of editor notification.
+        #  data - Event data for the layout change or close request.
         if {!$Recording || ($RecordingMode ne {interface})} {
             return
         }
@@ -5239,6 +5312,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method SampleInterface {emit} {
         # Consume each pending surface once in notification order. Any new notification
         # generated by sampling remains pending for the next boundary.
+        #  emit - True to record changes, false to synchronize the affected fields silently.
         if {![my RecordingInterface] || ![dict size $InterfaceDirty]} {
             return
         }
@@ -5300,6 +5374,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method NativeTreeCommit {} {
+        # Submit a tree rename through the session during interface recording and report whether it was handled.
         if {![my RecordingInterface]} {
             return false
         }
@@ -5309,6 +5384,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method NativeProperty {selected} {
         # Use the public commit so the validated mutation belongs to the editor action.
+        #  selected - True when a choice was explicitly selected, even if its displayed value stayed the same.
         if {![my RecordingInterface]} {
             return false
         }
@@ -5335,6 +5411,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method WatchDraft {surface entry} {
         # Temporary entries can also be edited by paste, input methods or widget commands.
         # The trace belongs to the entry command and disappears with it.
+        #  surface - Interface area containing the editor.
+        #  entry - Temporary widget whose successful edits should trigger sampling.
         set prefix [namespace code [list my DraftChanged $surface]]
         if {[list leave $prefix] ni [trace info execution $entry]} {
             trace add execution $entry leave $prefix
@@ -5342,6 +5420,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method DraftChanged {surface command code result op} {
+        # Mark the corresponding draft dirty after a successful editing command.
+        #  surface - Interface area owning the draft.
+        #  command - Expanded widget command.
+        #  code - Tcl completion code.
+        #  result - Result supplied by the execution trace.
+        #  op - Trace phase.
         if {($code == 0) && ([lindex $command 1] in {insert delete replace set current}) &&\
                     ([llength $command] > 2)} {
             my DirtyInterface $surface
@@ -5349,9 +5433,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method WatchTitleEditors {top} {
         # Splitlayout promotes existing frames to toplevels. Install the binding once per frame.
+        #  top - Main window or detached frame whose child editors may become visible.
         my ObserverBind $top <Map> [namespace code {my TitleMapped %W}]
     }
     method TitleMapped {entry} {
+        # Recognize a newly mapped inline title editor and capture its initial state.
+        #  entry - Widget receiving the map event.
         if {![winfo exists $entry] || ([winfo name $entry] ni {tabEditor titleEditor})} {
             return
         }
@@ -5359,11 +5446,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my WatchTitleEntry $entry
     }
     method WatchTitleEntry {entry} {
+        # Observe title edits and intercept Escape before splitlayout removes the entry.
+        #  entry - Live tab or pane title entry.
         my WatchDraft name $entry
         # Cancel before splitlayout destroys the entry.
         my ObserverTag $entry $TitleTag
     }
     method CancelNativeTitle {} {
+        # Flush pending title text and record cancellation while the inline editor still exists.
         if {![my RecordingInterface]} {
             return
         }
@@ -5377,6 +5467,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     ### Native menu recording
     method MenuTarget {root} {
         # Resolve only the posted model. Do not run lazy builders.
+        #  root - Posted menu model to resolve to a public replay target.
         namespace upvar ::spicetracesurfer::gui Posting posting
         if {[info exists posting($root)]} {
             set target $posting($root)
@@ -5416,6 +5507,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method MenuActivity {event} {
         # Only a known posting may own a native invocation. A callback can destroy the model.
+        #  event - Notification carrying the phase, menu model and phase-specific detail.
         lassign $event phase root detail
         if {($phase ne {finish}) && (!$Recording || ($RecordingMode ne {interface}))} {
             return
@@ -5487,6 +5579,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method DelegateMenu {method args} {
         # Release the menu owner while a resolved action (or a cancellation) is handled.
+        #  method - Session method handling the resolved action.
+        #  args - Arguments forwarded to the method.
         my RecordAction owner {menu close}
         set native [expr {$MenuAction ne {}}]
         set RecordingOwner {}
@@ -5507,6 +5601,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method OwnInterface {group operation argv} {
         # An unresolved RAW choice has no replayable opener. Keep its final data open instead.
+        #  group - Public command group.
+        #  operation - Interface operation being considered for ownership.
+        #  argv - Arguments used to distinguish queries, setters and delegated actions.
         if {($group in {dialog dropdown}) && ([my ActiveDialog] eq "$WidgetsPaths(dataPanel).rawDialect")} {
             return 0
         }
@@ -5663,6 +5760,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method ExecuteInterface {ensemble group operation argv} {
         # Stage native edits until validation succeeds. A failed Apply leaves the draft editable.
+        #  ensemble - Command ensemble implementing the operation.
+        #  group - Public command group.
+        #  operation - Operation to run and record on success.
+        #  argv - Original public arguments before replay normalization.
         set pending {}
         set before {}
         set syncDraft [expr {($group in {prefs dialog dropdown menu}) &&\
@@ -5712,6 +5813,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method RememberInterface {{group {}} {operation {}} {before {}}} {
         # Snapshot only replayable input. A page change must not consume unsubmitted field edits.
+        #  group - Command group that completed, or empty during initialization.
+        #  operation - Completed operation, if any.
+        #  before - Preference draft from before the operation.
         set window [my OpenPreferencesWindow]
         if {$window eq {}} {
             set RecordedDraft {}

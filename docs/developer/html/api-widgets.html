@@ -262,7 +262,7 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adescribe"><span class="std std-ref">describe</span></a></dt><dd><p>Return public form metadata and the current draft without changing focus.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adismiss"><span class="std std-ref">Dismiss</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adismiss"><span class="std std-ref">Dismiss</span></a></dt><dd><p>Cancel through the host when it owns the form, otherwise destroy the dialog.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adraft"><span class="std std-ref">draft</span></a></dt><dd><p>Replace the live draft without invoking the application callback.</p>
 </dd>
@@ -330,15 +330,15 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 <pre class="literal-block"><strong>MODALDIALOGOBJ ActionCommand</strong> <em>prefix ?observe? ?dirty? ?watch? ?binder?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">prefix</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">prefix</span></code></dt><dd><p>Host command prefix for form actions, or empty to resume local handling.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">observe</span></code></dt><dd><p>Not documented. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">observe</span></code></dt><dd><p>Callback for discrete changes that require immediate sampling. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">dirty</span></code></dt><dd><p>Not documented. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">dirty</span></code></dt><dd><p>Callback to flag pending edits. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">watch</span></code></dt><dd><p>Not documented. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">watch</span></code></dt><dd><p>Callback to trace an editable input. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">binder</span></code></dt><dd><p>Not documented. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">binder</span></code></dt><dd><p>Callback for registering removable event bindings. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 </dl>
 </section>
@@ -436,6 +436,7 @@ empty string for an ineligible ID. A new eligible ID selects the first value.</p
 </section>
 <section id="dismiss">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amodaldialog3a3adismiss"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">Dismiss</span></code><a class="headerlink" href="#dismiss" title="Link to this heading"></a></h3>
+<p>Cancel through the host when it owns the form, otherwise destroy the dialog.</p>
 <pre class="literal-block"><strong>MODALDIALOGOBJ Dismiss</strong></pre>
 </section>
 <section id="draft">
