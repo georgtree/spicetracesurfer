@@ -1596,6 +1596,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  dy - Vertical offset in pixels.
         set border [dict get $options border]
         set common [list -text $text -anchor $anchor -font [dict get $options font] -shadow {}]
+        if {[dict exists $options rotate]} {lappend common -rotate [dict get $options rotate]}
         my CursorMarker text ${name}:frame $track $mapx $mapy $coords {*}$common\
                 -foreground $border -background $border -padx 4 -pady 4 -xoffset $dx -yoffset $dy
         # Shrinking symmetric padding moves only the unanchored edges. Inset the anchored edges too.
@@ -1634,8 +1635,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set dashes [dict get {solid {} dashed {5 3} dotted {1 3} dashdot {5 3 1 3}} [dict get $style dashes]]
         my CursorMarker line ${prefix}line$index $track $mapx $mapy $line -outline $colour\
                 -linewidth [dict get $style linewidth] -dashes $dashes
+        set options [dict get $style tagoptions]
+        # Both ends of a horizontal arm run along the Y axis, including chart arms.
+        if {$dimension eq {y}} {dict set options rotate 90}
         if {[dict get $style showlabel]} {
-            my CursorTag ${prefix}tag$index $track $mapx $mapy $start $side $label [dict get $style tagoptions]
+            my CursorTag ${prefix}tag$index $track $mapx $mapy $start $side $label $options
         }
         if {[dict get $style showcoordinate]} {
             if {$track ne {}} {
@@ -1646,8 +1650,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             } else {
                 set text [my CursorNumber $value]
             }
-            my CursorTag ${prefix}coordinate$index $track $mapx $mapy $finish $opposite $text\
-                    [dict get $style tagoptions]
+            my CursorTag ${prefix}coordinate$index $track $mapx $mapy $finish $opposite $text $options
         }
     }
     method CursorAxisText {dimension axis value} {
@@ -4553,6 +4556,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             my refreshCursors
         } else {
             my QueueCursorLabels
+            if {[dict exists $options label] || [dict exists $options followlabel]} {
+                my measurementsChanged
+            }
         }
         return
     }
@@ -5152,6 +5158,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 incr changed
             }
         }
+        if {$changed} {my measurementsChanged}
         return $changed
     }
     method addTrace {trace {track {}}} {

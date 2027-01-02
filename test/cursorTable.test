@@ -36,20 +36,20 @@ test cursorSheet-1.1 {standalone sheet handles the last page disappearing and a 
     pack .sheet -fill both -expand true
     update
 } -body {
-    set result [list [.sheet perform tabs] [.sheet perform current] [.sheet subwidget tree]]
+    set result [list [.sheet perform tabs] [.sheet perform current] [.sheet subwidget table]]
     foreach name {First Second} {
         ::spicetracesurfer::gui::PlotWindow .graph
         set ::sheets [dict create .graph $name]
         .sheet reconcile
         [.graph cursors] add {x 1.5}
         update
-        set tree [.sheet subwidget tree]
-        lappend result [.sheet perform current] [$tree set x cursor1]
+        set table [.sheet subwidget table]
+        lappend result [.sheet perform current] [$table get [.sheet cellIndex x cursor1]]
         destroy .graph
         set ::sheets {}
         .sheet reconcile
         update
-        lappend result [winfo exists $tree] [.sheet perform tabs]
+        lappend result [winfo exists $table] [.sheet perform tabs]
     }
     .sheet reconcile
     destroy .sheet
@@ -71,19 +71,44 @@ test cursorSheet-1.2 {column widths and independent pages survive reordering and
     [.second cursors] add {x 2}
     update
 } -body {
-    set original [.sheet subwidget tree]
-    $original column cursor1 -width 191
+    set original [.sheet subwidget table]
+    $original width 1 -191
     .sheet perform select {B *}
     update
-    set result [list [[.sheet subwidget tree] set x cursor1]]
+    set result [list [[.sheet subwidget table] get [.sheet cellIndex x cursor1]]]
     .sheet perform move {B *} before {A [1]}
     .sheet perform select {A [1]}
     update
-    lappend result [.sheet perform tabs] [expr {$original eq [.sheet subwidget tree]}] \
-            [$original column cursor1 -width] [.sheet perform cell {A [1]} cursor1 x]
+    lappend result [.sheet perform tabs] [expr {$original eq [.sheet subwidget table]}] \
+            [$original width 1] [.sheet perform cell {A [1]} cursor1 x]
 } -cleanup {
     destroy .sheet .first .second
     unset -nocomplain ::sheets
-} -result {2 {{B *} {A [1]}} 1 191 1.234567891234}
+} -result {2 {{B *} {A [1]}} 1 -191 1.234567891234}
+
+test cursorSheet-1.3 {native fixed headings, row selection and widths follow surviving cursor IDs} \
+        -constraints displayAvailable -setup {
+    ::spicetracesurfer::gui::PlotWindow .graph
+    set ::sheets [dict create .graph First]
+    ::spicetracesurfer::gui::CursorTable .sheet {set ::sheets}
+    pack .sheet -fill both -expand true
+    set manager [.graph cursors]
+    $manager add {x 1}
+    $manager add {x 2}
+    update
+} -body {
+    set table [.sheet subwidget table]
+    set result [list [winfo class $table] [$table cget -titlerows] [$table cget -titlecols] [$table get 0,0]]
+    $table width 2 -194
+    $table selection set [.sheet cellIndex x cursor2]
+    $manager remove cursor1
+    .sheet reconcile
+    update
+    set index [.sheet cellIndex x cursor2]
+    lappend result [$table index $index col] [$table width 1] [$table get $index] [$table selection includes $index]
+} -cleanup {
+    destroy .sheet .graph
+    unset -nocomplain ::sheets
+} -result {Table 1 1 Measurement 1 -194 2 1}
 
 cleanupTests

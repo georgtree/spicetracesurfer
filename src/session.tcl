@@ -1054,6 +1054,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my StyleEditor
         $WidgetsPaths(properties) refreshStyle
         $WidgetsPaths(dataPanel) refreshGroupStyle
+        $WidgetsPaths(cursorTable) refreshStyle
         $WidgetsPaths(plotsPanel) setFonts -fontFamily $fontFamily -fontSize [dict get $Preferences fontSize]\
                 -fixedFontFamily $fixedFontFamily -fixedFontSize [dict get $Preferences fixedFontSize]
     }

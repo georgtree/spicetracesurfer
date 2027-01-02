@@ -7,10 +7,17 @@ previous sample index. Use `cursor step` to select another occurrence of a repea
 
 ## Measurement snapshots
 
-[CursorTable][::spicetracesurfer::gui::CursorTable] uses independent splitlayout pages and a scrollable treeview with a
-fixed measurement column. `CursorManager` computes each snapshot once per cursor, then derives the pair cells from those
+[CursorTable][::spicetracesurfer::gui::CursorTable] uses independent splitlayout pages and a read-only TkTable per page
+with a fixed header row and measurement column. `CursorManager` computes each snapshot once per cursor, then derives the pair cells from those
 same readings. The view coalesces changes at idle and redraws only the visible sheet. Scripts can query any sheet
 synchronously.
+
+Only the live sheet resolves attachment fields through PlotWindow's `axisName`, `waveformMenuLabel`
+and `trackLabels`. Keep the snapshot and row IDs unchanged. A legend edit can change a per-waveform
+caption without changing the row key, so update its text in place. Use `subwidget table` and `cellIndex row column` to inspect the
+active sheet. The legacy `subwidget tree` alias returns the same TkTable. Store column widths and
+selection by logical key so they survive column removal and session restore. During cursor motion,
+write only changed strings into the page's backing array.
 
 ## Session persistence
 
@@ -91,6 +98,9 @@ number of intersections changes. View changes only need a queued repaint, withou
 
 `CursorTag` draws a cursor-coloured text marker behind the opaque label. The two markers share text, font and
 data coordinates. Their one-pixel padding difference keeps the border aligned through zoom and track resize.
+For each horizontal guide, `CursorGuide` passes a 90-degree rotation through `CursorTag` for both
+the name and coordinate, including their frames. This also applies to polar and Smith horizontal arms.
+Vertical guides and crossing readouts remain unrotated.
 Retire the matching `:frame` marker whenever a crossing disappears.
 
 `CursorNumbers` supplies the same scalar and complex conversions to `CursorTable` and `PlotWindow`.

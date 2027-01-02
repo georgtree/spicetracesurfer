@@ -22,9 +22,9 @@ namespace eval ::workspaceTest {
             lassign $query group
             dict set state $query [::app::$group {*}[lrange $query 1 end]]
         }
-        set sheet [[::app::widget cursorTable] subwidget tree]
-        dict set state width [$sheet column #0 -width]
-        dict set state selection [$sheet selection]
+        set sheet [[::app::widget cursorTable] subwidget table]
+        dict set state width [$sheet width 0]
+        dict set state selection [$sheet curselection]
         dict set state rename [$::app::session sourceRenameEnabled [::app::sourceObject sample.csv]]
         return $state
     }
@@ -98,9 +98,9 @@ foreach storage {linked snapshot} {
         ::app::cursor table select $q
         ::app::plot focus $p
         update
-        set sheet [[::app::widget cursorTable] subwidget tree]
-        $sheet column #0 -width 197
-        $sheet selection set x
+        set sheet [[::app::widget cursorTable] subwidget table]
+        $sheet width 0 -197
+        $sheet selection set [[::app::widget cursorTable] cellIndex x cursor1]
         ::app::editor view y moveto 0.4
         set before [::workspaceTest::capture]
         ::app::session save $path -storage $storage

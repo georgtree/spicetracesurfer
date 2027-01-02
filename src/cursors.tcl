@@ -1922,12 +1922,13 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         #  pattern - Proposed numeric format.
         return [::spicetracesurfer::gui::CursorNumbers validFormat $pattern]
     }
-    variable FollowDrag Path Provider Host Layout Pages Trees Preview Pending SyncNeeded
+    variable FollowDrag Path Provider Host Layout Pages Tables Preview Pending SyncNeeded Rows Columns
     constructor {path provider {host {}}} {
         # Create a tab strip without independent add, close or rename controls.
         #  path - New frame.
         #  provider - Command returning plot paths and titles.
         #  host - Optional prefix handling cursor actions.
+        package require Tktable 2.12
         package require splitlayout
         set Path [ttk::frame $path]
         my SetCursorFormat
@@ -1935,7 +1936,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         set Provider $provider
         set Host $host
         set Pages [dict create]
-        set Trees [dict create]
+        set Tables [dict create]
         set Preview {}
         set Pending {}
         set SyncNeeded true
@@ -1955,6 +1956,29 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         if {[winfo exists $Path]} {
             bind $Path <Destroy> {}
             destroy $Path
+        }
+    }
+    method refreshStyle {} {
+        # Follow changes to the application fonts and the current ttk palette.
+        dict for {page table} $Tables {my StyleSheet $table}
+    }
+    method StyleSheet {table} {
+        # Use ordinary cell text throughout, including the waveform and track captions.
+        #  table - A page's TkTable widget.
+        set bg [ttk::style lookup Treeview -background {} white]
+        set fg [ttk::style lookup TLabel -foreground {} black]
+        set height [expr {[font metrics TkDefaultFont -linespace] + 6}]
+        $table configure -background $bg -foreground $fg -font TkDefaultFont -rowheight -$height
+        $table tag configure title -font TkDefaultFont -foreground $fg -background $bg -relief flat
+        $table tag configure heading -anchor center -font TkDefaultFont -relief flat -foreground $fg \
+                -background [ttk::style lookup TFrame -background {} $bg]
+        $table tag row heading 0
+        $table tag raise heading title
+        $table tag configure field -anchor w
+        $table tag col field 0
+        foreach tag {sel active} {
+            $table tag configure $tag -relief flat -background [ttk::style lookup Treeview -background \
+                    {selected focus} #356893] -foreground [ttk::style lookup Treeview -foreground {selected focus} white]
         }
     }
     method displayOptions {digits follow {pattern %.*g}} {
@@ -2006,9 +2030,13 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         set plots [{*}$Provider]
         dict for {window page} $Pages {
             if {![dict exists $plots $window]} {
+                set cells [[dict get $Tables $page] cget -variable]
                 $Layout deletetab $page
+                unset -nocomplain $cells
+                dict unset Rows $page
+                dict unset Columns $page
                 dict unset Pages $window
-                dict unset Trees $page
+                dict unset Tables $page
                 dict unset Preview $window
             }
         }
@@ -2047,20 +2075,27 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
             set leaf [$Layout addleaf $page]
         }
         set f [$Layout frame $leaf]
-        set tree [ttk::treeview $f.sheet -selectmode browse -height 6 -titlecolumns 1 -xscrollcommand [list $f.x set]\
-                          -yscrollcommand [list $f.y set]]
-        dict set Trees $page $tree
-        $tree heading #0 -text Measurement -anchor w
-        $tree column #0 -width 160 -minwidth 90 -stretch false
-        ttk::scrollbar $f.x -orient horizontal -command [list $tree xview]
-        ttk::scrollbar $f.y -orient vertical -command [list $tree yview]
-        grid $tree $f.y -column 1 -sticky nsew
+        set cells [info object namespace [self]]::cells$f
+        set table [::table $f.sheet -variable $cells -cols 2 -rows 2 -titlecols 1 -titlerows 1 \
+                -width 2 -height 6 -state disabled -selectmode browse -selecttype row -exportselection false \
+                -anchor e -relief flat -borderwidth 1 -highlightthickness 0 -ipadx 4 -multiline 0 \
+                -resizeborders col -drawmode slow -ellipsis … -xscrollcommand [list $f.x set] \
+                -yscrollcommand [list $f.y set]]
+        dict set Tables $page $table
+        dict set Rows $page {}
+        dict set Columns $page {}
+        my StyleSheet $table
+        $table width 0 -160 1 -145
+        bind $table <<ThemeChanged>> [namespace code [list my StyleSheet $table]]
+        ttk::scrollbar $f.x -orient horizontal -command [list $table xview]
+        ttk::scrollbar $f.y -orient vertical -command [list $table yview]
+        grid $table $f.y -column 1 -sticky nsew
         grid $f.x -column 1 -sticky ew
         grid columnconfigure $f 1 -weight 1
         ::spicetracesurfer::gui::GridScrollbar $f.y
         grid rowconfigure $f 0 -weight 1
-        bind $tree <Button-3> [namespace code [list my Popup $page %x %X %Y]]
-        bind $tree <<Copy>> [namespace code {
+        bind $table <Button-3> [namespace code [list my Popup $page %x %y %X %Y]]
+        bind $table <<Copy>> [namespace code {
             my Copy [$Layout selecttab]
             break
         }]
@@ -2088,7 +2123,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
     method Sheet {page {live false} {format string}} {
         # Build the full-precision matrix shared by display, clipboard and commands.
         #  page - Plot page.
-        #  live - Include uncommitted pointer feedback for display only.
+        #  live - Include uncommitted pointer feedback and menu captions for display only.
         #  format - Numeric list or signed text for plotted complex values.
         set window [my Window $page]
         set preview {}
@@ -2140,9 +2175,31 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
             set b [dict get $columns [dict get $pair to]]
             dict set columns $id "[dict get $pair name]  $a -> $b"
         }
+        # Resolve labels only for the visible table. Keep script, clipboard and row IDs unchanged.
+        set captions {}
+        if {$live && !$chart} {
+            set tracks [dict merge {all {All tracks}} [$window trackLabels]]
+        }
         dict for {id item} [dict merge $cursors $pairs] {
             if {[dict getdef $item orientation {}] eq {horizontal}} {
                 dict set item axis [dict getdef $item xaxis {}]
+            }
+            if {$live && [dict exists $cursors $id]} {
+                foreach key {axis yaxis} {
+                    set axis [dict getdef $item $key {}]
+                    if {$axis ne {}} {dict set item $key [$window axisName $axis]}
+                }
+                foreach key {track tracks} {
+                    if {!$chart && [dict exists $item $key]} {
+                        set names [lmap track [dict get $item $key] {dict getdef $tracks $track $track}]
+                        dict set item $key [join $names {, }]
+                    }
+                }
+                set wave [dict get $item waveform]
+                if {$wave ne {}} {
+                    if {![dict exists $captions $wave]} {dict set captions $wave [$window waveformMenuLabel $wave]}
+                    dict set item waveform [dict get $captions $wave]
+                }
             }
             dict for {field label} $rows {
                 if {[dict exists $item $field]} {
@@ -2159,9 +2216,13 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                 } else {
                     set fields $differences
                 }
+                if {$live && ![dict exists $captions $wave]} {
+                    dict set captions $wave [$window waveformMenuLabel $wave]
+                }
+                set caption [dict getdef $captions $wave $wave]
                 dict for {field label} $fields {
                     set key [list $wave $field]
-                    dict set rows $key "$wave / $label"
+                    dict set rows $key "$caption / $label"
                     if {($field eq {complex}) && ($format eq {list})} {
                         dict set cells $id $key [dict getdef $reading complexList {}]
                     } else {
@@ -2181,7 +2242,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         return [dict create columns $columns rows $rows cells $cells]
     }
     method Paint {} {
-        # Refresh the selected view in place without replacing the tree on every motion.
+        # Refresh the selected view in place without replacing the table on every motion.
         set Pending {}
         if {![winfo ismapped $Path]} {
             return
@@ -2193,38 +2254,95 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         }
         my Render $page
     }
-    method Render {page} {
-        # Populate an individual sheet before display or a scripted viewport operation.
+    method cellIndex {row column} {
+        # Translate stable keys into a TkTable index on the selected sheet.
+        #  row - Measurement key or empty for the heading.
+        #  column - Cursor or pair ID, or #0 for the field caption.
+        my Sync
+        set page [$Layout selecttab]
+        set r [lsearch -exact [linsert [dict get $Rows $page] 0 {}] $row]
+        set c [lsearch -exact [linsert [dict get $Columns $page] 0 #0] $column]
+        if {$r < 0 || $c < 0} {error "Unknown measurement column or row"}
+        return $r,$c
+    }
+    method SheetState {page} {
+        # Store widths and selection by logical key, independent of physical cell indices.
         #  page - Existing page.
-        set tree [dict get $Trees $page]
+        set table [dict get $Tables $page]
+        set state [dict create selection {}]
+        set col 0
+        foreach id [linsert [dict get $Columns $page] 0 #0] {
+            dict set state widths $id [expr {abs([$table width $col])}]
+            incr col
+        }
+        set selected [lindex [$table curselection] 0]
+        if {$selected ne {}} {
+            set row [$table index $selected row]
+            if {$row > 0} {dict set state selection [list [lindex [dict get $Rows $page] $row-1]]}
+        }
+        return $state
+    }
+    method ApplySheetState {page state} {
+        # Reattach surviving widths and the selected measurement to the current matrix.
+        #  page - Existing page.
+        #  state - Logical sheet state from an earlier render or a session archive.
+        set table [dict get $Tables $page]
+        set col 0
+        set widths {}
+        foreach id [linsert [dict get $Columns $page] 0 #0] {
+            if {[dict exists $state widths $id]} {
+                set width [dict get $state widths $id]
+                lappend widths $col [expr {-max(1,$width)}]
+            }
+            incr col
+        }
+        if {[llength $widths]} {$table width {*}$widths}
+        $table selection clear all
+        foreach key [dict get $state selection] {
+            set i [lsearch -exact [dict get $Rows $page] $key]
+            if {$i >= 0} {$table selection set [expr {$i+1}],1}
+        }
+    }
+    method Render {page} {
+        # Resize only when identities change. During a drag write only changed display strings.
+        #  page - Existing page.
+        set table [dict get $Tables $page]
+        upvar #0 [$table cget -variable] cells
         set data [my Sheet $page true list]
         set ids [dict keys [dict get $data columns]]
-        if {[$tree cget -columns] ne $ids} {
-            set widths [dict create]
-            foreach id [$tree cget -columns] {
-                dict set widths $id [$tree column $id -width]
-            }
-            $tree configure -columns $ids
-            foreach id $ids {
-                $tree column $id -anchor e -minwidth 70 -width [dict getdef $widths $id 145] -stretch false
-            }
-        }
-        dict for {id name} [dict get $data columns] {
-            $tree heading $id -text $name
-        }
         set rows [dict get $data rows]
-        if {![llength $ids]} {
-            set rows {empty {No cursors}}
-        }
-        if {[$tree children {}] ne [dict keys $rows]} {
-            $tree delete [$tree children {}]
-            dict for {key label} $rows {
-                $tree insert {} end -id $key -text $label
-            }
-        }
-        foreach key [dict keys $rows] {
-            set values [list]
+        if {![llength $ids]} {set rows {empty {No cursors}}}
+        set keys [dict keys $rows]
+        if {$ids ne [dict get $Columns $page] || $keys ne [dict get $Rows $page]} {
+            set state [my SheetState $page]
+            dict set Columns $page $ids
+            dict set Rows $page $keys
+            array unset cells *,*
+            $table configure -cols [expr {max(2,1+[llength $ids])}] -rows [expr {1+[llength $keys]}]
+            set cells(0,0) Measurement
             foreach id $ids {
+                if {[dict exists $state widths $id]} {continue}
+                set width 145
+                foreach key {waveform track tracks axis yaxis} {
+                    set caption [dict getdef $data cells $id $key {}]
+                    set width [expr {max($width, min(320, 18 + [font measure TkDefaultFont $caption]))}]
+                }
+                dict set state widths $id $width
+            }
+            my ApplySheetState $page $state
+        }
+        set col 0
+        dict for {id name} [dict get $data columns] {
+            incr col
+            if {![info exists cells(0,$col)] || $cells(0,$col) ne $name} {set cells(0,$col) $name}
+        }
+        set row 0
+        dict for {key label} $rows {
+            incr row
+            if {![info exists cells($row,0)] || $cells($row,0) ne $label} {set cells($row,0) $label}
+            set col 0
+            foreach id $ids {
+                incr col
                 set value [dict getdef $data cells $id $key {}]
                 if {$value eq {}} {
                     set value -
@@ -2235,14 +2353,13 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                     set value [my CursorComplex $value i]
                 } elseif {(![string match row* $key]) && ([lindex $key end] in {x y fraction})} {
                     set value [join [lmap number $value {my CursorNumber $number}] {, }]
-                } elseif {(![string match row* $key]) && ([lindex $key end] ni {index crossings visible locked all}) &&\
+                } elseif {(![string match row* $key]) && ([lindex $key end] ni {index crossings visible locked all axis yaxis track tracks waveform}) &&\
                                   ([string is double -strict $value])} {
                     set value [my CursorNumber $value]
                 }
-                lappend values $value
-            }
-            if {[$tree item $key -values] ne $values} {
-                $tree item $key -values $values
+                if {![info exists cells($row,$col)] || $cells($row,$col) ne $value} {
+                    set cells($row,$col) $value
+                }
             }
         }
     }
@@ -2255,19 +2372,22 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         }
         return [my perform copy $title]
     }
-    method Popup {page x X Y} {
+    method Popup {page x y X Y} {
         # Resolve the clicked column by ID and route edits to the cursor commands.
         #  page - Source page.
         #  x - Local horizontal coordinate.
+        #  y - Local vertical coordinate.
         #  X - Screen X.
         #  Y - Screen Y.
-        set tree [dict get $Trees $page]
-        set column [$tree identify column $x 0]
+        set table [dict get $Tables $page]
+        set col [$table index @$x,$y col]
+        lassign [$table bbox 0,$col] left top width height
         set id {}
-        if {$column ni {{} #0}} {
-            set id [$tree column $column -id]
+        if {$col > 0 && $left ne {} && $x >= $left && $x < $left+$width} {
+            set id [lindex [dict get $Columns $page] $col-1]
         }
         my ShowColumn $page $id $X $Y
+        return -code break
     }
     method PostColumn {title id} {
         # Validate the requested measurement column and post its menu on the visible sheet.
@@ -2275,24 +2395,24 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         #  id - Column identifier, or empty for the general menu.
         my Sync
         set page [my Page $title]
-        set tree [dict get $Trees $page]
-        if {![winfo viewable $tree]} {
+        set table [dict get $Tables $page]
+        if {![winfo viewable $table]} {
             return -code error {Reveal the measurement sheet first}
         }
-        if {($id ne {}) && ($id ni [$tree cget -columns])} {
+        if {($id ne {}) && ($id ni [dict get $Columns $page])} {
             return -code error "Unknown measurement column '$id'"
         }
-        my ShowColumn $page $id [winfo rootx $tree] [winfo rooty $tree]
+        my ShowColumn $page $id [winfo rootx $table] [winfo rooty $table]
     }
     method ShowColumn {page id X Y} {
         # Build and post the measurement menu at a screen position.
-        #  page - Measurement page containing the tree.
+        #  page - Measurement page containing the table.
         #  id - Selected column identifier, or empty for sheet actions.
         #  X - Horizontal screen coordinate.
         #  Y - Vertical screen coordinate.
-        set tree [dict get $Trees $page]
+        set table [dict get $Tables $page]
         set title [$Layout tabtitle $page]
-        set menu $tree.popup
+        set menu $table.popup
         destroy $menu
         menu $menu -tearoff false
         set copyKey [expr {[tk windowingsystem] eq {aqua} ? {Cmd+C} : {Ctrl+C}}]
@@ -2402,12 +2522,9 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         # Read existing sheets without computing new measurements.
         set state [dict create current [my perform current] pages {}]
         foreach page [$Layout tabs] {
-            set tree [dict get $Trees $page]
-            set sheet [dict create selection [$tree selection]]
-            foreach col [linsert [$tree cget -columns] 0 #0] {
-                dict set sheet widths $col [$tree column $col -width]
-            }
-            foreach axis {x y} {dict set sheet $axis [lindex [$tree ${axis}view] 0]}
+            set table [dict get $Tables $page]
+            set sheet [my SheetState $page]
+            foreach axis {x y} {dict set sheet $axis [lindex [$table ${axis}view] 0]}
             dict set state pages [$Layout tabtitle $page] $sheet
         }
         return $state
@@ -2425,20 +2542,13 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
             # An untouched, hidden sheet has no cells. Keep its first render lazy.
             if {[dict size [dict get $sheet widths]] == 1 && ![llength [dict get $sheet selection]]
                     && ![dict get $sheet x] && ![dict get $sheet y]} {
-                [dict get $Trees $page] column #0 -width [dict get $sheet widths #0]
+                my ApplySheetState $page $sheet
                 continue
             }
             my Render $page
-            set tree [dict get $Trees $page]
-            foreach col [linsert [$tree cget -columns] 0 #0] {
-                if {[dict exists $sheet widths $col]} {
-                    $tree column $col -width [dict get $sheet widths $col]
-                }
-            }
-            foreach row [dict get $sheet selection] {
-                if {[$tree exists $row]} {$tree selection add [list $row]}
-            }
-            foreach axis {x y} {$tree ${axis}view moveto [dict get $sheet $axis]}
+            set table [dict get $Tables $page]
+            my ApplySheetState $page $sheet
+            foreach axis {x y} {$table ${axis}view moveto [dict get $sheet $axis]}
         }
         set title [dict get $state current]
         if {$title in $titles} {my perform select $title}
@@ -2490,9 +2600,9 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
             }
             view {
                 my Render $page
-                set tree [dict get $Trees $page]
-                $tree ${key}view {*}[lrange $args 2 end]
-                return [$tree ${key}view]
+                set table [dict get $Tables $page]
+                $table ${key}view {*}[lrange $args 2 end]
+                return [$table ${key}view]
             }
             default {
                 return -code error "Unknown measurement table operation '$operation'"
@@ -2501,14 +2611,15 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
     }
     method subwidget {name} {
         # Resolve a child for integration and tests.
-        #  name - layout or tree for the selected sheet.
+        #  name - layout or table for the selected sheet.
         my Sync
         switch -- $name {
             layout {
                 return $Layout
             }
-            tree {
-                return [dict getdef $Trees [$Layout selecttab] {}]
+            tree -
+            table {
+                return [dict getdef $Tables [$Layout selecttab] {}]
             }
             default {
                 return -code error "Unknown cursor table subwidget '$name'"

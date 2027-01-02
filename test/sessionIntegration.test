@@ -72,6 +72,9 @@ namespace eval ::app {
         return [[widget dataPanel] subwidget treeview]
     }
     # Resolve native identities only for event targets, lifetime checks and renderer assertions.
+    proc sheetIndex {row column} {
+        return [[widget cursorTable] cellIndex $row $column]
+    }
     proc plotWindow {{title {Plot 1}}} {
         set graph [::spicetracesurfer::gui::commands::Graph $::app::session [dict create plot $title]]
         return [dict get $graph window]
@@ -7030,11 +7033,11 @@ test nativeMenu-1.5 {measurement menu uses a stable column ID and replays on its
     set id [::app::cursor add {Plot 1} -x 1]
     ::app::panel show {Cursor measurements}
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
-    lassign [$tree bbox x $id] x y
+    set sheet [[::app::widget cursorTable] subwidget table]
+    lassign [$sheet bbox [::app::sheetIndex x $id]] x y
     ::app::record start -mode interface
 } -body {
-    event generate $tree <ButtonPress-3> -x [expr {$x+15}] -y $y
+    event generate $sheet <ButtonPress-3> -x [expr {$x+15}] -y $y
     ::integration::menuKey Escape
     set commands [::app::record stop]
     ::app::menu post measurements -plot {Plot 1} -column $id
@@ -14102,12 +14105,12 @@ test trajectory-1.7 {table numeric pairs, live display, data reload and unavaila
     ::app::cursor table select $p
     update
 } -body {
-    set tree [[::app::widget cursorTable] subwidget tree]
-    set result [list [$tree set complex $id] [::app::cursor table cell $p $id complex -complexformat list]]
+    set sheet [[::app::widget cursorTable] subwidget table]
+    set result [list [$sheet get [::app::sheetIndex complex $id]] [::app::cursor table cell $p $id complex -complexformat list]]
     makeFile "freq,a\n4,1 2\n6,2 3" reload.csv
     ::app::data reload reload.csv
     update
-    lappend result [::app::cursor value $p $id status] [$tree set complex $id]
+    lappend result [::app::cursor value $p $id status] [$sheet get [::app::sheetIndex complex $id]]
     ::app::cursor move $p $id -param 5
     lappend result [dict get [::app::cursor table values $p -complexformat list] cells $id complex] \
             [dict get [::app::cursor values $p -complexformat list] $id complex]
@@ -14314,11 +14317,11 @@ test cursorScript-1.3 {popup and dialog actions record literal definitions and e
     set a [::app::cursor add $p -x 3]
     ::app::panel show {Cursor measurements}
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
+    set sheet [[::app::widget cursorTable] subwidget table]
 } -body {
     ::app::record start
-    ::testPopup $tree <ButtonPress-3> -x 10 -y 10
-    $tree.popup.row invoke Add...
+    ::testPopup $sheet <ButtonPress-3> -x 10 -y 10
+    $sheet.popup.row invoke Add...
     update
     set enabled [[grab current .app].form.script.enabled instate selected]
     set draft [::app::dialog draft]
@@ -14330,7 +14333,7 @@ test cursorScript-1.3 {popup and dialog actions record literal definitions and e
     ::app::dialog draft $draft
     ::app::dialog accept
     update
-    set result [list $enabled [$tree set row1 $a] [$tree item row1 -text] [::app::cursor row list $p]]
+    set result [list $enabled [$sheet get [::app::sheetIndex row1 $a]] [$sheet get [::app::sheetIndex row1 #0]] [::app::cursor row list $p]]
     ::app::cursor row edit $p row1
     update
     lappend result [expr {[dict get [::app::dialog draft] script] eq [dict get $draft script]}]
@@ -14345,7 +14348,7 @@ test cursorScript-1.3 {popup and dialog actions record literal definitions and e
     ::app::dialog accept
     ::app::cursor move $p $a 5
     update
-    lappend result $::moved [$tree set row1 $a] [lmap cmd [::app::record stop] {lrange $cmd 0 2}]
+    lappend result $::moved [$sheet get [::app::sheetIndex row1 $a]] [lmap cmd [::app::record stop] {lrange $cmd 0 2}]
 } -cleanup {
     unset -nocomplain ::moved
     ::app::cleanup
@@ -14392,7 +14395,7 @@ test cursorScript-1.5 {live calculations preview and cancel without dispatching 
     ::app::panel show {Cursor measurements}
     set g [[::app::plotWindow] subwidget graph]
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
+    set sheet [[::app::widget cursorTable] subwidget table]
     focus -force $g
     set x [$g axis transform x 2]
     set y [$g axis transform [$g element cget $w -mapy] 2]
@@ -14403,7 +14406,7 @@ test cursorScript-1.5 {live calculations preview and cancel without dispatching 
         event generate $g <ButtonPress-1> -x $x -y $y
         event generate $g <B1-Motion> -x $to -y $y
         update
-        lappend result [expr {[$tree set $row $a] > 4.8}] [::app::cursor table cell $p $a $row] [llength $::moves]
+        lappend result [expr {[$sheet get [::app::sheetIndex $row $a]] > 4.8}] [::app::cursor table cell $p $a $row] [llength $::moves]
         if {$cancel} {
             event generate $g <Escape>
         }
@@ -14500,6 +14503,79 @@ test cursorScript-1.8 {scripts survive renaming and release with their plot, inc
     ::app::cleanup
 } -result {{{Plot [scope]}} {} 0 1}
 
+test cursorTable-2.1 {live captions follow axes, track order and legend edits while command IDs stay stable} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::prefs set -theme plan9
+    ::app::openSample
+    set p {Plot 1}
+    set w [::app::waveform add $p {sample.csv signal}]
+    ::app::axis rename $p x Time
+    ::app::axis rename $p yAuto1 Voltage -track track1
+    ::app::waveform configure $p $w -label {V(out)}
+    set a [::app::cursor add $p -waveform $w -y 2]
+    set b [::app::cursor add $p -waveform $w -x 2 -tracks track1]
+    set c [::app::cursor add $p -x 2.5 -all]
+    ::app::panel show {Cursor measurements}
+    update
+    set sheet [[::app::widget cursorTable] subwidget table]
+} -body {
+    set result [list [$sheet get [::app::sheetIndex waveform $a]] [$sheet get [::app::sheetIndex axis $a]] [$sheet get [::app::sheetIndex yaxis $a]] \
+            [$sheet get [::app::sheetIndex track $a]] [$sheet get [::app::sheetIndex tracks $b]] [$sheet get [::app::sheetIndex tracks $c]] \
+            [list [winfo class $sheet] [$sheet cget -font] [$sheet cget -state]]]
+    $sheet width 1 -220
+    ::app::axis rename $p Voltage {Gate voltage} -track track1
+    ::app::track add $p -relative track1 -side before
+    ::app::waveform configure $p $w -label {Gate [1]}
+    update
+    lappend result [$sheet get [::app::sheetIndex yaxis $b]] [$sheet get [::app::sheetIndex track $a]] [$sheet get [::app::sheetIndex waveform $b]] \
+            [$sheet get [::app::sheetIndex [list $w y] #0]] [expr {abs([$sheet width 1])}]
+    foreach key {axis yaxis waveform track} {
+        lappend result [::app::cursor table cell $p $a $key]
+    }
+    lappend result [dict get [::app::cursor table values $p] rows [list $w y]]
+} -cleanup {
+    ::app::cleanup
+    removeFile sample.csv
+} -result [list {V(out) (line1)} Time Voltage {1st from the top (track1)} {1st from the top (track1)} \
+        {All tracks} {Table TkDefaultFont disabled} {Gate voltage} {2nd from the top (track1)} {Gate [1] (line1)} {Gate [1] (line1) / Y} \
+        220 x yAuto1 line1 track1 {line1 / Y}]
+
+test cursorReadouts-2.1 {Y guide coordinates and frames turn together on both sides and remain draggable} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set p {Plot 1}
+    set w [::app::waveform add $p {sample.csv signal}]
+    ::app::axis rename $p yAuto1 Voltage -track track1
+    ::app::prefs set -cursorGrabRadius 0
+    set a [::app::cursor add $p -waveform $w -y 2 -labelposition left]
+    ::app::cursor add $p -waveform $w -x 1.5
+    set g [::app::graph]
+    update
+} -body {
+    set result {}
+    foreach side {left right} {
+        ::app::cursor configure $p $a -labelposition $side
+        update
+        foreach part {coordinate0 coordinate0:frame tag0 tag0:frame} {
+            lappend result [expr {int([$g marker cget stsMeasure_cursor1_$part -rotate])}]
+        }
+    }
+    lappend result [expr {int([$g marker cget stsMeasure_cursor2_coordinate0 -rotate])}]
+    set x [expr {[lindex [$g track bbox track1] 0]+8}]
+    set y [expr {[$g axis transform yAuto1 2]+21}]
+    event generate $g <ButtonPress-1> -x $x -y $y
+    event generate $g <B1-Motion> -x $x -y [expr {$y+25}]
+    event generate $g <ButtonRelease-1> -x $x -y [expr {$y+25}]
+    update
+    set moved [$g axis transform yAuto1 [::app::cursor value $p $a y]]
+    lappend result [expr {abs($moved-($y-21)-25) <= 1}]
+} -cleanup {
+    ::app::cleanup
+    removeFile sample.csv
+} -result {90 90 90 90 90 90 90 90 0 1}
+
 test cursorTable-1.1 {hidden sheet exposes full precision, named pair headers and per-waveform rows} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -14533,19 +14609,19 @@ test cursorTable-1.2 {tabs retain identity through rename, move, hide, float and
     set table [::app::widget cursorTable]
     set result [list [::app::cursor table tabs]]
     ::app::cursor table select $q
-    set tree [$table subwidget tree]
+    set sheet [$table subwidget table]
     ::app::cursor table move $q before $p
     ::app::plot rename $q {Scope [A]}
     ::app::plot hide {Scope [A]}
     update
-    lappend result [::app::cursor table current] [::app::cursor table tabs] [expr {$tree eq [$table subwidget tree]}]
+    lappend result [::app::cursor table current] [::app::cursor table tabs] [expr {$sheet eq [$table subwidget table]}]
     ::app::panel undock $panel
     update
     lappend result [dict get [::app::panel info $panel] state]
     ::app::panel dock $panel
     ::app::plot remove {Scope [A]} -force
     update
-    lappend result [::app::cursor table tabs] [::app::cursor table current] [winfo exists $tree]
+    lappend result [::app::cursor table tabs] [::app::cursor table current] [winfo exists $sheet]
 } -cleanup ::app::cleanup -result {{{Plot 1} {Plot 4} {Plot 3} {Plot 2}} {Scope [A]} {{Scope [A]} {Plot 1} {Plot 4} {Plot 3}} 1 floating {{Plot 1} {Plot 4} {Plot 3}} {Plot 1} 0}
 
 test cursorTable-1.3 {live display follows cursor and pair edits without losing column widths} \
@@ -14556,24 +14632,24 @@ test cursorTable-1.3 {live display follows cursor and pair edits without losing 
     set a [::app::cursor add $p -x 1]
     set b [::app::cursor add $p -x 3]
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
+    set sheet [[::app::widget cursorTable] subwidget table]
 } -body {
-    set result [list [winfo ismapped $tree] [$tree cget -columns] [$tree set dx pair1]]
-    $tree column $a -width 172
+    set result [list [winfo ismapped $sheet] [$sheet get 0,1 0,[expr {[$sheet cget -cols]-1}]] [$sheet get [::app::sheetIndex dx pair1]]]
+    $sheet width 1 -172
     ::app::cursor move $p $b 5
     ::app::cursor pair rename $p pair1 Delay
     ::app::cursor pair reverse $p pair1
     ::app::cursor rename $p $b End
     update
-    lappend result [$tree set dx pair1] [$tree heading pair1 -text] [$tree column $a -width]
+    lappend result [$sheet get [::app::sheetIndex dx pair1]] [$sheet get 0,3] [expr {abs([$sheet width 1])}]
     ::app::cursor pair remove $p pair1
     update
-    lappend result [$tree cget -columns] [$tree exists dx]
+    lappend result [$sheet get 0,1 0,[expr {[$sheet cget -cols]-1}]] [expr {![catch {::app::sheetIndex dx pair1}]}]
     ::app::cursor remove $p $b
     ::app::cursor remove $p $a
     update
-    lappend result [$tree children {}]
-} -cleanup ::app::cleanup -result {1 {cursor1 cursor2 pair1} 2 -4 {Delay  End -> C1} 172 {cursor1 cursor2} 0 empty}
+    lappend result [$sheet get 1,0]
+} -cleanup ::app::cleanup -result {1 {C1 C2 {P1  C1 -> C2}} 2 -4 {Delay  End -> C1} 172 {C1 End} 0 {No cursors}}
 
 test cursorTable-1.4 {drag previews update pair cells without changing script queries or recording} \
         -constraints displayAvailable -setup {
@@ -14586,7 +14662,7 @@ test cursorTable-1.4 {drag previews update pair cells without changing script qu
     ::app::panel show {Cursor measurements}
     set g [[::app::plotWindow] subwidget graph]
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
+    set sheet [[::app::widget cursorTable] subwidget table]
     focus -force $g
     set x [$g axis transform x 2]
     set y [$g axis transform [$g element cget $line -mapy] 2]
@@ -14596,12 +14672,12 @@ test cursorTable-1.4 {drag previews update pair cells without changing script qu
     event generate $g <ButtonPress-1> -x $x -y $y
     event generate $g <B1-Motion> -x $to -y $y
     update
-    set result [list [expr {[$tree set y $b] > 2.4}] [expr {[$tree set dy pair1] > 1.15}] \
+    set result [list [expr {[$sheet get [::app::sheetIndex y $b]] > 2.4}] [expr {[$sheet get [::app::sheetIndex dy pair1]] > 1.15}] \
             [::app::cursor table cell $p pair1 dy]]
     event generate $g <Escape>
     event generate $g <ButtonRelease-1> -x $to -y $y
     update
-    lappend result [$tree set dy pair1] [::app::record stop]
+    lappend result [$sheet get [::app::sheetIndex dy pair1]] [::app::record stop]
 } -cleanup ::app::cleanup -result {1 1 0.75 0.75 {}}
 
 test cursorTable-1.5 {column menu uses cursor commands, copies data and records only edits} \
@@ -14613,25 +14689,25 @@ test cursorTable-1.5 {column menu uses cursor commands, copies data and records 
     ::app::cursor add $p -x 3
     ::app::panel show {Cursor measurements}
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
+    set sheet [[::app::widget cursorTable] subwidget table]
 } -body {
     ::app::record start
-    lassign [$tree bbox x $a] x y width height
-    ::testPopup $tree <ButtonPress-3> -x [expr {$x + 15}] -y $y
+    lassign [$sheet bbox [::app::sheetIndex x $a]] x y width height
+    ::testPopup $sheet <ButtonPress-3> -x [expr {$x + 15}] -y $y
     set copyKey [expr {[tk windowingsystem] eq {aqua} ? {Cmd+C} : {Ctrl+C}}]
-    if {[$tree.popup entrycget {Copy table} -accelerator] ne $copyKey} {
+    if {[$sheet.popup entrycget {Copy table} -accelerator] ne $copyKey} {
         error {Missing table copy accelerator}
     }
-    $tree.popup invoke Hide
-    [$tree.popup entrycget {Pair with} -menu] invoke C3
+    $sheet.popup invoke Hide
+    [$sheet.popup entrycget {Pair with} -menu] invoke C3
     update
     set result [list [::app::cursor pair list $p] [::app::cursor value $p $a visible]]
     ::app::cursor table view $p x moveto 1
     update
-    lassign [$tree bbox x pair2] x y width height
-    ::testPopup $tree <ButtonPress-3> -x [expr {$x + $width - 10}] -y $y
-    $tree.popup invoke {Reverse pair}
-    $tree.popup invoke {Copy table}
+    lassign [$sheet bbox [::app::sheetIndex x pair2]] x y width height
+    ::testPopup $sheet <ButtonPress-3> -x [expr {$x + $width - 10}] -y $y
+    $sheet.popup invoke {Reverse pair}
+    $sheet.popup invoke {Copy table}
     lappend result [::app::cursor table cell $p pair2 dx] [string match Measurement* [clipboard get]] \
             [lmap command [::app::record stop] {lrange $command 0 1}]
 } -cleanup ::app::cleanup -result {{pair1 pair2} false -2.0 1 {{cursor hide} {cursor pair} {cursor pair}}}
@@ -14651,7 +14727,7 @@ test cursorTable-1.6 {graph shortcut reveals the matching sheet and keeps its cu
     [[$w subwidget contextMenu] entrycget Cursors -menu] invoke {Show measurements}
     update
     set table [::app::widget cursorTable]
-    list [winfo ismapped $table] [::app::cursor table current] [[$table subwidget tree] set x cursor1] \
+    list [winfo ismapped $table] [::app::cursor table current] [[$table subwidget table] get [$table cellIndex x cursor1]] \
             [::app::cursor table cell {Plot 1} cursor1 x]
 } -cleanup ::app::cleanup -result {1 {Plot 2} 2 1.0}
 
@@ -14746,10 +14822,10 @@ test cursorProperties-1.4 {both context menus reveal the same sheet without reco
     set result [list [::app::session propertytarget]]
     ::app::session properties plot $p
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
-    lassign [$tree bbox x $a] x y
-    ::testPopup $tree <ButtonPress-3> -x [expr {$x + 15}] -y $y
-    $tree.popup invoke Properties...
+    set sheet [[::app::widget cursorTable] subwidget table]
+    lassign [$sheet bbox [::app::sheetIndex x $a]] x y
+    ::testPopup $sheet <ButtonPress-3> -x [expr {$x + 15}] -y $y
+    $sheet.popup invoke Properties...
     update
     lappend result [::app::session propertytarget] [::app::record stop]
 } -cleanup ::app::cleanup -result {{cursor {Plot 1} cursor1} {cursor {Plot 1} cursor1} {}}
@@ -15016,8 +15092,8 @@ test cursorCrossing-1.4 {property, formatted lists, plot menu and marker cleanup
     ::app::session editproperty crossing
     ::app::session commitproperty all
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
-    set result [list [$tree set y $a] [$tree set crossings $a] [llength [$g marker names stsMeasure_*extra*]]]
+    set sheet [[::app::widget cursorTable] subwidget table]
+    set result [list [$sheet get [::app::sheetIndex y $a]] [$sheet get [::app::sheetIndex crossings $a]] [llength [$g marker names stsMeasure_*extra*]]]
     ::testPopup $g <ButtonPress-3> -x 100 -y 100
     [$menu entrycget C1 -menu] invoke {Previous crossing}
     update
@@ -15169,7 +15245,10 @@ test cursorReadouts-1.2 {chart coordinates keep their meaning when crosshair for
         update
         lappend result [$g marker cget stsMeasure_cursor1_coordinate0 -anchor] \
                 [$g marker cget stsMeasure_cursor1_coordinate1 -anchor] [$g marker cget stsMeasure_cursor1_coordinate0 -text] \
-                [$g marker cget stsMeasure_cursor1_coordinate1 -text]
+                [$g marker cget stsMeasure_cursor1_coordinate1 -text] \
+                [lmap part {tag0 coordinate0 tag1 tag1:frame coordinate1 coordinate1:frame} {
+                    expr {int([$g marker cget stsMeasure_cursor1_$part -rotate])}
+                }]
         if {$type eq {polar}} {
             set modes {complex *z=* polardegrees {*angle=*deg*}}
         } else {
@@ -15190,7 +15269,7 @@ test cursorReadouts-1.2 {chart coordinates keep their meaning when crosshair for
 } -cleanup {
     ::app::cleanup
     removeFile guide.csv
-} -result {n e 0.25 -j0.125 1 1 {} 1 n e 0.25 -j0.125 1 1 {} 1}
+} -result {n e 0.25 -j0.125 {0 0 90 90 90 90} 1 1 {} 1 n e 0.25 -j0.125 {0 0 90 90 90 90} 1 1 {} 1}
 
 test cursorReadouts-format-1.1 {live precision changes update both orientations and every crossing} \
         -constraints displayAvailable -setup {
@@ -15201,7 +15280,7 @@ test cursorReadouts-format-1.1 {live precision changes update both orientations 
     set b [::app::cursor add $p -y 3 -waveform $wave]
     ::app::panel show {Cursor measurements}
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
+    set sheet [[::app::widget cursorTable] subwidget table]
 } -body {
     set result {}
     foreach {pattern digits} {engineering 1 engineering 3 %.2f 6} {
@@ -15209,16 +15288,16 @@ test cursorReadouts-format-1.1 {live precision changes update both orientations 
         update
         foreach id [list $a $b] key {x y} {
             set text [$g marker cget stsMeasure_${id}_coordinate0 -text]
-            lappend result [expr {[lindex [split $text =] end] eq [$tree set $key $id]}]
+            lappend result [expr {[lindex [split $text =] end] eq [$sheet get [::app::sheetIndex $key $id]]}]
         }
         set hits {}
         foreach index {0 1 2} {
             set text [$g marker cget stsMeasure_${a}_crossing${index}_$wave -text]
             lappend hits [lindex [split $text =] end]
         }
-        lappend result [expr {[join $hits {, }] eq [$tree set y $a]}] [lindex $hits end]
+        lappend result [expr {[join $hits {, }] eq [$sheet get [::app::sheetIndex y $a]]}] [lindex $hits end]
         set text [$g marker cget stsMeasure_${b}_crossing0_$wave -text]
-        lappend result [expr {[lindex [split $text =] end] eq [$tree set x $b]}]
+        lappend result [expr {[lindex [split $text =] end] eq [$sheet get [::app::sheetIndex x $b]]}]
     }
     lappend result [::app::cursor value $p $a y]
 } -cleanup ::app::closeLoop -result {1 1 1 7.0e+00 1 1 1 1 7.000e+00 1 1 1 1 7.00 1 {2.0 3.0 7.0}}
@@ -15262,15 +15341,15 @@ test cursorOptions-1.1 {Tcl and engineering formats change display only} -constr
     set row [::app::cursor row add $p Raw {return 1.2345678}]
     ::app::panel show {Cursor measurements}
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
+    set sheet [[::app::widget cursorTable] subwidget table]
 } -body {
     set result {}
     foreach pattern {%.6f %.2e eng:%.2f engineering} {
         ::app::prefs set -cursorDigits 2 -cursorFormat $pattern
         update
-        lappend result [$tree set x $a]
+        lappend result [$sheet get [::app::sheetIndex x $a]]
     }
-    lappend result [$tree set x $b] [$tree set x $c] [$tree set $row $a] \
+    lappend result [$sheet get [::app::sheetIndex x $b]] [$sheet get [::app::sheetIndex x $c]] [$sheet get [::app::sheetIndex $row $a]] \
             [expr {[::app::cursor table cell $p $a x] == 0.0000123456}]
     foreach bad {%s %g%g %1000000f eng:%.2e %n} {
         lappend result [catch {::app::prefs set -cursorFormat $bad}]
@@ -15376,18 +15455,18 @@ test cursorMenus-1.1 {plot and measurement menus share group visibility and reco
     ::app::panel show {Cursor measurements}
     ::app::cursor table select $p
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
+    set sheet [[::app::widget cursorTable] subwidget table]
 } -body {
     set result {}
     ::app::record start
-    foreach widget [list $g $tree $tree $g] label {Hide Show Hide Show} {
+    foreach widget [list $g $sheet $sheet $g] label {Hide Show Hide Show} {
         update
         if {$widget eq $g} {
             ::testPopup $g <ButtonPress-3> -x 100 -y 100
             $menu invoke "$label all cursors"
         } else {
-            ::testPopup $tree <ButtonPress-3> -x 10 -y 10
-            $tree.popup invoke "$label all cursors"
+            ::testPopup $sheet <ButtonPress-3> -x 10 -y 10
+            $sheet.popup invoke "$label all cursors"
         }
         lappend result [expr {!![::app::cursor configure $p $a -visible]}] [expr {!![::app::cursor configure $p $b -visible]}]
     }
@@ -15407,7 +15486,7 @@ test cursorMenus-1.2 {both menus prompt once, cancellation preserves pairs and a
     ::app::panel show {Cursor measurements}
     ::app::cursor table select $p
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
+    set sheet [[::app::widget cursorTable] subwidget table]
 } -body {
     ::app::record start
     ::testPopup $g <ButtonPress-3> -x 100 -y 100
@@ -15415,12 +15494,12 @@ test cursorMenus-1.2 {both menus prompt once, cancellation preserves pairs and a
     $menu invoke {Remove all cursors}
     set result [list [::app::cursor list $p] [::app::cursor pair list $p] [::app::record commands]]
     update
-    ::testPopup $tree <ButtonPress-3> -x 10 -y 10
+    ::testPopup $sheet <ButtonPress-3> -x 10 -y 10
     after 80 {
         ::app::dialog remember true
         ::app::dialog answer yes
     }
-    $tree.popup invoke {Remove all cursors}
+    $sheet.popup invoke {Remove all cursors}
     update
     lappend result [::app::cursor list $p] [::app::cursor pair list $p] [::app::record stop] \
             [::app::prefs get -key confirmAllCursorsRemoval] [::app::prefs get -key confirmPlotRemoval]
@@ -15457,7 +15536,7 @@ test cursorMenus-1.4 {plot and table menus share lock actions with direct comman
     ::app::panel show {Cursor measurements}
     ::app::cursor table select $p
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
+    set sheet [[::app::widget cursorTable] subwidget table]
 } -body {
     ::app::cursor lock $p $a
     ::app::record start
@@ -15465,8 +15544,8 @@ test cursorMenus-1.4 {plot and table menus share lock actions with direct comman
     $menu invoke {Lock all cursors}
     update
     set result [list [::app::cursor configure $p $b -locked]]
-    ::testPopup $tree <ButtonPress-3> -x 10 -y 10
-    $tree.popup invoke {Unlock all cursors}
+    ::testPopup $sheet <ButtonPress-3> -x 10 -y 10
+    $sheet.popup invoke {Unlock all cursors}
     lappend result [::app::record stop] [::app::cursor lock $p -all] [::app::cursor lock $p -all]
     ::app::cursor unlock $p $a
     lappend result [::app::cursor unlock $p -all] [::app::cursor configure $p $b -visible]
@@ -15511,8 +15590,8 @@ test cursorOptions-1.5 {polar and Smith labels, formatted complex components and
         set a [::app::cursor add $p -waveform $w -index 0]
         ::app::cursor table select $p
         update
-        set tree [[::app::widget cursorTable] subwidget tree]
-        lappend result [$tree set complex $a] [$g marker cget stsMeasure_cursor1_tag0 -anchor] \
+        set sheet [[::app::widget cursorTable] subwidget table]
+        lappend result [$sheet get [::app::sheetIndex complex $a]] [$g marker cget stsMeasure_cursor1_tag0 -anchor] \
                 [$g marker cget stsMeasure_cursor1_tag1 -anchor]
         ::app::cursor configure $p $a -labelposition topright
         update
@@ -15520,8 +15599,8 @@ test cursorOptions-1.5 {polar and Smith labels, formatted complex components and
         ::app::cursor configure $p $a -labelposition inherit
         ::app::cursor hide $p $a
         update
-        ::testPopup $tree <ButtonPress-3> -x 10 -y 10
-        $tree.popup invoke {Summon all cursors}
+        ::testPopup $sheet <ButtonPress-3> -x 10 -y 10
+        $sheet.popup invoke {Summon all cursors}
         update
         lappend result [$g marker cget stsMeasure_cursor1_tag1 -anchor]
     }
@@ -15545,8 +15624,8 @@ test cursorOptions-1.6 {restored appearance and table format follow the theme on
     update
 } -body {
     set light [::app::cursor configure $p $a -color]
-    set tree [[::app::widget cursorTable] subwidget tree]
-    set result [list [$tree set x $a] [::app::cursor configure $p $a -labelposition] \
+    set sheet [[::app::widget cursorTable] subwidget table]
+    set result [list [$sheet get [::app::sheetIndex x $a]] [::app::cursor configure $p $a -labelposition] \
             [::app::prefs get -key cursorChartLabelPosition] [::app::cursor configure $p $b -color]]
     ::app::prefs set -theme dark
     update
@@ -15628,8 +15707,8 @@ test cursorPrefs-1.2 {preference page applies live guide and table settings with
             -cursorShowCoordinate false -cursorShowCrossings false
     ::app::prefs accept
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
-    set result [list [$tree set x $a] [$tree set $row $a] [::app::cursor table cell $p $a x] \
+    set sheet [[::app::widget cursorTable] subwidget table]
+    set result [list [$sheet get [::app::sheetIndex x $a]] [$sheet get [::app::sheetIndex $row $a]] [::app::cursor table cell $p $a x] \
             [$g marker names stsMeasure_*] [$g marker cget stsMeasure_cursor1_line0 -linewidth]]
     ::app::prefs set -cursorShowLabels true -cursorShowPoints true -cursorShowCoordinate true -cursorShowCrossings true
     update
@@ -15963,10 +16042,10 @@ test cursorScope-1.3 {scope preference, resolved recording, both menus and Inspe
     ::app::panel show {Cursor measurements}
     ::app::cursor table select $p
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
-    lassign [$tree bbox x $a] x y width height
-    ::testPopup $tree <ButtonPress-3> -x [expr {$x + 10}] -y [expr {$y + 5}]
-    [$tree.popup entrycget Tracks -menu] invoke {All tracks}
+    set sheet [[::app::widget cursorTable] subwidget table]
+    lassign [$sheet bbox [::app::sheetIndex x $a]] x y width height
+    ::testPopup $sheet <ButtonPress-3> -x [expr {$x + 10}] -y [expr {$y + 5}]
+    [$sheet.popup entrycget Tracks -menu] invoke {All tracks}
     lappend result [::app::cursor value $p $a tracks]
 } -cleanup ::app::cleanup -result {track2 track2 {cursor configure {Plot 1} cursor1 -tracks {track2 track1}} {track2 track1} track1 all}
 
@@ -16126,10 +16205,10 @@ test pairProperties-1.3 {both menus reach the same hidden pair without recording
     update
     ::app::cursor table view $p x moveto 1
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
-    lassign [$tree bbox x pair1] x y width height
-    ::testPopup $tree <ButtonPress-3> -x [expr {$x + $width - 10}] -y $y
-    $tree.popup invoke Properties...
+    set sheet [[::app::widget cursorTable] subwidget table]
+    lassign [$sheet bbox [::app::sheetIndex x pair1]] x y width height
+    ::testPopup $sheet <ButtonPress-3> -x [expr {$x + $width - 10}] -y $y
+    $sheet.popup invoke Properties...
     update
     lappend result [::app::session propertytarget] [::app::record stop]
 } -cleanup ::app::cleanup -result {{pair {Plot 1} pair1} {top bottom hidden inherit} {pair {Plot 1} pair1} {}}
@@ -16201,13 +16280,13 @@ test cursorPairLabel-1.1 {table captions, live drag, cancellation, reversal and 
     set b [::app::cursor add $p -x 2.75 -waveform $w]
     ::app::panel show {Cursor measurements}
     update
-    set tree [[::app::widget cursorTable] subwidget tree]
+    set sheet [[::app::widget cursorTable] subwidget table]
     set box stsMeasure_pair1_box
     focus -force $g
 } -body {
     set text [$g marker cget $box -text]
-    set result [list [$tree item dx -text] [$tree item dy -text] [$tree item reciprocal -text] \
-            [expr {$text eq "P1\nΔX=[$tree set dx pair1]\nΔY=[$tree set dy pair1]"}] [$g marker cget $box -anchor]]
+    set result [list [$sheet get [::app::sheetIndex dx #0]] [$sheet get [::app::sheetIndex dy #0]] [$sheet get [::app::sheetIndex reciprocal #0]] \
+            [expr {$text eq "P1\nΔX=[$sheet get [::app::sheetIndex dx pair1]]\nΔY=[$sheet get [::app::sheetIndex dy pair1]]"}] [$g marker cget $box -anchor]]
     set x [$g axis transform x 1.25]
     set y [$g axis transform [$g element cget $w -mapy] 2]
     event generate $g <ButtonPress-1> -x $x -y $y

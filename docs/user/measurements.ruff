@@ -201,7 +201,9 @@ sits opposite the cursor name, even when the name is hidden. Changing the name p
 
 Both Cartesian guide and crossing labels use the mapped axis name. For example, a vertical guide can show
 `Sweep(h)=1.5` at its end and `Voltage(v)=3.3` at a crossing. The suffixes `(h)` and `(v)` identify the horizontal
-and vertical axes. Renaming an axis updates both labels. Choose **All** crossings to
+and vertical axes. On a horizontal guide, both the cursor name and the Y coordinate rotate 90 degrees
+at the plot edges. You can drag either label. Crossing values remain horizontal.
+Renaming an axis updates both labels. Choose **All** crossings to
 see each hit. With all waveforms attached, hidden waveforms do not get a dot or a value. The name, coordinate,
 dot and crossing value have independent switches in **Preferences → Cursors** and the cursor's Inspector sheet.
 
@@ -546,7 +548,8 @@ waveform ID, including individual snapped X values.
 ### Polar and Smith measurement cursors
 
 On a polar or Smith chart the cross follows an anchor waveform. Its vertical and horizontal guides carry the same label
-at two edges, initially top and right. The intersection is the plotted complex value, which is the reflection
+at two edges, initially top and right. The horizontal arm displays both its name and imaginary value vertically.
+The vertical arm keeps both labels horizontal. The intersection is the plotted complex value, which is the reflection
 coefficient Gamma on a Smith chart. The independent mouse crosshairs pause during a drag. This feature requires RBC with
 `element evaluate`.
 
@@ -623,7 +626,8 @@ panel hide {Cursor measurements}
 
 Each plot has its own tab, including hidden and floating plots. Tabs follow plot renames. Removing a plot removes its
 sheet. Drag tabs to reorder them independently of the plots. Switching sheets leaves the plot layout unchanged. Each
-page retains its own column widths and scroll position.
+page retains its own column widths and scroll position. The read-only TkTable keeps the header row and measurement
+column visible while scrolling. All cells use the regular font.
 
 Each cursor has one column. Directed pairs follow the cursors, with both endpoint names in the heading. ΔX and
 ΔY are destination minus origin. The remaining pair rows show absolute differences, reciprocal time or frequency,
@@ -631,6 +635,15 @@ slope, ratios and gain. The waveform, axis, track, sample and status rows descri
 an undefined or inapplicable value. Hidden cursors remain in the table. All-waveform cursors add rows per waveform,
 including individual snapped positions. For a pair involving an all-waveform cursor, per-waveform results use matching
 element IDs.
+
+The sheet uses the public axis names, such as **Time** and **Voltage**. An unnamed axis falls back
+to its graph ID. Waveforms use the legend label and element ID, for example **V(out) (line1)**.
+Tracks use their current position and ID, for example **1st from the top (track1)**. The **Tracks**
+row shows a vertical cursor's scope, while **Track** identifies the attached waveform's track or
+the horizontal guide's track. Resize a column to see a long caption.
+
+These captions affect the displayed sheet only. The commands `cursor table values`, `cursor table cell`
+and `cursor table copy` retain the original identifiers for scripts and exported tables.
 
 By default, dragging a cursor selects its live sheet while the pane is visible. The sheet previews the cursor and
 dependent pairs together. Escape restores the original measurements. Commands and clipboard copies always use committed
