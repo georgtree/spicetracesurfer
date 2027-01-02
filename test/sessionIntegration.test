@@ -243,6 +243,190 @@ proc ::integration::scriptSetup {} {
 }
 
 ### Session archive layout reconstruction
+test sessionPlot-1.1 {tracks, margins, policies, explicit vectors, controls and styles round trip} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} plots.sts]]
+    set session [::app::setup]
+    set p {Plot 1}
+} -body {
+    ::app::openSample
+    ::app::evaluate {derive doubled {2*[trace sample.csv signal]}}
+    set t [::app::track add $p]
+    ::app::track add $p -relative $t -side before
+    ::app::track remove $p track1
+    ::app::plot configure $p -trackscroll true -tracklegendmode both -plotgrid off
+    ::app::axis add $p -side top -name Sweep
+    foreach id [::app::track list $p] {
+        ::app::axis add $p -side right -name Power -track $id
+    }
+    ::app::axis configure $p Power -track $t -title Watts -min 1 -max 100 -logscale true -descending true \
+            -stepsize 2 -subdivisions 4 -rotate 45 -ticklength 6 -linewidth 2 -titlealternate true
+    ::app::track configure $p $t -weight 2 -height 321 -minheight 55 -grid on -gridx Sweep -gridy Power \
+            -legend on -legendposition sw
+    set a [::app::waveform add $p {sample.csv signal}]
+    set b [::app::waveform add $p {calculation doubled} -track $t -xvector {sample.csv time}]
+    set c [::app::waveform add $p {sample.csv signal} -track $t]
+    ::app::waveform remove $p -waveforms $a
+    ::app::waveform axis $p -x Sweep -y Power -waveforms $b
+    ::app::waveform configure $p $b -label {A [B]} -color #123456 -dashes {4 2} -symbol diamond -pixels 9
+    ::app::waveform hide $p -waveforms $c
+    ::app::waveform select $p $b
+    update
+    set query {
+        list [::app::plot configure $p] [::app::track list $p] [::app::track info $p $t] \
+                [dict remove [::app::axis info $p Power -track $t] limits] [::app::view get $p] \
+                [::app::waveform info $p $b] [::app::waveform info $p $c] [[::app::graph] element show]
+    }
+    set before [eval $query]
+    $archive save $session
+    ::app::cleanup
+    set session [::app::setup false -noconfig -session [$archive path]]
+    if {[eval $query] ne $before} {error "Before: $before\nAfter: [eval $query]"}
+    ::app::axis rename $p Power Output -track $t
+    ::app::axis rename $p Sweep Input
+    list [::app::track list $p] [dict get [::app::axis info $p Output -track $t] title] \
+            [dict get [::app::axis info $p Input] title] [::app::waveform add $p {sample.csv signal}] \
+            [::app::track add $p] [::app::evaluate {[trace calculation doubled] range 0 end}]
+} -cleanup {
+    $archive destroy
+    removeFile plots.sts
+    ::app::cleanup
+} -result {{track3 track2} Watts Input line1 track1 {2.0 4.0 6.0}}
+
+test sessionPlot-1.2 {rebind RAW projections by ID twice without creating additional calculations} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} rawplots.sts]]
+    set session [::app::setup]
+    set p {Plot 1}
+} -body {
+    ::app::data open $::app::fixture
+    set lines [::app::waveform add $p {ac_multiplot.raw plot0 v(1)}]
+    set sweep {ac_multiplot.raw plot0 frequency}
+    lappend lines {*}[::app::waveform add $p $sweep -xvector $sweep]
+    set before [lmap line $lines {::app::waveform info $p $line}]
+    set result {}
+    foreach pass {1 2} {
+        $archive save $session
+        lappend result [dict size [dict get [$archive inspect] traces]]
+        ::app::cleanup
+        set session [::app::setup false -noconfig -session [$archive path]]
+        lappend result [expr {$before eq [lmap line $lines {::app::waveform info $p $line}]}]
+    }
+    set extra [dict get [::app::axis info $p yExtra1] kind]
+    ::app::waveform remove $p -waveforms $lines
+    list $extra [catch {::app::axis info $p yExtra1}] [expr {[lindex $result 0] == [lindex $result 2]}] [lindex $result 1] [lindex $result 3] \
+            [::app::waveform add $p {ac_multiplot.raw plot0 v(1)}]
+} -cleanup {
+    $archive destroy
+    removeFile rawplots.sts
+    ::app::cleanup
+} -result {extra 1 1 1 1 {line1 line2}}
+
+test sessionPlot-1.3 {hidden and floating charts retain complex sweeps and real coordinate policies} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} charts.sts]]
+    set session [::app::setup]
+} -body {
+    ::app::data open [makeFile "theta,r,z\n90,0.5,75 0\n180,0.2,50 0" charts.csv]
+    set charts {}
+    set chartState {}
+    foreach type {polar smith} {
+        set p [::app::plot add -type $type]
+        lappend charts $p
+        set a [::app::waveform add $p {charts.csv r}]
+        set b [::app::waveform add $p {charts.csv z}]
+        ::app::waveform configure $p $a -datacoordinates polar -angleunits degrees
+        ::app::waveform configure $p $b -paraminterpolation log
+        if {$type eq {smith}} {
+            ::app::plot configure $p -z0 75
+            ::app::waveform configure $p $b -cdataformat impedance -z0 25
+            ::app::plot hide $p
+        } else {
+            ::app::view zoom $p 0.5
+            ::app::plot undock $p
+        }
+        dict set chartState $p [list [::app::waveform info $p $a] [::app::waveform info $p $b] [::app::view get $p]]
+    }
+    ::app::tab add
+    set tab [::app::tab current]
+    $archive save $session
+    ::app::cleanup
+    set session [::app::setup false -noconfig -session [$archive path]]
+    set result [list [expr {[::app::tab current] eq $tab}]]
+    foreach p $charts {
+        set after [list [::app::waveform info $p $a] [::app::waveform info $p $b] [::app::view get $p]]
+        if {[dict get $chartState $p] ne $after} {error "Before: [dict get $chartState $p]\nAfter: $after"}
+        lappend result [dict get [::app::plot info $p] state]
+    }
+    set result
+} -cleanup {
+    $archive destroy
+    removeFile charts.sts
+    ::app::cleanup
+} -result {1 floating hidden}
+
+test sessionPlot-1.4 {invalid references abort cleanly and pre-contents archives still open empty} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} damaged.sts]]
+    set session [::app::setup]
+} -body {
+    ::app::openSample
+    ::app::waveform add {Plot 1} {sample.csv signal}
+    $archive save $session
+    ::app::cleanup
+    set original [$archive inspect]
+    set frame [lindex [dict keys [dict get $original layout plots types]] 0]
+    set prior [lsort [::rbc::vector names]]
+    set result {}
+    foreach field {y mapy edits legacy} {
+        set data $original
+        if {$field eq {legacy}} {
+            dict unset data layout plots contents
+        } elseif {$field eq {edits}} {
+            dict set data layout plots contents $frame lines line1 edits {command bogus}
+        } else {
+            dict set data layout plots contents $frame lines line1 $field bogus
+        }
+        set path [makeFile $data damaged.txt]
+        file delete [$archive path]
+        zipfs lmkzip [$archive path] [list $path manifest.tcldict]
+        if {$field eq {legacy}} {
+            set session [::app::setup false -noconfig -session [$archive path]]
+            lappend result [::app::waveform list {Plot 1}] [::app::waveform add {Plot 1} {sample.csv signal}]
+        } else {
+            set code [catch {::spicetracesurfer::gui::Session new [toplevel .broken] -noconfig -session [$archive path]}]
+            update
+            lappend result $code [winfo exists .broken] [expr {[lsort [::rbc::vector names]] eq $prior}] \
+                    [info commands ::app::session]
+        }
+    }
+    set result
+} -cleanup {
+    catch {destroy .broken}
+    $archive destroy
+    removeFile damaged.sts
+    removeFile damaged.txt
+    ::app::cleanup
+} -result {1 0 1 {} 1 0 1 {} 1 0 1 {} {} line1}
+
+test sessionPlot-1.5 {unowned vectors cannot silently replace a working archive} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} unowned.sts]]
+    set session [::app::setup]
+} -body {
+    ::app::openSample
+    ::app::waveform add {Plot 1} {sample.csv signal}
+    $archive save $session
+    set before [$archive inspect]
+    [::app::graph] element configure line1 -ydata {2 4 6}
+    list [catch {$archive save $session} msg] [string match {*unregistered y vector*} $msg] \
+            [expr {[$archive inspect] eq $before}]
+} -cleanup {
+    $archive destroy
+    removeFile unowned.sts
+    ::app::cleanup
+} -result {1 1 1}
+
 test sessionLayout-1.1 {reconstruct the three managers and reconnect live commands after a fresh startup} \
         -constraints displayAvailable -setup {
     set archive [::spicetracesurfer::SessionFile new [makeFile {} workspace.sts]]

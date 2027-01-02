@@ -32,9 +32,8 @@ oo::class create ::spicetracesurfer::SessionFile {
         try {
             file mkdir [file join $dir vectors]
             if {[info object isa typeof $subject ::spicetracesurfer::gui::Session]} {
-                lassign [namespace inscope [info object namespace $subject] {my SessionSnapshot}] evaluator layout
-                set manifest [my Snapshot $dir $evaluator]
-                dict set manifest layout $layout
+                set evaluator [namespace inscope [info object namespace $subject] {my SessionEvaluator}]
+                set manifest [my Snapshot $dir $evaluator $subject]
             } else {
                 set manifest [my Snapshot $dir $subject]
             }
@@ -89,10 +88,11 @@ oo::class create ::spicetracesurfer::SessionFile {
             zipfs unmount $root
         }
     }
-    method Snapshot {dir evaluator} {
+    method Snapshot {dir evaluator {session {}}} {
         # Assign all identities before resolving links, which may contain cycles.
         # dir - Temporary directory for archive members.
         # evaluator - Borrowed evaluator to snapshot.
+        # session - Optional GUI owner sharing this trace identity map.
         if {![info object isa typeof $evaluator ::spicetracesurfer::Evaluator]} {error "Expected an Evaluator"}
         namespace inscope [info object namespace $evaluator] {my CheckIdle save}
         set sources {}
@@ -142,9 +142,13 @@ oo::class create ::spicetracesurfer::SessionFile {
             }
             dict set traces $id $t
         }
-        return [dict create format SpiceTraceSurfer version 1 storage linked byteorder $::tcl_platform(byteOrder)\
+        set manifest [dict create format SpiceTraceSurfer version 1 storage linked byteorder $::tcl_platform(byteOrder)\
                 sources $entries aliases $aliases resultalias [$evaluator configure -resultalias]\
                 defaultaxis [$evaluator configure -defaultaxis] plots $plots traces $traces]
+        if {$session ne {}} {
+            dict set manifest layout [namespace inscope [info object namespace $session] [list my SessionSnapshot $ids]]
+        }
+        return $manifest
     }
     method SourceRecord {source} {
         # Capture acquisition settings and check that the original file has not changed.

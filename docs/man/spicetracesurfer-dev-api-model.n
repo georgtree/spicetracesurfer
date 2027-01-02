@@ -233,7 +233,7 @@ spicetracesurfer-dev-api-model \- Data model API
 .br
 \fBSESSIONFILEOBJ save\fP \fIsubject\fP
 .br
-\fBSESSIONFILEOBJ Snapshot\fP \fIdir evaluator\fP
+\fBSESSIONFILEOBJ Snapshot\fP \fIdir evaluator ?session?\fP
 .br
 \fBSESSIONFILEOBJ SourceRecord\fP \fIsource\fP
 .br
@@ -3595,7 +3595,7 @@ Absolute path to the saved archive\&.
 .PP
 Assign all identities before resolving links, which may contain cycles\&.
 .RS 4n
-\fBSESSIONFILEOBJ Snapshot\fP \fIdir evaluator\fP
+\fBSESSIONFILEOBJ Snapshot\fP \fIdir evaluator ?session?\fP
 .br
 .RE
 .PP
@@ -3607,6 +3607,9 @@ Temporary directory for archive members\&.
 .TP
 evaluator
 Borrowed evaluator to snapshot\&.
+.TP
+session
+Optional GUI owner sharing this trace identity map\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n

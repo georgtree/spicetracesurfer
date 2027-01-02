@@ -52,6 +52,11 @@ Use the evaluator and the source collections for subsequent live queries. The `c
 the IDs accepted under the stale policy. The `layout` method returns the optional GUI dictionary or an
 empty value. Inspecting or loading the model alone never constructs Tk widgets.
 
+SessionFile passes the completed trace ID map to the GUI during the same save. PlotsPanel indexes
+`getLoadedVector` results once for all windows. This avoids loading unrelated RAW traces and avoids
+scanning every trace for each waveform. A line references two model records, so repeated plots of one
+calculation share its binary payload. The runtime vector index is discarded after capture.
+
 Create restored vectors in the calculation source namespace so destroying the archive handle leaves them
 intact. The model checks for active evaluations before destruction, then releases its evaluator and each
 distinct loaded source once. Any additional sources attached later remain the caller's responsibility.

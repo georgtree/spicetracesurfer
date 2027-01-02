@@ -598,6 +598,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         foreach action $actions {
             my $action
         }
+        if {$layout ne {}} {
+            # Apply inherited preferences and the current theme before rebuilding automatic pens.
+            $WidgetsPaths(plotsPanel) restoreContents [$LoadedModel traces]
+        }
         wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [namespace code {my Close}]
         my ShowWindow [dict getdef $layout maximized [dict get $Preferences winMaximized]]
         trace add execution ::tkcon::WriteError enter [namespace code {my ConsoleError}]
@@ -1306,9 +1310,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         place $tool -relwidth 1 -relheight 1
     }
-    method SessionSnapshot {} {
-        # Return the borrowed evaluator and the GUI state captured at this save boundary.
+    method SessionEvaluator {} {
+        # Check the GUI evaluation guard before saving any samples.
         if {$Evaluating} {error "Cannot save the session during evaluation"}
+        return $Evaluator
+    }
+    method SessionSnapshot {ids} {
+        # Capture GUI state using the same identities as the model.
+        #  ids - Trace object to archive ID map.
         set roles {}
         dict for {role pane} $ToggleablePanes {
             dict set roles $role [dict get $pane frame]
@@ -1316,9 +1325,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set w $WidgetsPaths(topWinPath)
         set layout [dict create version 1 geometry [wm geometry $w] maximized [expr {[my WindowState $w {}] eq {zoomed}}]\
                 main [$WidgetsPaths(topLayout) snapshot] roles $roles firstActivity $FirstActivity\
-                plots [$WidgetsPaths(plotsPanel) layoutSnapshot] editor [$WidgetsPaths(editor) layoutSnapshot]\
+                plots [$WidgetsPaths(plotsPanel) sessionSnapshot $ids] editor [$WidgetsPaths(editor) layoutSnapshot]\
                 commands $Recorded mode $RecordingMode]
-        return [list $Evaluator $layout]
+        return $layout
     }
     method DefaultFrames {manager} {
         # Build the initial topology and reserve the three initially hidden return slots.

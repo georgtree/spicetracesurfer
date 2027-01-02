@@ -416,8 +416,42 @@ for linked data models. Keep the returned session handle for later saves.</p>
 <p>The main window restores its size, position and maximized setting. The window manager may adjust these.
 The six main panels retain their placement, split proportions, locks and return positions. The Plots panel
 restores tab order, the selected tab, empty tabs and nested plot panes. Cartesian, polar and Smith plots
-reopen with their names and types. <strong>Plot panes start empty.</strong> Add waveforms again from the Inspector.
-Track settings, waveform assignments, axis ranges and measurement cursors are outside this layout snapshot.</p>
+reopen with their names, types and waveforms, including plots on hidden tabs and in floating windows.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Plot feature</p></th>
+<th class="head"><p>What reopens</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Tracks</p></td>
+<td><p>Order, weights, heights, minimum heights, local grids, grid axes and legends</p></td>
+</tr>
+<tr class="row-odd"><td><p>Cartesian axes</p></td>
+<td><p>Shared X and track-local Y margins, names, titles, visibility, tick settings, scale direction, logarithmic scales and bounds</p></td>
+</tr>
+<tr class="row-even"><td><p>Waveforms</p></td>
+<td><p>Trace pairs, drawing order, track and axis assignments, labels, style overrides, selection and visibility</p></td>
+</tr>
+<tr class="row-odd"><td><p>Polar and Smith charts</p></td>
+<td><p>Real coordinate pairs or complex samples, sweep parameters, interpolation, angle units, Smith input format and reference impedance</p></td>
+</tr>
+</tbody>
+</table>
+<p>Automatic bounds still autoscale. A fixed range or zoom reopens at the saved limits. A waveform with an
+explicit X vector keeps that vector even when it matches the current default. Automatic scale assignments
+still follow quantity changes. Calculated results and magnitude and phase projections reuse their saved
+samples without evaluating scripts.</p>
+<p>Plot settings that follow global preferences use the current installation’s defaults. Local plot settings
+and explicit waveform colours remain pinned. Automatic pens use the active theme. Renderer selection,
+navigation history, scroll position and measurement cursors are outside the snapshot. Older workspace
+archives without plot contents still open with empty panes.</p>
+<p>Use application commands to create plots and waveforms. Custom RBC elements with vectors outside the
+session model cannot be saved. A missing trace reference or invalid track assignment stops restoration.</p>
 <p>The editor restores tab order, the selected tab, buffer text and insertion points. If an original file has
 changed or disappeared, its archived text opens as a scratch document. Use Save As to choose its destination.
 The recording buffer and mode are preserved. Recording always resumes in the stopped state, and a previously

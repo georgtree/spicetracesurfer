@@ -45,7 +45,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             }
         }]
     }
-    variable FollowTrace KeepFocusCommand ActionCommand GraphPreferences Subwidgets TitleError PlotWindowCount
+    variable PendingPlots FollowTrace KeepFocusCommand ActionCommand GraphPreferences Subwidgets TitleError PlotWindowCount
     property polarlegendposition -get {
         return [dict get $GraphPreferences -polarlegendposition]
     } -set {
@@ -183,11 +183,31 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         return [dict create snapshot [$Subwidgets(layoutManager) snapshot] types $types]
     }
+    method sessionSnapshot {ids} {
+        # Attach plot contents to the layout using a single index of loaded vectors.
+        #  ids - Model trace objects mapped to archive IDs.
+        set vectors {}
+        dict for {trace id} $ids {
+            set vector [$trace getLoadedVector]
+            if {$vector ne {}} {dict set vectors $vector $id}
+        }
+        set result [my layoutSnapshot]
+        set contents {}
+        foreach w [my plotWindows] {
+            dict set contents [winfo parent $w] [$w plotSnapshot $vectors]
+        }
+        dict set result contents $contents
+        return $result
+    }
     method RestoreLayout {saved} {
         # Rebuild plot shells in the returned frames, including non-visible panes.
         #  saved - Nested splitlayout snapshot and plot types keyed by old frame.
         set snapshot [dict get $saved snapshot]
         set types [dict get $saved types]
+        set PendingPlots {}
+        if {[dict exists $saved contents] && [lsort [dict keys [dict get $saved contents]]] ne [lsort [dict keys $types]]} {
+            error "Invalid plot contents mapping"
+        }
         set expected [dict get $snapshot panes]
         foreach id [dict get $snapshot vacancies] {
             dict unset expected [dict get $snapshot nodes $id frame]
@@ -208,8 +228,19 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 error "Invalid plot type or title"
             }
             lappend titles $title
-            my CreateGraph $type [dict get $frames $old] $title
+            set w [my CreateGraph $type [dict get $frames $old] $title]
+            if {[dict exists $saved contents]} {
+                dict set PendingPlots $w [dict get $saved contents $old]
+            }
         }
+    }
+    method restoreContents {traces} {
+        # Populate mapped frames once, after the theme and evaluator are ready.
+        #  traces - Archive IDs mapped to restored Trace objects.
+        dict for {w state} $PendingPlots {
+            $w restorePlot $state $traces
+        }
+        unset PendingPlots
     }
     method GetTabsTitles {} {
         # Read the current tab labels.
@@ -3955,6 +3986,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  prefix - Prefix for generated names within this graph.
         #  kind - Ownership policy, default, extra or manual.
         set axis [NameGenerator nextName [$Graph axis names] $prefix]
+        return [my CreateNamedAxis $axis $side $kind]
+    }
+    method CreateNamedAxis {axis side kind} {
+        # Create and register an axis for interactive use or reconstruction.
+        #  axis - Graph-local ID.
+        #  side - Initial margin.
+        #  kind - Ownership policy.
         $Graph axis create $axis -title {} -hide [expr {($kind eq {default}) && ($side eq {right})}]\
                 -color [$Graph axis cget x -color] -titlecolor [$Graph axis cget x -titlecolor]\
                 -limitscolor [$Graph axis cget x -limitscolor]
@@ -4156,6 +4194,16 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Returns: The assigned key or an empty list for unassigned or unmanaged axes.
         return [dict getdef $AxisSettings $axis key {}]
     }
+    method CreateNamedTrack {track left right} {
+        # Install the track and its inherited legend defaults.
+        #  track - Local track ID.
+        #  left - Left margin axes.
+        #  right - Right margin axes.
+        $Graph track create $track -yaxes $left -y2axes $right
+        my StyleTrackLegend $track
+        $Graph track legend $track configure -anchor [my configure -tracklegendposition] -hide\
+                [expr {![my configure -showplotlegend] || ([my configure -tracklegendmode] eq {global})}]
+    }
     method addTrack {{anchor {}} {side after}} {
         # Create a track with two generated Y axes and optionally insert it beside another track.
         #  anchor - Existing track name or an empty string to append.
@@ -4183,10 +4231,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             lappend created $left
             set right [my NewAxis right yRight default]
             lappend created $right
-            $Graph track create $track -yaxes [list $left] -y2axes [list $right]
-            my StyleTrackLegend $track
-            $Graph track legend $track configure -anchor [my configure -tracklegendposition] -hide\
-                    [expr {![my configure -showplotlegend] || ([my configure -tracklegendmode] eq {global})}]
+            my CreateNamedTrack $track [list $left] [list $right]
             if {$anchor ne {}} {
                 set index [lsearch -exact $order $anchor]
                 if {$side eq {after}} {
@@ -5124,6 +5169,30 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  waveform - Graph-local waveform name.
         return [expr {![dict exists $ManualMappings $waveform xvector]}]
     }
+    method WaveformCoordinates {xVec yVec yTrace} {
+        # Build the same vector bindings for interactive and archived waveforms.
+        #  xVec - X or sweep vector.
+        #  yVec - Real or complex waveform vector.
+        #  yTrace - Owner of the waveform samples.
+        if {[my configure -type] in {polar smith} && [$yTrace configure -numtype] eq {complex}} {
+            set coordinates [list -cdata $yVec -param $xVec]
+        } else {
+            set coordinates [list -x $xVec -y $yVec]
+            if {[my configure -type] in {polar smith}} {
+                lappend coordinates -datacoordinates [my configure -datacoordinates] -param $xVec
+            }
+        }
+        if {[my configure -type] in {polar smith}} {
+            lappend coordinates -angleunits [my configure -angleunits] -paraminterpolation linear
+        }
+        if {[my configure -type] eq {smith}} {
+            lappend coordinates -z0 [my configure -z0]
+            if {[$yTrace configure -numtype] eq {complex}} {
+                lappend coordinates -cdataformat [my configure -cdataformat]
+            }
+        }
+        return $coordinates
+    }
     method addWaveform {label xTrace yTrace {track {}} {follow true}} {
         # Create an RBC waveform using a new automatic pen and two trace vectors.
         #  label - Literal display label.
@@ -5167,23 +5236,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     lappend mapping -map$dimension $axis
                 }
             }
-            if {[my configure -type] in {polar smith} && [$yTrace configure -numtype] eq {complex}} {
-                set coordinates [list -cdata $yVec -param $xVec]
-            } else {
-                set coordinates [list -x $xVec -y $yVec]
-                if {[my configure -type] in {polar smith}} {
-                    lappend coordinates -datacoordinates [my configure -datacoordinates] -param $xVec
-                }
-            }
-            if {[my configure -type] in {polar smith}} {
-                lappend coordinates -angleunits [my configure -angleunits] -paraminterpolation linear
-            }
-            if {[my configure -type] eq {smith}} {
-                lappend coordinates -z0 [my configure -z0]
-                if {[$yTrace configure -numtype] eq {complex}} {
-                    lappend coordinates -cdataformat [my configure -cdataformat]
-                }
-            }
+            set coordinates [my WaveformCoordinates $xVec $yVec $yTrace]
             $Graph element create $waveform -label $label {*}$coordinates -pen $pen {*}$mapping
         } on error {message options} {
             $Graph pen delete $pen
@@ -5196,6 +5249,225 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         my WaveformsChanged
         my Notify <<PlotWindowTraceAdded>> [dict create waveform $waveform trace $yTrace axis $xTrace track $track]
         return $waveform
+    }
+
+    ### Plot persistence
+    method SavedAxisFields {} {
+        # Persist editable fields only. Never install an archive-supplied formatter or binding.
+        return {title min max logscale descending hide loose showticks stepsize subdivisions rotate
+                ticklength linewidth titlealternate}
+    }
+    method plotSnapshot {vectors} {
+        # Capture durable plot state without runtime commands, vector names or sample copies.
+        #  vectors - Loaded vector names mapped to archive trace IDs.
+        set state [dict create version 1 type [my configure -type]]
+        if {![my configure -inheritpreferences]} {
+            dict set state preferences [dict remove $GraphPreferences -renderer]
+        }
+        if {[my configure -type] eq {graph}} {
+            foreach side {bottom top} {
+                dict set state $side [my MarginAxes {} $side]
+            }
+            dict for {axis settings} $AxisSettings {
+                set fields {}
+                foreach key [my SavedAxisFields] {
+                    dict set fields $key [$Graph axis cget $axis -$key]
+                }
+                dict set state axes $axis [dict create policy [dict remove $settings serial] fields $fields]
+            }
+            foreach track [$Graph track order] {
+                set record {}
+                foreach key {weight height minheight yaxes y2axes} {
+                    dict set record $key [$Graph track cget $track -$key]
+                }
+                set appearance [my TrackAppearance $track]
+                foreach key {grid legend gridx gridy legendposition} {
+                    set value [dict get $appearance ${key}policy]
+                    if {$value ne {auto}} {dict set record $key $value}
+                }
+                dict set state tracks $track $record
+            }
+        } else {
+            dict set state view [$Graphtoolbar view get]
+        }
+        set lines {}
+        # RBC inserts new elements at the front of the display list.
+        foreach line [lreverse [$Graph element show]] {
+            set record [dict create pen [$Graph element cget $line -pen] legend [$Graphtoolbar legend state $line] \
+                    manual [dict keys [dict getdef $ManualMappings $line {}]]]
+            foreach dim {x y} vector [my waveformVectors $line] {
+                if {![dict exists $vectors $vector]} {error "Waveform '$line' has an unregistered $dim vector"}
+                dict set record $dim [dict get $vectors $vector]
+            }
+            set edits {}
+            if {[my configure -type] eq {graph}} {
+                foreach key {track mapx mapy} {
+                    dict set record $key [$Graph element cget $line -$key]
+                }
+            } else {
+                dict set edits paraminterpolation [$Graph element cget $line -paraminterpolation]
+            }
+            set properties [my WaveformProperties $line]
+            foreach key [dict getdef $WaveformOverrides $line {}] {
+                if {$key eq {label}} {
+                    dict set edits label [$Graph element cget $line -label]
+                } else {
+                    dict set edits $key [dict get $properties $key]
+                }
+            }
+            dict set record edits $edits
+            dict set lines $line $record
+        }
+        dict set state lines $lines
+        return $state
+    }
+    method RestoreTracks {state} {
+        # Replace the constructor's empty track. Saved IDs can have gaps and independent ordering.
+        #  state - Cartesian plot snapshot.
+        set axes [dict get $state axes]
+        set tracks [dict get $state tracks]
+        if {![dict size $tracks]} {error "Missing plot tracks"}
+        set pending [dict create x bottom x2 top]
+        foreach side {bottom top} {
+            set margin [dict get $state $side]
+            if {[lindex $margin 0] ne [dict get {bottom x top x2} $side]} {error "Invalid $side margin"}
+            foreach axis [lrange $margin 1 end] {
+                if {![regexp {^x(Extra|Manual)[1-9][0-9]*$} $axis] || [dict exists $pending $axis]} {
+                    error "Invalid shared axis '$axis'"
+                }
+                dict set pending $axis $side
+            }
+        }
+        dict for {track record} $tracks {
+            if {![regexp {^track[1-9][0-9]*$} $track]} {error "Invalid track '$track'"}
+            foreach key {yaxes y2axes} side {left right} {
+                set margin [dict get $record $key]
+                set prefix [dict get {left yAuto right yRight} $side]
+                if {![string match ${prefix}* [lindex $margin 0]]} {error "Invalid $side margin on '$track'"}
+                foreach axis $margin {
+                    if {![regexp {^y(Auto|Right|Extra|Manual)[1-9][0-9]*$} $axis] || [dict exists $pending $axis]} {
+                        error "Invalid local axis '$axis'"
+                    }
+                    dict set pending $axis $side
+                }
+            }
+        }
+        if {[lsort [dict keys $pending]] ne [lsort [dict keys $axes]]} {error "Invalid plot axis membership"}
+        foreach track [$Graph track order] {$Graph track delete $track}
+        set PendingHeights {}
+        set TrackOverrides {}
+        foreach axis [dict keys $AxisSettings] {
+            if {![dict exists $axes $axis]} {my DeleteOwnedAxes [list $axis]}
+        }
+        dict for {axis record} $axes {
+            set policy [dict get $record policy]
+            set kind [dict get $policy kind]
+            set expected default
+            if {[string match ?Manual* $axis]} {set expected manual}
+            if {[string match ?Extra* $axis]} {set expected extra}
+            if {$kind ne $expected} {error "Invalid ownership for axis '$axis'"}
+            foreach flag {follow edited} {
+                if {![string is boolean -strict [dict get $policy $flag]]} {error "Invalid axis flag '$flag'"}
+            }
+            foreach field {key title} {dict get $policy $field}
+            if {![dict exists $AxisSettings $axis]} {
+                my CreateNamedAxis $axis [dict get $pending $axis] $kind
+            }
+            dict set policy serial [my AxisSerial $axis]
+            dict set AxisSettings $axis $policy
+            set options {}
+            foreach key [my SavedAxisFields] {
+                dict set options -$key [dict get $record fields $key]
+            }
+            $Graph axis configure $axis {*}$options
+        }
+        foreach side {bottom top} {my MarginAxes {} $side [dict get $state $side]}
+        dict for {track record} $tracks {
+            my CreateNamedTrack $track [dict get $record yaxes] [dict get $record y2axes]
+            set options {}
+            foreach key {weight height minheight grid legend gridx gridy legendposition} {
+                if {[dict exists $record $key]} {dict set options -$key [dict get $record $key]}
+            }
+            my ConfigureTrack $track $options
+        }
+    }
+    method RestoreLine {line record traces} {
+        # Bind the precise stored coordinate pair without allocating or claiming new axes.
+        #  line - Graph-local waveform name.
+        #  record - Saved mapping, style overrides and legend state.
+        #  traces - Archive ID to Trace map.
+        set pen [dict get $record pen]
+        if {![regexp {^line[1-9][0-9]*$} $line] || ![regexp {^auto[1-9][0-9]*$} $pen]} {
+            error "Invalid saved waveform or pen"
+        }
+        set x [dict get $traces [dict get $record x]]
+        set y [dict get $traces [dict get $record y]]
+        set coords [my WaveformCoordinates [$x getVector] [$y getVector] $y]
+        set mapping {}
+        if {[my configure -type] eq {graph}} {
+            set track [dict get $record track]
+            if {$track ni [$Graph track order]} {error "Invalid waveform track '$track'"}
+            set mapping [list -track $track -decimate auto]
+            foreach dim {x y} {
+                set axis [dict get $record map$dim]
+                if {![dict exists [my GridAxes $track $dim] $axis]} {error "Invalid $dim mapping for '$line'"}
+                lappend mapping -map$dim $axis
+            }
+        }
+        foreach key [dict get $record manual] {
+            if {$key ni {x y xvector}} {error "Invalid waveform policy '$key'"}
+            dict set ManualMappings $line $key 1
+        }
+        set edits [dict get $record edits]
+        foreach key [dict keys $edits] {
+            if {$key ni {label color linewidth dashes symbol pixels outline fill paraminterpolation
+                    datacoordinates angleunits cdataformat z0}} {error "Invalid waveform edit '$key'"}
+        }
+        if {[dict getdef $edits symbol none] ni {none circle square triangle diamond plus cross arrow splus scross}} {
+            error "Invalid waveform symbol"
+        }
+        set label [TraceLabel $y [my configure -tracelabelformat]]
+        $Graph pen create $pen {*}[my AutoPenStyle $pen]
+        $Graph element create $line -label $label {*}$coords -pen $pen {*}$mapping
+        if {[dict size $edits]} {
+            # The new pen is exclusive. Avoid enumerating every previous line for every style.
+            lassign [my PrepareWaveformEdit $line $edits [dict create $pen 1]] unused style changes fields
+            if {[dict size $style]} {$Graph pen configure $pen {*}$style}
+            if {[dict size $changes]} {$Graph element configure $line {*}$changes}
+            if {[llength $fields]} {dict set WaveformOverrides $line [lsort $fields]}
+        }
+        set legend [dict get $record legend]
+        if {$legend ni {normal active hidden}} {error "Invalid legend state"}
+        if {$legend ne {normal}} {$Graphtoolbar legend state $line $legend}
+    }
+    method restorePlot {state traces} {
+        # Populate a fresh plot exactly once without navigating the notebook or executing user scripts.
+        #  state - Versioned plot snapshot.
+        #  traces - Restored model traces indexed by archive ID.
+        if {[dict get $state version] ne {1} || [dict get $state type] ne [my configure -type]} {
+            error "Incompatible plot snapshot"
+        }
+        if {[dict exists $state preferences]} {
+            set options [dict get $state preferences]
+            foreach key [dict keys $options] {
+                if {![dict exists $GraphPreferences $key] || $key eq {-renderer}} {error "Invalid plot option '$key'"}
+            }
+            my ApplyOptions $options initial
+        }
+        if {[my configure -type] eq {graph}} {
+            my RestoreTracks $state
+        } else {
+            foreach axis {x x2 y y2} {
+                set range [dict get $state view $axis]
+                $Graph axis configure $axis -min [dict get $range -min] -max [dict get $range -max] \
+                        -logscale [dict get $range -logscale]
+            }
+        }
+        dict for {line record} [dict get $state lines] {
+            my RestoreLine $line $record $traces
+        }
+        my SelectionChanged
+        my WaveformsChanged
     }
 
     ### Selection

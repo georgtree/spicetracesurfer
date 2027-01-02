@@ -695,7 +695,11 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTSPANELOBJ removeSourceWaveforms\fP \fIsource\fP
 .br
+\fBPLOTSPANELOBJ restoreContents\fP \fItraces\fP
+.br
 \fBPLOTSPANELOBJ RestoreLayout\fP \fIsaved\fP
+.br
+\fBPLOTSPANELOBJ sessionSnapshot\fP \fIids\fP
 .br
 \fBPLOTSPANELOBJ setFonts\fP \fI?args?\fP
 .br
@@ -816,6 +820,10 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBPLOTWINDOWOBJ CoordinatePolicy\fP \fIwaveform field\fP
 .br
 \fBPLOTWINDOWOBJ CreateManualAxis\fP \fIside track options\fP
+.br
+\fBPLOTWINDOWOBJ CreateNamedAxis\fP \fIaxis side kind\fP
+.br
+\fBPLOTWINDOWOBJ CreateNamedTrack\fP \fItrack left right\fP
 .br
 \fBPLOTWINDOWOBJ CreatePreferencesMenu\fP
 .br
@@ -941,6 +949,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ PlaceLegend\fP \fIposition rows\fP
 .br
+\fBPLOTWINDOWOBJ plotSnapshot\fP \fIvectors\fP
+.br
 \fBPLOTWINDOWOBJ PopulateAxes\fP \fImenu track dimension\fP
 .br
 \fBPLOTWINDOWOBJ PopulateAxesMenu\fP \fImenu track axis\fP
@@ -1013,7 +1023,15 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ RestoreCursorOrder\fP
 .br
+\fBPLOTWINDOWOBJ RestoreLine\fP \fIline record traces\fP
+.br
+\fBPLOTWINDOWOBJ restorePlot\fP \fIstate traces\fP
+.br
+\fBPLOTWINDOWOBJ RestoreTracks\fP \fIstate\fP
+.br
 \fBPLOTWINDOWOBJ RetireWaveformMarkers\fP \fIremoved\fP
+.br
+\fBPLOTWINDOWOBJ SavedAxisFields\fP
 .br
 \fBPLOTWINDOWOBJ ScheduleCursorPaint\fP
 .br
@@ -1068,6 +1086,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBPLOTWINDOWOBJ vectorWaveforms\fP \fIowners ?source?\fP
 .br
 \fBPLOTWINDOWOBJ WaveformAxes\fP \fIwaveforms dimension\fP
+.br
+\fBPLOTWINDOWOBJ WaveformCoordinates\fP \fIxVec yVec yTrace\fP
 .br
 \fBPLOTWINDOWOBJ WaveformFragments\fP \fIwaveform ?prefix?\fP
 .br
@@ -1783,7 +1803,9 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ SelectAxis\fP \fItrace targets selected ?operation?\fP
 .br
-\fBSESSIONOBJ SessionSnapshot\fP
+\fBSESSIONOBJ SessionEvaluator\fP
+.br
+\fBSESSIONOBJ SessionSnapshot\fP \fIids\fP
 .br
 \fBSESSIONOBJ setFonts\fP
 .br
@@ -8388,8 +8410,14 @@ Refresh trace labels after a source or trace rename, preserving each graph's for
 removeSourceWaveforms
 Remove waveforms from all tabs and detached panes before their vectors are destroyed\&.
 .TP
+restoreContents
+Populate mapped frames once, after the theme and evaluator are ready\&.
+.TP
 RestoreLayout
 Rebuild plot shells in the returned frames, including non-visible panes\&.
+.TP
+sessionSnapshot
+Attach plot contents to the layout using a single index of loaded vectors\&.
 .TP
 setFonts
 Update the shared plot fonts from the interface and fixed-width settings\&.
@@ -9103,6 +9131,23 @@ File source being removed\&.
 .RE
 .PP
 .RS -4n
+\fBrestoreContents\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Populate mapped frames once, after the theme and evaluator are ready\&.
+.RS 4n
+\fBPLOTSPANELOBJ restoreContents\fP \fItraces\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+traces
+Archive IDs mapped to restored Trace objects\&.
+.RE
+.PP
+.RS -4n
 \fBRestoreLayout\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
@@ -9117,6 +9162,23 @@ Rebuild plot shells in the returned frames, including non-visible panes\&.
 .TP
 saved
 Nested splitlayout snapshot and plot types keyed by old frame\&.
+.RE
+.PP
+.RS -4n
+\fBsessionSnapshot\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Attach plot contents to the layout using a single index of loaded vectors\&.
+.RS 4n
+\fBPLOTSPANELOBJ sessionSnapshot\fP \fIids\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+ids
+Model trace objects mapped to archive IDs\&.
 .RE
 .PP
 .RS -4n
@@ -9501,6 +9563,12 @@ Read one polar or Smith override without duplicating RBC settings\&.
 CreateManualAxis
 Validate ownership and distinguish an omitted title from an explicitly blank one\&.
 .TP
+CreateNamedAxis
+Create and register an axis for interactive use or reconstruction\&.
+.TP
+CreateNamedTrack
+Install the track and its inherited legend defaults\&.
+.TP
 CreatePreferencesMenu
 Create this window's checkbuttons and radio groups\&.
 .TP
@@ -9804,6 +9872,9 @@ Inherited from \fIPlotPreferences\fP\&.
 PlotPreferences\&.ValidatePreference
 Inherited from \fIPlotPreferences\fP\&.
 .TP
+plotSnapshot
+Capture durable plot state without runtime commands, vector names or sample copies\&.
+.TP
 PopulateAxes
 Offer additions on either side and list the local axes with removal restrictions\&.
 .TP
@@ -9912,8 +9983,20 @@ Resolve a local name or literal RBC ID, rejecting ambiguous names\&.
 RestoreCursorOrder
 Release and Escape reconcile guides and pair boxes at idle\&. Restore their original slots relative to surviving neighbours without moving application or toolbar markers\&.
 .TP
+RestoreLine
+Bind the precise stored coordinate pair without allocating or claiming new axes\&.
+.TP
+restorePlot
+Populate a fresh plot exactly once without navigating the notebook or executing user scripts\&.
+.TP
+RestoreTracks
+Replace the constructor's empty track\&. Saved IDs can have gaps and independent ordering\&.
+.TP
 RetireWaveformMarkers
 Drop obsolete overlays before releasing axes or reusing element names\&.
+.TP
+SavedAxisFields
+Persist editable fields only\&. Never install an archive-supplied formatter or binding\&.
 .TP
 ScheduleCursorPaint
 Coalesce changes and leave a drag preview on screen until EndCursorDrag\&.
@@ -9995,6 +10078,9 @@ Capture dependencies before RBC loses any vector commands\&.
 .TP
 WaveformAxes
 Find the margins common to all requested waveforms\&.
+.TP
+WaveformCoordinates
+Build the same vector bindings for interactive and archived waveforms\&.
 .TP
 WaveformFragments
 Use the live legend name and the exact plot-local identifier\&.
@@ -11135,6 +11221,52 @@ Track name or empty for the default destination\&.
 .TP
 options
 Optional name and title fields\&.
+.RE
+.PP
+.RS -4n
+\fBCreateNamedAxis\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Create and register an axis for interactive use or reconstruction\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CreateNamedAxis\fP \fIaxis side kind\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+Graph-local ID\&.
+.TP
+side
+Initial margin\&.
+.TP
+kind
+Ownership policy\&.
+.RE
+.PP
+.RS -4n
+\fBCreateNamedTrack\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Install the track and its inherited legend defaults\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CreateNamedTrack\fP \fItrack left right\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+track
+Local track ID\&.
+.TP
+left
+Left margin axes\&.
+.TP
+right
+Right margin axes\&.
 .RE
 .PP
 .RS -4n
@@ -12329,6 +12461,23 @@ Requested rows for top and bottom, zero for automatic wrapping\&.
 .RE
 .PP
 .RS -4n
+\fBplotSnapshot\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Capture durable plot state without runtime commands, vector names or sample copies\&.
+.RS 4n
+\fBPLOTWINDOWOBJ plotSnapshot\fP \fIvectors\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+vectors
+Loaded vector names mapped to archive trace IDs\&.
+.RE
+.PP
+.RS -4n
 \fBPopulateAxes\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -13039,6 +13188,66 @@ relative to surviving neighbours without moving application or toolbar markers\&
 .RE
 .PP
 .RS -4n
+\fBRestoreLine\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Bind the precise stored coordinate pair without allocating or claiming new axes\&.
+.RS 4n
+\fBPLOTWINDOWOBJ RestoreLine\fP \fIline record traces\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+line
+Graph-local waveform name\&.
+.TP
+record
+Saved mapping, style overrides and legend state\&.
+.TP
+traces
+Archive ID to Trace map\&.
+.RE
+.PP
+.RS -4n
+\fBrestorePlot\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Populate a fresh plot exactly once without navigating the notebook or executing user scripts\&.
+.RS 4n
+\fBPLOTWINDOWOBJ restorePlot\fP \fIstate traces\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+state
+Versioned plot snapshot\&.
+.TP
+traces
+Restored model traces indexed by archive ID\&.
+.RE
+.PP
+.RS -4n
+\fBRestoreTracks\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Replace the constructor's empty track\&. Saved IDs can have gaps and independent ordering\&.
+.RS 4n
+\fBPLOTWINDOWOBJ RestoreTracks\fP \fIstate\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+state
+Cartesian plot snapshot\&.
+.RE
+.PP
+.RS -4n
 \fBRetireWaveformMarkers\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -13053,6 +13262,16 @@ Drop obsolete overlays before releasing axes or reusing element names\&.
 .TP
 removed
 Waveform IDs deleted in this batch\&.
+.RE
+.PP
+.RS -4n
+\fBSavedAxisFields\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Persist editable fields only\&. Never install an archive-supplied formatter or binding\&.
+.RS 4n
+\fBPLOTWINDOWOBJ SavedAxisFields\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -13526,6 +13745,29 @@ Shared x or local y\&.
 \fBReturn value\fR
 .PP
 Axis IDs mapped to sides, empty for unsupported plots or mixed-track Y selections\&.
+.PP
+.RS -4n
+\fBWaveformCoordinates\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Build the same vector bindings for interactive and archived waveforms\&.
+.RS 4n
+\fBPLOTWINDOWOBJ WaveformCoordinates\fP \fIxVec yVec yTrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+xVec
+X or sweep vector\&.
+.TP
+yVec
+Real or complex waveform vector\&.
+.TP
+yTrace
+Owner of the waveform samples\&.
+.RE
 .PP
 .RS -4n
 \fBWaveformFragments\fR (::spicetracesurfer::gui::PlotWindow)
@@ -16973,8 +17215,11 @@ Schedule a script editor snapshot after a search field changes\&.
 SelectAxis
 Resolve the original objects at acceptance even after a source rename\&.
 .TP
+SessionEvaluator
+Check the GUI evaluation guard before saving any samples\&.
+.TP
 SessionSnapshot
-Return the borrowed evaluator and the GUI state captured at this save boundary\&.
+Capture GUI state using the same identities as the model\&.
 .TP
 setFonts
 Apply the current interface and fixed-width font preferences to the named fonts and plots\&.
@@ -21194,13 +21439,30 @@ Projection for an explicit complex trace\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
+\fBSessionEvaluator\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Check the GUI evaluation guard before saving any samples\&.
+.RS 4n
+\fBSESSIONOBJ SessionEvaluator\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBSessionSnapshot\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Return the borrowed evaluator and the GUI state captured at this save boundary\&.
+Capture GUI state using the same identities as the model\&.
 .RS 4n
-\fBSESSIONOBJ SessionSnapshot\fP
+\fBSESSIONOBJ SessionSnapshot\fP \fIids\fP
 .br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+ids
+Trace object to archive ID map\&.
 .RE
 .PP
 .RS -4n

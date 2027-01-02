@@ -162,8 +162,27 @@ set session [::spicetracesurfer::launchGui -session analysis.sts]
 The main window restores its size, position and maximized setting. The window manager may adjust these.
 The six main panels retain their placement, split proportions, locks and return positions. The Plots panel
 restores tab order, the selected tab, empty tabs and nested plot panes. Cartesian, polar and Smith plots
-reopen with their names and types. **Plot panes start empty.** Add waveforms again from the Inspector.
-Track settings, waveform assignments, axis ranges and measurement cursors are outside this layout snapshot.
+reopen with their names, types and waveforms, including plots on hidden tabs and in floating windows.
+
+| Plot feature | What reopens |
+| --- | --- |
+| Tracks | Order, weights, heights, minimum heights, local grids, grid axes and legends |
+| Cartesian axes | Shared X and track-local Y margins, names, titles, visibility, tick settings, scale direction, logarithmic scales and bounds |
+| Waveforms | Trace pairs, drawing order, track and axis assignments, labels, style overrides, selection and visibility |
+| Polar and Smith charts | Real coordinate pairs or complex samples, sweep parameters, interpolation, angle units, Smith input format and reference impedance |
+
+Automatic bounds still autoscale. A fixed range or zoom reopens at the saved limits. A waveform with an
+explicit X vector keeps that vector even when it matches the current default. Automatic scale assignments
+still follow quantity changes. Calculated results and magnitude and phase projections reuse their saved
+samples without evaluating scripts.
+
+Plot settings that follow global preferences use the current installation's defaults. Local plot settings
+and explicit waveform colours remain pinned. Automatic pens use the active theme. Renderer selection,
+navigation history, scroll position and measurement cursors are outside the snapshot. Older workspace
+archives without plot contents still open with empty panes.
+
+Use application commands to create plots and waveforms. Custom RBC elements with vectors outside the
+session model cannot be saved. A missing trace reference or invalid track assignment stops restoration.
 
 The editor restores tab order, the selected tab, buffer text and insertion points. If an original file has
 changed or disappeared, its archived text opens as a scratch document. Use Save As to choose its destination.

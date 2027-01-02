@@ -175,8 +175,20 @@ The main layout maps six fixed panel roles to those keys. The default layout bui
 from new splits. Both paths share panel construction and callback installation.</p>
 <p>PlotsPanel restores the notebook before populating frames. Each non-vacant frame has one plot type.
 Use the restored header title and the normal plot factory, without firing an interactive add event.
-InstallActions connects each restored PlotWindow once. Future waveform restoration can use the saved
-frame associations to identify the destination plots.</p>
+InstallActions connects each restored PlotWindow once. The optional <code class="docutils literal notranslate"><span class="pre">layout</span> <span class="pre">plots</span> <span class="pre">contents</span></code> dictionary
+uses the same frame keys as <code class="docutils literal notranslate"><span class="pre">types</span></code>. Each plot record has its own version and plot type. PlotsPanel
+retains the new window associated with each record until the Session finishes applying preferences and
+theme settings. It then calls <code class="docutils literal notranslate"><span class="pre">restorePlot</span></code> on each window without selecting tabs or emitting trace drops.</p>
+<p>For Cartesian graphs restore the ordered margins and track dictionary before creating elements. Keep the
+original graph-local IDs even when deletion has left gaps. Public axis names may repeat across tracks.
+Recreate axis ownership, quantity keys and title-following flags, but allocate fresh lifetime serials.
+Only editable axis fields are applied. Read the requested bounds directly, including empty automatic
+limits, and restore them without creating an undo entry.</p>
+<p>Store lines in reverse display order because RBC prepends new elements. Bind their exact X and Y trace
+IDs through the loaded model. Reuse WaveformCoordinates for complex and real data. Interactive insertion
+would allocate axes again, create new names and potentially reveal a hidden plot. Apply explicit edits
+to fresh themed pens and restore legend state after binding each line. A failure during startup unwinds
+through the Session destructor, releasing widgets before their model.</p>
 <p>ScriptEditor associates each new page with a document through the mapped content frame. Populate installs
 the same bindings for new and restored documents without selecting each restored page. A file can be
 reconnected only when its normalized text matches the saved baseline. The Recording tab references the
