@@ -242,6 +242,185 @@ proc ::integration::scriptSetup {} {
     return [$ed subwidget text]
 }
 
+### Session archive layout reconstruction
+test sessionLayout-1.1 {reconstruct the three managers and reconnect live commands after a fresh startup} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} workspace.sts]]
+    set session [::app::setup]
+} -body {
+    ::app::openSample
+    ::app::evaluate {derive doubled {2*[trace sample.csv signal]}}
+    ::app::panel show {Script editor}
+    ::app::editor set {set ::unexpectedEvaluation 1}
+    ::app::editor rename [::app::editor new] Work
+    ::app::editor set {set answer 42}
+    ::app::editor cursor 1.4
+    ::app::record editor
+    ::app::editor selecttab Work
+    ::app::panel undock Console -geometry 640x320+20+20
+    ::app::panel hide Inspector
+    set second [::app::plot add -type polar]
+    ::app::plot undock $second
+    set third [::app::plot add -type smith]
+    ::app::plot hide $third
+    ::app::plot rename {Plot 1} {Plot [1]}
+    ::app::tab rename [::app::tab current] Main
+    ::app::tab add
+    ::app::record start
+    ::app::plot add
+    update
+    set before [list [::app::tab list] [::app::tab current] [::app::plot list] [::app::editor tabs]]
+    $archive save $session
+    ::app::cleanup
+    set session [::app::setup false -noconfig -session [$archive path]]
+    set result [list [expr {$before eq [list [::app::tab list] [::app::tab current] [::app::plot list] [::app::editor tabs]]}]]
+    foreach pane {Console Inspector {Script editor}} {lappend result [dict get [::app::panel info $pane] state]}
+    foreach name [list $second $third] {
+        set info [::app::plot info $name]
+        lappend result [dict get $info type] [dict get $info state]
+    }
+    lappend result [::app::editor current] [::app::editor get] [::app::editor cursor] [info exists ::unexpectedEvaluation]
+    lappend result [::app::evaluate {[trace calculation doubled] range 0 end}]
+    ::app::panel dock Console
+    ::app::panel show Inspector
+    ::app::plot dock $second
+    ::app::plot show $third
+    ::app::editor selecttab Recording
+    lappend result [expr {[::app::editor get] ne {}}] [catch {::app::editor set bad}]
+    lappend result [::app::editor new] [::app::plot add] [::app::record status]
+    update
+    $archive save $session
+    set model [$archive load]
+    try {
+        lappend result [dict size [dict get [$model layout] plots types]]
+    } finally {
+        $model destroy
+    }
+    set result
+} -cleanup {
+    $archive destroy
+    ::app::cleanup
+    removeFile workspace.sts
+} -result {1 floating hidden docked polar floating smith hidden Work {set answer 42} 1.4 0 {2.0 4.0 6.0} 1 1 {Untitled 2} {Plot 5} 0 6}
+
+test sessionLayout-1.2 {restore at another widget path with nested splits, locks and an empty tab} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} nested.sts]]
+    set session [::app::setup]
+    set other {}
+} -body {
+    set m [::app::layout]
+    set left [::app::plot add -relative {Plot 1} -side bottom]
+    ::app::plot add -relative $left -level 1 -side right -type smith
+    ::app::panel lock Inspector true
+    $m ratio [$m root] 0.63
+    update
+    set before [::app::tab layout {Tab 1}]
+    set names [::app::plot list]
+    $m addtab Reserved -empty
+    ::app::tab move Reserved {Tab 1} -side before
+    ::app::tab select Reserved
+    ::app::editor rename [::app::editor new] Scratch
+    ::app::editor movetab Scratch {Untitled 1} -side before
+    ::app::editor selecttab {Untitled 1}
+    update
+    $archive save $session
+    ::app::cleanup
+    set other [::spicetracesurfer::gui::Session new [toplevel .reopened] -noconfig -session [$archive path]]
+    update
+    set after [::app::tab layout {Tab 1}]
+    set result [list [::app::tab list] [::app::tab current] [::app::tab layout Reserved] \
+            [expr {$names eq [::app::plot list]}] [dict get $after orient] \
+            [expr {abs([lindex [dict get $before proportions] 0]-[lindex [dict get $after proportions] 0]) < 0.03}] \
+            [expr {!![dict get [::app::panel info Inspector] locked]}] [::app::editor tabs] [::app::editor current]]
+    ::app::panel lock Inspector false
+    ::app::tab select {Tab 1}
+    ::app::plot rename $left Renamed
+    lappend result [dict get [::app::plot info Renamed] title]
+    set result
+} -cleanup {
+    if {[info object isa object $other]} {$other destroy}
+    $archive destroy
+    ::app::cleanup
+    removeFile nested.sts
+} -result {{Reserved {Tab 1}} Reserved {} 1 horizontal 1 1 {Scratch {Untitled 1}} {Untitled 1} Renamed}
+
+test sessionLayout-1.3 {file buffers survive edits without reattaching a changed file} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} editor.sts]]
+    set session [::app::setup]
+    set one [makeFile {puts one} one.tcl]
+    set two [makeFile {puts two} two.tcl]
+} -body {
+    ::app::editor open $one
+    ::app::editor set dirty
+    ::app::editor open $two
+    $archive save $session
+    ::app::cleanup
+    makeFile {puts changed} two.tcl
+    ::app::setup false -noconfig -session [$archive path]
+    set result [list [::app::editor filename] [string trim [::app::editor get]] [::app::editor modified]]
+    ::app::editor selecttab one.tcl
+    lappend result [file tail [::app::editor filename]] [::app::editor get] [::app::editor modified]
+} -cleanup {
+    $archive destroy
+    ::app::cleanup
+    foreach f {editor.sts one.tcl two.tcl} {removeFile $f}
+} -result {{} {puts two} 1 one.tcl dirty 1}
+
+test sessionLayout-1.4 {headless archives still use normal initial panels and plot} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} old.sts]]
+    set source [::spicetracesurfer::DataSource new calculation calculation]
+    set evaluator [::spicetracesurfer::Evaluator new -resultsource $source]
+} -body {
+    $evaluator derive saved 7
+    $archive save $evaluator
+    ::app::setup false -noconfig -session [$archive path]
+    list [::app::plot list] [::app::editor tabs] [::app::evaluate {[trace calculation saved] index 0}]
+} -cleanup {
+    ::app::cleanup
+    $evaluator destroy
+    $source destroy
+    $archive destroy
+    removeFile old.sts
+} -result {{{Plot 1}} {{Untitled 1}} 7.0}
+
+test sessionLayout-1.5 {invalid panel mappings fail without retaining aliases, sources, vectors or windows} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} invalid.sts]]
+    set session [::app::setup]
+} -body {
+    $archive save $session
+    ::app::cleanup
+    set original [$archive inspect]
+    set prior [list [info class instances ::spicetracesurfer::SessionModel] \
+            [info class instances ::spicetracesurfer::DataSource] [lsort [::rbc::vector names]]]
+    set result {}
+    foreach part {roles plots editor} {
+        set data $original
+        switch $part {
+            roles {dict set data layout roles console bogus}
+            plots {dict set data layout plots types {}}
+            editor {dict set data layout editor documents {}}
+        }
+        set path [makeFile $data invalid.txt]
+        file delete [$archive path]
+        zipfs lmkzip [$archive path] [list $path manifest.tcldict]
+        set code [catch {::spicetracesurfer::gui::Session new [toplevel .broken] -noconfig -session [$archive path]} msg]
+        update
+        set after [list [info class instances ::spicetracesurfer::SessionModel] \
+                [info class instances ::spicetracesurfer::DataSource] [lsort [::rbc::vector names]]]
+        lappend result $code [winfo exists .broken] [expr {$after eq $prior}] [info commands ::app::session]
+    }
+    set result
+} -cleanup {
+    $archive destroy
+    catch {destroy .broken}
+    removeFile invalid.txt
+    removeFile invalid.sts
+} -result {1 0 1 {} 1 0 1 {} 1 0 1 {}}
+
 ### Activity history and the shared pane
 test confirmation-1.1 {command cancellation is atomic and approved removals replay without prompts} \
         -constraints displayAvailable -setup {

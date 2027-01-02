@@ -522,12 +522,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
     }
-    variable PreferenceFile
+    variable PreferenceFile LoadedModel
     constructor {path args} {
         # Initialise appearance, construct the panel layout and install the trace drag bindings.
         #  path - Existing Tk toplevel pathname.
-        #  args - Optional `-configdir directory` or `-noconfig`.
+        #  args - Optional `-configdir directory`, `-noconfig` and `-session filename`.
         set options [argparse -inline -exact {
+            {-session= -help {Open a linked session archive at startup}}
             {-configdir= -help {Use a custom settings directory}}
             {-noconfig -help {Disable the default settings file}}
         }]
@@ -545,6 +546,19 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set History [ActivityHistory new [namespace code {my NotifyActivity}]]
         set warnings {}
         set PreferenceFile [SettingsStore path $options]
+        set layout {}
+        if {[dict exists $options session]} {
+            set archive [::spicetracesurfer::SessionFile new [dict get $options session]]
+            try {
+                set LoadedModel [$archive load]
+                set layout [$LoadedModel layout]
+                if {$layout ne {} && [dict get $layout version] ne {1}} {
+                    error "Unsupported GUI layout version"
+                }
+            } finally {
+                $archive destroy
+            }
+        }
         set pending [my StartupPreferences warnings]
         my InitializeThemes
         my ActivateTheme
@@ -553,7 +567,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my SetWindowGeometry
         set DragThreshold 5
         lassign [my preferenceUpdates $PreferenceFields $Preferences] actions options
-        my CreateTopLayout $options
+        if {$layout ne {}} {
+            wm geometry $path [dict get $layout geometry]
+        }
+        my CreateTopLayout $options $layout
         # Resolve build-dependent defaults before mapping, using the first real graph.
         dict for {key field} $PreferenceFields {
             if {[dict exists $field defaultcommand]} {
@@ -570,13 +587,19 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         my InitializeEvaluator
         my InstallActions
+        if {$layout ne {}} {
+            set Recorded [dict get $layout commands]
+            set RecordingMode [dict get $layout mode]
+            if {$RecordingMode ni {mutation interface}} {error "Invalid saved recording mode"}
+            my UpdateRecordingView $Recorded 1
+        }
         ::spicetracesurfer::gui::commands::Install [self]
         my InitializeTraceDrag
         foreach action $actions {
             my $action
         }
         wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [namespace code {my Close}]
-        my ShowWindow
+        my ShowWindow [dict getdef $layout maximized [dict get $Preferences winMaximized]]
         trace add execution ::tkcon::WriteError enter [namespace code {my ConsoleError}]
         my Log notice session {SpiceTraceSurfer started}
         my Log debug session "Tcl [info patchlevel], Tk [package provide Tk], logger [package provide logger]"
@@ -629,6 +652,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         if {[winfo exists $WidgetsPaths(topWinPath)]} {
             destroy $WidgetsPaths(topWinPath)
+        }
+        if {[info exists LoadedModel]} {
+            $LoadedModel destroy
+            return
         }
         foreach object {Evaluator CalculationDataSource} {
             if {[info exists $object] && [info object isa object [set $object]]} {
@@ -801,11 +828,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return $state
     }
-    method ShowWindow {} {
+    method ShowWindow {maximized} {
         # Process pending startup geometry and theme changes before showing the session window.
+        #  maximized - Initial maximized state from the session or preferences.
         set w $WidgetsPaths(topWinPath)
         update idletasks
-        if {[dict get $Preferences winMaximized] && ([tk windowingsystem] in {win32 x11})} {
+        if {$maximized && ([tk windowingsystem] in {win32 x11})} {
             my WindowState $w zoomed
         }
         wm deiconify $w
@@ -1278,9 +1306,73 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         place $tool -relwidth 1 -relheight 1
     }
-    method CreateTopLayout {options} {
-        # Create the outer splitlayout, populate its panes and connect the panel callbacks.
+    method SessionSnapshot {} {
+        # Return the borrowed evaluator and the GUI state captured at this save boundary.
+        if {$Evaluating} {error "Cannot save the session during evaluation"}
+        set roles {}
+        dict for {role pane} $ToggleablePanes {
+            dict set roles $role [dict get $pane frame]
+        }
+        set w $WidgetsPaths(topWinPath)
+        set layout [dict create version 1 geometry [wm geometry $w] maximized [expr {[my WindowState $w {}] eq {zoomed}}]\
+                main [$WidgetsPaths(topLayout) snapshot] roles $roles firstActivity $FirstActivity\
+                plots [$WidgetsPaths(plotsPanel) layoutSnapshot] editor [$WidgetsPaths(editor) layoutSnapshot]\
+                commands $Recorded mode $RecordingMode]
+        return [list $Evaluator $layout]
+    }
+    method DefaultFrames {manager} {
+        # Build the initial topology and reserve the three initially hidden return slots.
+        #  manager - Fresh main splitlayout.
+        set rootNode [$manager root]
+        lassign [$manager split $rootNode -orient horizontal -ratio 0.2] leftNode rightNode
+        $manager constraints $leftNode -nodestroy yes
+        $manager constraints $rightNode -nodestroy yes
+        lassign [$manager split $rightNode -orient vertical -ratio 0.8] topRightNode bottomRightNode
+        set leftNodeFrame [$manager frame $leftNode]
+        $manager header $leftNode -title Inspector
+        set topRightNodeFrame [$manager frame $topRightNode]
+        $manager header $topRightNode -title {Plots panel}
+        # Reserve the lower half of the Inspector column for the measurement sheet.
+        lassign [$manager split $leftNode -orient vertical -ratio 0.5] inspectorNode tableNode
+        set tableFrame [$manager frame $tableNode]
+        $manager header $tableNode -title {Cursor measurements} -closeaction hide
+        $manager minsize $tableNode 300 150
+        $manager hide $tableNode
+        # Establish the editor's return slot before hiding it.
+        lassign [$manager split $bottomRightNode -orient horizontal -ratio 0.5] bottomRightNode editorNode
+        set bottomRightNodeFrame [$manager frame $bottomRightNode]
+        $manager header $bottomRightNode -title Console
+        set editorFrame [$manager frame $editorNode]
+        $manager header $editorNode -title {Script editor}
+        $manager minsize $editorNode 300 200
+        # Reserve a docking position below the console without mapping an extra window.
+        lassign [$manager split [$manager locate $bottomRightNodeFrame] -orient vertical] consoleNode logNode
+        set frame [$manager frame $logNode]
+        $manager header $logNode -title {Activity log} -closeaction hide
+        $manager minsize $logNode 320 200
+        $manager hide $logNode
+        $manager hide $editorNode
+        return [dict create dataPanel $leftNodeFrame plotsPanel $topRightNodeFrame cursorTable $tableFrame\
+                console $bottomRightNodeFrame editor $editorFrame activity $frame]
+    }
+    method RestoreFrames {manager layout} {
+        # Map saved frame tokens to freshly allocated frames, including hidden and floating panes.
+        #  manager - Fresh main splitlayout.
+        #  layout - GUI snapshot containing the main layout and the six panel roles.
+        set roles [dict get $layout roles]
+        set snapshot [dict get $layout main]
+        set required {activity console cursorTable dataPanel editor plotsPanel}
+        if {[lsort [dict keys $roles]] ne $required ||
+                [lsort [dict values $roles]] ne [lsort [dict keys [dict get $snapshot panes]]]} {
+            error "Invalid main panel mapping"
+        }
+        set mapping [$manager restore $snapshot]
+        return [dict map {role old} $roles {dict get $mapping $old}]
+    }
+    method CreateTopLayout {options layout} {
+        # Populate default or restored frames through the same widget factories and callback bindings.
         #  options - Dictionary of constructor option lists keyed by widget role.
+        #  layout - GUI snapshot or empty for the initial workspace.
         set WidgetsPaths(topLayout)\
                 [splitlayout [string trimright $WidgetsPaths(topWinPath) .].topLayout\
                          -resizeinterval 32 -draghandles true -showstructure true -tabmanagement independent\
@@ -1291,41 +1383,36 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                                               -relief flat} {*}[dict getdef $options topLayout {}]]
         set manager $WidgetsPaths(topLayout)
         pack $manager -fill both -expand 1
-        set rootNode [$manager root]
-        lassign [$manager split $rootNode -orient horizontal -ratio 0.2] leftNode rightNode
-        $manager constraints $leftNode -nodestroy yes
-        $manager constraints $rightNode -nodestroy yes
-        lassign [$manager split $rightNode -orient vertical -ratio 0.8] topRightNode bottomRightNode
-        # Fixed pages share one pane, including when the Inspector floats.
-        set leftNodeFrame [$manager frame $leftNode]
+        if {$layout eq {}} {
+            set frames [my DefaultFrames $manager]
+            set plots {}
+            set editor {}
+            set FirstActivity true
+        } else {
+            set frames [my RestoreFrames $manager $layout]
+            set plots [dict get $layout plots]
+            set editor [dict get $layout editor]
+            if {$plots eq {} || $editor eq {}} {error "Missing nested layout"}
+            set FirstActivity [dict get $layout firstActivity]
+        }
+        set leftNodeFrame [dict get $frames dataPanel]
+        set topRightNodeFrame [dict get $frames plotsPanel]
+        set bottomRightNodeFrame [dict get $frames console]
+        set editorFrame [dict get $frames editor]
         my CreateInspector $leftNodeFrame [dict getdef $options dataPanel {}]
-        $manager header $leftNode -title Inspector
-        dict append ToggleablePanes dataPanel [dict create name Inspector frame $leftNodeFrame]
+        dict set ToggleablePanes dataPanel [dict create name Inspector frame $leftNodeFrame]
         bind $WidgetsPaths(dataPanel) <<DataPanelContext>> [namespace code {my DataContextMenu %d}]
-        # create PlotsPanel
-        set topRightNodeFrame [$manager frame $topRightNode]
-        $manager header $topRightNode -title {Plots panel}
         set WidgetsPaths(plotsPanel) [PlotsPanel $topRightNodeFrame.plotsPanel\
-                -actioncommand [namespace code {my PlotAction}]\
+                -layout $plots -actioncommand [namespace code {my PlotAction}]\
                 -keepfocuscommand [namespace code {my ConsoleHasFocus}] {*}[dict getdef $options plotsPanel {}]]
         bind $WidgetsPaths(plotsPanel) <<ValidationFailed>> [namespace code {my Log warn plot %d}]
         pack $WidgetsPaths(plotsPanel) -expand 1 -fill both
-        dict append ToggleablePanes plotsPanel [dict create name {Plots panel} frame $topRightNodeFrame]
-        # Reserve the lower half of the Inspector column for the measurement sheet.
-        lassign [$manager split $leftNode -orient vertical -ratio 0.5] inspectorNode tableNode
-        set frame [$manager frame $tableNode]
-        $manager header $tableNode -title {Cursor measurements} -closeaction hide
-        $manager minsize $tableNode 300 150
+        dict set ToggleablePanes plotsPanel [dict create name {Plots panel} frame $topRightNodeFrame]
+        set frame [dict get $frames cursorTable]
         set WidgetsPaths(cursorTable) [CursorTable $frame.table [namespace code {my MeasurementPlots}]\
                 [namespace code {my CursorTableAction}]]
         pack $WidgetsPaths(cursorTable) -fill both -expand 1
         dict set ToggleablePanes cursorTable [dict create name {Cursor measurements} frame $frame]
-        $manager hide $tableNode
-        # Establish the editor's return slot before hiding it.
-        lassign [$manager split $bottomRightNode -orient horizontal -ratio 0.5] bottomRightNode editorNode
-        # create console
-        set bottomRightNodeFrame [$manager frame $bottomRightNode]
-        $manager header $bottomRightNode -title Console
         namespace eval ::app {}
         ::tkcon::Embed $bottomRightNodeFrame.console -ttkmenu 1 -namespace ::app\
                 -closecommand [namespace code {my CloseConsole}]\
@@ -1337,27 +1424,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set WidgetsPaths(console) $bottomRightNodeFrame.console
         WindowReveal watch $WidgetsPaths(console)
         pack $WidgetsPaths(console) -fill both -expand 1
-        dict append ToggleablePanes console [dict create name Console frame $bottomRightNodeFrame]
-        set editorFrame [$manager frame $editorNode]
-        $manager header $editorNode -title {Script editor}
-        $manager minsize $editorNode 300 200
-        set WidgetsPaths(editor) [ScriptEditor $editorFrame.editor [namespace code {my EditorAction}]]
+        dict set ToggleablePanes console [dict create name Console frame $bottomRightNodeFrame]
+        set WidgetsPaths(editor) [ScriptEditor $editorFrame.editor [namespace code {my EditorAction}] $editor]
         pack $WidgetsPaths(editor) -fill both -expand 1
         bind $WidgetsPaths(editor) <<ScriptDisableConfirmation>>\
                 [namespace code {my DisableConfirmation editorConfirmClose}]
         bind $WidgetsPaths(editor) <<ScriptActivity>> [namespace code {my EditorActivity %d}]
         dict set ToggleablePanes editor [dict create name {Script editor} frame $editorFrame]
-        # Reserve a docking position below the console without mapping an extra window.
-        lassign [$manager split [$manager locate $bottomRightNodeFrame] -orient vertical] consoleNode logNode
-        set frame [$manager frame $logNode]
-        $manager header $logNode -title {Activity log} -closeaction hide
-        $manager minsize $logNode 320 200
+        set frame [dict get $frames activity]
         set ActivityView [ActivityLog new $frame.log $History [namespace code {my GuiAction log}]]
         dict set ToggleablePanes activity [dict create name {Activity log} frame $frame]
-        set FirstActivity true
-        $manager hide $logNode
-        $manager hide $editorNode
-        # create menubar
+        # Keep the menu, toolbar and status bar outside the serialized layout.
         my CreateMenu
         pack $WidgetsPaths(menubarPath) -side top -fill x -before $WidgetsPaths(topLayout)
         my CreateToolbar
@@ -3482,10 +3559,38 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method InitializeEvaluator {} {
         # Share one persistent namespace between direct console input and scripted evaluation.
         set Evaluating 0
-        set CalculationDataSource [::spicetracesurfer::DataSource new calculation calculation]
-        set Evaluator [::spicetracesurfer::Evaluator new -resultsource $CalculationDataSource]
-        $Evaluator attach $CalculationDataSource
-        $WidgetsPaths(dataPanel) addDataSource $CalculationDataSource
+        if {[info exists LoadedModel]} {
+            set Evaluator [$LoadedModel evaluator]
+            set CalculationDataSource [$Evaluator configure -resultsource]
+            set panel $WidgetsPaths(dataPanel)
+            set names {}
+            dict for {id source} [$LoadedModel sources] {
+                set name [$source configure -name]
+                if {$name in $names || ($source ne $CalculationDataSource && [$source configure -type] ne {file})} {
+                    error "Incompatible GUI source '$name'"
+                }
+                lappend names $name
+                set alias [dict getdef [$Evaluator getSources] $name {}]
+                if {$alias eq {}} {
+                    $Evaluator attach $source
+                } elseif {$alias ne $source} {
+                    error "Conflicting GUI source alias '$name'"
+                }
+                $panel addDataSource $source
+                if {$source ne $CalculationDataSource} {
+                    set path [$source configure -filepath]
+                    set key [my FilePathKey $path]
+                    if {[dict exists $FileDataSources $key]} {error "Duplicate GUI file '$path'"}
+                    dict set FileDataSources $key $source
+                    ::tooltip::tooltip [$panel subwidget treeview] -item [list $source] $path
+                }
+            }
+        } else {
+            set CalculationDataSource [::spicetracesurfer::DataSource new calculation calculation]
+            set Evaluator [::spicetracesurfer::Evaluator new -resultsource $CalculationDataSource]
+            $Evaluator attach $CalculationDataSource
+            $WidgetsPaths(dataPanel) addDataSource $CalculationDataSource
+        }
         set EvalNamespace [$Evaluator evaluate {namespace current}]
         interp alias {} ${EvalNamespace}::session {} ::app::session
         interp alias {} ${EvalNamespace}::log {} ::app::log

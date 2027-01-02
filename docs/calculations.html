@@ -244,8 +244,8 @@ them.</p>
 <span id="r-guide-calculations-saving-a-linked-data-model"></span><span id="r-3a3aguide3a3acalculationsqzsaving20a20linked20data20model"></span><h2>Saving a linked data model<a class="headerlink" href="#saving-a-linked-data-model" title="Link to this heading"></a></h2>
 <p>Tcl applications can save an idle evaluator and all its attached sources in a single <code class="docutils literal notranslate"><span class="pre">.sts</span></code> archive.
 Use Tcl 9.1 and an <a class="reference external" href="https://github.com/georgtree/rbc-tk9/commit/05801e5bf662728d40ea6893b7bbd24c7ba6fdc5">RBC build with binwrite</a>.
-This API covers the data model. Plot layouts, cursor positions, editor documents, GUI commands and menus
-are outside this version of the format.</p>
+Passing an Evaluator saves only the data model. To include the panel, plot and editor layouts, pass the GUI
+Session to the same save method as described in the workspace chapter.</p>
 <p>The following script runs from the project root without a display.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nb">package</span><span class="w"> </span>require<span class="w"> </span>spicetracesurfer
 <span class="k">set</span><span class="w"> </span>archive<span class="w"> </span><span class="k">[</span><span class="o">::</span><span class="nv">spicetracesurfer</span><span class="o">::</span>SessionFile<span class="w"> </span>new<span class="w"> </span>analysis.sts<span class="k">]</span>

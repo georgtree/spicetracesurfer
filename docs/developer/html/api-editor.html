@@ -90,6 +90,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#focus"><code class="docutils literal notranslate"><span class="pre">Focus</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#gesture"><code class="docutils literal notranslate"><span class="pre">gesture</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#get"><code class="docutils literal notranslate"><span class="pre">get</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#layoutsnapshot"><code class="docutils literal notranslate"><span class="pre">layoutSnapshot</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#menus"><code class="docutils literal notranslate"><span class="pre">Menus</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#modified"><code class="docutils literal notranslate"><span class="pre">modified</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#needsconfirmation"><code class="docutils literal notranslate"><span class="pre">needsConfirmation</span></code></a></li>
@@ -97,8 +98,10 @@
 <li class="toctree-l3"><a class="reference internal" href="#page"><code class="docutils literal notranslate"><span class="pre">Page</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#palette"><code class="docutils literal notranslate"><span class="pre">palette</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#perform"><code class="docutils literal notranslate"><span class="pre">perform</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#populate"><code class="docutils literal notranslate"><span class="pre">Populate</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#popup"><code class="docutils literal notranslate"><span class="pre">Popup</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#recording"><code class="docutils literal notranslate"><span class="pre">recording</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#restorelayout"><code class="docutils literal notranslate"><span class="pre">RestoreLayout</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#run"><code class="docutils literal notranslate"><span class="pre">run</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#save"><code class="docutils literal notranslate"><span class="pre">Save</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#scratch"><code class="docutils literal notranslate"><span class="pre">Scratch</span></code></a></li>
@@ -118,6 +121,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#detachrecording"><code class="docutils literal notranslate"><span class="pre">detachRecording</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adispatch"><code class="docutils literal notranslate"><span class="pre">Dispatch</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#displayrecording"><code class="docutils literal notranslate"><span class="pre">displayRecording</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#documentsnapshot"><code class="docutils literal notranslate"><span class="pre">documentSnapshot</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#find"><code class="docutils literal notranslate"><span class="pre">Find</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aget"><code class="docutils literal notranslate"><span class="pre">get</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#highlight"><code class="docutils literal notranslate"><span class="pre">Highlight</span></code></a></li>
@@ -129,6 +133,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aperform"><code class="docutils literal notranslate"><span class="pre">perform</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#queue"><code class="docutils literal notranslate"><span class="pre">Queue</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#refresh"><code class="docutils literal notranslate"><span class="pre">Refresh</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#restoredocument"><code class="docutils literal notranslate"><span class="pre">restoreDocument</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arun"><code class="docutils literal notranslate"><span class="pre">run</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asave"><code class="docutils literal notranslate"><span class="pre">Save</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#scroll"><code class="docutils literal notranslate"><span class="pre">Scroll</span></code></a></li>
@@ -218,6 +223,8 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aget"><span class="std std-ref">get</span></a></dt><dd><p>Read the selected document.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3alayoutsnapshot"><span class="std std-ref">layoutSnapshot</span></a></dt><dd><p>Save documents by stable content frame. The recording tab uses the session command list.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amenus"><span class="std std-ref">Menus</span></a></dt><dd><p>Keyboard and menu gestures share one action path.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amodified"><span class="std std-ref">modified</span></a></dt><dd><p>Check the selected document against its save point.</p>
@@ -232,9 +239,13 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aperform"><span class="std std-ref">perform</span></a></dt><dd><p>Manage tabs or dispatch an editing action to the selected document.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apopulate"><span class="std std-ref">Populate</span></a></dt><dd><p>Construct a document and install the usual styles, menus and key bindings.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apopup"><span class="std std-ref">Popup</span></a></dt><dd><p>Show the Edit menu at the requested screen position.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3arecording"><span class="std std-ref">recording</span></a></dt><dd><p>Return the live title or an empty string when no recording is attached.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3arestorelayout"><span class="std std-ref">RestoreLayout</span></a></dt><dd><p>Populate pages in restored order without selecting each one in turn.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3arun"><span class="std std-ref">run</span></a></dt><dd><p>Evaluate in the selected document and retain its error marker if the script changes tabs.</p>
 </dd>
@@ -257,14 +268,16 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dl>
 <section id="constructor">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aconstructor"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#constructor" title="Link to this heading"></a></h3>
-<p>Create an empty document, install the editor bindings and initialise its search and menu controls.</p>
-<pre class="literal-block"><strong>ScriptEditor create OBJNAME</strong> <em>path ?host?</em>
-<strong>ScriptEditor new</strong> <em>path ?host?</em></pre>
+<p>Create the editor with its default document or a saved notebook.</p>
+<pre class="literal-block"><strong>ScriptEditor create OBJNAME</strong> <em>path ?host? ?saved?</em>
+<strong>ScriptEditor new</strong> <em>path ?host? ?saved?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Pathname of the new frame.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">host</span></code></dt><dd><p>Optional command prefix receiving an editor operation followed by its public arguments. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">saved</span></code></dt><dd><p>Optional editor layout and document records. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 </dl>
 </section>
@@ -420,28 +433,33 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 <p>Read the selected document.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ get</strong></pre>
 </section>
+<section id="layoutsnapshot">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3alayoutsnapshot"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">layoutSnapshot</span></code><a class="headerlink" href="#layoutsnapshot" title="Link to this heading"></a></h3>
+<p>Save documents by stable content frame. The recording tab uses the session command list.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ layoutSnapshot</strong></pre>
+</section>
 <section id="menus">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amenus"></span><span id="index-29"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">Menus</span></code><a class="headerlink" href="#menus" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amenus"></span><span id="index-30"></span><span id="index-29"></span><h3><code class="docutils literal notranslate"><span class="pre">Menus</span></code><a class="headerlink" href="#menus" title="Link to this heading"></a></h3>
 <p>Keyboard and menu gestures share one action path.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Menus</strong></pre>
 </section>
 <section id="modified">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amodified"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">modified</span></code><a class="headerlink" href="#modified" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amodified"></span><span id="index-31"></span><h3><code class="docutils literal notranslate"><span class="pre">modified</span></code><a class="headerlink" href="#modified" title="Link to this heading"></a></h3>
 <p>Check the selected document against its save point.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ modified</strong></pre>
 </section>
 <section id="needsconfirmation">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aneedsconfirmation"></span><span id="index-32"></span><span id="index-31"></span><h3><code class="docutils literal notranslate"><span class="pre">needsConfirmation</span></code><a class="headerlink" href="#needsconfirmation" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aneedsconfirmation"></span><span id="index-33"></span><span id="index-32"></span><h3><code class="docutils literal notranslate"><span class="pre">needsConfirmation</span></code><a class="headerlink" href="#needsconfirmation" title="Link to this heading"></a></h3>
 <p>Return true if any open document requires a save decision.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ needsConfirmation</strong></pre>
 </section>
 <section id="openrecording">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aopenrecording"></span><span id="index-34"></span><span id="index-33"></span><h3><code class="docutils literal notranslate"><span class="pre">openRecording</span></code><a class="headerlink" href="#openrecording" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aopenrecording"></span><span id="index-35"></span><span id="index-34"></span><h3><code class="docutils literal notranslate"><span class="pre">openRecording</span></code><a class="headerlink" href="#openrecording" title="Link to this heading"></a></h3>
 <p>Select the existing live document or create a scratch tab for the recorder.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ openRecording</strong></pre>
 </section>
 <section id="page">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apage"></span><span id="index-35"></span><h3><code class="docutils literal notranslate"><span class="pre">Page</span></code><a class="headerlink" href="#page" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apage"></span><span id="index-36"></span><h3><code class="docutils literal notranslate"><span class="pre">Page</span></code><a class="headerlink" href="#page" title="Link to this heading"></a></h3>
 <p>Resolve an exact public title to a stable page.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Page</strong> <em>title</em></pre>
 <p class="rubric">Parameters</p>
@@ -451,7 +469,7 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dl>
 </section>
 <section id="palette">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apalette"></span><span id="index-36"></span><h3><code class="docutils literal notranslate"><span class="pre">palette</span></code><a class="headerlink" href="#palette" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apalette"></span><span id="index-37"></span><h3><code class="docutils literal notranslate"><span class="pre">palette</span></code><a class="headerlink" href="#palette" title="Link to this heading"></a></h3>
 <p>Apply the same palette to open and future documents.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ palette</strong> <em>values selection ?selectionFg?</em></pre>
 <p class="rubric">Parameters</p>
@@ -465,7 +483,7 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dl>
 </section>
 <section id="perform">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aperform"></span><span id="index-37"></span><h3><code class="docutils literal notranslate"><span class="pre">perform</span></code><a class="headerlink" href="#perform" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aperform"></span><span id="index-38"></span><h3><code class="docutils literal notranslate"><span class="pre">perform</span></code><a class="headerlink" href="#perform" title="Link to this heading"></a></h3>
 <p>Manage tabs or dispatch an editing action to the selected document.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ perform</strong> <em>op ?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -476,8 +494,22 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dd>
 </dl>
 </section>
+<section id="populate">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apopulate"></span><span id="index-40"></span><span id="index-39"></span><h3><code class="docutils literal notranslate"><span class="pre">Populate</span></code><a class="headerlink" href="#populate" title="Link to this heading"></a></h3>
+<p>Construct a document and install the usual styles, menus and key bindings.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ Populate</strong> <em>page title path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">page</span></code></dt><dd><p>New or restored notebook page.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">title</span></code></dt><dd><p>Existing tab label.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Optional file to open for a new tab.</p>
+</dd>
+</dl>
+</section>
 <section id="popup">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apopup"></span><span id="index-38"></span><h3><code class="docutils literal notranslate"><span class="pre">Popup</span></code><a class="headerlink" href="#popup" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apopup"></span><span id="index-41"></span><h3><code class="docutils literal notranslate"><span class="pre">Popup</span></code><a class="headerlink" href="#popup" title="Link to this heading"></a></h3>
 <p>Show the Edit menu at the requested screen position.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Popup</strong> <em>x y</em></pre>
 <p class="rubric">Parameters</p>
@@ -489,12 +521,22 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dl>
 </section>
 <section id="recording">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3arecording"></span><span id="index-39"></span><h3><code class="docutils literal notranslate"><span class="pre">recording</span></code><a class="headerlink" href="#recording" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3arecording"></span><span id="index-42"></span><h3><code class="docutils literal notranslate"><span class="pre">recording</span></code><a class="headerlink" href="#recording" title="Link to this heading"></a></h3>
 <p>Return the live title or an empty string when no recording is attached.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ recording</strong></pre>
 </section>
+<section id="restorelayout">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3arestorelayout"></span><span id="index-43"></span><h3><code class="docutils literal notranslate"><span class="pre">RestoreLayout</span></code><a class="headerlink" href="#restorelayout" title="Link to this heading"></a></h3>
+<p>Populate pages in restored order without selecting each one in turn.</p>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ RestoreLayout</strong> <em>saved</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">saved</span></code></dt><dd><p>Editor snapshot with one document per page.</p>
+</dd>
+</dl>
+</section>
 <section id="run">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3arun"></span><span id="index-40"></span><h3><code class="docutils literal notranslate"><span class="pre">run</span></code><a class="headerlink" href="#run" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3arun"></span><span id="index-44"></span><h3><code class="docutils literal notranslate"><span class="pre">run</span></code><a class="headerlink" href="#run" title="Link to this heading"></a></h3>
 <p>Evaluate in the selected document and retain its error marker if the script changes tabs.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ run</strong> <em>prefix target selection</em></pre>
 <p class="rubric">Parameters</p>
@@ -508,7 +550,7 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dl>
 </section>
 <section id="save">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asave"></span><span id="index-41"></span><h3><code class="docutils literal notranslate"><span class="pre">Save</span></code><a class="headerlink" href="#save" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asave"></span><span id="index-45"></span><h3><code class="docutils literal notranslate"><span class="pre">Save</span></code><a class="headerlink" href="#save" title="Link to this heading"></a></h3>
 <p>Save a specific document without overwriting another open buffer.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Save</strong> <em>page path</em></pre>
 <p class="rubric">Parameters</p>
@@ -520,7 +562,7 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dl>
 </section>
 <section id="scratch">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3ascratch"></span><span id="index-43"></span><span id="index-42"></span><h3><code class="docutils literal notranslate"><span class="pre">Scratch</span></code><a class="headerlink" href="#scratch" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3ascratch"></span><span id="index-47"></span><span id="index-46"></span><h3><code class="docutils literal notranslate"><span class="pre">Scratch</span></code><a class="headerlink" href="#scratch" title="Link to this heading"></a></h3>
 <p>Check whether the tab is independent of a file.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Scratch</strong> <em>page</em></pre>
 <p class="rubric">Parameters</p>
@@ -530,7 +572,7 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dl>
 </section>
 <section id="states">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3astates"></span><span id="index-45"></span><span id="index-44"></span><h3><code class="docutils literal notranslate"><span class="pre">States</span></code><a class="headerlink" href="#states" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3astates"></span><span id="index-49"></span><span id="index-48"></span><h3><code class="docutils literal notranslate"><span class="pre">States</span></code><a class="headerlink" href="#states" title="Link to this heading"></a></h3>
 <p>Update sensitivity just before posting.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ States</strong> <em>section</em></pre>
 <p class="rubric">Parameters</p>
@@ -540,7 +582,7 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dl>
 </section>
 <section id="style">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3astyle"></span><span id="index-46"></span><h3><code class="docutils literal notranslate"><span class="pre">style</span></code><a class="headerlink" href="#style" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3astyle"></span><span id="index-50"></span><h3><code class="docutils literal notranslate"><span class="pre">style</span></code><a class="headerlink" href="#style" title="Link to this heading"></a></h3>
 <p>Apply editor preferences to all open and future documents.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ style</strong> <em>preferences</em></pre>
 <p class="rubric">Parameters</p>
@@ -550,7 +592,7 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dl>
 </section>
 <section id="subwidget">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asubwidget"></span><span id="index-47"></span><h3><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#subwidget" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asubwidget"></span><span id="index-51"></span><h3><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#subwidget" title="Link to this heading"></a></h3>
 <p>Find a shared control or a component of the selected script.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ subwidget</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -560,7 +602,7 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dl>
 </section>
 <section id="tabpoint">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3atabpoint"></span><span id="index-49"></span><span id="index-48"></span><h3><code class="docutils literal notranslate"><span class="pre">TabPoint</span></code><a class="headerlink" href="#tabpoint" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3atabpoint"></span><span id="index-53"></span><span id="index-52"></span><h3><code class="docutils literal notranslate"><span class="pre">TabPoint</span></code><a class="headerlink" href="#tabpoint" title="Link to this heading"></a></h3>
 <p>Locate a visible hit target using the themed notebook’s own geometry.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ TabPoint</strong> <em>book page part</em></pre>
 <p class="rubric">Parameters</p>
@@ -574,7 +616,7 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dl>
 </section>
 <section id="titles">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3atitles"></span><span id="index-51"></span><span id="index-50"></span><h3><code class="docutils literal notranslate"><span class="pre">Titles</span></code><a class="headerlink" href="#titles" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3atitles"></span><span id="index-55"></span><span id="index-54"></span><h3><code class="docutils literal notranslate"><span class="pre">Titles</span></code><a class="headerlink" href="#titles" title="Link to this heading"></a></h3>
 <p>Read titles in the current visual order, including changes made by dragging.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Titles</strong> <em>?except?</em></pre>
 <p class="rubric">Parameters</p>
@@ -584,7 +626,7 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dl>
 </section>
 <section id="validate">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3avalidate"></span><span id="index-53"></span><span id="index-52"></span><h3><code class="docutils literal notranslate"><span class="pre">Validate</span></code><a class="headerlink" href="#validate" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3avalidate"></span><span id="index-57"></span><span id="index-56"></span><h3><code class="docutils literal notranslate"><span class="pre">Validate</span></code><a class="headerlink" href="#validate" title="Link to this heading"></a></h3>
 <p>Validate a double-click edit or an explicit title change.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Validate</strong> <em>layout page old name</em></pre>
 <p class="rubric">Parameters</p>
@@ -601,7 +643,7 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </section>
 </section>
 <section id="scriptdocument">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument"></span><span id="index-55"></span><span id="index-54"></span><h2><code class="docutils literal notranslate"><span class="pre">ScriptDocument</span></code><a class="headerlink" href="#scriptdocument" title="Link to this heading"></a></h2>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument"></span><span id="index-59"></span><span id="index-58"></span><h2><code class="docutils literal notranslate"><span class="pre">ScriptDocument</span></code><a class="headerlink" href="#scriptdocument" title="Link to this heading"></a></h2>
 <p>A single script buffer with its own file format, search controls, undo stack and lexer.
 The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 <p class="rubric">Method summary</p>
@@ -619,6 +661,8 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adispatch"><span class="std std-ref">Dispatch</span></a></dt><dd><p>The application host reports errors through the console.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adisplayrecording"><span class="std std-ref">displayRecording</span></a></dt><dd><p>Append complete commands without changing the active tab or its selection.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adocumentsnapshot"><span class="std std-ref">documentSnapshot</span></a></dt><dd><p>Preserve the visible buffer and the last saved text for dirty-state and file checks.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3afind"><span class="std std-ref">Find</span></a></dt><dd><p>Navigate between matches or apply a literal replacement.</p>
 </dd>
@@ -642,6 +686,8 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arefresh"><span class="std std-ref">Refresh</span></a></dt><dd><p>Use actual display line positions so wrapped lines and partial scrolling stay aligned.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arestoredocument"><span class="std std-ref">restoreDocument</span></a></dt><dd><p>Restore text without evaluation. Reconnect a file only if its contents still match.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arun"><span class="std std-ref">run</span></a></dt><dd><p>Evaluate the live buffer through a host-supplied execution prefix.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asave"><span class="std std-ref">Save</span></a></dt><dd><p>Write to a temporary file in the destination directory and replace the target after closing it.</p>
@@ -664,7 +710,7 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aconstructor">
-<span id="index-56"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aconstructor" title="Link to this heading"></a></h3>
+<span id="index-60"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aconstructor" title="Link to this heading"></a></h3>
 <p>Create an empty document, install the editor bindings and initialise its search controls.</p>
 <pre class="literal-block"><strong>ScriptDocument create OBJNAME</strong> <em>path ?host?</em>
 <strong>ScriptDocument new</strong> <em>path ?host?</em></pre>
@@ -677,18 +723,18 @@ The bundled hl_tcl lexer uses the TkCon palette in every theme.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adestructor">
-<span id="index-57"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adestructor" title="Link to this heading"></a></h3>
+<span id="index-61"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adestructor" title="Link to this heading"></a></h3>
 <p>Cancel pending display and lexer callbacks and release the frame and its private font.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ destroy</strong></pre>
 </section>
 <section id="brackets">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3abrackets"></span><span id="index-59"></span><span id="index-58"></span><h3><code class="docutils literal notranslate"><span class="pre">Brackets</span></code><a class="headerlink" href="#brackets" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3abrackets"></span><span id="index-63"></span><span id="index-62"></span><h3><code class="docutils literal notranslate"><span class="pre">Brackets</span></code><a class="headerlink" href="#brackets" title="Link to this heading"></a></h3>
 <p>Mark a matching bracket pair next to the cursor, searching at most 1024 characters.
 Nested pairs of the same kind contribute to the depth.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Brackets</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3achanged">
-<span id="index-60"></span><span id="id3"></span><h3><code class="docutils literal notranslate"><span class="pre">Changed</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3achanged" title="Link to this heading"></a></h3>
+<span id="index-64"></span><span id="id3"></span><h3><code class="docutils literal notranslate"><span class="pre">Changed</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3achanged" title="Link to this heading"></a></h3>
 <p>Consume the Tk modification notification and invalidate stale search and error markers.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Changed</strong></pre>
 <p class="rubric">Description</p>
@@ -696,12 +742,12 @@ Nested pairs of the same kind contribute to the depth.</p>
 saved document independently, so undoing an edit can also clear the unsaved indicator.</p>
 </section>
 <section id="detachrecording">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adetachrecording"></span><span id="index-62"></span><span id="index-61"></span><h3><code class="docutils literal notranslate"><span class="pre">detachRecording</span></code><a class="headerlink" href="#detachrecording" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adetachrecording"></span><span id="index-66"></span><span id="index-65"></span><h3><code class="docutils literal notranslate"><span class="pre">detachRecording</span></code><a class="headerlink" href="#detachrecording" title="Link to this heading"></a></h3>
 <p>Restore ordinary editing and start an empty undo history at the successful save point.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ detachRecording</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adispatch">
-<span id="index-63"></span><span id="id4"></span><h3><code class="docutils literal notranslate"><span class="pre">Dispatch</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adispatch" title="Link to this heading"></a></h3>
+<span id="index-67"></span><span id="id4"></span><h3><code class="docutils literal notranslate"><span class="pre">Dispatch</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adispatch" title="Link to this heading"></a></h3>
 <p>The application host reports errors through the console.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Dispatch</strong> <em>op ?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -715,7 +761,7 @@ saved document independently, so undoing an edit can also clear the unsaved indi
 <p>The operation result. A standalone editor ignores evaluation requests.</p>
 </section>
 <section id="displayrecording">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adisplayrecording"></span><span id="index-65"></span><span id="index-64"></span><h3><code class="docutils literal notranslate"><span class="pre">displayRecording</span></code><a class="headerlink" href="#displayrecording" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adisplayrecording"></span><span id="index-69"></span><span id="index-68"></span><h3><code class="docutils literal notranslate"><span class="pre">displayRecording</span></code><a class="headerlink" href="#displayrecording" title="Link to this heading"></a></h3>
 <p>Append complete commands without changing the active tab or its selection.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ displayRecording</strong> <em>script reset active mode count</em></pre>
 <p class="rubric">Parameters</p>
@@ -732,8 +778,13 @@ saved document independently, so undoing an edit can also clear the unsaved indi
 </dd>
 </dl>
 </section>
+<section id="documentsnapshot">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3adocumentsnapshot"></span><span id="index-71"></span><span id="index-70"></span><h3><code class="docutils literal notranslate"><span class="pre">documentSnapshot</span></code><a class="headerlink" href="#documentsnapshot" title="Link to this heading"></a></h3>
+<p>Preserve the visible buffer and the last saved text for dirty-state and file checks.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ documentSnapshot</strong></pre>
+</section>
 <section id="find">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3afind"></span><span id="index-67"></span><span id="index-66"></span><h3><code class="docutils literal notranslate"><span class="pre">Find</span></code><a class="headerlink" href="#find" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3afind"></span><span id="index-73"></span><span id="index-72"></span><h3><code class="docutils literal notranslate"><span class="pre">Find</span></code><a class="headerlink" href="#find" title="Link to this heading"></a></h3>
 <p>Navigate between matches or apply a literal replacement.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Find</strong> <em>op</em></pre>
 <p class="rubric">Parameters</p>
@@ -747,14 +798,14 @@ saved document independently, so undoing an edit can also clear the unsaved indi
 <p>The affected index, an empty string when no match was found, or the count for Replace All.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aget">
-<span id="index-68"></span><span id="id5"></span><h3><code class="docutils literal notranslate"><span class="pre">get</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aget" title="Link to this heading"></a></h3>
+<span id="index-74"></span><span id="id5"></span><h3><code class="docutils literal notranslate"><span class="pre">get</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aget" title="Link to this heading"></a></h3>
 <p>Exclude the implicit Tk newline, retaining any newline in the document.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ get</strong></pre>
 <p class="rubric">Return value</p>
 <p>The complete document text, including any explicit final newline.</p>
 </section>
 <section id="highlight">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3ahighlight"></span><span id="index-69"></span><h3><code class="docutils literal notranslate"><span class="pre">Highlight</span></code><a class="headerlink" href="#highlight" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3ahighlight"></span><span id="index-75"></span><h3><code class="docutils literal notranslate"><span class="pre">Highlight</span></code><a class="headerlink" href="#highlight" title="Link to this heading"></a></h3>
 <p>Bound work per idle callback and carry multiline string state across chunks.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Highlight</strong> <em>line quoted</em></pre>
 <p class="rubric">Parameters</p>
@@ -766,7 +817,7 @@ saved document independently, so undoing an edit can also clear the unsaved indi
 </dl>
 </section>
 <section id="indent">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aindent"></span><span id="index-71"></span><span id="index-70"></span><h3><code class="docutils literal notranslate"><span class="pre">Indent</span></code><a class="headerlink" href="#indent" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aindent"></span><span id="index-77"></span><span id="index-76"></span><h3><code class="docutils literal notranslate"><span class="pre">Indent</span></code><a class="headerlink" href="#indent" title="Link to this heading"></a></h3>
 <p>Insert a newline or adjust indentation using the configured tab width.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Indent</strong> <em>op</em></pre>
 <p class="rubric">Parameters</p>
@@ -776,7 +827,7 @@ saved document independently, so undoing an edit can also clear the unsaved indi
 </dl>
 </section>
 <section id="load">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aload"></span><span id="index-73"></span><span id="index-72"></span><h3><code class="docutils literal notranslate"><span class="pre">Load</span></code><a class="headerlink" href="#load" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aload"></span><span id="index-79"></span><span id="index-78"></span><h3><code class="docutils literal notranslate"><span class="pre">Load</span></code><a class="headerlink" href="#load" title="Link to this heading"></a></h3>
 <p>Replace the buffer and reset undo history after successfully reading a UTF-8 script.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Load</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -788,21 +839,21 @@ saved document independently, so undoing an edit can also clear the unsaved indi
 <p>The normalised path, or an empty string for a new document.</p>
 </section>
 <section id="matches">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3amatches"></span><span id="index-75"></span><span id="index-74"></span><h3><code class="docutils literal notranslate"><span class="pre">Matches</span></code><a class="headerlink" href="#matches" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3amatches"></span><span id="index-81"></span><span id="index-80"></span><h3><code class="docutils literal notranslate"><span class="pre">Matches</span></code><a class="headerlink" href="#matches" title="Link to this heading"></a></h3>
 <p>Collect matches using the current pattern, case and regular expression settings.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Matches</strong></pre>
 <p class="rubric">Return value</p>
 <p>Ordered pairs of start and exclusive end indices. An empty pattern produces no ranges.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3amodified">
-<span id="index-76"></span><span id="id6"></span><h3><code class="docutils literal notranslate"><span class="pre">modified</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3amodified" title="Link to this heading"></a></h3>
+<span id="index-82"></span><span id="id6"></span><h3><code class="docutils literal notranslate"><span class="pre">modified</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3amodified" title="Link to this heading"></a></h3>
 <p>Compare the current text with the most recent open or save point.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ modified</strong></pre>
 <p class="rubric">Return value</p>
 <p>True for unsaved changes, even while the pane is hidden.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3apalette">
-<span id="index-77"></span><span id="id7"></span><h3><code class="docutils literal notranslate"><span class="pre">palette</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3apalette" title="Link to this heading"></a></h3>
+<span id="index-83"></span><span id="id7"></span><h3><code class="docutils literal notranslate"><span class="pre">palette</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3apalette" title="Link to this heading"></a></h3>
 <p>Reuse TkCon foreground, background, highlight and selection roles.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ palette</strong> <em>values selection ?selectionFg?</em></pre>
 <p class="rubric">Parameters</p>
@@ -816,7 +867,7 @@ saved document independently, so undoing an edit can also clear the unsaved indi
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aperform">
-<span id="index-78"></span><span id="id8"></span><h3><code class="docutils literal notranslate"><span class="pre">perform</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aperform" title="Link to this heading"></a></h3>
+<span id="index-84"></span><span id="id8"></span><h3><code class="docutils literal notranslate"><span class="pre">perform</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aperform" title="Link to this heading"></a></h3>
 <p>Apply an editor operation. Public commands validate arguments before dispatch.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ perform</strong> <em>op ?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -830,7 +881,7 @@ saved document independently, so undoing an edit can also clear the unsaved indi
 <p>The requested value or the result of the edit.</p>
 </section>
 <section id="queue">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aqueue"></span><span id="index-79"></span><h3><code class="docutils literal notranslate"><span class="pre">Queue</span></code><a class="headerlink" href="#queue" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3aqueue"></span><span id="index-85"></span><h3><code class="docutils literal notranslate"><span class="pre">Queue</span></code><a class="headerlink" href="#queue" title="Link to this heading"></a></h3>
 <p>Coalesce display updates and optionally restart syntax highlighting.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Queue</strong> <em>?syntax?</em></pre>
 <p class="rubric">Parameters</p>
@@ -840,12 +891,22 @@ saved document independently, so undoing an edit can also clear the unsaved indi
 </dl>
 </section>
 <section id="refresh">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arefresh"></span><span id="index-80"></span><h3><code class="docutils literal notranslate"><span class="pre">Refresh</span></code><a class="headerlink" href="#refresh" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arefresh"></span><span id="index-86"></span><h3><code class="docutils literal notranslate"><span class="pre">Refresh</span></code><a class="headerlink" href="#refresh" title="Link to this heading"></a></h3>
 <p>Use actual display line positions so wrapped lines and partial scrolling stay aligned.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Refresh</strong></pre>
 </section>
+<section id="restoredocument">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arestoredocument"></span><span id="index-88"></span><span id="index-87"></span><h3><code class="docutils literal notranslate"><span class="pre">restoreDocument</span></code><a class="headerlink" href="#restoredocument" title="Link to this heading"></a></h3>
+<p>Restore text without evaluation. Reconnect a file only if its contents still match.</p>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ restoreDocument</strong> <em>record</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">record</span></code></dt><dd><p>Document data captured alongside the editor layout.</p>
+</dd>
+</dl>
+</section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arun">
-<span id="index-81"></span><span id="id9"></span><h3><code class="docutils literal notranslate"><span class="pre">run</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arun" title="Link to this heading"></a></h3>
+<span id="index-89"></span><span id="id9"></span><h3><code class="docutils literal notranslate"><span class="pre">run</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3arun" title="Link to this heading"></a></h3>
 <p>Evaluate the live buffer through a host-supplied execution prefix.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ run</strong> <em>prefix target selection</em></pre>
 <p class="rubric">Parameters</p>
@@ -863,7 +924,7 @@ saved document independently, so undoing an edit can also clear the unsaved indi
 <p>The script result. Tcl errors propagate with their original return options.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asave">
-<span id="index-82"></span><span id="id10"></span><h3><code class="docutils literal notranslate"><span class="pre">Save</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asave" title="Link to this heading"></a></h3>
+<span id="index-90"></span><span id="id10"></span><h3><code class="docutils literal notranslate"><span class="pre">Save</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asave" title="Link to this heading"></a></h3>
 <p>Write to a temporary file in the destination directory and replace the target after closing it.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Save</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -878,7 +939,7 @@ point only after the rename succeeds.</p>
 <p>The normalised path.</p>
 </section>
 <section id="scroll">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3ascroll"></span><span id="index-84"></span><span id="index-83"></span><h3><code class="docutils literal notranslate"><span class="pre">Scroll</span></code><a class="headerlink" href="#scroll" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3ascroll"></span><span id="index-92"></span><span id="index-91"></span><h3><code class="docutils literal notranslate"><span class="pre">Scroll</span></code><a class="headerlink" href="#scroll" title="Link to this heading"></a></h3>
 <p>Synchronise the vertical scrollbar and schedule a gutter refresh.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Scroll</strong> <em>a b</em></pre>
 <p class="rubric">Parameters</p>
@@ -890,7 +951,7 @@ point only after the rename succeeds.</p>
 </dl>
 </section>
 <section id="search">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asearch"></span><span id="index-85"></span><h3><code class="docutils literal notranslate"><span class="pre">Search</span></code><a class="headerlink" href="#search" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asearch"></span><span id="index-93"></span><h3><code class="docutils literal notranslate"><span class="pre">Search</span></code><a class="headerlink" href="#search" title="Link to this heading"></a></h3>
 <p>Submit the current search bar values or navigate to the requested line.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ Search</strong> <em>op</em></pre>
 <p class="rubric">Parameters</p>
@@ -900,12 +961,12 @@ point only after the rename succeeds.</p>
 </dl>
 </section>
 <section id="searchbar">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asearchbar"></span><span id="index-87"></span><span id="index-86"></span><h3><code class="docutils literal notranslate"><span class="pre">SearchBar</span></code><a class="headerlink" href="#searchbar" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asearchbar"></span><span id="index-95"></span><span id="index-94"></span><h3><code class="docutils literal notranslate"><span class="pre">SearchBar</span></code><a class="headerlink" href="#searchbar" title="Link to this heading"></a></h3>
 <p>Build the shared find, replace and line navigation controls and leave them hidden.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ SearchBar</strong></pre>
 </section>
 <section id="searchdraft">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asearchdraft"></span><span id="index-89"></span><span id="index-88"></span><h3><code class="docutils literal notranslate"><span class="pre">SearchDraft</span></code><a class="headerlink" href="#searchdraft" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asearchdraft"></span><span id="index-97"></span><span id="index-96"></span><h3><code class="docutils literal notranslate"><span class="pre">SearchDraft</span></code><a class="headerlink" href="#searchdraft" title="Link to this heading"></a></h3>
 <p>Keep incomplete patterns and line numbers editable without starting a search.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ SearchDraft</strong> <em>options</em></pre>
 <p class="rubric">Parameters</p>
@@ -915,7 +976,7 @@ point only after the rename succeeds.</p>
 </dl>
 </section>
 <section id="showsearch">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3ashowsearch"></span><span id="index-91"></span><span id="index-90"></span><h3><code class="docutils literal notranslate"><span class="pre">ShowSearch</span></code><a class="headerlink" href="#showsearch" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3ashowsearch"></span><span id="index-99"></span><span id="index-98"></span><h3><code class="docutils literal notranslate"><span class="pre">ShowSearch</span></code><a class="headerlink" href="#showsearch" title="Link to this heading"></a></h3>
 <p>Select the controls for the requested search mode and transfer keyboard focus.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ ShowSearch</strong> <em>mode</em></pre>
 <p class="rubric">Parameters</p>
@@ -925,7 +986,7 @@ point only after the rename succeeds.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3astyle">
-<span id="index-92"></span><span id="id11"></span><h3><code class="docutils literal notranslate"><span class="pre">style</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3astyle" title="Link to this heading"></a></h3>
+<span id="index-100"></span><span id="id11"></span><h3><code class="docutils literal notranslate"><span class="pre">style</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3astyle" title="Link to this heading"></a></h3>
 <p>Apply fixed-font defaults and editor-specific overrides without editing the buffer.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ style</strong> <em>preferences</em></pre>
 <p class="rubric">Parameters</p>
@@ -935,7 +996,7 @@ point only after the rename succeeds.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asubwidget">
-<span id="index-93"></span><span id="id12"></span><h3><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asubwidget" title="Link to this heading"></a></h3>
+<span id="index-101"></span><span id="id12"></span><h3><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3asubwidget" title="Link to this heading"></a></h3>
 <p>Return an editor component by name.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ subwidget</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -947,7 +1008,7 @@ point only after the rename succeeds.</p>
 <p>Tk pathname of the requested component.</p>
 </section>
 <section id="watchsearch">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3awatchsearch"></span><span id="index-95"></span><span id="index-94"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchSearch</span></code><a class="headerlink" href="#watchsearch" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3awatchsearch"></span><span id="index-103"></span><span id="index-102"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchSearch</span></code><a class="headerlink" href="#watchsearch" title="Link to this heading"></a></h3>
 <p>Each field is a Tk textvariable or checkbutton variable on this document.</p>
 <pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ WatchSearch</strong> <em>prefix</em></pre>
 <p class="rubric">Parameters</p>

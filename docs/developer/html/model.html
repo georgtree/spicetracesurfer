@@ -180,13 +180,14 @@ publication, asynchronous checkpoints, error handling and reset semantics.</p>
 <section id="linked-session-archives">
 <span id="r-guide-model-linked-session-archives"></span><span id="r-3a3aguide3a3amodelqzlinked20session20archives"></span><h2>Linked session archives<a class="headerlink" href="#linked-session-archives" title="Link to this heading"></a></h2>
 <p><a class="reference internal" href="api-model.html#r-symbolqz3a3aspicetracesurfer3a3asessionfile"><span class="std std-ref">SessionFile</span></a> binds a normalized path to the archive reader and writer.
-Its public methods are <code class="docutils literal notranslate"><span class="pre">path</span></code>, <code class="docutils literal notranslate"><span class="pre">save</span></code>, <code class="docutils literal notranslate"><span class="pre">inspect</span></code> and <code class="docutils literal notranslate"><span class="pre">load</span></code>. Save borrows the evaluator. Each load stages a new
+Its public methods are <code class="docutils literal notranslate"><span class="pre">path</span></code>, <code class="docutils literal notranslate"><span class="pre">save</span></code>, <code class="docutils literal notranslate"><span class="pre">inspect</span></code> and <code class="docutils literal notranslate"><span class="pre">load</span></code>. Save borrows an Evaluator or GUI Session. Each load stages a new
 graph of objects and transfers ownership to a <a class="reference internal" href="api-model.html#r-symbolqz3a3aspicetracesurfer3a3asessionmodel"><span class="std std-ref">SessionModel</span></a> after all
 links have been resolved. Failed loads release staged objects and unmount the archive.</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">$model</span> <span class="pre">evaluator</span></code> to borrow the restored evaluator. The <code class="docutils literal notranslate"><span class="pre">sources</span></code> and <code class="docutils literal notranslate"><span class="pre">traces</span></code> methods return dictionaries
 mapping archive IDs to objects at load time. These maps are for reconnecting references during restoration.
 Use the evaluator and the source collections for subsequent live queries. The <code class="docutils literal notranslate"><span class="pre">changed</span></code> method returns
-the IDs accepted under the stale policy.</p>
+the IDs accepted under the stale policy. The <code class="docutils literal notranslate"><span class="pre">layout</span></code> method returns the optional GUI dictionary or an
+empty value. Inspecting or loading the model alone never constructs Tk widgets.</p>
 <p>Create restored vectors in the calculation source namespace so destroying the archive handle leaves them
 intact. The model checks for active evaluations before destruction, then releases its evaluator and each
 distinct loaded source once. Any additional sources attached later remain the caller’s responsibility.</p>

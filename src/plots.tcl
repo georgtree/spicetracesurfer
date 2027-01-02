@@ -118,9 +118,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         next $w {*}$args
     }
     constructor {frameName args} {
-        # Construct the nested layout and create the first Cartesian plot using the supplied preferences.
+        # Construct a nested layout with a default plot or a saved set of plot windows.
         #  frameName - New panel widget pathname.
-        #  args - Panel properties and optional -keepfocuscommand and -actioncommand prefixes.
+        #  args - Panel properties, optional -layout snapshot, -keepfocuscommand and -actioncommand prefixes.
         #    The latter is passed to every plot window, including the initial graph.
         #
         # The prefix receives no arguments. Return true to preserve keyboard focus when following a
@@ -130,7 +130,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         set KeepFocusCommand [dict getdef $args -keepfocuscommand {}]
         set ActionCommand [dict getdef $args -actioncommand {}]
-        set args [dict remove $args -keepfocuscommand -actioncommand]
+        set saved [dict getdef $args -layout {}]
+        set args [dict remove $args -keepfocuscommand -actioncommand -layout]
         my InitializeGraphPreferences
         foreach family {polar smith} {
             dict set GraphPreferences -${family}legendposition top
@@ -156,19 +157,59 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         $Subwidgets(layoutManager) configure -tabaddcommand [namespace code {my AddTabButton}]
         $Subwidgets(layoutManager) configure -tabrenamevalcommand [namespace code {my ValidateTitle tab}]
         $Subwidgets(layoutManager) configure -panerenamevalcommand [namespace code {my ValidateTitle plot}]
-        $Subwidgets(layoutManager) addtab [NameGenerator nextName [my GetTabsTitles] {Tab }]
         my InitializeFonts
         my SetLayoutTheme
         bind [namespace current]::plotEvents <<PlotWindowTraceAdded>> [namespace code {my FollowTrace %W}]
         bind $frameName <<ThemeChanged>> +[namespace code {my SetLayoutTheme}]
-        my AddGraph graph {} [$Subwidgets(layoutManager) root]\
-                [$Subwidgets(layoutManager) frame [$Subwidgets(layoutManager) root]]
+        set manager $Subwidgets(layoutManager)
+        if {$saved eq {}} {
+            $manager addtab [NameGenerator nextName [my GetTabsTitles] {Tab }]
+            my AddGraph graph {} [$manager root] [$manager frame [$manager root]]
+        } else {
+            my RestoreLayout $saved
+        }
         $Subwidgets(layoutManager) configure -addpanechoicescommand [namespace code {my PaneChoices}]
         pack $Subwidgets(layoutManager) -side top -fill both -expand yes
         # Finish construction of the megawidget command.
         rename ::$frameName ::$frameName.fr
         rename [self] ::$frameName
         bind $frameName <Destroy> +[list [self] destroy]
+    }
+    method layoutSnapshot {} {
+        # Associate each real pane with its plot type, leaving splitlayout vacancies empty.
+        set types {}
+        foreach w [my plotWindows] {
+            dict set types [winfo parent $w] [$w configure -type]
+        }
+        return [dict create snapshot [$Subwidgets(layoutManager) snapshot] types $types]
+    }
+    method RestoreLayout {saved} {
+        # Rebuild plot shells in the returned frames, including non-visible panes.
+        #  saved - Nested splitlayout snapshot and plot types keyed by old frame.
+        set snapshot [dict get $saved snapshot]
+        set types [dict get $saved types]
+        set expected [dict get $snapshot panes]
+        foreach id [dict get $snapshot vacancies] {
+            dict unset expected [dict get $snapshot nodes $id frame]
+        }
+        if {[lsort [dict keys $expected]] ne [lsort [dict keys $types]]} {
+            error "Invalid plot frame mapping"
+        }
+        set manager $Subwidgets(layoutManager)
+        set frames [$manager restore $snapshot]
+        set tabs [my GetTabsTitles]
+        if {![llength $tabs] || [llength [lsort -unique $tabs]] != [llength $tabs]} {
+            error "Invalid plot tabs"
+        }
+        set titles {}
+        dict for {old type} $types {
+            set title [dict get $expected $old header -title]
+            if {$type ni {graph polar smith} || [string trim $title] eq {} || $title in $titles} {
+                error "Invalid plot type or title"
+            }
+            lappend titles $title
+            my CreateGraph $type [dict get $frames $old] $title
+        }
     }
     method GetTabsTitles {} {
         # Read the current tab labels.
@@ -481,6 +522,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         #  frame - Pane content frame.
         set title [NameGenerator nextName [my GetPanesTitles] {Plot }]
         $Subwidgets(layoutManager) header $leaf -title $title
+        set w [my CreateGraph $type $frame $title]
+        event generate [winfo parent $Subwidgets(layoutManager)] <<PlotsPanelGraphAdded>> -data [list $leaf $w]
+        return $w
+    }
+    method CreateGraph {type frame title} {
+        # Populate a new or restored content frame without selecting a tab or changing the header.
+        #  type - Application plot type.
+        #  frame - Empty destination frame.
+        #  title - Logical plot name.
         set w $frame.plotWin[incr PlotWindowCount]
         PlotWindow $w -type $type -title $title {*}[my GetGraphPreferences $type]\
                 -preferencescommand [namespace code [list my GetGraphPreferences $type]]\
@@ -490,7 +540,6 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         set tag [namespace current]::plotEvents
         bindtags $w [linsert [bindtags $w] 0 $tag]
         pack $w -fill both -expand yes
-        event generate [winfo parent $Subwidgets(layoutManager)] <<PlotsPanelGraphAdded>> -data [list $leaf $w]
         return $w
     }
     method FollowTrace {w} {

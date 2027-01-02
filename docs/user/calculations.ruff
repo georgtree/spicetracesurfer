@@ -109,8 +109,8 @@ them.
 
 Tcl applications can save an idle evaluator and all its attached sources in a single `.sts` archive.
 Use Tcl 9.1 and an [RBC build with binwrite](https://github.com/georgtree/rbc-tk9/commit/05801e5bf662728d40ea6893b7bbd24c7ba6fdc5).
-This API covers the data model. Plot layouts, cursor positions, editor documents, GUI commands and menus
-are outside this version of the format.
+Passing an Evaluator saves only the data model. To include the panel, plot and editor layouts, pass the GUI
+Session to the same save method as described in the workspace chapter.
 
 The following script runs from the project root without a display.
 

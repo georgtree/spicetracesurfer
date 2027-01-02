@@ -52,3 +52,27 @@ File sources are indexed by normalized path. Opening a file again reveals its ex
 source starts with the filename and gains parent directories from right to left until the name is available. Opening
 another file never renames an existing source. Hover over the source row to see its full path. Display names are literal
 strings, including spaces and punctuation.
+
+## Restoring the workspace
+
+The version 1 archive accepts an optional `layout` dictionary with its own version. Passing a Session
+to SessionFile save captures the GUI and its evaluator together. Session startup with `-session` loads
+a SessionModel before constructing panels. The Session owns that model until its widgets have been
+destroyed. Register the restored sources in the Inspector and file lookup table directly so opening a
+file does not reveal a hidden Inspector or change a selected tab.
+
+Each splitlayout manager must be fresh when `restore` runs. The saved frame strings are lookup keys in
+the old-to-new mapping returned by splitlayout. Never call a saved string as a widget command.
+The main layout maps six fixed panel roles to those keys. The default layout builds the same role map
+from new splits. Both paths share panel construction and callback installation.
+
+PlotsPanel restores the notebook before populating frames. Each non-vacant frame has one plot type.
+Use the restored header title and the normal plot factory, without firing an interactive add event.
+InstallActions connects each restored PlotWindow once. Future waveform restoration can use the saved
+frame associations to identify the destination plots.
+
+ScriptEditor associates each new page with a document through the mapped content frame. Populate installs
+the same bindings for new and restored documents without selecting each restored page. A file can be
+reconnected only when its normalized text matches the saved baseline. The Recording tab references the
+session command buffer. Restore its read-only view after installing actions, with recording observers
+detached. Do not serialize callback prefixes, interpreter aliases, theme choices or in-progress gestures.

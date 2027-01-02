@@ -133,3 +133,43 @@ commands remain recordable because they can affect navigation and subsequent tra
 A grab, for example in a modal form, blocks explicit focus transfers before any navigation. Show a hidden pane before
 requesting pane focus. Tk and the window manager may complete a focus change after the command returns, especially
 across floating windows. Queries always report actual focus, even while a request is pending.
+
+## Saving and restoring a workspace layout
+
+From the Tcl interpreter that launched the GUI, pass the Session object to the same SessionFile class used
+for linked data models. Keep the returned session handle for later saves.
+
+```tcl
+package require spicetracesurfer
+set session [::spicetracesurfer::launchGui]
+
+# After arranging the workspace
+set archive [::spicetracesurfer::SessionFile new analysis.sts]
+try {
+    $archive save $session
+} finally {
+    $archive destroy
+}
+```
+
+Open the archive at startup in a fresh process.
+
+```tcl
+package require spicetracesurfer
+set session [::spicetracesurfer::launchGui -session analysis.sts]
+```
+
+The main window restores its size, position and maximized setting. The window manager may adjust these.
+The six main panels retain their placement, split proportions, locks and return positions. The Plots panel
+restores tab order, the selected tab, empty tabs and nested plot panes. Cartesian, polar and Smith plots
+reopen with their names and types. **Plot panes start empty.** Add waveforms again from the Inspector.
+Track settings, waveform assignments, axis ranges and measurement cursors are outside this layout snapshot.
+
+The editor restores tab order, the selected tab, buffer text and insertion points. If an original file has
+changed or disappeared, its archived text opens as a scratch document. Use Save As to choose its destination.
+The recording buffer and mode are preserved. Recording always resumes in the stopped state, and a previously
+open Recording tab remains read-only. Scripts and recorded commands are never executed during restoration.
+An archive can contain unsaved script text and recorded commands. Review these before sharing it.
+
+Keep linked RAW and CSV files with the archive. Saving just an Evaluator creates a model-only archive, which
+opens with the default workspace. The theme and other global preferences come from the current installation.

@@ -6,7 +6,7 @@ oo::class create ::spicetracesurfer::SessionFile {
             preamble {
                 Read and write version 1 linked session archives without Tk. An instance remembers a
                 normalized filename. It opens files only for the duration of an operation. A save borrows
-                an evaluator. Each load returns a separately owned SessionModel.
+                an evaluator or a GUI Session. Each load returns a separately owned SessionModel.
             }
         }
     }
@@ -23,15 +23,21 @@ oo::class create ::spicetracesurfer::SessionFile {
         # Return the absolute archive filename.
         return $Path
     }
-    method save {evaluator} {
-        # Save an idle evaluator and its attached sources, replacing the archive only after verification.
-        # evaluator - Borrowed evaluator to snapshot.
+    method save {subject} {
+        # Save a model or GUI session, replacing the archive only after verification.
+        # subject - Borrowed Evaluator or GUI Session.
         # Returns: Absolute path to the saved archive.
         if {[file isdirectory $Path]} {error "Expected a session filename"}
         set dir [file tempdir [file join [file dirname $Path] sts]]
         try {
             file mkdir [file join $dir vectors]
-            set manifest [my Snapshot $dir $evaluator]
+            if {[info object isa typeof $subject ::spicetracesurfer::gui::Session]} {
+                lassign [namespace inscope [info object namespace $subject] {my SessionSnapshot}] evaluator layout
+                set manifest [my Snapshot $dir $evaluator]
+                dict set manifest layout $layout
+            } else {
+                set manifest [my Snapshot $dir $subject]
+            }
             set bytes [encoding convertto utf-8 $manifest]
             if {[string length $bytes] > $ManifestLimit} {error "Session manifest too large"}
             set ch [open [file join $dir manifest.tcldict] wb]
@@ -397,7 +403,7 @@ oo::class create ::spicetracesurfer::SessionFile {
                 if {$name ne $alias} {$evaluator attach [dict get $sources $sid] -name $name}
             }
             namespace inscope [info object namespace $evaluator] [list my RestoreDefaultAxis [dict get $data defaultaxis]]
-            return [::spicetracesurfer::SessionModel new $evaluator $sources $traces $changed]
+            return [::spicetracesurfer::SessionModel new $evaluator $sources $traces $changed [dict getdef $data layout {}]]
         } on error {message options} {
             if {$evaluator ne {}} {$evaluator destroy}
             dict for {sid source} $sources {$source destroy}
@@ -563,17 +569,23 @@ oo::class create ::spicetracesurfer::SessionModel {
             }
         }
     }
-    variable Evaluator Sources Traces Changed
-    constructor {evaluator sources traces changed} {
+    variable Evaluator Sources Traces Changed Layout
+    constructor {evaluator sources traces changed {layout {}}} {
         # Adopt a complete staged model. Applications obtain instances from SessionFile load.
         # evaluator - Restored evaluator.
         # sources - Owned sources keyed by archive ID.
         # traces - Borrowed traces keyed by archive ID.
         # changed - IDs of linked files accepted with modified contents.
+        # layout - Optional GUI snapshot, kept as data until GUI startup.
+        set Layout $layout
         set Evaluator $evaluator
         set Sources $sources
         set Traces $traces
         set Changed $changed
+    }
+    method layout {} {
+        # Return the optional GUI layout dictionary, or empty for a model-only archive.
+        return $Layout
     }
     method evaluator {} {
         # Return the borrowed evaluator.

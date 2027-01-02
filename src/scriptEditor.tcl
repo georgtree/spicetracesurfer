@@ -72,8 +72,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         }
         next $w {*}$args
     }
-    constructor {path {host {}}} {
-        # Create an empty document, install the editor bindings and initialise its search and menu controls.
+    constructor {path {host {}} {saved {}}} {
+        # Create the editor with its default document or a saved notebook.
+        #  saved - Optional editor layout and document records.
         #  path - Pathname of the new frame.
         #  host - Optional command prefix receiving an editor operation followed by its public arguments.
         set Path [ttk::frame $path]
@@ -101,7 +102,11 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         grid $Layout -sticky nsew
         grid columnconfigure $path 0 -weight 1
         grid rowconfigure $path 1 -weight 1
-        my Add
+        if {$saved eq {}} {
+            my Add
+        } else {
+            my RestoreLayout $saved
+        }
         bind $Layout <<SplitlayoutChanged>> +[namespace code {my Changed %d}]
         bind $Layout <<SplitlayoutTabSelected>> +[namespace code {my Focus}]
         rename ::$path ::$path.fr
@@ -221,7 +226,6 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         # Create a separate frame and select it only after a successful load.
         #  path - Normalized file path or empty for a new scratch document.
         #  recording - Reserve a unique recording title and mark the page before selecting it.
-        classvariable MenuSections
         if {$recording} {
             set title Recording
             if {$title in [my Titles]} {
@@ -233,6 +237,19 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             set title [NameGenerator fileName [my Titles] $path]
         }
         set page [$Layout addtab $title]
+        my Populate $page $title $path
+        if {$recording} {
+            set LivePage $page
+        }
+        $Layout selecttab $page
+        return $title
+    }
+    method Populate {page title path} {
+        # Construct a document and install the usual styles, menus and key bindings.
+        #  page - New or restored notebook page.
+        #  title - Existing tab label.
+        #  path - Optional file to open for a new tab.
+        classvariable MenuSections
         set frame [$Layout frame [$Layout root $page]]
         set doc [ScriptDocument $frame.doc $Host]
         dict set Documents $page $doc
@@ -261,11 +278,48 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             $Layout deletetab $page
             return -options $options $message
         }
-        if {$recording} {
-            set LivePage $page
+        return $doc
+    }
+    method layoutSnapshot {} {
+        # Save documents by stable content frame. The recording tab uses the session command list.
+        set records {}
+        dict for {page doc} $Documents {
+            set frame [winfo parent $doc]
+            if {$page eq $LivePage} {
+                dict set records $frame [dict create recording true]
+            } else {
+                dict set records $frame [$doc documentSnapshot]
+            }
         }
-        $Layout selecttab $page
-        return $title
+        return [dict create snapshot [$Layout snapshot] documents $records]
+    }
+    method RestoreLayout {saved} {
+        # Populate pages in restored order without selecting each one in turn.
+        #  saved - Editor snapshot with one document per page.
+        set map [$Layout restore [dict get $saved snapshot]]
+        set records {}
+        dict for {old record} [dict get $saved documents] {
+            dict set records [dict get $map $old] $record
+        }
+        set pages [$Layout tabs]
+        if {![llength $pages] || [llength $pages] != [dict size $map] || [dict size $records] != [dict size $map]} {
+            error "Invalid editor page mapping"
+        }
+        set titles {}
+        foreach page $pages {
+            set frame [$Layout frame [$Layout root $page]]
+            set record [dict get $records $frame]
+            set title [$Layout tabtitle $page]
+            if {[string trim $title] eq {} || $title in $titles} {error "Invalid editor title"}
+            lappend titles $title
+            set doc [my Populate $page $title {}]
+            if {[dict get $record recording]} {
+                if {$LivePage ne {}} {error "Multiple recording tabs"}
+                set LivePage $page
+            } else {
+                $doc restoreDocument $record
+            }
+        }
     }
     method Changed {change} {
         # Synchronize document state after a committed rename or close.
@@ -1045,6 +1099,32 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         #
         # Returns: True for unsaved changes, even while the pane is hidden.
         return [expr {([$T cget -state] ne {disabled}) && ([my get] ne $Saved)}]
+    }
+    method documentSnapshot {} {
+        # Preserve the visible buffer and the last saved text for dirty-state and file checks.
+        set text [my get]
+        set record [dict create recording false text $text file $File insert [$T index insert]]
+        if {$File ne {} && $text ne $Saved} {
+            dict set record saved $Saved
+        }
+        return $record
+    }
+    method restoreDocument {record} {
+        # Restore text without evaluation. Reconnect a file only if its contents still match.
+        #  record - Document data captured alongside the editor layout.
+        set path [dict get $record file]
+        set text [dict get $record text]
+        # A missing or externally edited file becomes a scratch document. Save must
+        # never silently overwrite the newer version with the archived text.
+        if {$path ne {} && ([file pathtype $path] ne {absolute} || ![file isfile $path] ||
+                [catch {my Load $path}] || $Saved ne [dict getdef $record saved $text])} {
+            my Load {}
+        }
+        $T replace 1.0 end $text
+        $T edit reset
+        $T mark set insert [dict get $record insert]
+        $T see insert
+        my Queue 1
     }
     method Load {path} {
         # Replace the buffer and reset undo history after successfully reading a UTF-8 script.

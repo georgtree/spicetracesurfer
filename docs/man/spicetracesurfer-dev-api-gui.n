@@ -655,6 +655,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTSPANELOBJ CommitTitle\fP
 .br
+\fBPLOTSPANELOBJ CreateGraph\fP \fItype frame title\fP
+.br
 \fBPLOTSPANELOBJ dropTarget\fP \fIgraph X Y\fP
 .br
 \fBPLOTSPANELOBJ FollowTrace\fP \fIw\fP
@@ -677,6 +679,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTSPANELOBJ InitializeFonts\fP
 .br
+\fBPLOTSPANELOBJ layoutSnapshot\fP
+.br
 \fBPLOTSPANELOBJ LegendType\fP
 .br
 \fBPLOTSPANELOBJ PaneChoice\fP \fItype\fP
@@ -690,6 +694,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBPLOTSPANELOBJ refreshTraceLabels\fP \fI?target?\fP
 .br
 \fBPLOTSPANELOBJ removeSourceWaveforms\fP \fIsource\fP
+.br
+\fBPLOTSPANELOBJ RestoreLayout\fP \fIsaved\fP
 .br
 \fBPLOTSPANELOBJ setFonts\fP \fI?args?\fP
 .br
@@ -1219,6 +1225,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSCRIPTDOCUMENTOBJ displayRecording\fP \fIscript reset active mode count\fP
 .br
+\fBSCRIPTDOCUMENTOBJ documentSnapshot\fP
+.br
 \fBSCRIPTDOCUMENTOBJ Find\fP \fIop\fP
 .br
 \fBSCRIPTDOCUMENTOBJ get\fP
@@ -1241,6 +1249,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSCRIPTDOCUMENTOBJ Refresh\fP
 .br
+\fBSCRIPTDOCUMENTOBJ restoreDocument\fP \fIrecord\fP
+.br
 \fBSCRIPTDOCUMENTOBJ run\fP \fIprefix target selection\fP
 .br
 \fBSCRIPTDOCUMENTOBJ Save\fP \fIpath\fP
@@ -1261,9 +1271,9 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSCRIPTDOCUMENTOBJ WatchSearch\fP \fIprefix\fP
 .br
-\fBScriptEditor create OBJNAME\fP \fIpath ?host?\fP
+\fBScriptEditor create OBJNAME\fP \fIpath ?host? ?saved?\fP
 .br
-\fBScriptEditor new\fP \fIpath ?host?\fP
+\fBScriptEditor new\fP \fIpath ?host? ?saved?\fP
 .br
 \fBSCRIPTEDITOROBJ destroy\fP
 .br
@@ -1295,6 +1305,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSCRIPTEDITOROBJ get\fP
 .br
+\fBSCRIPTEDITOROBJ layoutSnapshot\fP
+.br
 \fBSCRIPTEDITOROBJ Menus\fP
 .br
 \fBSCRIPTEDITOROBJ modified\fP
@@ -1309,9 +1321,13 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSCRIPTEDITOROBJ perform\fP \fIop ?args?\fP
 .br
+\fBSCRIPTEDITOROBJ Populate\fP \fIpage title path\fP
+.br
 \fBSCRIPTEDITOROBJ Popup\fP \fIx y\fP
 .br
 \fBSCRIPTEDITOROBJ recording\fP
+.br
+\fBSCRIPTEDITOROBJ RestoreLayout\fP \fIsaved\fP
 .br
 \fBSCRIPTEDITOROBJ run\fP \fIprefix target selection\fP
 .br
@@ -1443,7 +1459,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ CreateToolbar\fP
 .br
-\fBSESSIONOBJ CreateTopLayout\fP \fIoptions\fP
+\fBSESSIONOBJ CreateTopLayout\fP \fIoptions layout\fP
 .br
 \fBSESSIONOBJ CurrentPropertyPath\fP
 .br
@@ -1452,6 +1468,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ CursorWaveformChoices\fP \fIwindow tracks\fP
 .br
 \fBSESSIONOBJ DataContextMenu\fP \fIdata\fP
+.br
+\fBSESSIONOBJ DefaultFrames\fP \fImanager\fP
 .br
 \fBSESSIONOBJ DelegateMenu\fP \fImethod ?args?\fP
 .br
@@ -1731,6 +1749,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ ResetProperties\fP
 .br
+\fBSESSIONOBJ RestoreFrames\fP \fImanager layout\fP
+.br
 \fBSESSIONOBJ RestorePanelFocus\fP \fIframe previous\fP
 .br
 \fBSESSIONOBJ RevealConsole\fP
@@ -1763,6 +1783,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ SelectAxis\fP \fItrace targets selected ?operation?\fP
 .br
+\fBSESSIONOBJ SessionSnapshot\fP
+.br
 \fBSESSIONOBJ setFonts\fP
 .br
 \fBSESSIONOBJ SetMenusTheme\fP \fIw\fP
@@ -1781,7 +1803,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ ShowProperties\fP \fIkind object member\fP
 .br
-\fBSESSIONOBJ ShowWindow\fP
+\fBSESSIONOBJ ShowWindow\fP \fImaximized\fP
 .br
 \fBSESSIONOBJ sourceRenameEnabled\fP \fI?args?\fP
 .br
@@ -8204,6 +8226,9 @@ Validate a candidate without producing output, including for scripted renames\&.
 CommitTitle
 Submit the live splitlayout title, returning validation errors once to the caller\&.
 .TP
+CreateGraph
+Populate a new or restored content frame without selecting a tab or changing the header\&.
+.TP
 dropTarget
 Resolve a destination for the session drag handler\&.
 .TP
@@ -8236,6 +8261,9 @@ Query or change inheritance through the owning plot window\&.
 .TP
 InitializeFonts
 Prepare the named fonts used by graph labels, axes, titles and markers\&.
+.TP
+layoutSnapshot
+Associate each real pane with its plot type, leaving splitlayout vacancies empty\&.
 .TP
 LegendType
 The unprefixed panel defaults apply to Cartesian graphs\&.
@@ -8360,6 +8388,9 @@ Refresh trace labels after a source or trace rename, preserving each graph's for
 removeSourceWaveforms
 Remove waveforms from all tabs and detached panes before their vectors are destroyed\&.
 .TP
+RestoreLayout
+Rebuild plot shells in the returned frames, including non-visible panes\&.
+.TP
 setFonts
 Update the shared plot fonts from the interface and fixed-width settings\&.
 .TP
@@ -8469,7 +8500,7 @@ Readable, writable\&. Inherited\&. Smith reference impedance in ohms\&. Must be 
 \fBconstructor\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
-Construct the nested layout and create the first Cartesian plot using the supplied preferences\&.
+Construct a nested layout with a default plot or a saved set of plot windows\&.
 .RS 4n
 \fBPlotsPanel create OBJNAME\fP \fIframeName ?args?\fP
 .br
@@ -8484,7 +8515,7 @@ frameName
 New panel widget pathname\&.
 .TP
 args
-Panel properties and optional -keepfocuscommand and -actioncommand prefixes\&. The latter is passed to every plot window, including the initial graph\&.
+Panel properties, optional -layout snapshot, -keepfocuscommand and -actioncommand prefixes\&. The latter is passed to every plot window, including the initial graph\&.
 .RE
 .PP
 \fBDescription\fR
@@ -8684,6 +8715,29 @@ Submit the live splitlayout title, returning validation errors once to the calle
 .RS 4n
 \fBPLOTSPANELOBJ CommitTitle\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBCreateGraph\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Populate a new or restored content frame without selecting a tab or changing the header\&.
+.RS 4n
+\fBPLOTSPANELOBJ CreateGraph\fP \fItype frame title\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+type
+Application plot type\&.
+.TP
+frame
+Empty destination frame\&.
+.TP
+title
+Logical plot name\&.
 .RE
 .PP
 .RS -4n
@@ -8904,6 +8958,16 @@ Prepare the named fonts used by graph labels, axes, titles and markers\&.
 .RE
 .PP
 .RS -4n
+\fBlayoutSnapshot\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Associate each real pane with its plot type, leaving splitlayout vacancies empty\&.
+.RS 4n
+\fBPLOTSPANELOBJ layoutSnapshot\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBLegendType\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
@@ -9036,6 +9100,23 @@ Remove waveforms from all tabs and detached panes before their vectors are destr
 .TP
 source
 File source being removed\&.
+.RE
+.PP
+.RS -4n
+\fBRestoreLayout\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Rebuild plot shells in the returned frames, including non-visible panes\&.
+.RS 4n
+\fBPLOTSPANELOBJ RestoreLayout\fP \fIsaved\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+saved
+Nested splitlayout snapshot and plot types keyed by old frame\&.
 .RE
 .PP
 .RS -4n
@@ -14845,6 +14926,9 @@ The application host reports errors through the console\&.
 displayRecording
 Append complete commands without changing the active tab or its selection\&.
 .TP
+documentSnapshot
+Preserve the visible buffer and the last saved text for dirty-state and file checks\&.
+.TP
 Find
 Navigate between matches or apply a literal replacement\&.
 .TP
@@ -14877,6 +14961,9 @@ Coalesce display updates and optionally restart syntax highlighting\&.
 .TP
 Refresh
 Use actual display line positions so wrapped lines and partial scrolling stay aligned\&.
+.TP
+restoreDocument
+Restore text without evaluation\&. Reconnect a file only if its contents still match\&.
 .TP
 run
 Evaluate the live buffer through a host-supplied execution prefix\&.
@@ -15028,6 +15115,16 @@ Selected recorder mode\&.
 .TP
 count
 Total committed commands, including commands spanning multiple lines\&.
+.RE
+.PP
+.RS -4n
+\fBdocumentSnapshot\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Preserve the visible buffer and the last saved text for dirty-state and file checks\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ documentSnapshot\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -15227,6 +15324,23 @@ Use actual display line positions so wrapped lines and partial scrolling stay al
 .RS 4n
 \fBSCRIPTDOCUMENTOBJ Refresh\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBrestoreDocument\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Restore text without evaluation\&. Reconnect a file only if its contents still match\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ restoreDocument\fP \fIrecord\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+record
+Document data captured alongside the editor layout\&.
 .RE
 .PP
 .RS -4n
@@ -15485,6 +15599,9 @@ Invoke a visible tab control without moving the system pointer\&.
 get
 Read the selected document\&.
 .TP
+layoutSnapshot
+Save documents by stable content frame\&. The recording tab uses the session command list\&.
+.TP
 Menus
 Keyboard and menu gestures share one action path\&.
 .TP
@@ -15506,11 +15623,17 @@ Apply the same palette to open and future documents\&.
 perform
 Manage tabs or dispatch an editing action to the selected document\&.
 .TP
+Populate
+Construct a document and install the usual styles, menus and key bindings\&.
+.TP
 Popup
 Show the Edit menu at the requested screen position\&.
 .TP
 recording
 Return the live title or an empty string when no recording is attached\&.
+.TP
+RestoreLayout
+Populate pages in restored order without selecting each one in turn\&.
 .TP
 run
 Evaluate in the selected document and retain its error marker if the script changes tabs\&.
@@ -15544,11 +15667,11 @@ Validate a double-click edit or an explicit title change\&.
 \fBconstructor\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Create an empty document, install the editor bindings and initialise its search and menu controls\&.
+Create the editor with its default document or a saved notebook\&.
 .RS 4n
-\fBScriptEditor create OBJNAME\fP \fIpath ?host?\fP
+\fBScriptEditor create OBJNAME\fP \fIpath ?host? ?saved?\fP
 .br
-\fBScriptEditor new\fP \fIpath ?host?\fP
+\fBScriptEditor new\fP \fIpath ?host? ?saved?\fP
 .br
 .RE
 .PP
@@ -15560,6 +15683,9 @@ Pathname of the new frame\&.
 .TP
 host
 Optional command prefix receiving an editor operation followed by its public arguments\&. Optional, default ""\&.
+.TP
+saved
+Optional editor layout and document records\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -15825,6 +15951,16 @@ Read the selected document\&.
 .RE
 .PP
 .RS -4n
+\fBlayoutSnapshot\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
+.PP
+Save documents by stable content frame\&. The recording tab uses the session command list\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ layoutSnapshot\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBMenus\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
@@ -15925,6 +16061,29 @@ Parsed operation arguments\&.
 .RE
 .PP
 .RS -4n
+\fBPopulate\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
+.PP
+Construct a document and install the usual styles, menus and key bindings\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ Populate\fP \fIpage title path\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+page
+New or restored notebook page\&.
+.TP
+title
+Existing tab label\&.
+.TP
+path
+Optional file to open for a new tab\&.
+.RE
+.PP
+.RS -4n
 \fBPopup\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
@@ -15952,6 +16111,23 @@ Return the live title or an empty string when no recording is attached\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ recording\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBRestoreLayout\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
+.PP
+Populate pages in restored order without selecting each one in turn\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ RestoreLayout\fP \fIsaved\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+saved
+Editor snapshot with one document per page\&.
 .RE
 .PP
 .RS -4n
@@ -16312,7 +16488,7 @@ CreateToolbar
 Keep focus in the plot while invoking a navigation button\&.
 .TP
 CreateTopLayout
-Create the outer splitlayout, populate its panes and connect the panel callbacks\&.
+Populate default or restored frames through the same widget factories and callback bindings\&.
 .TP
 CurrentPropertyPath
 Return an empty list for deleted objects, including reused widget paths\&.
@@ -16325,6 +16501,9 @@ Map attachment keys to the labels shown in this plot's menus\&.
 .TP
 DataContextMenu
 Post the menu for the source, RAW plot or trace under the pointer\&.
+.TP
+DefaultFrames
+Build the initial topology and reserve the three initially hidden return slots\&.
 .TP
 DelegateMenu
 Release the menu owner while a resolved action (or a cancellation) is handled\&.
@@ -16743,6 +16922,9 @@ Submit the complete set of defaults through the normal preference update path\&.
 ResetProperties
 Resolve the pinned target again, including its current plot name and track scope\&.
 .TP
+RestoreFrames
+Map saved frame tokens to freshly allocated frames, including hidden and floating panes\&.
+.TP
 RestorePanelFocus
 Reverse activation of a floating pane without overriding a later user focus change\&.
 .TP
@@ -16790,6 +16972,9 @@ Schedule a script editor snapshot after a search field changes\&.
 .TP
 SelectAxis
 Resolve the original objects at acceptance even after a source rename\&.
+.TP
+SessionSnapshot
+Return the borrowed evaluator and the GUI state captured at this save boundary\&.
 .TP
 setFonts
 Apply the current interface and fixed-width font preferences to the named fonts and plots\&.
@@ -16949,7 +17134,7 @@ path
 Existing Tk toplevel pathname\&.
 .TP
 args
-Optional -configdir directory or -noconfig\&.
+Optional -configdir directory, -noconfig and -session filename\&.
 .RE
 .PP
 .RS -4n
@@ -17944,9 +18129,9 @@ Keep focus in the plot while invoking a navigation button\&.
 \fBCreateTopLayout\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Create the outer splitlayout, populate its panes and connect the panel callbacks\&.
+Populate default or restored frames through the same widget factories and callback bindings\&.
 .RS 4n
-\fBSESSIONOBJ CreateTopLayout\fP \fIoptions\fP
+\fBSESSIONOBJ CreateTopLayout\fP \fIoptions layout\fP
 .br
 .RE
 .PP
@@ -17955,6 +18140,9 @@ Create the outer splitlayout, populate its panes and connect the panel callbacks
 .TP
 options
 Dictionary of constructor option lists keyed by widget role\&.
+.TP
+layout
+GUI snapshot or empty for the initial workspace\&.
 .RE
 .PP
 .RS -4n
@@ -18022,6 +18210,23 @@ Post the menu for the source, RAW plot or trace under the pointer\&.
 .TP
 data
 Event dictionary with item, tags, X and Y fields\&.
+.RE
+.PP
+.RS -4n
+\fBDefaultFrames\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Build the initial topology and reserve the three initially hidden return slots\&.
+.RS 4n
+\fBSESSIONOBJ DefaultFrames\fP \fImanager\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+manager
+Fresh main splitlayout\&.
 .RE
 .PP
 .RS -4n
@@ -20674,6 +20879,26 @@ Resolve the pinned target again, including its current plot name and track scope
 .RE
 .PP
 .RS -4n
+\fBRestoreFrames\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Map saved frame tokens to freshly allocated frames, including hidden and floating panes\&.
+.RS 4n
+\fBSESSIONOBJ RestoreFrames\fP \fImanager layout\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+manager
+Fresh main splitlayout\&.
+.TP
+layout
+GUI snapshot containing the main layout and the six panel roles\&.
+.RE
+.PP
+.RS -4n
 \fBRestorePanelFocus\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -20969,6 +21194,16 @@ Projection for an explicit complex trace\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
+\fBSessionSnapshot\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Return the borrowed evaluator and the GUI state captured at this save boundary\&.
+.RS 4n
+\fBSESSIONOBJ SessionSnapshot\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBsetFonts\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -21110,8 +21345,15 @@ Track name, waveform name, cursor ID, pair ID, RBC axis ID or empty\&.
 .PP
 Process pending startup geometry and theme changes before showing the session window\&.
 .RS 4n
-\fBSESSIONOBJ ShowWindow\fP
+\fBSESSIONOBJ ShowWindow\fP \fImaximized\fP
 .br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+maximized
+Initial maximized state from the session or preferences\&.
 .RE
 .PP
 .RS -4n

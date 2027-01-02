@@ -231,7 +231,7 @@ spicetracesurfer-dev-api-model \- Data model API
 .br
 \fBSESSIONFILEOBJ RestoreLinks\fP \fIt trace traces sources changed\fP
 .br
-\fBSESSIONFILEOBJ save\fP \fIevaluator\fP
+\fBSESSIONFILEOBJ save\fP \fIsubject\fP
 .br
 \fBSESSIONFILEOBJ Snapshot\fP \fIdir evaluator\fP
 .br
@@ -239,9 +239,9 @@ spicetracesurfer-dev-api-model \- Data model API
 .br
 \fBSESSIONFILEOBJ WriteSamples\fP \fIdir id vector\fP
 .br
-\fBSessionModel create OBJNAME\fP \fIevaluator sources traces changed\fP
+\fBSessionModel create OBJNAME\fP \fIevaluator sources traces changed ?layout?\fP
 .br
-\fBSessionModel new\fP \fIevaluator sources traces changed\fP
+\fBSessionModel new\fP \fIevaluator sources traces changed ?layout?\fP
 .br
 \fBSESSIONMODELOBJ destroy\fP
 .br
@@ -250,6 +250,8 @@ spicetracesurfer-dev-api-model \- Data model API
 \fBSESSIONMODELOBJ destroy\fP
 .br
 \fBSESSIONMODELOBJ evaluator\fP
+.br
+\fBSESSIONMODELOBJ layout\fP
 .br
 \fBSESSIONMODELOBJ sources\fP
 .br
@@ -321,7 +323,7 @@ spicetracesurfer-dev-api-model \- Data model API
 \fBlaunchGui\fR (::spicetracesurfer)
 .RE
 .PP
-Pass -configdir directory or -noconfig to the new session\&.
+Pass -configdir directory or -noconfig and optionally -session filename to the new session\&.
 .RS 4n
 \fBlaunchGui\fP \fI?args?\fP
 .br
@@ -3135,7 +3137,7 @@ Nothing\&.
 .PP
 Read and write version 1 linked session archives without Tk\&. An instance remembers a
 normalized filename\&. It opens files only for the duration of an operation\&. A save borrows
-an evaluator\&. Each load returns a separately owned SessionModel\&.
+an evaluator or a GUI Session\&. Each load returns a separately owned SessionModel\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -3193,7 +3195,7 @@ RestoreLinks
 Reconnect axes, versions and projection metadata after all traces exist\&.
 .TP
 save
-Save an idle evaluator and its attached sources, replacing the archive only after verification\&.
+Save a model or GUI session, replacing the archive only after verification\&.
 .TP
 Snapshot
 Assign all identities before resolving links, which may contain cycles\&.
@@ -3570,17 +3572,17 @@ Sources accepted with modified contents\&.
 \fBsave\fR (::spicetracesurfer::SessionFile)
 .RE
 .PP
-Save an idle evaluator and its attached sources, replacing the archive only after verification\&.
+Save a model or GUI session, replacing the archive only after verification\&.
 .RS 4n
-\fBSESSIONFILEOBJ save\fP \fIevaluator\fP
+\fBSESSIONFILEOBJ save\fP \fIsubject\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-evaluator
-Borrowed evaluator to snapshot\&.
+subject
+Borrowed Evaluator or GUI Session\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -3673,6 +3675,9 @@ Reject destruction before releasing anything if the model is busy\&.
 evaluator
 Return the borrowed evaluator\&.
 .TP
+layout
+Return the optional GUI layout dictionary, or empty for a model-only archive\&.
+.TP
 sources
 Return the mapping of source IDs to source objects established at load time\&.
 .TP
@@ -3686,9 +3691,9 @@ Return the mapping of trace IDs to trace objects established at load time\&.
 .PP
 Adopt a complete staged model\&. Applications obtain instances from SessionFile load\&.
 .RS 4n
-\fBSessionModel create OBJNAME\fP \fIevaluator sources traces changed\fP
+\fBSessionModel create OBJNAME\fP \fIevaluator sources traces changed ?layout?\fP
 .br
-\fBSessionModel new\fP \fIevaluator sources traces changed\fP
+\fBSessionModel new\fP \fIevaluator sources traces changed ?layout?\fP
 .br
 .RE
 .PP
@@ -3706,6 +3711,9 @@ Borrowed traces keyed by archive ID\&.
 .TP
 changed
 IDs of linked files accepted with modified contents\&.
+.TP
+layout
+Optional GUI snapshot, kept as data until GUI startup\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -3745,6 +3753,16 @@ Reject destruction before releasing anything if the model is busy\&.
 Return the borrowed evaluator\&.
 .RS 4n
 \fBSESSIONMODELOBJ evaluator\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBlayout\fR (::spicetracesurfer::SessionModel)
+.RE
+.PP
+Return the optional GUI layout dictionary, or empty for a model-only archive\&.
+.RS 4n
+\fBSESSIONMODELOBJ layout\fP
 .br
 .RE
 .PP

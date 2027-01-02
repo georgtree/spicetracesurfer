@@ -42,14 +42,15 @@ publication, asynchronous checkpoints, error handling and reset semantics.
 ## Linked session archives
 
 [SessionFile][::spicetracesurfer::SessionFile] binds a normalized path to the archive reader and writer.
-Its public methods are `path`, `save`, `inspect` and `load`. Save borrows the evaluator. Each load stages a new
+Its public methods are `path`, `save`, `inspect` and `load`. Save borrows an Evaluator or GUI Session. Each load stages a new
 graph of objects and transfers ownership to a [SessionModel][::spicetracesurfer::SessionModel] after all
 links have been resolved. Failed loads release staged objects and unmount the archive.
 
 Use `$model evaluator` to borrow the restored evaluator. The `sources` and `traces` methods return dictionaries
 mapping archive IDs to objects at load time. These maps are for reconnecting references during restoration.
 Use the evaluator and the source collections for subsequent live queries. The `changed` method returns
-the IDs accepted under the stale policy.
+the IDs accepted under the stale policy. The `layout` method returns the optional GUI dictionary or an
+empty value. Inspecting or loading the model alone never constructs Tk widgets.
 
 Create restored vectors in the calculation source namespace so destroying the archive handle leaves them
 intact. The model checks for active evaluations before destruction, then releases its evaluator and each

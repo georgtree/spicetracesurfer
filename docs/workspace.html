@@ -51,6 +51,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#window-geometry-and-state">Window geometry and state</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#main-toolbar">Main toolbar</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#keyboard-focus">Keyboard focus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#saving-and-restoring-a-workspace-layout">Saving and restoring a workspace layout</a></li>
 </ul>
 </li>
 </ul>
@@ -390,6 +391,40 @@ commands remain recordable because they can affect navigation and subsequent tra
 <p>A grab, for example in a modal form, blocks explicit focus transfers before any navigation. Show a hidden pane before
 requesting pane focus. Tk and the window manager may complete a focus change after the command returns, especially
 across floating windows. Queries always report actual focus, even while a request is pending.</p>
+</section>
+<section id="saving-and-restoring-a-workspace-layout">
+<span id="r-guide-workspace-saving-and-restoring-a-workspace-layout"></span><span id="r-3a3aguide3a3aworkspaceqzsaving20and20restoring20a20workspace20layout"></span><h2>Saving and restoring a workspace layout<a class="headerlink" href="#saving-and-restoring-a-workspace-layout" title="Link to this heading"></a></h2>
+<p>From the Tcl interpreter that launched the GUI, pass the Session object to the same SessionFile class used
+for linked data models. Keep the returned session handle for later saves.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nb">package</span><span class="w"> </span>require<span class="w"> </span>spicetracesurfer
+<span class="k">set</span><span class="w"> </span>session<span class="w"> </span><span class="k">[</span><span class="o">::</span><span class="nv">spicetracesurfer</span><span class="o">::</span>launchGui<span class="k">]</span>
+
+<span class="o">#</span><span class="c"> After arranging the workspace</span>
+<span class="k">set</span><span class="w"> </span>archive<span class="w"> </span><span class="k">[</span><span class="o">::</span><span class="nv">spicetracesurfer</span><span class="o">::</span>SessionFile<span class="w"> </span>new<span class="w"> </span>analysis.sts<span class="k">]</span>
+<span class="nv">try</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nv">$archive</span><span class="w"> </span><span class="nv">save</span><span class="w"> </span><span class="nv">$session</span>
+<span class="o">}</span><span class="w"> </span>finally<span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nv">$archive</span><span class="w"> </span><span class="nv">destroy</span>
+<span class="o">}</span>
+</pre></div>
+</div>
+<p>Open the archive at startup in a fresh process.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nb">package</span><span class="w"> </span>require<span class="w"> </span>spicetracesurfer
+<span class="k">set</span><span class="w"> </span>session<span class="w"> </span><span class="k">[</span><span class="o">::</span><span class="nv">spicetracesurfer</span><span class="o">::</span>launchGui<span class="w"> </span><span class="o">-</span>session<span class="w"> </span>analysis.sts<span class="k">]</span>
+</pre></div>
+</div>
+<p>The main window restores its size, position and maximized setting. The window manager may adjust these.
+The six main panels retain their placement, split proportions, locks and return positions. The Plots panel
+restores tab order, the selected tab, empty tabs and nested plot panes. Cartesian, polar and Smith plots
+reopen with their names and types. <strong>Plot panes start empty.</strong> Add waveforms again from the Inspector.
+Track settings, waveform assignments, axis ranges and measurement cursors are outside this layout snapshot.</p>
+<p>The editor restores tab order, the selected tab, buffer text and insertion points. If an original file has
+changed or disappeared, its archived text opens as a scratch document. Use Save As to choose its destination.
+The recording buffer and mode are preserved. Recording always resumes in the stopped state, and a previously
+open Recording tab remains read-only. Scripts and recorded commands are never executed during restoration.
+An archive can contain unsaved script text and recorded commands. Review these before sharing it.</p>
+<p>Keep linked RAW and CSV files with the archive. Saving just an Evaluator creates a model-only archive, which
+opens with the default workspace. The theme and other global preferences come from the current installation.</p>
 <hr class="docutils" />
 <p class="centered">
 <strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">
