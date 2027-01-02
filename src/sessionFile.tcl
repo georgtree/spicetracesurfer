@@ -27,10 +27,12 @@ oo::class create ::spicetracesurfer::SessionFile {
         # Save a model or GUI session, replacing the archive only after verification.
         # subject - Borrowed Evaluator or GUI Session.
         # -storage - linked or snapshot. Defaults to the restored mode, initially linked.
-        # Synopsis: subject ?-storage linked|snapshot?
+        # -history - Override the GUI sessionIncludeHistory preference for this save.
+        # Synopsis: subject ?-storage linked|snapshot? ?-history boolean?
         # Returns: Absolute path to the saved archive.
         set options [argparse -inline {
             {-storage= -enum {linked snapshot}}
+            {-history= -type boolean}
         }]
         if {[file isdirectory $Path]} {error "Expected a session filename"}
         set dir [file tempdir [file join [file dirname $Path] sts]]
@@ -45,7 +47,7 @@ oo::class create ::spicetracesurfer::SessionFile {
             }
             if {![info object isa typeof $evaluator ::spicetracesurfer::Evaluator]} {error "Expected an Evaluator"}
             set storage [dict getdef $options storage [namespace inscope [info object namespace $evaluator] {my SessionStorage}]]
-            set manifest [my Snapshot $dir $evaluator $storage $session]
+            set manifest [my Snapshot $dir $evaluator $storage $session [dict getdef $options history {}]]
             set bytes [encoding convertto utf-8 $manifest]
             if {[string length $bytes] > $ManifestLimit} {error "Session manifest too large"}
             set ch [open [file join $dir manifest.tcldict] wb]
@@ -106,8 +108,9 @@ oo::class create ::spicetracesurfer::SessionFile {
             zipfs unmount $root
         }
     }
-    method Snapshot {dir evaluator storage session} {
+    method Snapshot {dir evaluator storage session history} {
         # Assign all identities before resolving links, which may contain cycles.
+        # history - Include optional private GUI history.
         # dir - Temporary directory for archive members.
         # evaluator - Borrowed evaluator to snapshot.
         # storage - Whether to link or embed the file sources.
@@ -165,7 +168,7 @@ oo::class create ::spicetracesurfer::SessionFile {
                 sources $entries aliases $aliases resultalias [$evaluator configure -resultalias]\
                 defaultaxis [$evaluator configure -defaultaxis] plots $plots traces $traces]
         if {$session ne {}} {
-            dict set manifest layout [namespace inscope [info object namespace $session] [list my SessionSnapshot $ids]]
+            dict set manifest layout [namespace inscope [info object namespace $session] [list my SessionSnapshot $ids $history]]
         }
         return $manifest
     }

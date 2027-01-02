@@ -51,6 +51,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBACTIVITYHISTORYOBJ entries\fP \fI?options?\fP
 .br
+\fBACTIVITYHISTORYOBJ restoreEntries\fP \fIentries\fP
+.br
 \fBACTIVITYHISTORYOBJ Trim\fP
 .br
 \fBACTIVITYHISTORYOBJ write\fP \fIlevel category message ?details?\fP
@@ -335,6 +337,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBCURSORTABLEOBJ Render\fP \fIpage\fP
 .br
+\fBCURSORTABLEOBJ restoreWorkspace\fP \fIstate\fP
+.br
 \fBCURSORTABLEOBJ ScriptMenus\fP \fImenu title manager\fP
 .br
 \fBCURSORTABLEOBJ Sheet\fP \fIpage ?live? ?format?\fP
@@ -346,6 +350,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBCURSORTABLEOBJ Sync\fP
 .br
 \fBCURSORTABLEOBJ Window\fP \fIpage\fP
+.br
+\fBCURSORTABLEOBJ workspace\fP
 .br
 \fBDataPanel create OBJNAME\fP \fIframeName ?args?\fP
 .br
@@ -1045,6 +1051,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ RestoreTracks\fP \fIstate\fP
 .br
+\fBPLOTWINDOWOBJ restoreViewport\fP
+.br
 \fBPLOTWINDOWOBJ RetireWaveformMarkers\fP \fIremoved\fP
 .br
 \fBPLOTWINDOWOBJ SavedAxisFields\fP
@@ -1287,6 +1295,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSCRIPTDOCUMENTOBJ restoreDocument\fP \fIrecord\fP
 .br
+\fBSCRIPTDOCUMENTOBJ restoreView\fP \fIstate\fP
+.br
 \fBSCRIPTDOCUMENTOBJ run\fP \fIprefix target selection\fP
 .br
 \fBSCRIPTDOCUMENTOBJ Save\fP \fIpath\fP
@@ -1299,11 +1309,13 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSCRIPTDOCUMENTOBJ SearchDraft\fP \fIoptions\fP
 .br
-\fBSCRIPTDOCUMENTOBJ ShowSearch\fP \fImode\fP
+\fBSCRIPTDOCUMENTOBJ ShowSearch\fP \fImode ?takeFocus?\fP
 .br
 \fBSCRIPTDOCUMENTOBJ style\fP \fIpreferences\fP
 .br
 \fBSCRIPTDOCUMENTOBJ subwidget\fP \fIname\fP
+.br
+\fBSCRIPTDOCUMENTOBJ viewSnapshot\fP
 .br
 \fBSCRIPTDOCUMENTOBJ WatchSearch\fP \fIprefix\fP
 .br
@@ -1364,6 +1376,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSCRIPTEDITOROBJ recording\fP
 .br
 \fBSCRIPTEDITOROBJ RestoreLayout\fP \fIsaved\fP
+.br
+\fBSCRIPTEDITOROBJ restoreViews\fP
 .br
 \fBSCRIPTEDITOROBJ run\fP \fIprefix target selection\fP
 .br
@@ -1428,6 +1442,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ Baseline\fP
 .br
 \fBSESSIONOBJ BranchChanged\fP \fIoperation\fP
+.br
+\fBSESSIONOBJ BranchState\fP \fItree parent\fP
 .br
 \fBSESSIONOBJ BuildSourceMenu\fP \fIsource\fP
 .br
@@ -1801,9 +1817,15 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ ResetProperties\fP
 .br
+\fBSESSIONOBJ RestoreConsole\fP \fIstate\fP
+.br
 \fBSESSIONOBJ RestoreFrames\fP \fImanager layout\fP
 .br
+\fBSESSIONOBJ RestoreInspector\fP \fIstate\fP
+.br
 \fBSESSIONOBJ RestorePanelFocus\fP \fIframe previous\fP
+.br
+\fBSESSIONOBJ RestoreWorkspace\fP \fIstate\fP
 .br
 \fBSESSIONOBJ RevealConsole\fP
 .br
@@ -1845,7 +1867,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ SessionShortcut\fP \fIwidget operation\fP
 .br
-\fBSESSIONOBJ SessionSnapshot\fP \fIids\fP
+\fBSESSIONOBJ SessionSnapshot\fP \fIids ?history?\fP
 .br
 \fBSESSIONOBJ setFonts\fP
 .br
@@ -1938,6 +1960,10 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ WaveformCount\fP
 .br
 \fBSESSIONOBJ WindowState\fP \fIwindow state\fP
+.br
+\fBSESSIONOBJ WorkspaceKeys\fP
+.br
+\fBSESSIONOBJ WorkspaceSnapshot\fP \fIhistory\fP
 .br
 \fBSESSIONOBJ WritableIndex\fP \fIdestination text index\fP
 .br
@@ -2346,6 +2372,9 @@ Apply preferences and evict old entries immediately\&.
 entries
 Return matching entries oldest first, limiting to the most recent matches\&.
 .TP
+restoreEntries
+Import retained rows without dispatching historical notices to the status bar\&.
+.TP
 Trim
 Remove the oldest entries in insertion order\&.
 .TP
@@ -2467,6 +2496,23 @@ Return matching entries oldest first, limiting to the most recent matches\&.
 .TP
 options
 Optional level, category and limit filters\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBrestoreEntries\fR (::spicetracesurfer::gui::ActivityHistory)
+.RE
+.PP
+Import retained rows without dispatching historical notices to the status bar\&.
+.RS 4n
+\fBACTIVITYHISTORYOBJ restoreEntries\fP \fIentries\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+entries
+Chronological entry dictionaries from an opt-in archive\&.
 .RE
 .PP
 .RS -4n
@@ -5081,6 +5127,9 @@ Defer layout discovery until splitlayout has completed its edit\&.
 Render
 Populate an individual sheet before display or a scripted viewport operation\&.
 .TP
+restoreWorkspace
+Reorder independently of plot pages\&. Ignore rows belonging to disabled calculations\&.
+.TP
 ScriptMenus
 Build script actions even on an empty sheet, before any cursor is created\&.
 .TP
@@ -5098,6 +5147,9 @@ Keep stable pages across plot renames, floating and tab reordering\&.
 .TP
 Window
 Find the plot owning a sheet\&.
+.TP
+workspace
+Read existing sheets without computing new measurements\&.
 .RE
 .PP
 \fBMixins\fR
@@ -5361,6 +5413,23 @@ Existing page\&.
 .RE
 .PP
 .RS -4n
+\fBrestoreWorkspace\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Reorder independently of plot pages\&. Ignore rows belonging to disabled calculations\&.
+.RS 4n
+\fBCURSORTABLEOBJ restoreWorkspace\fP \fIstate\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+state
+Selected plot and ordered per-plot navigation\&.
+.RE
+.PP
+.RS -4n
 \fBScriptMenus\fR (::spicetracesurfer::gui::CursorTable)
 .RE
 .PP
@@ -5474,6 +5543,16 @@ Find the plot owning a sheet\&.
 .TP
 page
 Existing page\&.
+.RE
+.PP
+.RS -4n
+\fBworkspace\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Read existing sheets without computing new measurements\&.
+.RS 4n
+\fBCURSORTABLEOBJ workspace\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -10164,6 +10243,9 @@ Populate a fresh plot exactly once without navigating the notebook or executing 
 RestoreTracks
 Replace the constructor's empty track\&. Saved IDs can have gaps and independent ordering\&.
 .TP
+restoreViewport
+Track scrolling requires the final plot height\&.
+.TP
 RetireWaveformMarkers
 Drop obsolete overlays before releasing axes or reusing element names\&.
 .TP
@@ -13450,6 +13532,16 @@ Cartesian plot snapshot\&.
 .RE
 .PP
 .RS -4n
+\fBrestoreViewport\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Track scrolling requires the final plot height\&.
+.RS 4n
+\fBPLOTWINDOWOBJ restoreViewport\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBRetireWaveformMarkers\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -15409,6 +15501,9 @@ Use actual display line positions so wrapped lines and partial scrolling stay al
 restoreDocument
 Restore text without evaluation\&. Reconnect a file only if its contents still match\&.
 .TP
+restoreView
+Restore a literal search draft without searching, replacing or taking focus\&.
+.TP
 run
 Evaluate the live buffer through a host-supplied execution prefix\&.
 .TP
@@ -15435,6 +15530,9 @@ Apply fixed-font defaults and editor-specific overrides without editing the buff
 .TP
 subwidget
 Return an editor component by name\&.
+.TP
+viewSnapshot
+Capture text navigation independently of buffer ownership\&.
 .TP
 WatchSearch
 Each field is a Tk textvariable or checkbutton variable on this document\&.
@@ -15788,6 +15886,23 @@ Document data captured alongside the editor layout\&.
 .RE
 .PP
 .RS -4n
+\fBrestoreView\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Restore a literal search draft without searching, replacing or taking focus\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ restoreView\fP \fIstate\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+state
+Saved navigation for this document\&.
+.RE
+.PP
+.RS -4n
 \fBrun\fR (::spicetracesurfer::gui::ScriptDocument)
 .RE
 .PP
@@ -15914,7 +16029,7 @@ Dictionary of fields to update\&. An empty dictionary reads the current draft\&.
 .PP
 Select the controls for the requested search mode and transfer keyboard focus\&.
 .RS 4n
-\fBSCRIPTDOCUMENTOBJ ShowSearch\fP \fImode\fP
+\fBSCRIPTDOCUMENTOBJ ShowSearch\fP \fImode ?takeFocus?\fP
 .br
 .RE
 .PP
@@ -15923,6 +16038,9 @@ Select the controls for the requested search mode and transfer keyboard focus\&.
 .TP
 mode
 find, replace, goto or close\&. Closing returns focus to the text widget\&.
+.TP
+takeFocus
+Transfer focus for interactive requests only\&. Optional, default true\&.
 .RE
 .PP
 .RS -4n
@@ -15962,6 +16080,16 @@ One of text, search, lines, or status\&.
 \fBReturn value\fR
 .PP
 Tk pathname of the requested component\&.
+.PP
+.RS -4n
+\fBviewSnapshot\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Capture text navigation independently of buffer ownership\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ viewSnapshot\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBWatchSearch\fR (::spicetracesurfer::gui::ScriptDocument)
@@ -16078,6 +16206,9 @@ Return the live title or an empty string when no recording is attached\&.
 .TP
 RestoreLayout
 Populate pages in restored order without selecting each one in turn\&.
+.TP
+restoreViews
+Apply document navigation after the recording buffer and page sizes are ready\&.
 .TP
 run
 Evaluate in the selected document and retain its error marker if the script changes tabs\&.
@@ -16575,6 +16706,16 @@ Editor snapshot with one document per page\&.
 .RE
 .PP
 .RS -4n
+\fBrestoreViews\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
+.PP
+Apply document navigation after the recording buffer and page sizes are ready\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ restoreViews\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBrun\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
@@ -16831,6 +16972,9 @@ Remember the current layouts, selected page and graph state without recording ch
 .TP
 BranchChanged
 Record an individual branch toggle using the focused row and its ancestors\&.
+.TP
+BranchState
+Record only expandable rows using public paths\&.
 .TP
 BuildSourceMenu
 Build actions for the clicked source independently of the current selection\&.
@@ -17390,11 +17534,20 @@ Submit the complete set of defaults through the normal preference update path\&.
 ResetProperties
 Resolve the pinned target again, including its current plot name and track scope\&.
 .TP
+RestoreConsole
+Insert plain text and import history without submitting the draft\&.
+.TP
 RestoreFrames
 Map saved frame tokens to freshly allocated frames, including hidden and floating panes\&.
 .TP
+RestoreInspector
+Resolve navigation against the new tree\&. Relinked inputs can lack a saved row\&.
+.TP
 RestorePanelFocus
 Reverse activation of a floating pane without overriding a later user focus change\&.
+.TP
+RestoreWorkspace
+Apply content first, then position viewports after Tk has measured the restored panes\&.
 .TP
 RevealConsole
 Restore a hidden console in its previous docking state after TkCon displays an error\&.
@@ -17596,6 +17749,12 @@ Count plotted copies, including stale results removed by a source change\&.
 .TP
 WindowState
 Query the window manager or request a state without caching asynchronous results\&.
+.TP
+WorkspaceKeys
+Only interpretation and data presentation travel between user profiles\&.
+.TP
+WorkspaceSnapshot
+Capture navigation without activating property editors or computing measurements\&.
 .TP
 WritableIndex
 Reject protected TkCon output and disabled widgets before moving the insertion cursor\&.
@@ -18013,6 +18172,26 @@ Expand or collapse subcommand supplied by the treeview binding\&.
 \fBDescription\fR
 .PP
 Ignore leaves and notifications produced while running a command\&.
+.PP
+.RS -4n
+\fBBranchState\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Record only expandable rows using public paths\&.
+.RS 4n
+\fBSESSIONOBJ BranchState\fP \fItree parent\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tree
+Data treeview\&.
+.TP
+parent
+Current parent\&.
+.RE
 .PP
 .RS -4n
 \fBBuildSourceMenu\fR (::spicetracesurfer::gui::Session)
@@ -21495,6 +21674,23 @@ Resolve the pinned target again, including its current plot name and track scope
 .RE
 .PP
 .RS -4n
+\fBRestoreConsole\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Insert plain text and import history without submitting the draft\&.
+.RS 4n
+\fBSESSIONOBJ RestoreConsole\fP \fIstate\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+state
+Saved workspace, optionally including the console transcript\&.
+.RE
+.PP
+.RS -4n
 \fBRestoreFrames\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -21515,6 +21711,23 @@ GUI snapshot containing the main layout and the six panel roles\&.
 .RE
 .PP
 .RS -4n
+\fBRestoreInspector\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve navigation against the new tree\&. Relinked inputs can lack a saved row\&.
+.RS 4n
+\fBSESSIONOBJ RestoreInspector\fP \fIstate\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+state
+Workspace dictionary\&.
+.RE
+.PP
+.RS -4n
 \fBRestorePanelFocus\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -21532,6 +21745,23 @@ Revealed content frame\&.
 .TP
 previous
 Widget that held keyboard focus when the error was reported\&.
+.RE
+.PP
+.RS -4n
+\fBRestoreWorkspace\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Apply content first, then position viewports after Tk has measured the restored panes\&.
+.RS 4n
+\fBSESSIONOBJ RestoreWorkspace\fP \fIstate\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+state
+Workspace dictionary from the archive\&.
 .RE
 .PP
 .RS -4n
@@ -21905,7 +22135,7 @@ Session file command\&.
 .PP
 Capture GUI state using the same identities as the model\&.
 .RS 4n
-\fBSESSIONOBJ SessionSnapshot\fP \fIids\fP
+\fBSESSIONOBJ SessionSnapshot\fP \fIids ?history?\fP
 .br
 .RE
 .PP
@@ -21914,6 +22144,9 @@ Capture GUI state using the same identities as the model\&.
 .TP
 ids
 Trace object to archive ID map\&.
+.TP
+history
+Per-save override, or empty to use the committed preference\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -22695,6 +22928,33 @@ Empty for a query, otherwise normal, zoomed or iconic\&.
 .PP
 X11 reports maximization separately from the normal or iconic window state\&.
 Keep a withdrawn startup window unmapped until ShowWindow deiconifies it\&.
+.PP
+.RS -4n
+\fBWorkspaceKeys\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Only interpretation and data presentation travel between user profiles\&.
+.RS 4n
+\fBSESSIONOBJ WorkspaceKeys\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBWorkspaceSnapshot\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Capture navigation without activating property editors or computing measurements\&.
+.RS 4n
+\fBSESSIONOBJ WorkspaceSnapshot\fP \fIhistory\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+history
+Include optional console and activity history\&.
+.RE
 .PP
 .RS -4n
 \fBWritableIndex\fR (::spicetracesurfer::gui::Session)

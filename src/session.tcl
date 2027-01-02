@@ -220,6 +220,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         const PreferenceSpec {
             general General {
                 confirmSessionClose {label {Confirm session close} type boolean default true}
+                sessionIncludeHistory {label {Include console and activity history in session files} type boolean default false}
                 opaqueResize {label {Resize panes and tracks continuously} type boolean default true\
                                       targets {topLayout -opaqueresize plotsPanel -opaqueresize}}
                 winMaximized {label {Start maximized} type boolean default true}
@@ -558,7 +559,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
     }
-    variable PreferenceFile LoadedModel ArchivePath ArchiveBusy
+    variable PreferenceFile LoadedModel ArchivePath ArchiveBusy RestoringInspector
     constructor {path args} {
         # Initialise appearance, construct the panel layout and install the trace drag bindings.
         #  path - Existing Tk toplevel pathname.
@@ -601,6 +602,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
         set pending [my StartupPreferences warnings]
+        set workspace [dict getdef $layout workspace {}]
+        foreach key [my WorkspaceKeys] {
+            if {[dict exists $workspace preferences $key]} {
+                dict set Preferences $key [my StartupPreference $key [dict get $workspace preferences $key]]
+            }
+        }
         my InitializeThemes
         my ActivateTheme
         my InitializeFonts
@@ -661,6 +668,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my Log warn preferences $warning [dict create file $PreferenceFile]
             puts stderr "Preferences ($PreferenceFile): $warning"
         }
+        if {$workspace ne {}} {my RestoreWorkspace $workspace}
         set PreviousErrorHandler [interp bgerror {}]
         interp bgerror {} [namespace code {my BackgroundError}]
     }
@@ -1347,7 +1355,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             set archive [::spicetracesurfer::SessionFile new $path]
             try {
-                $archive save [self] -storage $storage
+                set args [list -storage $storage]
+                if {[dict exists $options history]} {lappend args -history [dict get $options history]}
+                $archive save [self] {*}$args
             } finally {
                 $archive destroy
             }
@@ -1718,9 +1728,185 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$Evaluating} {error "Cannot save the session during evaluation"}
         return $Evaluator
     }
-    method SessionSnapshot {ids} {
+    method WorkspaceKeys {} {
+        # Only interpretation and data presentation travel between user profiles.
+        return {phaseUnits polarAngleUnits polarDataCoordinates smithAngleUnits smithDataCoordinates
+            smithDataFormat smithZ0 dataGroupByType dataShowHeadings traceLabelFormat
+            showPlotTitles showPlotLegend plotGrid trackScroll trackLegendMode trackLegendPosition
+            graphLegendPosition graphLegendRows polarLegendPosition polarLegendRows smithGrid smithLegendPosition
+            smithLegendRows cursorDigits cursorFormat cursorShowLabels cursorShowCoordinate cursorShowCrossings cursorShowPoints
+            cursorChartShowCoordinate cursorChartShowCrossings cursorLabelPosition cursorHorizontalLabelPosition
+            cursorChartLabelPosition cursorPairLabelPosition cursorHorizontalPairLabelPosition}
+    }
+    method BranchState {tree parent} {
+        # Record only expandable rows using public paths.
+        #  tree - Data treeview.
+        #  parent - Current parent.
+        set result {}
+        foreach row [$tree children $parent] {
+            if {[$tree tag has trace $row]} {continue}
+            set path [::spicetracesurfer::gui::commands::data::ItemPath $tree $row]
+            dict set result $path [$tree item $row -open]
+            set result [dict merge $result [my BranchState $tree $row]]
+        }
+        return $result
+    }
+    method WorkspaceSnapshot {history} {
+        # Capture navigation without activating property editors or computing measurements.
+        #  history - Include optional console and activity history.
+        set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+        set target [my PropertyAddress]
+        set props [::spicetracesurfer::gui::commands::Call $WidgetsPaths(properties) RecordingState]
+        set state [dict create preferences [dict filter $Preferences key {*}[my WorkspaceKeys]] \
+                click [my ClickSelect] context [my ConsoleContext {}] filter [my Execute data filter] \
+                sort [my Execute data sort] columns [my Execute data columns] branches [my BranchState $tree {}] \
+                selected [my Execute data selected] focus [my Execute data focus] inspector [my InspectorPage {}] \
+                target $target properties [dict filter $props key active widths x y] \
+                sheets [$WidgetsPaths(cursorTable) workspace] plot [my Execute plot focused] panel [my Execute panel focused] \
+                log [$ActivityView filter {}]]
+        foreach axis {x y} {dict set state $axis [lindex [$tree ${axis}view] 0]}
+        foreach col {name type numtype length axis} {
+            dict set state column $col [::spicetracesurfer::gui::commands::Call $WidgetsPaths(dataPanel) ColumnSettings $col]
+        }
+        foreach source [$tree children {}] {
+            set id [info object creationid $source]
+            if {[info exists SourceRenameEnabled($id)]} {
+                dict set state rename [$source configure -name] $SourceRenameEnabled($id)
+            }
+        }
+        lassign [::spicetracesurfer::gui::commands::Call $ActivityView RecordingState] ids position
+        dict set state sash $position
+        set w $::tkcon::PRIV(console)
+        if {[$w compare limit < end]} {
+            dict set state draft [$w get limit end-1c]
+            dict set state caret [expr {max(0,[$w count -chars limit insert])}]
+            dict set state consoleY [lindex [$w yview] 0]
+        }
+        if {$history} {
+            # A save submitted in TkCon runs with limit at end until the next prompt.
+            set end [expr {[$w compare limit < end] ? "output" : "end-1c"}]
+            dict set state transcript [$w get 1.0 $end]
+            dict set state commands [dict values [my Execute console history]]
+            dict set state entries [$History entries]
+            dict set state selection $ids
+        }
+        return $state
+    }
+    method RestoreInspector {state} {
+        # Resolve navigation against the new tree. Relinked inputs can lack a saved row.
+        #  state - Workspace dictionary.
+        set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+        set sources [::spicetracesurfer::gui::commands::Sources [self]]
+        dict for {name enabled} [dict getdef $state rename {}] {
+            if {[dict exists $sources $name]} {my sourceRenameEnabled [dict get $sources $name] $enabled}
+        }
+        my Execute data columns [dict get $state columns]
+        foreach col {name type numtype length axis} {
+            set options [dict get $state column $col]
+            if {[dict getdef $options autowidth false]} {dict unset options width}
+            my Execute data column $col {*}[::spicetracesurfer::gui::commands::Switches $options]
+        }
+        set filter [dict get $state filter]
+        my Execute data filter -enabled [dict get $filter -enabled] -pattern [dict get $filter -pattern] \
+                -mode [dict get $filter -mode]
+        set sort [dict get $state sort]
+        my Execute data sort -column [dict get $sort -column] -direction [dict get $sort -direction]
+        set item ::spicetracesurfer::gui::commands::data::Item
+        dict for {path open} [dict get $state branches] {
+            if {![catch {$item [self] $path $sources} row]} {$tree item $row -open $open}
+        }
+        ::spicetracesurfer::gui::commands::Call $WidgetsPaths(dataPanel) SyncFoldButton
+        set rows {}
+        foreach path [dict get $state selected] {
+            if {![catch {$item [self] $path $sources} row]} {lappend rows $row}
+        }
+        $tree selection set $rows
+        if {![catch {$item [self] [dict get $state focus] $sources} row]} {$tree focus $row}
+        set target [dict get $state target]
+        set RestoringInspector 1
+        try {
+            if {[llength $target] && ![catch {my Execute session properties {*}$target}]} {
+                set sheet [dict get $state properties]
+                dict for {column width} [dict get $sheet widths] {
+                    my Execute session propertycolumn $column -width $width
+                }
+                set field [dict get $sheet active]
+                if {$field in [my Execute session propertylist]} {
+                    ::spicetracesurfer::gui::commands::Call $WidgetsPaths(properties) NavigateRow $field activate
+                }
+            }
+            my InspectorPage [dict get $state inspector]
+            my ShowInspectorPage
+        } finally {
+            unset RestoringInspector
+        }
+    }
+    method RestoreWorkspace {state} {
+        # Apply content first, then position viewports after Tk has measured the restored panes.
+        #  state - Workspace dictionary from the archive.
+        my ClickSelect [dict get $state click]
+        my RestoreInspector $state
+        $WidgetsPaths(cursorTable) restoreWorkspace [dict get $state sheets]
+        set filter [dict get $state log]
+        my Execute log filter -level [dict get $filter level] -category [dict get $filter category]
+        if {[dict exists $state entries]} {
+            set mapping [$History restoreEntries [dict get $state entries]]
+            set selected {}
+            foreach id [dict get $state selection] {
+                if {[dict exists $mapping $id]} {lappend selected [dict get $mapping $id]}
+            }
+            catch {$ActivityView selection [dict create ids $selected]}
+        }
+        my RestoreConsole $state
+        update idletasks
+        $WidgetsPaths(editor) restoreViews
+        foreach plot [$WidgetsPaths(plotsPanel) plotWindows] {$plot restoreViewport}
+        set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+        foreach axis {x y} {
+            $tree ${axis}view moveto [dict get $state $axis]
+            if {[my PropertyAddress] ne {}} {
+                my Execute session propertyview $axis moveto [dict get $state properties $axis]
+            }
+        }
+        if {[dict get $state sash] ne {}} {catch {$ActivityView sashpos [dict get $state sash]}}
+        if {[dict exists $state consoleY]} {$::tkcon::PRIV(console) yview moveto [dict get $state consoleY]}
+        if {[dict get $state plot] ne {}} {
+            catch {my Execute plot focus [dict get $state plot]}
+        } elseif {[dict get $state panel] ne {}} {
+            catch {my Execute panel focus [dict get $state panel]}
+        }
+    }
+    method RestoreConsole {state} {
+        # Insert plain text and import history without submitting the draft.
+        #  state - Saved workspace, optionally including the console transcript.
+        my ConsoleContext [dict get $state context]
+        set w $::tkcon::PRIV(console)
+        if {[dict exists $state transcript]} {
+            $w delete 1.0 output
+            $w insert 1.0 [dict get $state transcript] stdout
+            $w mark set output "1.0 + [string length [dict get $state transcript]] chars"
+        }
+        if {[dict exists $state draft]} {
+            ::spicetracesurfer::gui::commands::console::ReplaceInput [dict get $state draft]
+            set caret [dict get $state caret]
+            if {![string is integer -strict $caret] || $caret < 0} {error "Invalid console caret"}
+            $w mark set insert "limit + $caret chars"
+        }
+        # A peer has its own interpreter. Never clear an embedding application's history.
+        if {[dict exists $state commands]} {
+            set previous [dict values [my Execute console history]]
+            set scripts [dict get $state commands]
+            if {$scripts ne $previous} {
+                foreach script $scripts {::tkcon::EvalSlave history add $script}
+            }
+            set ::tkcon::PRIV(event) [::tkcon::EvalSlave history nextid]
+        }
+    }
+    method SessionSnapshot {ids {history {}}} {
         # Capture GUI state using the same identities as the model.
         #  ids - Trace object to archive ID map.
+        #  history - Per-save override, or empty to use the committed preference.
+        if {$history eq {}} {set history [dict get $Preferences sessionIncludeHistory]}
         set roles {}
         dict for {role pane} $ToggleablePanes {
             dict set roles $role [dict get $pane frame]
@@ -1729,7 +1915,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set layout [dict create version 1 geometry [wm geometry $w] maximized [expr {[my WindowState $w {}] eq {zoomed}}]\
                 main [$WidgetsPaths(topLayout) snapshot] roles $roles firstActivity $FirstActivity\
                 plots [$WidgetsPaths(plotsPanel) sessionSnapshot $ids] editor [$WidgetsPaths(editor) layoutSnapshot]\
-                commands $Recorded mode $RecordingMode]
+                commands $Recorded mode $RecordingMode workspace [my WorkspaceSnapshot $history]]
         return $layout
     }
     method DefaultFrames {manager} {
@@ -2440,7 +2626,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  page - Data or properties in lower case, or empty to query without revealing.
         set book $WidgetsPaths(dataBook)
         if {$page ne {}} {
-            my RevealPanel dataPanel
+            if {![info exists RestoringInspector]} {my RevealPanel dataPanel}
             set key [expr {$page eq {data} ? {dataPanel} : {properties}}]
             $book select $book.$key
         }

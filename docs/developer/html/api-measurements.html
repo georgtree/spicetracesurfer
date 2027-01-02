@@ -181,12 +181,14 @@
 <li class="toctree-l3"><a class="reference internal" href="#queue"><code class="docutils literal notranslate"><span class="pre">Queue</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#reconcile"><code class="docutils literal notranslate"><span class="pre">reconcile</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#render"><code class="docutils literal notranslate"><span class="pre">Render</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#restoreworkspace"><code class="docutils literal notranslate"><span class="pre">restoreWorkspace</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#scriptmenus"><code class="docutils literal notranslate"><span class="pre">ScriptMenus</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#sheet"><code class="docutils literal notranslate"><span class="pre">Sheet</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#showcolumn"><code class="docutils literal notranslate"><span class="pre">ShowColumn</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#subwidget"><code class="docutils literal notranslate"><span class="pre">subwidget</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#sync"><code class="docutils literal notranslate"><span class="pre">Sync</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#window"><code class="docutils literal notranslate"><span class="pre">Window</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#workspace"><code class="docutils literal notranslate"><span class="pre">workspace</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -1393,6 +1395,8 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3arender"><span class="std std-ref">Render</span></a></dt><dd><p>Populate an individual sheet before display or a scripted viewport operation.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3arestoreworkspace"><span class="std std-ref">restoreWorkspace</span></a></dt><dd><p>Reorder independently of plot pages. Ignore rows belonging to disabled calculations.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3ascriptmenus"><span class="std std-ref">ScriptMenus</span></a></dt><dd><p>Build script actions even on an empty sheet, before any cursor is created.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3asheet"><span class="std std-ref">Sheet</span></a></dt><dd><p>Build the full-precision matrix shared by display, clipboard and commands.</p>
@@ -1404,6 +1408,8 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3async"><span class="std std-ref">Sync</span></a></dt><dd><p>Keep stable pages across plot renames, floating and tab reordering.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3awindow"><span class="std std-ref">Window</span></a></dt><dd><p>Find the plot owning a sheet.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3aworkspace"><span class="std std-ref">workspace</span></a></dt><dd><p>Read existing sheets without computing new measurements.</p>
 </dd>
 </dl>
 <p class="rubric">Mixins</p>
@@ -1557,8 +1563,18 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dd>
 </dl>
 </section>
+<section id="restoreworkspace">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3arestoreworkspace"></span><span id="index-179"></span><span id="index-178"></span><h3><code class="docutils literal notranslate"><span class="pre">restoreWorkspace</span></code><a class="headerlink" href="#restoreworkspace" title="Link to this heading"></a></h3>
+<p>Reorder independently of plot pages. Ignore rows belonging to disabled calculations.</p>
+<pre class="literal-block"><strong>CURSORTABLEOBJ restoreWorkspace</strong> <em>state</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">state</span></code></dt><dd><p>Selected plot and ordered per-plot navigation.</p>
+</dd>
+</dl>
+</section>
 <section id="scriptmenus">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3ascriptmenus"></span><span id="index-179"></span><span id="index-178"></span><h3><code class="docutils literal notranslate"><span class="pre">ScriptMenus</span></code><a class="headerlink" href="#scriptmenus" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3ascriptmenus"></span><span id="index-181"></span><span id="index-180"></span><h3><code class="docutils literal notranslate"><span class="pre">ScriptMenus</span></code><a class="headerlink" href="#scriptmenus" title="Link to this heading"></a></h3>
 <p>Build script actions even on an empty sheet, before any cursor is created.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ ScriptMenus</strong> <em>menu title manager</em></pre>
 <p class="rubric">Parameters</p>
@@ -1572,7 +1588,7 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="sheet">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3asheet"></span><span id="index-181"></span><span id="index-180"></span><h3><code class="docutils literal notranslate"><span class="pre">Sheet</span></code><a class="headerlink" href="#sheet" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3asheet"></span><span id="index-183"></span><span id="index-182"></span><h3><code class="docutils literal notranslate"><span class="pre">Sheet</span></code><a class="headerlink" href="#sheet" title="Link to this heading"></a></h3>
 <p>Build the full-precision matrix shared by display, clipboard and commands.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ Sheet</strong> <em>page ?live? ?format?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1586,7 +1602,7 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="showcolumn">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3ashowcolumn"></span><span id="index-183"></span><span id="index-182"></span><h3><code class="docutils literal notranslate"><span class="pre">ShowColumn</span></code><a class="headerlink" href="#showcolumn" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3ashowcolumn"></span><span id="index-185"></span><span id="index-184"></span><h3><code class="docutils literal notranslate"><span class="pre">ShowColumn</span></code><a class="headerlink" href="#showcolumn" title="Link to this heading"></a></h3>
 <p>Build and post the measurement menu at a screen position.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ ShowColumn</strong> <em>page id X Y</em></pre>
 <p class="rubric">Parameters</p>
@@ -1602,7 +1618,7 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="subwidget">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3asubwidget"></span><span id="index-184"></span><h3><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#subwidget" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3asubwidget"></span><span id="index-186"></span><h3><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#subwidget" title="Link to this heading"></a></h3>
 <p>Resolve a child for integration and tests.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ subwidget</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -1612,12 +1628,12 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="sync">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3async"></span><span id="index-185"></span><h3><code class="docutils literal notranslate"><span class="pre">Sync</span></code><a class="headerlink" href="#sync" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3async"></span><span id="index-187"></span><h3><code class="docutils literal notranslate"><span class="pre">Sync</span></code><a class="headerlink" href="#sync" title="Link to this heading"></a></h3>
 <p>Keep stable pages across plot renames, floating and tab reordering.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ Sync</strong></pre>
 </section>
 <section id="window">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3awindow"></span><span id="index-187"></span><span id="index-186"></span><h3><code class="docutils literal notranslate"><span class="pre">Window</span></code><a class="headerlink" href="#window" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3awindow"></span><span id="index-189"></span><span id="index-188"></span><h3><code class="docutils literal notranslate"><span class="pre">Window</span></code><a class="headerlink" href="#window" title="Link to this heading"></a></h3>
 <p>Find the plot owning a sheet.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ Window</strong> <em>page</em></pre>
 <p class="rubric">Parameters</p>
@@ -1625,6 +1641,11 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 <dt><code class="docutils literal notranslate"><span class="pre">page</span></code></dt><dd><p>Existing page.</p>
 </dd>
 </dl>
+</section>
+<section id="workspace">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3aworkspace"></span><span id="index-191"></span><span id="index-190"></span><h3><code class="docutils literal notranslate"><span class="pre">workspace</span></code><a class="headerlink" href="#workspace" title="Link to this heading"></a></h3>
+<p>Read existing sheets without computing new measurements.</p>
+<pre class="literal-block"><strong>CURSORTABLEOBJ workspace</strong></pre>
 </section>
 </section>
 </section>

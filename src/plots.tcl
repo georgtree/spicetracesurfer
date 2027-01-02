@@ -5261,10 +5261,21 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         return {title min max logscale descending hide loose showticks stepsize subdivisions rotate
                 ticklength linewidth titlealternate}
     }
+    variable SavedOffset
+    method restoreViewport {} {
+        # Track scrolling requires the final plot height.
+        if {[info exists SavedOffset]} {
+            my TrackView moveto $SavedOffset
+            unset SavedOffset
+        }
+    }
     method plotSnapshot {vectors} {
         # Capture durable plot state without runtime commands, vector names or sample copies.
         #  vectors - Loaded vector names mapped to archive trace IDs.
-        set state [dict create version 1 type [my configure -type]]
+        set state [dict create version 1 type [my configure -type] crosshairs [$Graphtoolbar crosshairs get]]
+        if {[my configure -type] eq {graph} && [my configure -trackscroll]} {
+            dict set state offset [lindex [my TrackView] 0]
+        }
         if {![my configure -inheritpreferences]} {
             dict set state preferences [dict remove $GraphPreferences -renderer]
         }
@@ -5517,6 +5528,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             my RestoreLine $line $record $traces
         }
         my RestoreNavigation [dict getdef $state history {}]
+        if {[dict exists $state crosshairs]} {
+            set settings [dict get $state crosshairs]
+            set current [$Graphtoolbar crosshairs get]
+            dict for {key value} $settings {
+                if {![dict exists $current $key]} {error "Invalid crosshair field '$key'"}
+            }
+            $Graphtoolbar crosshairs set $settings
+        }
+        if {[dict exists $state offset] && [my configure -type] eq {graph}} {
+            set SavedOffset [dict get $state offset]
+        }
         if {[dict exists $state measurements]} {
             [my cursors] restoreSession [dict get $state measurements] $runner
         }

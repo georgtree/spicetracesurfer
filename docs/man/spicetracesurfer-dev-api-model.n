@@ -243,9 +243,9 @@ spicetracesurfer-dev-api-model \- Data model API
 .br
 \fBSESSIONFILEOBJ review\fP \fI?relink? ?only?\fP
 .br
-\fBSESSIONFILEOBJ save\fP \fIsubject ?-storage linked|snapshot?\fP
+\fBSESSIONFILEOBJ save\fP \fIsubject ?-storage linked|snapshot? ?-history boolean?\fP
 .br
-\fBSESSIONFILEOBJ Snapshot\fP \fIdir evaluator storage session\fP
+\fBSESSIONFILEOBJ Snapshot\fP \fIdir evaluator storage session history\fP
 .br
 \fBSESSIONFILEOBJ SourceRecord\fP \fIsource storage dir sid\fP
 .br
@@ -3746,7 +3746,7 @@ Rows keyed by source ID\&. Changed files carry a signature for explicit approval
 .PP
 Save a model or GUI session, replacing the archive only after verification\&.
 .RS 4n
-\fBSESSIONFILEOBJ save\fP \fIsubject ?-storage linked|snapshot?\fP
+\fBSESSIONFILEOBJ save\fP \fIsubject ?-storage linked|snapshot? ?-history boolean?\fP
 .br
 .RE
 .PP
@@ -3755,6 +3755,9 @@ Save a model or GUI session, replacing the archive only after verification\&.
 .TP
 subject
 Borrowed Evaluator or GUI Session\&.
+.TP
+-history
+Override the GUI sessionIncludeHistory preference for this save\&.
 .TP
 -storage
 Linked or snapshot\&. Defaults to the restored mode, initially linked\&.
@@ -3770,7 +3773,7 @@ Absolute path to the saved archive\&.
 .PP
 Assign all identities before resolving links, which may contain cycles\&.
 .RS 4n
-\fBSESSIONFILEOBJ Snapshot\fP \fIdir evaluator storage session\fP
+\fBSESSIONFILEOBJ Snapshot\fP \fIdir evaluator storage session history\fP
 .br
 .RE
 .PP
@@ -3788,6 +3791,9 @@ Whether to link or embed the file sources\&.
 .TP
 session
 Optional GUI owner sharing this trace identity map\&.
+.TP
+history
+Include optional private GUI history\&.
 .RE
 .PP
 .RS -4n

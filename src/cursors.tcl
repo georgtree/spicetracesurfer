@@ -2398,6 +2398,51 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         clipboard append -displayof $Path -- $text
         return $text
     }
+    method workspace {} {
+        # Read existing sheets without computing new measurements.
+        set state [dict create current [my perform current] pages {}]
+        foreach page [$Layout tabs] {
+            set tree [dict get $Trees $page]
+            set sheet [dict create selection [$tree selection]]
+            foreach col [linsert [$tree cget -columns] 0 #0] {
+                dict set sheet widths $col [$tree column $col -width]
+            }
+            foreach axis {x y} {dict set sheet $axis [lindex [$tree ${axis}view] 0]}
+            dict set state pages [$Layout tabtitle $page] $sheet
+        }
+        return $state
+    }
+    method restoreWorkspace {state} {
+        # Reorder independently of plot pages. Ignore rows belonging to disabled calculations.
+        #  state - Selected plot and ordered per-plot navigation.
+        set titles [my perform tabs]
+        set last {}
+        dict for {title sheet} [dict get $state pages] {
+            if {$title ni $titles} {continue}
+            set page [my Page $title]
+            if {$last ne {}} {$Layout movetab $page -after $last}
+            set last $page
+            # An untouched, hidden sheet has no cells. Keep its first render lazy.
+            if {[dict size [dict get $sheet widths]] == 1 && ![llength [dict get $sheet selection]]
+                    && ![dict get $sheet x] && ![dict get $sheet y]} {
+                [dict get $Trees $page] column #0 -width [dict get $sheet widths #0]
+                continue
+            }
+            my Render $page
+            set tree [dict get $Trees $page]
+            foreach col [linsert [$tree cget -columns] 0 #0] {
+                if {[dict exists $sheet widths $col]} {
+                    $tree column $col -width [dict get $sheet widths $col]
+                }
+            }
+            foreach row [dict get $sheet selection] {
+                if {[$tree exists $row]} {$tree selection add [list $row]}
+            }
+            foreach axis {x y} {$tree ${axis}view moveto [dict get $sheet $axis]}
+        }
+        set title [dict get $state current]
+        if {$title in $titles} {my perform select $title}
+    }
     method perform {operation args} {
         # Query or control pages using the same operations as the cursor table command.
         #  operation - Public table action.

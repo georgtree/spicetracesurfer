@@ -286,12 +286,20 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         dict for {page doc} $Documents {
             set frame [winfo parent $doc]
             if {$page eq $LivePage} {
-                dict set records $frame [dict create recording true]
+                dict set records $frame [dict create recording true view [$doc viewSnapshot]]
             } else {
                 dict set records $frame [$doc documentSnapshot]
             }
         }
         return [dict create snapshot [$Layout snapshot] documents $records]
+    }
+    variable PendingViews
+    method restoreViews {} {
+        # Apply document navigation after the recording buffer and page sizes are ready.
+        if {[info exists PendingViews]} {
+            dict for {doc state} $PendingViews {$doc restoreView $state}
+            unset PendingViews
+        }
     }
     method RestoreLayout {saved} {
         # Populate pages in restored order without selecting each one in turn.
@@ -313,6 +321,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             if {[string trim $title] eq {} || $title in $titles} {error "Invalid editor title"}
             lappend titles $title
             set doc [my Populate $page $title {}]
+            if {[dict exists $record view]} {dict set PendingViews $doc [dict get $record view]}
             if {[dict get $record recording]} {
                 if {$LivePage ne {}} {error "Multiple recording tabs"}
                 set LivePage $page
@@ -1100,10 +1109,28 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         # Returns: True for unsaved changes, even while the pane is hidden.
         return [expr {([$T cget -state] ne {disabled}) && ([my get] ne $Saved)}]
     }
+    method viewSnapshot {} {
+        # Capture text navigation independently of buffer ownership.
+        set mode [expr {[winfo manager $Path.search] eq {} ? "close" : $SearchMode}]
+        return [dict create selection [$T tag ranges sel] insert [$T index insert] mode $mode \
+                search [my SearchDraft {}] x [lindex [$T xview] 0] y [lindex [$T yview] 0]]
+    }
+    method restoreView {state} {
+        # Restore a literal search draft without searching, replacing or taking focus.
+        #  state - Saved navigation for this document.
+        set mode [dict get $state mode]
+        if {$mode in {find replace goto}} {my ShowSearch $mode false}
+        my SearchDraft [dict get $state search]
+        $T mark set insert [dict get $state insert]
+        $T tag remove sel 1.0 end
+        foreach {first last} [dict get $state selection] {$T tag add sel $first $last}
+        foreach axis {x y} {$T ${axis}view moveto [dict get $state $axis]}
+        my Queue
+    }
     method documentSnapshot {} {
         # Preserve the visible buffer and the last saved text for dirty-state and file checks.
         set text [my get]
-        set record [dict create recording false text $text file $File insert [$T index insert]]
+        set record [dict create recording false text $text file $File insert [$T index insert] view [my viewSnapshot]]
         if {$File ne {} && $text ne $Saved} {
             dict set record saved $Saved
         }
@@ -1257,8 +1284,9 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         grid $b -row 3 -column 0 -columnspan 4 -sticky ew
         grid remove $b
     }
-    method ShowSearch {mode} {
+    method ShowSearch {mode {takeFocus true}} {
         # Select the controls for the requested search mode and transfer keyboard focus.
+        #  takeFocus - Transfer focus for interactive requests only.
         #  mode - `find`, `replace`, `goto` or `close`. Closing returns focus to the text widget.
         set b $Path.search
         set Message {}
@@ -1298,7 +1326,7 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         }
         grid $b
         $b.query selection range 0 end
-        focus $b.query
+        if {$takeFocus} {focus $b.query}
         my Queue
     }
     method Search {op} {

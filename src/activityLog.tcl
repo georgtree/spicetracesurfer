@@ -69,6 +69,22 @@ oo::class create ::spicetracesurfer::gui::ActivityHistory {
         }
         return
     }
+    method restoreEntries {entries} {
+        # Import retained rows without dispatching historical notices to the status bar.
+        #  entries - Chronological entry dictionaries from an opt-in archive.
+        set ids {}
+        foreach entry [lrange $entries end-[expr {$Limit-1}] end] {
+            if {[dict get $entry level] ni [::logger::levels] ||
+                    ![string is entier -strict [dict get $entry timestamp]]} {error "Invalid activity entry"}
+            foreach key {category message} {dict get $entry $key}
+            dict size [dict get $entry details]
+            dict set ids [dict get $entry id] [incr Serial]
+            dict set entry id $Serial
+            dict set Entries $Serial $entry
+        }
+        my Trim
+        return $ids
+    }
     method clear {} {
         # Drop the history without reusing entry identifiers.
         set Entries {}

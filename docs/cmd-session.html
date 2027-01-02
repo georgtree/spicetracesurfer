@@ -706,10 +706,12 @@ For a colour field, colors maps supported special values to picker captions.</p>
 <section id="session-save">
 <span id="r-symbolqz3a3acmd3a3asession3a3asession20save"></span><span id="index-34"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">save</span></code><a class="headerlink" href="#session-save" title="Link to this heading"></a></h3>
 <p>Save the complete workspace. An unnamed session prompts for a filename.</p>
-<pre class="literal-block"><strong>session save</strong> <em>?path? ?-storage linked|snapshot?</em></pre>
+<pre class="literal-block"><strong>session save</strong> <em>?path? ?-storage linked|snapshot? ?-history boolean?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Optional destination. A successful save makes this the current archive.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-history</span> <span class="pre">boolean</span></code></dt><dd><p>Override sessionIncludeHistory for this save only.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-storage</span> <span class="pre">mode</span></code></dt><dd><p>Use linked files or embed all inputs in a snapshot. Omit to retain the current mode.</p>
 </dd>
@@ -722,10 +724,12 @@ For a colour field, colors maps supported special values to picker captions.</p>
 <section id="session-saveas">
 <span id="r-symbolqz3a3acmd3a3asession3a3asession20saveas"></span><span id="index-35"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">saveas</span></code><a class="headerlink" href="#session-saveas" title="Link to this heading"></a></h3>
 <p>Choose a new destination even if this session already has an archive.</p>
-<pre class="literal-block"><strong>session saveas</strong> <em>?path? ?-storage linked|snapshot?</em></pre>
+<pre class="literal-block"><strong>session saveas</strong> <em>?path? ?-storage linked|snapshot? ?-history boolean?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Optional destination to use without a chooser.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-history</span> <span class="pre">boolean</span></code></dt><dd><p>Override sessionIncludeHistory for this save only.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-storage</span> <span class="pre">mode</span></code></dt><dd><p>Use linked files or embed all inputs in a snapshot. Omit to retain the current mode.</p>
 </dd>

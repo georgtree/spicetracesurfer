@@ -55,6 +55,8 @@
 <li class="toctree-l3"><a class="reference internal" href="#recovering-missing-or-changed-files">Recovering missing or changed files</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#working-with-snapshots">Working with snapshots</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#console-and-startup">Console and startup</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#returning-to-your-workspace">Returning to your workspace</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#console-and-activity-privacy">Console and activity privacy</a></li>
 </ul>
 </li>
 </ul>
@@ -547,10 +549,16 @@ reopen with their names, types and waveforms, including plots on hidden tabs and
 explicit X vector keeps that vector even when it matches the current default. Automatic scale assignments
 still follow quantity changes. Calculated results and magnitude and phase projections reuse their saved
 samples without evaluating scripts.</p>
-<p>Plot settings that follow global preferences use the current installation’s defaults. Local plot settings
-and explicit waveform colours remain pinned. Automatic pens use the active theme. Renderer selection
-and scroll position remain local to the current installation. Older archives open with the information
-they contain. Missing measurement and history sections start empty.</p>
+<p>The session carries the chart settings that determine what your samples mean. For example, a Smith chart
+using impedance input with a 75 Ω reference still interprets a 75 Ω sample as a matched load on a computer
+configured for 50 Ω. Polar coordinates, angle units and the units for new phase projections travel with
+the session too. Inherited settings still follow changes in the reopened window. Local overrides stay pinned.
+Opening a session leaves your preferences file unchanged. The renderer, theme, automatic pen colours and
+fonts come from the receiving installation.</p>
+<p>Each plot remembers its crosshair mode, format, interpolation, search radius and visibility options.
+The workspace also remembers single-click waveform selection, the scroll position of stacked tracks and
+the focused pane when available. Window managers can adjust focus and the visible area. Pointer positions
+and gestures in progress are temporary. Older archives use defaults for missing fields.</p>
 <p>Each plot retains its navigation history. Use Previous zoom (<code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">previous</span> <span class="pre">$plot</span></code>) to step back through
 views saved before closing the session. Reset zoom (<code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">reset</span> <span class="pre">$plot</span></code>) returns each affected axis to
 its earliest saved limits. Steps affecting only deleted axes are discarded.</p>
@@ -573,13 +581,42 @@ you can inspect the first row of Plot 1 and then enable it if you trust its cont
 Recreate any external procedures that your definitions depend on before enabling them.</p>
 <p>Use application commands to create plots and waveforms. Custom RBC elements with vectors outside the
 session model cannot be saved. A missing trace reference or invalid track assignment stops restoration.</p>
-<p>The editor restores tab order, the selected tab, buffer text and insertion points. If an original file has
+</section>
+<section id="returning-to-your-workspace">
+<span id="r-guide-workspace-returning-to-your-workspace"></span><span id="r-3a3aguide3a3aworkspaceqzreturning20to20your20workspace"></span><h3>Returning to your workspace<a class="headerlink" href="#returning-to-your-workspace" title="Link to this heading"></a></h3>
+<p>The Data tree remembers its grouping, headings, filter, sort, expanded branches, selection, focused row,
+scroll position and column settings. Source rename permissions follow the source. The Inspector remembers
+the selected page, inspected object, active property row, manual widths and scroll position. Commit an
+edit before saving if you want to keep its value. A missing target leaves the sheet unpinned.</p>
+<p>Measurement tabs retain their own order and selection independently of plot tabs. Sheets remember their
+column widths, selected row and scroll positions where the corresponding rows still exist. Cursor label
+positions, visibility settings and numeric precision follow the session.</p>
+<p>The editor restores tab order, the selected tab, buffer text, insertion points, selections, scroll positions
+and Find, Replace or Go To fields. Undo history starts fresh. If an original file has
 changed or disappeared, its archived text opens as a scratch document. Use Save As to choose its destination.
 The recording buffer and mode are preserved. Recording always resumes in the stopped state, and a previously
 open Recording tab remains read-only. Scripts and recorded commands are never executed during restoration.
 An archive can contain unsaved script text, measurement scripts and recorded commands. Review these before sharing it.</p>
-<p>Saving just an Evaluator creates a model-only archive, which
-opens with the default workspace. The theme and other global preferences come from the current installation.</p>
+<p>Saving just an Evaluator creates a model-only archive that opens with the default workspace.</p>
+</section>
+<section id="console-and-activity-privacy">
+<span id="r-guide-workspace-console-and-activity-privacy"></span><span id="r-3a3aguide3a3aworkspaceqzconsole20and20activity20privacy"></span><h3>Console and activity privacy<a class="headerlink" href="#console-and-activity-privacy" title="Link to this heading"></a></h3>
+<p>The console restores the app or evaluator context and pending input as editable text. Check the draft
+before pressing Return. Custom objects, interpreter variables and procedures must be recreated separately.
+The activity filter and visible divider position are saved even when history is omitted.</p>
+<p>By default, both linked sessions and snapshots omit the console transcript, retained Tcl commands and
+activity entries. Open <strong>File → Preferences… → General</strong> and enable <strong>Include console and activity
+history in session files</strong>. Apply the setting for the current window or choose <strong>File → Save as defaults</strong>
+in Preferences for future windows. Opening an archive with history leaves this preference unchanged.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">-history</span></code> to override the preference for one save.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">session</span><span class="w"> </span>saveas<span class="w"> </span>investigation.sts<span class="w"> </span><span class="o">-</span>storage<span class="w"> </span>snapshot<span class="w"> </span><span class="o">-</span>history<span class="w"> </span>true
+<span class="nv">session</span><span class="w"> </span>saveas<span class="w"> </span>shared.sts<span class="w"> </span><span class="o">-</span>history<span class="w"> </span>false
+</pre></div>
+</div>
+<p>The transcript reopens as plain text. Imported commands are available for recall and activity rows retain
+their timestamps and selection, subject to local retention limits. No command is submitted automatically.
+History may contain private paths, credentials or output. Even with history off, review pending console
+input, search fields, scripts, recorded commands and source data before sharing an archive.</p>
 <hr class="docutils" />
 <p class="centered">
 <strong>Copyright (c) George Yashin</strong></p><div class="admonition seealso">

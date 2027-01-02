@@ -73,9 +73,9 @@ spicetracesurfer-cmd-session \- Session commands
 .br
 \fBsession resetproperties\fP
 .br
-\fBsession save\fP \fI?path? ?-storage linked|snapshot?\fP
+\fBsession save\fP \fI?path? ?-storage linked|snapshot? ?-history boolean?\fP
 .br
-\fBsession saveas\fP \fI?path? ?-storage linked|snapshot?\fP
+\fBsession saveas\fP \fI?path? ?-storage linked|snapshot? ?-history boolean?\fP
 .br
 \fBsession state\fP \fI?state?\fP
 .br
@@ -997,7 +997,7 @@ An empty string\&.
 .PP
 Save the complete workspace\&. An unnamed session prompts for a filename\&.
 .RS 4n
-\fBsession save\fP \fI?path? ?-storage linked|snapshot?\fP
+\fBsession save\fP \fI?path? ?-storage linked|snapshot? ?-history boolean?\fP
 .br
 .RE
 .PP
@@ -1006,6 +1006,9 @@ Save the complete workspace\&. An unnamed session prompts for a filename\&.
 .TP
 path
 Optional destination\&. A successful save makes this the current archive\&.
+.TP
+-history boolean
+Override sessionIncludeHistory for this save only\&.
 .TP
 -storage mode
 Use linked files or embed all inputs in a snapshot\&. Omit to retain the current mode\&.
@@ -1025,7 +1028,7 @@ Absolute path, or empty on cancellation\&.
 .PP
 Choose a new destination even if this session already has an archive\&.
 .RS 4n
-\fBsession saveas\fP \fI?path? ?-storage linked|snapshot?\fP
+\fBsession saveas\fP \fI?path? ?-storage linked|snapshot? ?-history boolean?\fP
 .br
 .RE
 .PP
@@ -1034,6 +1037,9 @@ Choose a new destination even if this session already has an archive\&.
 .TP
 path
 Optional destination to use without a chooser\&.
+.TP
+-history boolean
+Override sessionIncludeHistory for this save only\&.
 .TP
 -storage mode
 Use linked files or embed all inputs in a snapshot\&. Omit to retain the current mode\&.

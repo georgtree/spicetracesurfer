@@ -161,6 +161,11 @@ themed menu from the console. <strong>Save as defaults</strong> applies the draf
 saved</strong> replaces both current settings and the draft. <strong>Export…</strong> applies the draft and saves a separate
 file. <strong>Import…</strong> reads one without changing the location used at startup. Cancelling a file picker preserves the
 draft. A failed write leaves the applied settings in the session and reports the error in the console.</p>
+<p>Under <strong>General</strong>, enable <strong>Include console and activity history in session files</strong> to keep the TkCon
+transcript, retained commands and activity entries in linked sessions and snapshots. This is off by
+default. Use <strong>File → Save as defaults</strong> in Preferences to keep your choice for future launches.
+The console equivalents are <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-sessionIncludeHistory</span> <span class="pre">true</span></code> and <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">save</span></code>.
+Use <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">saveas</span> <span class="pre">shared.sts</span> <span class="pre">-history</span> <span class="pre">false</span></code> to omit history from one archive.</p>
 <p>Under <strong>Appearance</strong>, choose <code class="docutils literal notranslate"><span class="pre">light</span></code>, <code class="docutils literal notranslate"><span class="pre">dark</span></code> (the default), <code class="docutils literal notranslate"><span class="pre">plan9</span></code> or <code class="docutils literal notranslate"><span class="pre">plan9-dark</span></code>. Use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-theme</span> <span class="pre">plan9-dark</span></code>
 to switch to charcoal plots and text areas, dark teal headers, ivory text and olive selections. Both Plan 9
 variants share the same fonts, control sizes, square grips, left-hand scrollbars and compact editor spacing.</p>

@@ -134,6 +134,29 @@ the same bindings for new and restored documents without selecting each restored
 reconnected only when its normalized text matches the saved baseline\&. The Recording tab references the
 session command buffer\&. Restore its read-only view after installing actions, with recording observers
 detached\&. Do not serialize callback prefixes, interpreter aliases, theme choices or in-progress gestures\&.
+.SS "WORKSPACE CONTINUITY"
+.PP
+The optional layout workspace dictionary extends version 1 for both storage modes\&. SessionFile passes
+an optional history override to SessionSnapshot\&. Resolve an omitted override against the committed
+sessionIncludeHistory preference for menu, command and direct GUI saves\&. Keep this privacy setting
+outside WorkspaceKeys so an archive cannot opt the user into future history capture\&. A headless save
+has no GUI section\&.
+.IP [1]
+Load the local profile and validate only WorkspaceKeys through StartupPreference before constructing any plots\&. This keeps inherited polar and Smith interpretation consistent with cursor readings while leaving local rendering, fonts, confirmation policies and the preferences file alone\&.
+.IP [2]
+Restore the model, managers, plots, committed cursors and recording buffer\&. A plot stores crosshair settings separately from zoom history\&. Delay track offsets until graph geometry is available\&.
+.IP [3]
+Resolve tree paths, property addresses and measurement titles against the new widgets\&. Suppress Inspector reveal during repinning\&. Sheet order is independent of plot order\&. Document navigation lives beside each buffer so the read-only Recording page needs no second copy of the recorded text\&.
+.IP [4]
+Restore viewports after geometry processing\&. Use the local app or evaluator context and insert draft text without submitting it\&. Import optional activity entries with fresh IDs and remap the selection\&. Preserve timestamps without reporting old events through the logger\&. TkCon shares its interpreter's retained history\&. Append literal history entries without the execute option and never clear host history\&.
+.PP
+Use fixed operations on live widgets\&. Treat archived paths, text and command lists as data\&. Do not restore
+open dialogs, uncommitted property drafts, undo stacks, recording observers or executable interpreter state\&.
+.PP
+The inventory in test/sessionConformance\&.tcl classifies persistent, optional, local and transient state\&.
+When extending it, change a setting away from its default and compare independent public queries across a
+fresh session for both linked and snapshot storage\&. Include numerical checks for settings affecting values
+and a peer-window check for history isolation\&. Run these cases with -match sessionContinuity-*\&.
 
 
 .SH SEE ALSO

@@ -2219,10 +2219,12 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 <section id="save">
 <span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3asave"></span><span id="index-202"></span><span id="index-201"></span><h4><code class="docutils literal notranslate"><span class="pre">save</span></code><a class="headerlink" href="#save" title="Link to this heading"></a></h4>
 <p>Save a model or GUI session, replacing the archive only after verification.</p>
-<pre class="literal-block"><strong>SESSIONFILEOBJ save</strong> <em>subject ?-storage linked|snapshot?</em></pre>
+<pre class="literal-block"><strong>SESSIONFILEOBJ save</strong> <em>subject ?-storage linked|snapshot? ?-history boolean?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">subject</span></code></dt><dd><p>Borrowed Evaluator or GUI Session.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-history</span></code></dt><dd><p>Override the GUI sessionIncludeHistory preference for this save.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-storage</span></code></dt><dd><p>Linked or snapshot. Defaults to the restored mode, initially linked.</p>
 </dd>
@@ -2233,7 +2235,7 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 <section id="snapshot">
 <span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3asnapshot"></span><span id="index-204"></span><span id="index-203"></span><h4><code class="docutils literal notranslate"><span class="pre">Snapshot</span></code><a class="headerlink" href="#snapshot" title="Link to this heading"></a></h4>
 <p>Assign all identities before resolving links, which may contain cycles.</p>
-<pre class="literal-block"><strong>SESSIONFILEOBJ Snapshot</strong> <em>dir evaluator storage session</em></pre>
+<pre class="literal-block"><strong>SESSIONFILEOBJ Snapshot</strong> <em>dir evaluator storage session history</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">dir</span></code></dt><dd><p>Temporary directory for archive members.</p>
@@ -2243,6 +2245,8 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 <dt><code class="docutils literal notranslate"><span class="pre">storage</span></code></dt><dd><p>Whether to link or embed the file sources.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Optional GUI owner sharing this trace identity map.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">history</span></code></dt><dd><p>Include optional private GUI history.</p>
 </dd>
 </dl>
 </section>

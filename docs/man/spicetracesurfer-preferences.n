@@ -12,6 +12,12 @@ saved\fP replaces both current settings and the draft\&. \fBExport\&.\&.\&.\fP a
 file\&. \fBImport\&.\&.\&.\fP reads one without changing the location used at startup\&. Cancelling a file picker preserves the
 draft\&. A failed write leaves the applied settings in the session and reports the error in the console\&.
 .PP
+Under \fBGeneral\fP, enable \fBInclude console and activity history in session files\fP to keep the TkCon
+transcript, retained commands and activity entries in linked sessions and snapshots\&. This is off by
+default\&. Use \fBFile → Save as defaults\fP in Preferences to keep your choice for future launches\&.
+The console equivalents are prefs set -sessionIncludeHistory true and prefs save\&.
+Use session saveas shared\&.sts -history false to omit history from one archive\&.
+.PP
 Under \fBAppearance\fP, choose light, dark (the default), plan9 or plan9-dark\&. Use prefs set -theme plan9-dark
 to switch to charcoal plots and text areas, dark teal headers, ivory text and olive selections\&. Both Plan 9
 variants share the same fonts, control sizes, square grips, left-hand scrollbars and compact editor spacing\&.

@@ -656,11 +656,13 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         # Save the complete workspace. An unnamed session prompts for a filename.
         #  path - Optional destination. A successful save makes this the current archive.
         #  -storage mode - Use linked files or embed all inputs in a snapshot. Omit to retain the current mode.
-        # Synopsis: ?path? ?-storage linked|snapshot?
+        #  -history boolean - Override sessionIncludeHistory for this save only.
+        # Synopsis: ?path? ?-storage linked|snapshot? ?-history boolean?
         # Returns: Absolute path, or empty on cancellation.
         set opts [Parse {session save} {Save this session} {
             {path -optional -help {Session filename}}
             {-storage= -enum {linked snapshot} -help {Link external files or embed copies}}
+            {-history= -type boolean -help {Include console and activity history}}
         } $args]
         return [Call $session SessionFileAction save $opts]
     }
@@ -668,11 +670,13 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         # Choose a new destination even if this session already has an archive.
         #  path - Optional destination to use without a chooser.
         #  -storage mode - Use linked files or embed all inputs in a snapshot. Omit to retain the current mode.
-        # Synopsis: ?path? ?-storage linked|snapshot?
+        #  -history boolean - Override sessionIncludeHistory for this save only.
+        # Synopsis: ?path? ?-storage linked|snapshot? ?-history boolean?
         # Returns: Absolute path, or empty on cancellation.
         set opts [Parse {session saveas} {Save this session as} {
             {path -optional -help {Session filename}}
             {-storage= -enum {linked snapshot} -help {Link external files or embed copies}}
+            {-history= -type boolean -help {Include console and activity history}}
         } $args]
         return [Call $session SessionFileAction saveas $opts]
     }

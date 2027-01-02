@@ -82,6 +82,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#clear"><code class="docutils literal notranslate"><span class="pre">clear</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#configure"><code class="docutils literal notranslate"><span class="pre">configure</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#entries"><code class="docutils literal notranslate"><span class="pre">entries</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#restoreentries"><code class="docutils literal notranslate"><span class="pre">restoreEntries</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#trim"><code class="docutils literal notranslate"><span class="pre">Trim</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#write"><code class="docutils literal notranslate"><span class="pre">write</span></code></a></li>
 </ul>
@@ -163,6 +164,8 @@
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3aentries"><span class="std std-ref">entries</span></a></dt><dd><p>Return matching entries oldest first, limiting to the most recent matches.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3arestoreentries"><span class="std std-ref">restoreEntries</span></a></dt><dd><p>Import retained rows without dispatching historical notices to the status bar.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3atrim"><span class="std std-ref">Trim</span></a></dt><dd><p>Remove the oldest entries in insertion order.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3awrite"><span class="std std-ref">write</span></a></dt><dd><p>Submit a single logical outcome.</p>
@@ -235,13 +238,23 @@
 </dd>
 </dl>
 </section>
+<section id="restoreentries">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3arestoreentries"></span><span id="index-13"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">restoreEntries</span></code><a class="headerlink" href="#restoreentries" title="Link to this heading"></a></h3>
+<p>Import retained rows without dispatching historical notices to the status bar.</p>
+<pre class="literal-block"><strong>ACTIVITYHISTORYOBJ restoreEntries</strong> <em>entries</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">entries</span></code></dt><dd><p>Chronological entry dictionaries from an opt-in archive.</p>
+</dd>
+</dl>
+</section>
 <section id="trim">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3atrim"></span><span id="index-13"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">Trim</span></code><a class="headerlink" href="#trim" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3atrim"></span><span id="index-15"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">Trim</span></code><a class="headerlink" href="#trim" title="Link to this heading"></a></h3>
 <p>Remove the oldest entries in insertion order.</p>
 <pre class="literal-block"><strong>ACTIVITYHISTORYOBJ Trim</strong></pre>
 </section>
 <section id="write">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3awrite"></span><span id="index-15"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">write</span></code><a class="headerlink" href="#write" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory3a3awrite"></span><span id="index-17"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">write</span></code><a class="headerlink" href="#write" title="Link to this heading"></a></h3>
 <p>Submit a single logical outcome.</p>
 <pre class="literal-block"><strong>ACTIVITYHISTORYOBJ write</strong> <em>level category message ?details?</em></pre>
 <p class="rubric">Parameters</p>
@@ -258,7 +271,7 @@
 </section>
 </section>
 <section id="activitylog">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog"></span><span id="index-17"></span><span id="index-16"></span><h2><code class="docutils literal notranslate"><span class="pre">ActivityLog</span></code><a class="headerlink" href="#activitylog" title="Link to this heading"></a></h2>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog"></span><span id="index-19"></span><span id="index-18"></span><h2><code class="docutils literal notranslate"><span class="pre">ActivityLog</span></code><a class="headerlink" href="#activitylog" title="Link to this heading"></a></h2>
 <p>A filterable view of <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivityhistory"><span class="std std-ref">ActivityHistory</span></a> with resizable entry details.</p>
 <div class="highlight-none notranslate"><div class="highlight"><pre><span></span>Hiding the pane suspends row rendering while collection continues.
 </pre></div>
@@ -303,7 +316,7 @@
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aconstructor">
-<span id="index-18"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aconstructor" title="Link to this heading"></a></h3>
+<span id="index-20"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aconstructor" title="Link to this heading"></a></h3>
 <p>Build the activity controls inside a splitlayout frame.</p>
 <pre class="literal-block"><strong>ActivityLog create OBJNAME</strong> <em>path history host</em>
 <strong>ActivityLog new</strong> <em>path history host</em></pre>
@@ -318,17 +331,17 @@
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3adestructor">
-<span id="index-19"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3adestructor" title="Link to this heading"></a></h3>
+<span id="index-21"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3adestructor" title="Link to this heading"></a></h3>
 <p>Cancel callbacks before the session destroys the widget hierarchy.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ destroy</strong></pre>
 </section>
 <section id="applyfilter">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aapplyfilter"></span><span id="index-21"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">ApplyFilter</span></code><a class="headerlink" href="#applyfilter" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aapplyfilter"></span><span id="index-23"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">ApplyFilter</span></code><a class="headerlink" href="#applyfilter" title="Link to this heading"></a></h3>
 <p>Send both selectors through the public command.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ ApplyFilter</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aconfigure">
-<span id="index-22"></span><span id="id3"></span><h3><code class="docutils literal notranslate"><span class="pre">configure</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aconfigure" title="Link to this heading"></a></h3>
+<span id="index-24"></span><span id="id3"></span><h3><code class="docutils literal notranslate"><span class="pre">configure</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aconfigure" title="Link to this heading"></a></h3>
 <p>Refresh the view after a preference change.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ configure</strong> <em>prefs</em></pre>
 <p class="rubric">Parameters</p>
@@ -338,17 +351,17 @@
 </dl>
 </section>
 <section id="copy">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3acopy"></span><span id="index-24"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">copy</span></code><a class="headerlink" href="#copy" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3acopy"></span><span id="index-26"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">copy</span></code><a class="headerlink" href="#copy" title="Link to this heading"></a></h3>
 <p>Copy selected rows, or the filtered history when nothing is selected.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ copy</strong></pre>
 </section>
 <section id="details">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3adetails"></span><span id="index-26"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">Details</span></code><a class="headerlink" href="#details" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3adetails"></span><span id="index-28"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">Details</span></code><a class="headerlink" href="#details" title="Link to this heading"></a></h3>
 <p>Show the complete message, including multiline stack traces.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ Details</strong></pre>
 </section>
 <section id="filter">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3afilter"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">filter</span></code><a class="headerlink" href="#filter" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3afilter"></span><span id="index-29"></span><h3><code class="docutils literal notranslate"><span class="pre">filter</span></code><a class="headerlink" href="#filter" title="Link to this heading"></a></h3>
 <p>Query or update the view without discarding collected entries.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ filter</strong> <em>options</em></pre>
 <p class="rubric">Parameters</p>
@@ -358,7 +371,7 @@
 </dl>
 </section>
 <section id="format">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aformat"></span><span id="index-29"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">format</span></code><a class="headerlink" href="#format" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aformat"></span><span id="index-31"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">format</span></code><a class="headerlink" href="#format" title="Link to this heading"></a></h3>
 <p>Format visible history for copying or saving.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ format</strong> <em>?ids?</em></pre>
 <p class="rubric">Parameters</p>
@@ -368,7 +381,7 @@
 </dl>
 </section>
 <section id="notify">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3anotify"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">notify</span></code><a class="headerlink" href="#notify" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3anotify"></span><span id="index-32"></span><h3><code class="docutils literal notranslate"><span class="pre">notify</span></code><a class="headerlink" href="#notify" title="Link to this heading"></a></h3>
 <p>Refresh visible rows and immediately remove stale details on clear.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ notify</strong> <em>entry</em></pre>
 <p class="rubric">Parameters</p>
@@ -378,32 +391,32 @@
 </dl>
 </section>
 <section id="queue">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aqueue"></span><span id="index-32"></span><span id="index-31"></span><h3><code class="docutils literal notranslate"><span class="pre">queue</span></code><a class="headerlink" href="#queue" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aqueue"></span><span id="index-34"></span><span id="index-33"></span><h3><code class="docutils literal notranslate"><span class="pre">queue</span></code><a class="headerlink" href="#queue" title="Link to this heading"></a></h3>
 <p>Coalesce bursts and defer work for a hidden pane.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ queue</strong></pre>
 </section>
 <section id="queueresize">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aqueueresize"></span><span id="index-34"></span><span id="index-33"></span><h3><code class="docutils literal notranslate"><span class="pre">QueueResize</span></code><a class="headerlink" href="#queueresize" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aqueueresize"></span><span id="index-36"></span><span id="index-35"></span><h3><code class="docutils literal notranslate"><span class="pre">QueueResize</span></code><a class="headerlink" href="#queueresize" title="Link to this heading"></a></h3>
 <p>Wait for Tk to finish applying the drag or the new docked geometry.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ QueueResize</strong></pre>
 </section>
 <section id="recordingstate">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3arecordingstate"></span><span id="index-35"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordingState</span></code><a class="headerlink" href="#recordingstate" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3arecordingstate"></span><span id="index-37"></span><h3><code class="docutils literal notranslate"><span class="pre">RecordingState</span></code><a class="headerlink" href="#recordingstate" title="Link to this heading"></a></h3>
 <p>Avoid selection’s implicit refresh while sampling the hidden pane.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ RecordingState</strong></pre>
 </section>
 <section id="refresh">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3arefresh"></span><span id="index-36"></span><h3><code class="docutils literal notranslate"><span class="pre">Refresh</span></code><a class="headerlink" href="#refresh" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3arefresh"></span><span id="index-38"></span><h3><code class="docutils literal notranslate"><span class="pre">Refresh</span></code><a class="headerlink" href="#refresh" title="Link to this heading"></a></h3>
 <p>Append new rows, retiring entries evicted by the bounded history.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ Refresh</strong></pre>
 </section>
 <section id="resize">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aresize"></span><span id="index-38"></span><span id="index-37"></span><h3><code class="docutils literal notranslate"><span class="pre">Resize</span></code><a class="headerlink" href="#resize" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aresize"></span><span id="index-40"></span><span id="index-39"></span><h3><code class="docutils literal notranslate"><span class="pre">Resize</span></code><a class="headerlink" href="#resize" title="Link to this heading"></a></h3>
 <p>Keep the entry list accessible when a large details area moves into a smaller pane.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ Resize</strong></pre>
 </section>
 <section id="sashpos">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3asashpos"></span><span id="index-40"></span><span id="index-39"></span><h3><code class="docutils literal notranslate"><span class="pre">sashpos</span></code><a class="headerlink" href="#sashpos" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3asashpos"></span><span id="index-42"></span><span id="index-41"></span><h3><code class="docutils literal notranslate"><span class="pre">sashpos</span></code><a class="headerlink" href="#sashpos" title="Link to this heading"></a></h3>
 <p>Read or move the divider between the list and the selected entry.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ sashpos</strong> <em>?position?</em></pre>
 <p class="rubric">Parameters</p>
@@ -415,7 +428,7 @@
 <p>Actual divider position in pixels.</p>
 </section>
 <section id="selection">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aselection"></span><span id="index-42"></span><span id="index-41"></span><h3><code class="docutils literal notranslate"><span class="pre">selection</span></code><a class="headerlink" href="#selection" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3aselection"></span><span id="index-44"></span><span id="index-43"></span><h3><code class="docutils literal notranslate"><span class="pre">selection</span></code><a class="headerlink" href="#selection" title="Link to this heading"></a></h3>
 <p>Select rows by stable entry ID or read the current selection.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ selection</strong> <em>?options?</em></pre>
 <p class="rubric">Parameters</p>
@@ -425,7 +438,7 @@
 </dl>
 </section>
 <section id="values">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3avalues"></span><span id="index-44"></span><span id="index-43"></span><h3><code class="docutils literal notranslate"><span class="pre">Values</span></code><a class="headerlink" href="#values" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3avalues"></span><span id="index-46"></span><span id="index-45"></span><h3><code class="docutils literal notranslate"><span class="pre">Values</span></code><a class="headerlink" href="#values" title="Link to this heading"></a></h3>
 <p>Format the four display fields in local time.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ Values</strong> <em>entry</em></pre>
 <p class="rubric">Parameters</p>
@@ -435,7 +448,7 @@
 </dl>
 </section>
 <section id="watchselection">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3awatchselection"></span><span id="index-46"></span><span id="index-45"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchSelection</span></code><a class="headerlink" href="#watchselection" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog3a3awatchselection"></span><span id="index-48"></span><span id="index-47"></span><h3><code class="docutils literal notranslate"><span class="pre">WatchSelection</span></code><a class="headerlink" href="#watchselection" title="Link to this heading"></a></h3>
 <p>Subscribe to row selection and divider gestures for the duration of interface recording.</p>
 <pre class="literal-block"><strong>ACTIVITYLOGOBJ WatchSelection</strong> <em>binder script</em></pre>
 <p class="rubric">Parameters</p>

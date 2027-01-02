@@ -16634,6 +16634,7 @@ if {[testConstraint fullIntegration]} {
     ::integration::monitor remove
 }
 
+source [file join [file dirname [info script]] sessionConformance.tcl]
 source [file join [file dirname [info script]] recordingConformance.tcl]
 
 test coverage-1.1 {every public operation succeeds at least once outside help} -constraints fullIntegration -body {

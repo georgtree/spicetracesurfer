@@ -313,10 +313,17 @@ explicit X vector keeps that vector even when it matches the current default\&. 
 still follow quantity changes\&. Calculated results and magnitude and phase projections reuse their saved
 samples without evaluating scripts\&.
 .PP
-Plot settings that follow global preferences use the current installation's defaults\&. Local plot settings
-and explicit waveform colours remain pinned\&. Automatic pens use the active theme\&. Renderer selection
-and scroll position remain local to the current installation\&. Older archives open with the information
-they contain\&. Missing measurement and history sections start empty\&.
+The session carries the chart settings that determine what your samples mean\&. For example, a Smith chart
+using impedance input with a 75 Ω reference still interprets a 75 Ω sample as a matched load on a computer
+configured for 50 Ω\&. Polar coordinates, angle units and the units for new phase projections travel with
+the session too\&. Inherited settings still follow changes in the reopened window\&. Local overrides stay pinned\&.
+Opening a session leaves your preferences file unchanged\&. The renderer, theme, automatic pen colours and
+fonts come from the receiving installation\&.
+.PP
+Each plot remembers its crosshair mode, format, interpolation, search radius and visibility options\&.
+The workspace also remembers single-click waveform selection, the scroll position of stacked tracks and
+the focused pane when available\&. Window managers can adjust focus and the visible area\&. Pointer positions
+and gestures in progress are temporary\&. Older archives use defaults for missing fields\&.
 .PP
 Each plot retains its navigation history\&. Use Previous zoom (view previous $plot) to step back through
 views saved before closing the session\&. Reset zoom (view reset $plot) returns each affected axis to
@@ -350,15 +357,49 @@ Recreate any external procedures that your definitions depend on before enabling
 .PP
 Use application commands to create plots and waveforms\&. Custom RBC elements with vectors outside the
 session model cannot be saved\&. A missing trace reference or invalid track assignment stops restoration\&.
+.SS "RETURNING TO YOUR WORKSPACE"
 .PP
-The editor restores tab order, the selected tab, buffer text and insertion points\&. If an original file has
+The Data tree remembers its grouping, headings, filter, sort, expanded branches, selection, focused row,
+scroll position and column settings\&. Source rename permissions follow the source\&. The Inspector remembers
+the selected page, inspected object, active property row, manual widths and scroll position\&. Commit an
+edit before saving if you want to keep its value\&. A missing target leaves the sheet unpinned\&.
+.PP
+Measurement tabs retain their own order and selection independently of plot tabs\&. Sheets remember their
+column widths, selected row and scroll positions where the corresponding rows still exist\&. Cursor label
+positions, visibility settings and numeric precision follow the session\&.
+.PP
+The editor restores tab order, the selected tab, buffer text, insertion points, selections, scroll positions
+and Find, Replace or Go To fields\&. Undo history starts fresh\&. If an original file has
 changed or disappeared, its archived text opens as a scratch document\&. Use Save As to choose its destination\&.
 The recording buffer and mode are preserved\&. Recording always resumes in the stopped state, and a previously
 open Recording tab remains read-only\&. Scripts and recorded commands are never executed during restoration\&.
 An archive can contain unsaved script text, measurement scripts and recorded commands\&. Review these before sharing it\&.
 .PP
-Saving just an Evaluator creates a model-only archive, which
-opens with the default workspace\&. The theme and other global preferences come from the current installation\&.
+Saving just an Evaluator creates a model-only archive that opens with the default workspace\&.
+.SS "CONSOLE AND ACTIVITY PRIVACY"
+.PP
+The console restores the app or evaluator context and pending input as editable text\&. Check the draft
+before pressing Return\&. Custom objects, interpreter variables and procedures must be recreated separately\&.
+The activity filter and visible divider position are saved even when history is omitted\&.
+.PP
+By default, both linked sessions and snapshots omit the console transcript, retained Tcl commands and
+activity entries\&. Open \fBFile → Preferences\&.\&.\&. → General\fP and enable \fBInclude console and activity
+history in session files\fP\&. Apply the setting for the current window or choose \fBFile → Save as defaults\fP
+in Preferences for future windows\&. Opening an archive with history leaves this preference unchanged\&.
+.PP
+Use -history to override the preference for one save\&.
+.PP
+.RS 4n
+.nf
+session saveas investigation\&.sts -storage snapshot -history true
+session saveas shared\&.sts -history false
+.fi
+.RE
+.PP
+The transcript reopens as plain text\&. Imported commands are available for recall and activity rows retain
+their timestamps and selection, subject to local retention limits\&. No command is submitted automatically\&.
+History may contain private paths, credentials or output\&. Even with history off, review pending console
+input, search fields, scripts, recorded commands and source data before sharing an archive\&.
 
 
 .SH SEE ALSO
