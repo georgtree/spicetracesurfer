@@ -112,10 +112,12 @@ in application}}\&. The pane must be visible for menu posting\&.
 \fBPreferences → Script editor\fP controls editorFontFamily, editorFontSize (0 follows the fixed-width font),
 editorTabWidth, editorIndent, editorHighlight, editorNumbers, editorCurrent, editorWrap and
 editorFullTrace\&. For example, prefs set -editorTabWidth 2 -editorWrap true\&. The bundled hl_tcl lexer uses the
-command registry and TkCon palette\&. In Plan 9, commands and strings use black ink, variables have no background tint,
-and the editor uses muted line numbers and ordinary comments\&. Error lines and TODO comments stay red\&. Matching brackets
-and selection remain visible\&. The current line stays shaded when enabled\&.  Theme and font changes preserve edits\&. Global
-preferences contain no script text or document history\&.
+command registry and TkCon palette in every theme\&. Both Plan 9 variants colour commands, strings and options,
+tint variables and keep muted line numbers\&. Turn off syntax highlighting with prefs set -editorHighlight false\&.
+Theme and font changes preserve edits\&. Global preferences contain no script text or document history\&.
+.PP
+When wrapping is off, the horizontal scrollbar spans the full editor width, including the area below the
+line numbers\&. Wrapping hides it\&. The vertical scrollbar remains on the left in both Plan 9 themes\&.
 .SS "EDITING AND REPLAY COMMANDS"
 .PP
 .RS 4n

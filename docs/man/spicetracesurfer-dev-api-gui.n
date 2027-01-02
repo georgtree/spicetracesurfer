@@ -1875,6 +1875,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSTATUSBAROBJ notify\fP \fIentry threshold\fP
 .br
+\fBSTATUSBAROBJ recording\fP \fIactive mode\fP
+.br
 \fBSTATUSBAROBJ status\fP
 .br
 \fBToolbar create OBJNAME\fP \fIpath selection selectCommand viewCommand\fP
@@ -14817,7 +14819,7 @@ Property key\&.
 .RE
 .PP
 A single script buffer with its own file format, search controls, undo stack and lexer\&.
-The bundled hl_tcl lexer uses the theme palette and a minimal colour scheme in Plan 9\&.
+The bundled hl_tcl lexer uses the TkCon palette in every theme\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -15429,7 +15431,7 @@ Create the widget with ScriptEditor \&.editor and pack its frame\&. Supply a hos
 as the second argument to route gestures through the application's command interface\&. Without
 a host, editing remains local and the Evaluate menu is disabled\&. The host selects the execution
 context and handles recording\&. Hiding the frame retains its buffer, undo history and selection\&.
-The bundled hl_tcl lexer uses the theme palette and a minimal colour scheme in Plan 9\&.
+The bundled hl_tcl lexer uses the TkCon palette in every theme\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -21758,11 +21760,11 @@ decides when to save them, including when running from a standalone executable\&
 \fBStatusBar\fR (::spicetracesurfer::gui)
 .RE
 .PP
-Displays the current activity and counts unacknowledged warnings and errors\&.
+Displays activity, recording state and unacknowledged warning and error counts\&.
 .PP
 .RS 4n
 .nf
-        Either field invokes the supplied command to reveal the log\&.
+        Each field invokes the supplied command to reveal the log\&.
 .fi
 .RE
 .PP
@@ -21779,7 +21781,7 @@ acknowledge
 Dismiss the current notification and reset both counters\&.
 .TP
 ApplyTheme
-Leave both existing labels in place to retain clicks, tooltips and pending notifications\&.
+Leave the labels in place to retain clicks, tooltips and pending notifications\&.
 .TP
 Display
 Keep counts visible even when a long message needs truncation\&.
@@ -21790,15 +21792,18 @@ Remove temporary feedback without resetting counters\&.
 notify
 Count unseen issues independently of temporary messages\&.
 .TP
+recording
+Show recorder state even when activity notifications are filtered or acknowledged\&.
+.TP
 status
-Return the same information exposed in the status bar\&.
+Return activity details and counters for log status\&.
 .RE
 .PP
 .RS -4n
 \fBconstructor\fR (::spicetracesurfer::gui::StatusBar)
 .RE
 .PP
-Build the two activity fields independently of the console and log pane\&.
+Keep the recording indicator independent of expiring activity messages\&.
 .RS 4n
 \fBStatusBar create OBJNAME\fP \fIpath history command\fP
 .br
@@ -21843,7 +21848,7 @@ Dismiss the current notification and reset both counters\&.
 \fBApplyTheme\fR (::spicetracesurfer::gui::StatusBar)
 .RE
 .PP
-Leave both existing labels in place to retain clicks, tooltips and pending notifications\&.
+Leave the labels in place to retain clicks, tooltips and pending notifications\&.
 .RS 4n
 \fBSTATUSBAROBJ ApplyTheme\fP
 .br
@@ -21890,10 +21895,30 @@ Minimum severity for a status bar notification\&.
 .RE
 .PP
 .RS -4n
+\fBrecording\fR (::spicetracesurfer::gui::StatusBar)
+.RE
+.PP
+Show recorder state even when activity notifications are filtered or acknowledged\&.
+.RS 4n
+\fBSTATUSBAROBJ recording\fP \fIactive mode\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+active
+True while recording\&.
+.TP
+mode
+Mutation or interface mode, ignored when stopped\&.
+.RE
+.PP
+.RS -4n
 \fBstatus\fR (::spicetracesurfer::gui::StatusBar)
 .RE
 .PP
-Return the same information exposed in the status bar\&.
+Return activity details and counters for log status\&.
 .RS 4n
 \fBSTATUSBAROBJ status\fP
 .br

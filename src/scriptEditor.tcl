@@ -19,7 +19,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
                 as the second argument to route gestures through the application's command interface. Without
                 a host, editing remains local and the Evaluate menu is disabled. The host selects the execution
                 context and handles recording. Hiding the frame retains its buffer, undo history and selection.
-                The bundled hl_tcl lexer uses the theme palette and a minimal colour scheme in Plan 9.
+                The bundled hl_tcl lexer uses the TkCon palette in every theme.
             }
         }
     }
@@ -705,7 +705,7 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         return {
             preamble {
                 A single script buffer with its own file format, search controls, undo stack and lexer.
-                The bundled hl_tcl lexer uses the theme palette and a minimal colour scheme in Plan 9.
+                The bundled hl_tcl lexer uses the TkCon palette in every theme.
             }
         }
     }
@@ -761,7 +761,8 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         grid $T -row 1 -column 2 -sticky nsew
         grid $path.y -row 1 -column 3 -sticky ns
         ::spicetracesurfer::gui::GridScrollbar $path.y 3
-        grid $path.x -row 2 -column 2 -sticky ew
+        # Span the gutter and both possible vertical scrollbar columns without leaving a corner gap.
+        grid $path.x -row 2 -column 0 -columnspan 4 -sticky ew
         grid $path.status -row 4 -column 0 -columnspan 4 -sticky ew
         grid columnconfigure $path 2 -weight 1
         grid rowconfigure $path 1 -weight 1
@@ -847,17 +848,10 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         array set c $values
         $T configure -background $c(bg) -foreground $c(stdin) -insertbackground $c(cursor)\
                 -selectbackground $selection -inactiveselectbackground $selection -selectforeground $selectionFg
-        set minimal [expr {[ttk::style theme use] in {plan9 plan9-dark}}]
-        # Restrict syntax colours locally. Keep TkCon roles, lexer tags and preferences intact.
-        if {$minimal} {
-            foreach role {proc prompt stdout} {
-                set c($role) $c(stdin)
-            }
-            set c(var) {}
-        }
-        $T configure -padx [expr {$minimal ? 2 : 4}]
+        set plan9 [expr {[ttk::style theme use] in {plan9 plan9-dark}}]
+        $T configure -padx [expr {$plan9 ? 2 : 4}]
         $Path.lines configure -background $c(bg)
-        set GutterInk [expr {$minimal ? $c(disabled) : $c(stdin)}]
+        set GutterInk [expr {$plan9 ? $c(disabled) : $c(stdin)}]
         foreach {tag role} {tagCOM proc tagCOMTK proc tagPROC proc tagSTR prompt tagOPT stdout tagCMN disabled\
                                     tagCMN2 stderr errorLine stderr} {
             $T tag configure $tag -foreground $c($role)

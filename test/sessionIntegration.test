@@ -487,6 +487,37 @@ test activity-1.2 {status bar opens a floating log, native close hides and docki
     set result
 } -cleanup ::app::cleanup -result {hidden floating {Activity log} hidden 0 1 docked hide}
 
+test activity-recording-1.1 {main recorder state survives hidden panes, log changes and mode switches} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set bar [::app::widget statusBar]
+    ::app::panel hide Console
+    ::app::prefs set -logNotifyLevel error
+    ::app::log clear
+    update
+} -body {
+    set result [list [dict get [::app::panel info {Script editor}] state] [$bar.recording cget -text]]
+    ::app::record start
+    lappend result [$bar.recording cget -text]
+    ::app::log error [string repeat {long error } 100]
+    ::app::record start -mode interface
+    ::app::record clear
+    update
+    lappend result [$bar.recording cget -text] [winfo ismapped $bar.recording] [dict get [::app::log status] errors]
+    ::app::log acknowledge
+    ::app::log clear
+    lappend result [$bar.recording cget -text]
+    foreach theme {plan9 plan9-dark light dark} {
+        ::app::prefs set -theme $theme
+        update
+        lappend result [expr {[$bar.recording cget -text] eq {Recording · Interface} &&
+                [winfo width $bar.recording] >= [winfo reqwidth $bar.recording] &&
+                [winfo x $bar.activity] < [winfo x $bar.recording] && [winfo x $bar.recording] < [winfo x $bar.counts]}]
+    }
+    ::app::record stop
+    lappend result [$bar.recording cget -text]
+} -cleanup ::app::cleanup -result {hidden {Recording off} {Recording · Mutation} {Recording · Interface} 1 1 {Recording · Interface} 1 1 1 1 {Recording off}}
+
 test activity-1.9 {main status bar stays at the bottom independently of TkCon and its own status line} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -751,11 +782,9 @@ set name $value}
     foreach theme {light plan9 plan9-dark dark} {
         ::app::prefs set -theme $theme -editorTabWidth 2 -editorWrap true
         update
-        set commandInk [expr {$theme in {plan9 plan9-dark} ? $::tkcon::COLOR(stdin) : $::tkcon::COLOR(proc)}]
-        set variableBg [expr {$theme in {plan9 plan9-dark} ? {} : $::tkcon::COLOR(var)}]
         lappend result [expr {[$w cget -background] eq $::tkcon::COLOR(bg)}] \
-                [expr {[$w tag cget tagCOMTK -foreground] eq $commandInk}] \
-                [expr {[$w tag cget tagVAR -background] eq $variableBg}] \
+                [expr {[$w tag cget tagCOMTK -foreground] eq $::tkcon::COLOR(proc)}] \
+                [expr {[$w tag cget tagVAR -background] eq $::tkcon::COLOR(var)}] \
                 [expr {{tagCOMTK} in [$w tag names 1.5]}] [expr {{tagVAR} in [$w tag names 2.10]}]
     }
     ::app::prefs set -editorHighlight false -editorNumbers false
@@ -764,6 +793,28 @@ set name $value}
     ::app::editor undo
     lappend result [::app::editor get]
 } -cleanup ::app::cleanup -result {1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 {} word {}}
+
+test scriptEditor-1.6 {the horizontal scrollbar spans the editor including the gutter in every theme} \
+        -constraints displayAvailable -setup {
+    set text [::integration::scriptSetup]
+    set doc [winfo parent $text]
+    ::app::panel show {Script editor}
+    ::app::editor set [string repeat abc 300]
+} -body {
+    set result {}
+    foreach theme {light dark plan9 plan9-dark} {
+        ::app::prefs set -theme $theme -editorNumbers true -editorWrap false
+        update
+        lappend result [expr {[winfo ismapped $doc.lines] && [winfo ismapped $doc.x] &&
+                [winfo x $doc.x] == 0 && [winfo width $doc.x] == [winfo width $doc]}]
+        ::app::prefs set -editorWrap true -editorNumbers false
+        update
+        lappend result [expr {![winfo ismapped $doc.x] && ![winfo ismapped $doc.lines]}]
+    }
+    ::app::prefs set -editorWrap false
+    update
+    lappend result [expr {[winfo width $doc.x] == [winfo width $doc]}]
+} -cleanup ::app::cleanup -result {1 1 1 1 1 1 1 1 1}
 
 test scriptEditor-2.1 {independent tabs, command and interactive rename, move and close} -constraints displayAvailable -setup {
     set w [::integration::scriptSetup]
@@ -4995,14 +5046,16 @@ test observerLifecycle-1.6 {session destruction releases root listeners without 
 test observerLifecycle-1.7 {a failed baseline leaves no partial subscriptions and start can retry} \
         -constraints displayAvailable -setup {
     set session [::app::setup]
+    ::app::record start
     oo::objdefine $session ::oo::objdefine::method ObserveInspector {} {error {test baseline failure}}
 } -body {
     set failed [catch {::app::record start -mode interface} message]
-    set result [list $failed $message [::app::record status] [::integration::observerCounts]]
+    set bar [::app::widget statusBar]
+    set result [list $failed $message [::app::record status] [$bar.recording cget -text] [::integration::observerCounts]]
     oo::objdefine $session ::oo::objdefine::deletemethod ObserveInspector
     ::app::record start -mode interface
     lappend result [::integration::observerCounts] [::app::record stop]
-} -cleanup ::app::cleanup -result {1 {test baseline failure} 0 {0 0 0 0 0 0 0} {1 1 1 1 1 1 1} {}}
+} -cleanup ::app::cleanup -result {1 {test baseline failure} 0 {Recording off} {0 0 0 0 0 0 0} {1 1 1 1 1 1 1} {}}
 
 test observerLifecycle-1.8 {a rename entry survives stop and commits through the usual mutation route} \
         -constraints displayAvailable -setup {
@@ -7040,16 +7093,17 @@ test commands-2.5 {theme updates an existing automatic pen and preserves selecti
     set pen [dict get [::app::waveform info $p $waveform] pen]
     $g pen create manual -color #123456
 } -body {
-    foreach theme {light plan9 dark} {
+    foreach theme {light plan9 plan9-dark dark} {
         ::app::prefs set -theme $theme
         update
         set themeColors($theme) [list [$g cget -plotbackground] [$g pen cget $pen -color]]
     }
     list [expr {[lindex $themeColors(light) 0] ne [lindex $themeColors(dark) 0]}] \
             [expr {[lindex $themeColors(light) 1] ne [lindex $themeColors(dark) 1]}] \
-            [lindex $themeColors(plan9) 0] [winfo rgb . [lindex $themeColors(plan9) 1]] \
+            [lindex $themeColors(plan9) 0] [expr {[winfo rgb . [lindex $themeColors(plan9) 1]] eq [winfo rgb . #0077bb]}] \
+            [expr {[winfo rgb . [lindex $themeColors(plan9-dark) 1]] eq [winfo rgb . #00aadd]}] \
             [$g pen cget manual -color] [::app::waveform selected $p]
-} -cleanup ::app::cleanup -result {1 1 #ffffea {0 0 0} #123456 line1}
+} -cleanup ::app::cleanup -result {1 1 #ffffea 1 1 #123456 line1}
 
 test commands-2.6 {identical trace names resolve by both source and RAW plot} \
         -constraints displayAvailable -setup {

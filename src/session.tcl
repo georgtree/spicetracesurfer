@@ -5457,6 +5457,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my DetachObservers
             my UpdateRecordingView $Recorded 1
             return -options $options $message
+        } finally {
+            $WidgetsPaths(statusBar) recording $Recording $RecordingMode
         }
     }
     method NativeTreeCommit {} {
@@ -6025,6 +6027,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             stop {
                 set Recording 0
                 my DetachObservers
+                $WidgetsPaths(statusBar) recording $Recording $RecordingMode
                 my UpdateRecordingView {}
                 my Log notice record "Stopped recording — [llength $Recorded] commands"\
                         [dict create count [llength $Recorded]]

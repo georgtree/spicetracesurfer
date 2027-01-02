@@ -190,6 +190,9 @@ replay needs that file already open. Keep actions that later commands depend on 
 <p>Use <strong>Record → Clear</strong> or <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">clear</span></code> to discard the buffer while keeping the current mode and
 recording status. Use <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span> <span class="pre">-clear</span></code> to discard earlier commands and start in one step. Scripts
 that relied on the old reset behaviour should use this form.</p>
+<p>The main window status bar shows <strong>Recording · Mutation</strong> or <strong>Recording · Interface</strong> while recording
+and <strong>Recording off</strong> when stopped. The indicator stays visible when the Script editor and console are
+hidden. Clearing the buffer or acknowledging a log message leaves the recording state unchanged.</p>
 </section>
 <section id="following-the-script-in-the-editor">
 <span id="r-guide-recording-following-the-script-in-the-editor"></span><span id="r-3a3aguide3a3arecordingqzfollowing20the20script20in20the20editor"></span><h3>Following the script in the editor<a class="headerlink" href="#following-the-script-in-the-editor" title="Link to this heading"></a></h3>
@@ -197,7 +200,7 @@ that relied on the old reset behaviour should use this form.</p>
 read-only <strong>Recording</strong> tab. You can open it before, during or after recording. If the name is taken,
 the editor adds a number. The tab shows the same Tcl script that <strong>Record → Save</strong> writes.</p>
 <p>Each committed action appears as it is recorded. A drag or draft may produce a command only when you
-finish the gesture. The status bar shows the current mode and command count while recording, for example
+finish the gesture. The editor status bar shows the current mode and command count while recording, for example
 <strong>Recording · Interface · 24 commands</strong>. A command that spans several lines counts once.</p>
 <ul class="simple">
 <li><p><strong>Stop</strong> keeps the script visible and read-only. The status changes to <strong>Stopped · 24 commands</strong>.</p></li>

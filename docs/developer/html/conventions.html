@@ -272,7 +272,9 @@ from a GUI callback.</p>
 backed by Tcllib <code class="docutils literal notranslate"><span class="pre">logger</span></code> 0.9.5 or later. The standalone image includes
 it. <a class="reference internal" href="api-activity.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aactivitylog"><span class="std std-ref">ActivityLog</span></a> in <code class="docutils literal notranslate"><span class="pre">activityLog.tcl</span></code> presents the history.
 <a class="reference internal" href="api-controls.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar"><span class="std std-ref">StatusBar</span></a> in <code class="docutils literal notranslate"><span class="pre">statusBar.tcl</span></code> owns the notification timer and
-counts. <a class="reference internal" href="api-controls.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar"><span class="std std-ref">Toolbar</span></a> in <code class="docutils literal notranslate"><span class="pre">toolbar.tcl</span></code> owns the navigation buttons and
+counts. Its recording field follows the session on recorder setup, failed setup and stop. It needs no timer,
+per-command update or open editor tab. Clearing activity or expiring a message only updates the log fields.
+<a class="reference internal" href="api-controls.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar"><span class="std std-ref">Toolbar</span></a> in <code class="docutils literal notranslate"><span class="pre">toolbar.tcl</span></code> owns the navigation buttons and
 icons. <a class="reference internal" href="api-application.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession"><span class="std std-ref">Session</span></a> resolves focus and routes commands. Keep collection independent of
 Tk. Use the existing categories below when adding operations.</p>
 <table class="docutils align-default">

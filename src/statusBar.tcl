@@ -1,10 +1,10 @@
 oo::class create ::spicetracesurfer::gui::StatusBar {
     classmethod _ruffClassHook {} {
         # Describe the main window status line for Ruff.
-        return {preamble {Displays the current activity and counts unacknowledged warnings and errors.
-            Either field invokes the supplied command to reveal the log.}}
+        return {preamble {Displays activity, recording state and unacknowledged warning and error counts.
+            Each field invokes the supplied command to reveal the log.}}
     }
-    variable Path Status Counts History Timer Message Severity Warnings Errors
+    variable Path Status Recorder Counts History Timer Message Severity Warnings Errors
     self method unknown {w args} {
         # Construct at a Tk pathname or forward an unknown class operation.
         #  w - Widget pathname or class operation.
@@ -17,7 +17,7 @@ oo::class create ::spicetracesurfer::gui::StatusBar {
         next $w {*}$args
     }
     constructor {path history command} {
-        # Build the two activity fields independently of the console and log pane.
+        # Keep the recording indicator independent of expiring activity messages.
         #  path - Frame pathname.
         #  history - Activity history providing severity comparisons.
         #  command - Command to reveal the activity log.
@@ -30,16 +30,22 @@ oo::class create ::spicetracesurfer::gui::StatusBar {
         set Errors 0
         set Status [ttk::label $Path.activity -anchor w -width 1]
         set Counts [ttk::label $Path.counts -anchor e]
-        ttk::frame $Path.divider -width 1 -style StatusDivider.TFrame
+        set Recorder [ttk::label $Path.recording -anchor center]
+        my recording 0 {}
+        foreach divider {divider countsDivider} {
+            ttk::frame $Path.$divider -width 1 -style StatusDivider.TFrame
+        }
         pack $Counts -side right -fill y
+        pack $Recorder -side right -fill y
         pack $Status -side left -fill both -expand true
-        foreach field [list $Status $Counts] {
+        foreach field [list $Status $Recorder $Counts] {
             $field configure -cursor hand2
             bind $field <ButtonRelease-1> $command
         }
         bind $Path <<ThemeChanged>> [namespace code {my ApplyTheme}]
         my ApplyTheme
         bind $Status <Configure> [namespace code {my Display}]
+        ::tooltip::tooltip $Recorder {Recording status. Click to open the activity log.}
         ::tooltip::tooltip $Counts {Unacknowledged warnings and errors. Click to open the activity log.}
         my Display
         rename ::$path ::$path.fr
@@ -55,18 +61,25 @@ oo::class create ::spicetracesurfer::gui::StatusBar {
         }
     }
     method ApplyTheme {} {
-        # Leave both existing labels in place to retain clicks, tooltips and pending notifications.
+        # Leave the labels in place to retain clicks, tooltips and pending notifications.
         if {[ttk::style theme use] in {plan9 plan9-dark}} {
-            foreach field [list $Status $Counts] {
+            foreach field [list $Status $Recorder $Counts] {
                 $field configure -relief flat -padding {4 1}
             }
+            pack $Path.countsDivider -before $Recorder -side right -fill y -pady 2
             pack $Path.divider -before $Status -side right -fill y -pady 2
         } else {
-            pack forget $Path.divider
-            foreach field [list $Status $Counts] {
+            pack forget $Path.divider $Path.countsDivider
+            foreach field [list $Status $Recorder $Counts] {
                 $field configure -relief sunken -padding {6 2}
             }
         }
+    }
+    method recording {active mode} {
+        # Show recorder state even when activity notifications are filtered or acknowledged.
+        #  active - True while recording.
+        #  mode - Mutation or interface mode, ignored when stopped.
+        $Recorder configure -text [expr {$active ? "Recording · [string totitle $mode]" : "Recording off"}]
     }
     method notify {entry threshold} {
         # Count unseen issues independently of temporary messages.
@@ -142,7 +155,7 @@ oo::class create ::spicetracesurfer::gui::StatusBar {
         my Expire
     }
     method status {} {
-        # Return the same information exposed in the status bar.
+        # Return activity details and counters for log status.
         return [dict create warnings $Warnings errors $Errors level $Severity message $Message]
     }
 }

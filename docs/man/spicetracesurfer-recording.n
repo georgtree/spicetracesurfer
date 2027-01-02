@@ -47,6 +47,10 @@ replay needs that file already open\&. Keep actions that later commands depend o
 Use \fBRecord → Clear\fP or record clear to discard the buffer while keeping the current mode and
 recording status\&. Use record start -clear to discard earlier commands and start in one step\&. Scripts
 that relied on the old reset behaviour should use this form\&.
+.PP
+The main window status bar shows \fBRecording · Mutation\fP or \fBRecording · Interface\fP while recording
+and \fBRecording off\fP when stopped\&. The indicator stays visible when the Script editor and console are
+hidden\&. Clearing the buffer or acknowledging a log message leaves the recording state unchanged\&.
 .SS "FOLLOWING THE SCRIPT IN THE EDITOR"
 .PP
 Choose \fBRecord → Open in Script Editor\fP or run record editor in TkCon\&. This opens or selects one
@@ -54,7 +58,7 @@ read-only \fBRecording\fP tab\&. You can open it before, during or after recordi
 the editor adds a number\&. The tab shows the same Tcl script that \fBRecord → Save\fP writes\&.
 .PP
 Each committed action appears as it is recorded\&. A drag or draft may produce a command only when you
-finish the gesture\&. The status bar shows the current mode and command count while recording, for example
+finish the gesture\&. The editor status bar shows the current mode and command count while recording, for example
 \fBRecording · Interface · 24 commands\fP\&. A command that spans several lines counts once\&.
 .TP
 \(bu

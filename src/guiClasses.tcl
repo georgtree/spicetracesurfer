@@ -209,8 +209,8 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
         # Only the seeds are fixed. Each background has its own lazy 256-colour cycle.
         variable colors
         set colors(light) {#0068c8 #d84000 #008850 #9828b8}
-        set colors(plan9) {#000000 #0000aa #aa0000 #006600 #880088 #008888 #995500 #444488}
-        set colors(plan9-dark) {#ffffde #88bbff #ff8888 #99dd88 #ee99dd #66dddd #ffbb66 #bbbbff}
+        set colors(plan9) {#0077bb #0000aa #aa0000 #006600 #880088 #008888 #995500 #444488}
+        set colors(plan9-dark) {#00aadd #88bbff #ff8888 #99dd88 #ee99dd #66dddd #ffbb66 #bbbbff}
         set colors(cursor,plan9-dark) {#ffaacc #88eeee #ccaaee #eedd88}
         set colors(cursor,plan9) {#883355 #005566 #553388 #885500}
         set colors(dark) {#50c8f8 #f8b048 #68e880 #f088e8}

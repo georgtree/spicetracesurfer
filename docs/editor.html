@@ -279,10 +279,11 @@ matching index or an empty string. <code class="docutils literal notranslate"><s
 <p><strong>Preferences → Script editor</strong> controls <code class="docutils literal notranslate"><span class="pre">editorFontFamily</span></code>, <code class="docutils literal notranslate"><span class="pre">editorFontSize</span></code> (0 follows the fixed-width font),
 <code class="docutils literal notranslate"><span class="pre">editorTabWidth</span></code>, <code class="docutils literal notranslate"><span class="pre">editorIndent</span></code>, <code class="docutils literal notranslate"><span class="pre">editorHighlight</span></code>, <code class="docutils literal notranslate"><span class="pre">editorNumbers</span></code>, <code class="docutils literal notranslate"><span class="pre">editorCurrent</span></code>, <code class="docutils literal notranslate"><span class="pre">editorWrap</span></code> and
 <code class="docutils literal notranslate"><span class="pre">editorFullTrace</span></code>. For example, <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-editorTabWidth</span> <span class="pre">2</span> <span class="pre">-editorWrap</span> <span class="pre">true</span></code>. The bundled hl_tcl lexer uses the
-command registry and TkCon palette. In Plan 9, commands and strings use black ink, variables have no background tint,
-and the editor uses muted line numbers and ordinary comments. Error lines and TODO comments stay red. Matching brackets
-and selection remain visible. The current line stays shaded when enabled.  Theme and font changes preserve edits. Global
-preferences contain no script text or document history.</p>
+command registry and TkCon palette in every theme. Both Plan 9 variants colour commands, strings and options,
+tint variables and keep muted line numbers. Turn off syntax highlighting with <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-editorHighlight</span> <span class="pre">false</span></code>.
+Theme and font changes preserve edits. Global preferences contain no script text or document history.</p>
+<p>When wrapping is off, the horizontal scrollbar spans the full editor width, including the area below the
+line numbers. Wrapping hides it. The vertical scrollbar remains on the left in both Plan 9 themes.</p>
 <section id="editing-and-replay-commands">
 <span id="r-guide-editor-editing-and-replay-commands"></span><span id="r-3a3aguide3a3aeditorqzediting20and20replay20commands"></span><h3>Editing and replay commands<a class="headerlink" href="#editing-and-replay-commands" title="Link to this heading"></a></h3>
 <table class="docutils align-default">

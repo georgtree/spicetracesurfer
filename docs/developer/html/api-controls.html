@@ -91,6 +91,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#display"><code class="docutils literal notranslate"><span class="pre">Display</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#expire"><code class="docutils literal notranslate"><span class="pre">Expire</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#notify"><code class="docutils literal notranslate"><span class="pre">notify</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#recording"><code class="docutils literal notranslate"><span class="pre">recording</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#status"><code class="docutils literal notranslate"><span class="pre">status</span></code></a></li>
 </ul>
 </li>
@@ -203,8 +204,8 @@
 </section>
 <section id="statusbar">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar"></span><span id="index-11"></span><span id="index-10"></span><h2><code class="docutils literal notranslate"><span class="pre">StatusBar</span></code><a class="headerlink" href="#statusbar" title="Link to this heading"></a></h2>
-<p>Displays the current activity and counts unacknowledged warnings and errors.</p>
-<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>Either field invokes the supplied command to reveal the log.
+<p>Displays activity, recording state and unacknowledged warning and error counts.</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>Each field invokes the supplied command to reveal the log.
 </pre></div>
 </div>
 <p class="rubric">Method summary</p>
@@ -215,7 +216,7 @@
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aacknowledge"><span class="std std-ref">acknowledge</span></a></dt><dd><p>Dismiss the current notification and reset both counters.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aapplytheme"><span class="std std-ref">ApplyTheme</span></a></dt><dd><p>Leave both existing labels in place to retain clicks, tooltips and pending notifications.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aapplytheme"><span class="std std-ref">ApplyTheme</span></a></dt><dd><p>Leave the labels in place to retain clicks, tooltips and pending notifications.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3adisplay"><span class="std std-ref">Display</span></a></dt><dd><p>Keep counts visible even when a long message needs truncation.</p>
 </dd>
@@ -223,12 +224,14 @@
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3anotify"><span class="std std-ref">notify</span></a></dt><dd><p>Count unseen issues independently of temporary messages.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3astatus"><span class="std std-ref">status</span></a></dt><dd><p>Return the same information exposed in the status bar.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3arecording"><span class="std std-ref">recording</span></a></dt><dd><p>Show recorder state even when activity notifications are filtered or acknowledged.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3astatus"><span class="std std-ref">status</span></a></dt><dd><p>Return activity details and counters for log status.</p>
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aconstructor">
 <span id="index-12"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aconstructor" title="Link to this heading"></a></h3>
-<p>Build the two activity fields independently of the console and log pane.</p>
+<p>Keep the recording indicator independent of expiring activity messages.</p>
 <pre class="literal-block"><strong>StatusBar create OBJNAME</strong> <em>path history command</em>
 <strong>StatusBar new</strong> <em>path history command</em></pre>
 <p class="rubric">Parameters</p>
@@ -253,7 +256,7 @@
 </section>
 <section id="applytheme">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aapplytheme"></span><span id="index-17"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">ApplyTheme</span></code><a class="headerlink" href="#applytheme" title="Link to this heading"></a></h3>
-<p>Leave both existing labels in place to retain clicks, tooltips and pending notifications.</p>
+<p>Leave the labels in place to retain clicks, tooltips and pending notifications.</p>
 <pre class="literal-block"><strong>STATUSBAROBJ ApplyTheme</strong></pre>
 </section>
 <section id="display">
@@ -278,9 +281,21 @@
 </dd>
 </dl>
 </section>
+<section id="recording">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3arecording"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">recording</span></code><a class="headerlink" href="#recording" title="Link to this heading"></a></h3>
+<p>Show recorder state even when activity notifications are filtered or acknowledged.</p>
+<pre class="literal-block"><strong>STATUSBAROBJ recording</strong> <em>active mode</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">active</span></code></dt><dd><p>True while recording.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">mode</span></code></dt><dd><p>Mutation or interface mode, ignored when stopped.</p>
+</dd>
+</dl>
+</section>
 <section id="status">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3astatus"></span><span id="index-24"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">status</span></code><a class="headerlink" href="#status" title="Link to this heading"></a></h3>
-<p>Return the same information exposed in the status bar.</p>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3astatus"></span><span id="index-25"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">status</span></code><a class="headerlink" href="#status" title="Link to this heading"></a></h3>
+<p>Return activity details and counters for log status.</p>
 <pre class="literal-block"><strong>STATUSBAROBJ status</strong></pre>
 </section>
 </section>

@@ -39,6 +39,10 @@ Use **Record → Clear** or `record clear` to discard the buffer while keeping t
 recording status. Use `record start -clear` to discard earlier commands and start in one step. Scripts
 that relied on the old reset behaviour should use this form.
 
+The main window status bar shows **Recording · Mutation** or **Recording · Interface** while recording
+and **Recording off** when stopped. The indicator stays visible when the Script editor and console are
+hidden. Clearing the buffer or acknowledging a log message leaves the recording state unchanged.
+
 ### Following the script in the editor
 
 Choose **Record → Open in Script Editor** or run `record editor` in TkCon. This opens or selects one
@@ -46,7 +50,7 @@ read-only **Recording** tab. You can open it before, during or after recording. 
 the editor adds a number. The tab shows the same Tcl script that **Record → Save** writes.
 
 Each committed action appears as it is recorded. A drag or draft may produce a command only when you
-finish the gesture. The status bar shows the current mode and command count while recording, for example
+finish the gesture. The editor status bar shows the current mode and command count while recording, for example
 **Recording · Interface · 24 commands**. A command that spans several lines counts once.
 
 * **Stop** keeps the script visible and read-only. The status changes to **Stopped · 24 commands**.

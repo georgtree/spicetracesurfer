@@ -1082,6 +1082,27 @@ test plotOverlay-1.3 {pen edits and a theme switch restyle existing cursor marke
     ttk::style theme use $original
 } -result {{#123456} #123456 #ffffea {}}
 
+test plotOverlay-1.3b {the first automatic waveform contrasts with the active pen in both Plan 9 themes} \
+        -constraints displayAvailable -setup {
+    set original [ttk::style theme use]
+    if {{plan9} ni [ttk::style theme names]} {
+        source [file join [file dirname [info script]] .. src themes plan9 plan9.tcl]
+    }
+    lassign [::tracktest::setup] g
+    .plot addTrace ::tracktest::trace
+} -body {
+    set result {}
+    foreach theme {plan9 plan9-dark plan9} {
+        ttk::style theme use $theme
+        update
+        lappend result [$g pen cget auto1 -color] [$g pen cget activeLine -color]
+    }
+    set result
+} -cleanup {
+    ::tracktest::cleanup
+    ttk::style theme use $original
+} -result [list #0077bb #000000 #00aadd #ffffff #0077bb #000000]
+
 test plotOverlay-1.3a {Plan 9 palette changes update automatic pens, plot and legend and retain overrides} \
         -constraints displayAvailable -setup {
     set original [ttk::style theme use]
