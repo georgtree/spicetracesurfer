@@ -1669,6 +1669,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ OpenRawChoice\fP \fIpath dialect remember\fP
 .br
+\fBSESSIONOBJ OpenSession\fP \fIpath interactive relink\fP
+.br
 \fBSESSIONOBJ OwnInterface\fP \fIgroup operation argv\fP
 .br
 \fBSESSIONOBJ PickColor\fP \fIfield\fP
@@ -1820,6 +1822,12 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ SelectAxis\fP \fItrace targets selected ?operation?\fP
 .br
 \fBSESSIONOBJ SessionEvaluator\fP
+.br
+\fBSESSIONOBJ SessionFileAction\fP \fIoperation options\fP
+.br
+\fBSESSIONOBJ SessionPath\fP \fI?path?\fP
+.br
+\fBSESSIONOBJ SessionShortcut\fP \fIwidget operation\fP
 .br
 \fBSESSIONOBJ SessionSnapshot\fP \fIids\fP
 .br
@@ -17166,6 +17174,9 @@ Return the currently open editor or empty without constructing or raising it\&.
 OpenRawChoice
 Submit the selected reader first\&. A failed open leaves the preference unchanged\&.
 .TP
+OpenSession
+Retry missing or changed source links only for an interactive open\&.
+.TP
 OwnInterface
 An unresolved RAW choice has no replayable opener\&. Keep its final data open instead\&.
 .TP
@@ -17394,6 +17405,15 @@ Resolve the original objects at acceptance even after a source rename\&.
 SessionEvaluator
 Check the GUI evaluation guard before saving any samples\&.
 .TP
+SessionFileAction
+Resolve a path from a command or native chooser\&. Cancellation leaves the current path unchanged\&.
+.TP
+SessionPath
+Return the current archive path\&. Commit a new path only after successful loading or saving\&.
+.TP
+SessionShortcut
+Reserve local text bindings, including the editor's file keys and TkCon search\&.
+.TP
 SessionSnapshot
 Capture GUI state using the same identities as the model\&.
 .TP
@@ -17555,7 +17575,7 @@ path
 Existing Tk toplevel pathname\&.
 .TP
 args
-Optional -configdir directory, -noconfig and -session filename\&.
+Optional -configdir directory, -noconfig, -session filename and -relink paths\&.
 .RE
 .PP
 .RS -4n
@@ -20117,6 +20137,29 @@ Save the selection for later opens in this session\&.
 .RE
 .PP
 .RS -4n
+\fBOpenSession\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Retry missing or changed source links only for an interactive open\&.
+.RS 4n
+\fBSESSIONOBJ OpenSession\fP \fIpath interactive relink\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Normalized session filename\&.
+.TP
+interactive
+Whether a native chooser initiated the open\&.
+.TP
+relink
+Explicit source replacements, if any\&.
+.RE
+.PP
+.RS -4n
 \fBOwnInterface\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -21622,6 +21665,63 @@ Check the GUI evaluation guard before saving any samples\&.
 .RS 4n
 \fBSESSIONOBJ SessionEvaluator\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBSessionFileAction\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve a path from a command or native chooser\&. Cancellation leaves the current path unchanged\&.
+.RS 4n
+\fBSESSIONOBJ SessionFileAction\fP \fIoperation options\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Open, save or saveas\&.
+.TP
+options
+Parsed file command options\&.
+.RE
+.PP
+.RS -4n
+\fBSessionPath\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Return the current archive path\&. Commit a new path only after successful loading or saving\&.
+.RS 4n
+\fBSESSIONOBJ SessionPath\fP \fI?path?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Normalized filename, or empty for a query\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBSessionShortcut\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Reserve local text bindings, including the editor's file keys and TkCon search\&.
+.RS 4n
+\fBSESSIONOBJ SessionShortcut\fP \fIwidget operation\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+widget
+Focused widget in the main toplevel\&.
+.TP
+operation
+Session file command\&.
 .RE
 .PP
 .RS -4n

@@ -611,6 +611,10 @@ namespace eval ::spicetracesurfer::gui::commands::session {
     namespace path [namespace parent]
     Register {
         commands          Commands          query
+        path              Path              query
+        open              Open              control
+        save              Save              control
+        saveas            SaveAs            control
         geometry          Geometry          configuration
         state             State             configuration
         clickselect       ClickSelect       configuration
@@ -643,6 +647,39 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         focus             Focus             query
     }
 
+    proc Path {session args} {
+        # Read the absolute archive path of the current session, or empty before the first save.
+        Parse {session path} {Read the session archive path} {} $args
+        return [Call $session SessionPath]
+    }
+    proc Save {session args} {
+        # Save the complete workspace. An unnamed session prompts for a filename.
+        #  path - Optional destination. A successful save makes this the current archive.
+        # Synopsis: ?path?
+        # Returns: Absolute path, or empty on cancellation.
+        set opts [Parse {session save} {Save this session} {{path -optional -help {Session filename}}} $args]
+        return [Call $session SessionFileAction save $opts]
+    }
+    proc SaveAs {session args} {
+        # Choose a new destination even if this session already has an archive.
+        #  path - Optional destination to use without a chooser.
+        # Synopsis: ?path?
+        # Returns: Absolute path, or empty on cancellation.
+        set opts [Parse {session saveas} {Save this session as} {{path -optional -help {Session filename}}} $args]
+        return [Call $session SessionFileAction saveas $opts]
+    }
+    proc Open {session args} {
+        # Open an independent session window, keeping the current workspace intact.
+        #  path - Optional archive. Omit for interactive file selection and source recovery.
+        #  -relink paths - Dictionary of source IDs and matching replacement files.
+        # Synopsis: ?path? ?-relink paths?
+        # Returns: Absolute archive path, or empty on cancellation.
+        set opts [Parse {session open} {Open a session in a new window} {
+            {path -optional -help {Session filename}}
+            {-relink= -type dict -help {Replacement paths by source ID}}
+        } $args]
+        return [Call $session SessionFileAction open $opts]
+    }
     proc ClickSelect {session args} {
         # Toggle waveform selection by plain click in all current and future plots.
         #  enabled - Optional boolean. Initially false. Ctrl-click remains available in either mode.

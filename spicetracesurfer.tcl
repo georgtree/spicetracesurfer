@@ -31,6 +31,7 @@ source [file join $::spicetracesurfer::sourceDir guiClasses.tcl]
 
 proc ::spicetracesurfer::launchGui {args} {
     # Pass -configdir directory or -noconfig and optionally -session filename to the new session.
+    # Use -relink with -session to supply matching replacement files indexed by source ID.
     package require Tk
     # Keep the root hidden even if a dependency processes idle events during loading.
     wm withdraw .

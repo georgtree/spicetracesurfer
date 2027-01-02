@@ -20,6 +20,7 @@ graphical interface operate on the same sources, plots and measurements.
 * Place vertical and horizontal cursors, compare directed pairs and inspect every crossing of a sweep.
 * Calculate derived traces and add scripted measurements and movement callbacks.
 * Edit several Tcl scripts, evaluate them in either context and record actions for replay.
+* Save linked `.sts` sessions with layouts, calculated traces, measurements and navigation history. Open each in its own window.
 * Save global preferences, override individual plot settings and inspect the activity log.
 * Export snapshots and vector graphics in PNG, SVG, PDF and PostScript formats.
 

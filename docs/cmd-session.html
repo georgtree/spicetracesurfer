@@ -96,6 +96,8 @@
 <li class="toctree-l3"><a class="reference internal" href="#session-inspector"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">inspector</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#session-namedraft"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">namedraft</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#session-nameedit"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">nameedit</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#session-open"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">open</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#session-path"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">path</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#session-pickcolor"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">pickcolor</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#session-properties"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#session-propertyactivate"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyactivate</span></code></a></li>
@@ -111,6 +113,8 @@
 <li class="toctree-l3"><a class="reference internal" href="#session-propertytarget"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertytarget</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#session-propertyview"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyview</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#session-resetproperties"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">resetproperties</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#session-save"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">save</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#session-saveas"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">saveas</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#session-state"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">state</span></code></a></li>
 </ul>
 </li>
@@ -224,6 +228,10 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3asession3a3asession20nameedit"><span class="std std-ref">nameedit</span></a></dt><dd><p>Inspect the inline name editor without moving focus.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3asession3a3asession20open"><span class="std std-ref">open</span></a></dt><dd><p>Open an independent session window, keeping the current workspace intact.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3asession3a3asession20path"><span class="std std-ref">path</span></a></dt><dd><p>Read the absolute archive path of the current session, or empty before the first save.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3asession3a3asession20pickcolor"><span class="std std-ref">pickcolor</span></a></dt><dd><p>Open a colour picker for the pinned cursor or waveform.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3asession3a3asession20properties"><span class="std std-ref">properties</span></a></dt><dd><p>Show an object in the fixed Properties page without changing the tree or waveform selection.</p>
@@ -253,6 +261,10 @@ ensemble.</p>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3asession3a3asession20propertyview"><span class="std std-ref">propertyview</span></a></dt><dd><p>Read or move the property sheet viewport.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3asession3a3asession20resetproperties"><span class="std std-ref">resetproperties</span></a></dt><dd><p>Discard any draft and reset the pinned plot, cursor, pair, axis or supported waveform.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3asession3a3asession20save"><span class="std std-ref">save</span></a></dt><dd><p>Save the complete workspace. An unnamed session prompts for a filename.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3asession3a3asession20saveas"><span class="std std-ref">saveas</span></a></dt><dd><p>Choose a new destination even if this session already has an archive.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3asession3a3asession20state"><span class="std std-ref">state</span></a></dt><dd><p>Read or request the main window state without changing startup preferences.</p>
 </dd>
@@ -475,8 +487,31 @@ publications survive errors. Use braces to defer command substitution to the eva
 <p>A dictionary with kind, target and draft, or empty when idle.
 The target is a source name, calculated trace path, script tab, plot tab or plot title.</p>
 </section>
+<section id="session-open">
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20open"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">open</span></code><a class="headerlink" href="#session-open" title="Link to this heading"></a></h3>
+<p>Open an independent session window, keeping the current workspace intact.</p>
+<pre class="literal-block"><strong>session open</strong> <em>?path? ?-relink paths?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Optional archive. Omit for interactive file selection and source recovery.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-relink</span> <span class="pre">paths</span></code></dt><dd><p>Dictionary of source IDs and matching replacement files.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Absolute archive path, or empty on cancellation.</p>
+</section>
+<section id="session-path">
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20path"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">path</span></code><a class="headerlink" href="#session-path" title="Link to this heading"></a></h3>
+<p>Read the absolute archive path of the current session, or empty before the first save.</p>
+<pre class="literal-block"><strong>session path</strong></pre>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
+</section>
 <section id="session-pickcolor">
-<span id="r-symbolqz3a3acmd3a3asession3a3asession20pickcolor"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">pickcolor</span></code><a class="headerlink" href="#session-pickcolor" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20pickcolor"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">pickcolor</span></code><a class="headerlink" href="#session-pickcolor" title="Link to this heading"></a></h3>
 <p>Open a colour picker for the pinned cursor or waveform.</p>
 <pre class="literal-block"><strong>session pickcolor</strong> <em>field</em></pre>
 <p class="rubric">Parameters</p>
@@ -489,7 +524,7 @@ The target is a source name, calculated trace path, script tab, plot tab or plot
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="session-properties">
-<span id="r-symbolqz3a3acmd3a3asession3a3asession20properties"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span></code><a class="headerlink" href="#session-properties" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20properties"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span></code><a class="headerlink" href="#session-properties" title="Link to this heading"></a></h3>
 <p>Show an object in the fixed Properties page without changing the tree or waveform selection.</p>
 <pre class="literal-block"><strong>session properties</strong> <em>kind target ?member? ?-track track?</em></pre>
 <p class="rubric">Parameters</p>
@@ -511,7 +546,7 @@ Edits use <code class="docutils literal notranslate"><span class="pre">track</sp
 <p>An empty string.</p>
 </section>
 <section id="session-propertyactivate">
-<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertyactivate"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyactivate</span></code><a class="headerlink" href="#session-propertyactivate" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertyactivate"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyactivate</span></code><a class="headerlink" href="#session-propertyactivate" title="Link to this heading"></a></h3>
 <p>Reveal and activate a property without opening an editor.</p>
 <pre class="literal-block"><strong>session propertyactivate</strong> <em>field</em></pre>
 <p class="rubric">Parameters</p>
@@ -523,14 +558,14 @@ Edits use <code class="docutils literal notranslate"><span class="pre">track</sp
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="session-propertyactive">
-<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertyactive"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyactive</span></code><a class="headerlink" href="#session-propertyactive" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertyactive"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyactive</span></code><a class="headerlink" href="#session-propertyactive" title="Link to this heading"></a></h3>
 <p>Return the active row key or an empty string.</p>
 <pre class="literal-block"><strong>session propertyactive</strong></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
 </section>
 <section id="session-propertyautofit">
-<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertyautofit"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyautofit</span></code><a class="headerlink" href="#session-propertyautofit" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertyautofit"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyautofit</span></code><a class="headerlink" href="#session-propertyautofit" title="Link to this heading"></a></h3>
 <p>Fit both columns of the current sheet to their headings and contents.</p>
 <pre class="literal-block"><strong>session propertyautofit</strong></pre>
 <p class="rubric">Description</p>
@@ -539,7 +574,7 @@ Edits use <code class="docutils literal notranslate"><span class="pre">track</sp
 <p>Requested pixel widths keyed by property and value, before stretching.</p>
 </section>
 <section id="session-propertychoices">
-<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertychoices"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertychoices</span></code><a class="headerlink" href="#session-propertychoices" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertychoices"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertychoices</span></code><a class="headerlink" href="#session-propertychoices" title="Link to this heading"></a></h3>
 <p>Read the matching public keys of the active property dropdown.</p>
 <pre class="literal-block"><strong>session propertychoices</strong></pre>
 <p class="rubric">Description</p>
@@ -548,7 +583,7 @@ Edits use <code class="docutils literal notranslate"><span class="pre">track</sp
 <p>Choice keys in display order. Use propertyinfo for the complete list.</p>
 </section>
 <section id="session-propertycolumn">
-<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertycolumn"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertycolumn</span></code><a class="headerlink" href="#session-propertycolumn" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertycolumn"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertycolumn</span></code><a class="headerlink" href="#session-propertycolumn" title="Link to this heading"></a></h3>
 <p>Read or adjust the requested column width on this sheet.</p>
 <pre class="literal-block"><strong>session propertycolumn</strong> <em>column ?-width pixels|auto?</em></pre>
 <p class="rubric">Parameters</p>
@@ -564,7 +599,7 @@ Edits use <code class="docutils literal notranslate"><span class="pre">track</sp
 <p>Requested width in pixels before stretching.</p>
 </section>
 <section id="session-propertydraft">
-<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertydraft"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertydraft</span></code><a class="headerlink" href="#session-propertydraft" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertydraft"></span><span id="index-26"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertydraft</span></code><a class="headerlink" href="#session-propertydraft" title="Link to this heading"></a></h3>
 <p>Read or replace the active property draft without applying it.</p>
 <pre class="literal-block"><strong>session propertydraft</strong> <em>?value?</em></pre>
 <p class="rubric">Parameters</p>
@@ -579,7 +614,7 @@ Edits use <code class="docutils literal notranslate"><span class="pre">track</sp
 <p>Entry text or a choice key. Raises an error without an active property editor.</p>
 </section>
 <section id="session-propertyfilter">
-<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertyfilter"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyfilter</span></code><a class="headerlink" href="#session-propertyfilter" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertyfilter"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyfilter</span></code><a class="headerlink" href="#session-propertyfilter" title="Link to this heading"></a></h3>
 <p>Read or change the filter without changing the draft or committing a value.</p>
 <pre class="literal-block"><strong>session propertyfilter</strong> <em>?pattern?</em></pre>
 <p class="rubric">Parameters</p>
@@ -593,7 +628,7 @@ Edits use <code class="docutils literal notranslate"><span class="pre">track</sp
 <p>Current pattern for the active choice editor.</p>
 </section>
 <section id="session-propertyinfo">
-<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertyinfo"></span><span id="index-26"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyinfo</span></code><a class="headerlink" href="#session-propertyinfo" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertyinfo"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyinfo</span></code><a class="headerlink" href="#session-propertyinfo" title="Link to this heading"></a></h3>
 <p>Read a field without opening its editor.</p>
 <pre class="literal-block"><strong>session propertyinfo</strong> <em>field</em></pre>
 <p class="rubric">Parameters</p>
@@ -610,7 +645,7 @@ For labelled references, display is the visible caption and value retains the ke
 For a colour field, colors maps supported special values to picker captions.</p>
 </section>
 <section id="session-propertylist">
-<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertylist"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertylist</span></code><a class="headerlink" href="#session-propertylist" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertylist"></span><span id="index-29"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertylist</span></code><a class="headerlink" href="#session-propertylist" title="Link to this heading"></a></h3>
 <p>List field keys on the pinned sheet, including read-only rows.</p>
 <pre class="literal-block"><strong>session propertylist</strong></pre>
 <p class="rubric">Description</p>
@@ -619,7 +654,7 @@ For a colour field, colors maps supported special values to picker captions.</p>
 <p>Keys in display order or an empty list when nothing is pinned.</p>
 </section>
 <section id="session-propertysee">
-<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertysee"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertysee</span></code><a class="headerlink" href="#session-propertysee" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertysee"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertysee</span></code><a class="headerlink" href="#session-propertysee" title="Link to this heading"></a></h3>
 <p>Reveal a property without changing the active row.</p>
 <pre class="literal-block"><strong>session propertysee</strong> <em>field</em></pre>
 <p class="rubric">Parameters</p>
@@ -631,7 +666,7 @@ For a colour field, colors maps supported special values to picker captions.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="session-propertytarget">
-<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertytarget"></span><span id="index-29"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertytarget</span></code><a class="headerlink" href="#session-propertytarget" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertytarget"></span><span id="index-31"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertytarget</span></code><a class="headerlink" href="#session-propertytarget" title="Link to this heading"></a></h3>
 <p>Read the pinned object’s current public address without revealing the Inspector.</p>
 <pre class="literal-block"><strong>session propertytarget</strong></pre>
 <p class="rubric">Description</p>
@@ -640,7 +675,7 @@ For a colour field, colors maps supported special values to picker captions.</p>
 <p>Arguments for <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span></code>, or an empty list if no live target remains.</p>
 </section>
 <section id="session-propertyview">
-<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertyview"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyview</span></code><a class="headerlink" href="#session-propertyview" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20propertyview"></span><span id="index-32"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyview</span></code><a class="headerlink" href="#session-propertyview" title="Link to this heading"></a></h3>
 <p>Read or move the property sheet viewport.</p>
 <pre class="literal-block"><strong>session propertyview</strong> <em>axis ?moveto fraction|scroll count units|pages?</em></pre>
 <p class="rubric">Parameters</p>
@@ -658,7 +693,7 @@ For a colour field, colors maps supported special values to picker captions.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="session-resetproperties">
-<span id="r-symbolqz3a3acmd3a3asession3a3asession20resetproperties"></span><span id="index-31"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">resetproperties</span></code><a class="headerlink" href="#session-resetproperties" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20resetproperties"></span><span id="index-33"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">resetproperties</span></code><a class="headerlink" href="#session-resetproperties" title="Link to this heading"></a></h3>
 <p>Discard any draft and reset the pinned plot, cursor, pair, axis or supported waveform.</p>
 <pre class="literal-block"><strong>session resetproperties</strong></pre>
 <p class="rubric">Description</p>
@@ -666,8 +701,36 @@ For a colour field, colors maps supported special values to picker captions.</p>
 <p class="rubric">Return value</p>
 <p>An empty string.</p>
 </section>
+<section id="session-save">
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20save"></span><span id="index-34"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">save</span></code><a class="headerlink" href="#session-save" title="Link to this heading"></a></h3>
+<p>Save the complete workspace. An unnamed session prompts for a filename.</p>
+<pre class="literal-block"><strong>session save</strong> <em>?path?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Optional destination. A successful save makes this the current archive.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Absolute path, or empty on cancellation.</p>
+</section>
+<section id="session-saveas">
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20saveas"></span><span id="index-35"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">saveas</span></code><a class="headerlink" href="#session-saveas" title="Link to this heading"></a></h3>
+<p>Choose a new destination even if this session already has an archive.</p>
+<pre class="literal-block"><strong>session saveas</strong> <em>?path?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Optional destination to use without a chooser.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Absolute path, or empty on cancellation.</p>
+</section>
 <section id="session-state">
-<span id="r-symbolqz3a3acmd3a3asession3a3asession20state"></span><span id="index-32"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">state</span></code><a class="headerlink" href="#session-state" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3asession3a3asession20state"></span><span id="index-36"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">state</span></code><a class="headerlink" href="#session-state" title="Link to this heading"></a></h3>
 <p>Read or request the main window state without changing startup preferences.</p>
 <pre class="literal-block"><strong>session state</strong> <em>?state?</em></pre>
 <p class="rubric">Parameters</p>

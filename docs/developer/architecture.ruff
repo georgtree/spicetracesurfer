@@ -53,6 +53,28 @@ source starts with the filename and gains parent directories from right to left 
 another file never renames an existing source. Hover over the source row to see its full path. Display names are literal
 strings, including spaces and punctuation.
 
+## Session file actions
+
+The File menu and main window bindings call the same `session open`, `session save` and
+`session saveas` controls as the console. Keep these controls outside both recording modes. When a posted
+menu owns the action, DelegateMenu records its dismissal so replay does not open a chooser or write files.
+SessionFileAction guards against nested file operations and evaluation. It installs a new archive path and
+window title only after the verified archive has replaced its destination. SessionFile itself borrows
+the GUI and does not change its save destination.
+
+A Session owns the `::app` aliases and embedded TkCon for its interpreter. Session openWindow creates
+a new interpreter, loads the same package and starts a normal GUI with the absolute archive path and the
+same settings directory or disabled configuration. The standalone wish image registers Tk statically.
+OpenSibling delegates subsequent opens to the first interpreter. All new windows therefore have the
+same interpreter parent and remain usable when their opener closes. The root destruction binding
+schedules interpreter deletion at idle, after widget and model cleanup. A failed startup deletes the
+candidate immediately and propagates its Tcl error options.
+
+Interactive opens can retry a missing or changed source ID with an explicit replacement path. Retry
+through the normal checked SessionFile load. Never substitute modified input data silently. A scripted
+open with a path returns errors directly. The application shares its event loop and process resources
+across windows. These interpreters do not isolate untrusted Tcl code.
+
 ## Restoring the workspace
 
 The version 1 archive accepts an optional `layout` dictionary with its own version. Passing a Session

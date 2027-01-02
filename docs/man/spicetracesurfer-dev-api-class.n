@@ -53,11 +53,15 @@ spicetracesurfer-dev-api-class \- Class object methods
 .br
 \fBScriptEditor unknown\fP \fIw ?args?\fP
 .br
+\fBSession openWindow\fP \fIpath config relink\fP
+.br
 \fBSession preferenceArguments\fP \fIfields\fP
 .br
 \fBSession preferenceDefault\fP \fIfield\fP
 .br
 \fBSession preferenceFields\fP \fIpages\fP
+.br
+\fBSession releaseWindow\fP \fIchild\fP
 .br
 \fBSettingsStore directory\fP \fIos environment home\fP
 .br
@@ -580,6 +584,29 @@ Optional host callback or remaining class arguments\&.
 The editor pathname or delegated result\&.
 .PP
 .RS -4n
+\fBSession openWindow\fR
+.RE
+.PP
+Keep all opened windows in sibling interpreters so closing one cannot close another\&.
+.RS 4n
+\fBSession openWindow\fP \fIpath config relink\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Absolute archive path\&.
+.TP
+config
+Resolved preferences arguments for launchGui\&.
+.TP
+relink
+Replacement files keyed by archive source ID\&.
+.RE
+.PP
+.RS -4n
 \fBSession preferenceArguments\fR
 .RE
 .PP
@@ -642,6 +669,23 @@ Ordered page triples from the session specification\&.
 \fBReturn value\fR
 .PP
 An ordered dictionary mapping unique keys to field specifications\&.
+.PP
+.RS -4n
+\fBSession releaseWindow\fR
+.RE
+.PP
+Wait for Tk destruction and the Session destructor to finish before deleting the interpreter\&.
+.RS 4n
+\fBSession releaseWindow\fP \fIchild\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+child
+Interpreter allocated by openWindow\&.
+.RE
 .PP
 .RS -4n
 \fBSettingsStore directory\fR

@@ -19,6 +19,42 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             RecordedDraft RecordedForm FormDraft PreviousConsoleFont PreviousConsoleSide PreviousGrips History\
             ActivityView FirstActivity PlotTitles InCursorScript ConsoleHooks ConsoleText ConsoleBusy ConsoleScroll\
             ObserverBindings DraftHooks ObserverTags ObserverForms Destroying
+    self method openWindow {path config relink} {
+        # Keep all opened windows in sibling interpreters so closing one cannot close another.
+        #  path - Absolute archive path.
+        #  config - Resolved preferences arguments for launchGui.
+        #  relink - Replacement files keyed by archive source ID.
+        if {[info commands ::spicetracesurfer::gui::OpenSibling] ne {}} {
+            return [::spicetracesurfer::gui::OpenSibling $path $config $relink]
+        }
+        set child [interp create]
+        try {
+            $child eval [list set ::auto_path $::auto_path]
+            # The standalone wish image registers Tk statically and has no Tk package index.
+            if {[list {} Tk] in [info loaded]} {
+                $child eval {
+                    load {} Tk
+                    wm withdraw .
+                }
+            }
+            $child eval [list source [file join $::spicetracesurfer::packageDir spicetracesurfer.tcl]]
+            interp alias $child ::spicetracesurfer::gui::OpenSibling {} [self] openWindow
+            interp alias $child ::spicetracesurfer::gui::WindowClosed {} [self] releaseWindow $child
+            $child eval [list ::spicetracesurfer::launchGui {*}$config -session $path -relink $relink]
+            $child eval {
+                bind . <Destroy> {+if {[string equal %W .]} {::spicetracesurfer::gui::WindowClosed}}
+            }
+        } on error {message options} {
+            interp delete $child
+            return -options $options $message
+        }
+        return $path
+    }
+    self method releaseWindow {child} {
+        # Wait for Tk destruction and the Session destructor to finish before deleting the interpreter.
+        #  child - Interpreter allocated by openWindow.
+        after idle [list interp delete $child]
+    }
     self method preferenceFields {pages} {
         # Check page and field definitions and index the fields by preference name.
         #  pages - Ordered page triples from the session specification.
@@ -522,13 +558,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
     }
-    variable PreferenceFile LoadedModel
+    variable PreferenceFile LoadedModel ArchivePath ArchiveBusy
     constructor {path args} {
         # Initialise appearance, construct the panel layout and install the trace drag bindings.
         #  path - Existing Tk toplevel pathname.
-        #  args - Optional `-configdir directory`, `-noconfig` and `-session filename`.
+        #  args - Optional `-configdir directory`, `-noconfig`, `-session filename` and `-relink paths`.
         set options [argparse -inline -exact {
             {-session= -help {Open a linked session archive at startup}}
+            {-relink= -type dict -require session -help {Matching replacement files by archive source ID}}
             {-configdir= -help {Use a custom settings directory}}
             {-noconfig -help {Disable the default settings file}}
         }]
@@ -546,11 +583,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set History [ActivityHistory new [namespace code {my NotifyActivity}]]
         set warnings {}
         set PreferenceFile [SettingsStore path $options]
+        set ArchivePath {}
         set layout {}
         if {[dict exists $options session]} {
             set archive [::spicetracesurfer::SessionFile new [dict get $options session]]
             try {
-                set LoadedModel [$archive load]
+                set LoadedModel [$archive load -relink [dict getdef $options relink {}]]
+                set ArchivePath [$archive path]
                 set layout [$LoadedModel layout]
                 if {$layout ne {} && [dict get $layout version] ne {1}} {
                     error "Unsupported GUI layout version"
@@ -563,7 +602,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my InitializeThemes
         my ActivateTheme
         my InitializeFonts
-        wm title $WidgetsPaths(topWinPath) {SpiceTraceSurfer}
+        if {$ArchivePath eq {}} {
+            wm title $WidgetsPaths(topWinPath) {SpiceTraceSurfer}
+        } else {
+            my SessionPath $ArchivePath
+        }
         my SetWindowGeometry
         set DragThreshold 5
         lassign [my preferenceUpdates $PreferenceFields $Preferences] actions options
@@ -1239,6 +1282,98 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return $ClickSelect
     }
+    ### Session files
+    method SessionPath {{path {}}} {
+        # Return the current archive path. Commit a new path only after successful loading or saving.
+        #  path - Normalized filename, or empty for a query.
+        if {$path ne {}} {
+            set ArchivePath $path
+            wm title $WidgetsPaths(topWinPath) "[file tail $path] - SpiceTraceSurfer"
+        }
+        return $ArchivePath
+    }
+    method SessionShortcut {widget operation} {
+        # Reserve local text bindings, including the editor's file keys and TkCon search.
+        #  widget - Focused widget in the main toplevel.
+        #  operation - Session file command.
+        if {[winfo class $widget] in {Text Entry TEntry TCombobox TSpinbox Spinbox} || [my ConsoleHasFocus]} {
+            return
+        }
+        my GuiAction session $operation
+        return -code break
+    }
+    method SessionFileAction {operation options} {
+        # Resolve a path from a command or native chooser. Cancellation leaves the current path unchanged.
+        #  operation - open, save or saveas.
+        #  options - Parsed file command options.
+        if {$Evaluating} {error "Cannot open or save a session during evaluation"}
+        if {[info exists ArchiveBusy]} {error "A session file operation is already in progress"}
+        set ArchiveBusy 1
+        try {
+            set interactive [expr {![dict exists $options path]}]
+            if {!$interactive} {
+                set path [dict get $options path]
+                if {$path eq {}} {error "Expected a session filename"}
+            } elseif {$operation eq {save} && $ArchivePath ne {}} {
+                set path $ArchivePath
+            } else {
+                set args [list -parent $WidgetsPaths(topWinPath) -defaultextension .sts \
+                        -filetypes {{{SpiceTraceSurfer session} {.sts}} {{All files} *}}]
+                if {$ArchivePath ne {}} {lappend args -initialdir [file dirname $ArchivePath]}
+                if {$operation eq {open}} {
+                    set path [tk_getOpenFile {*}$args -title {Open Session}]
+                } else {
+                    set name [file tail $ArchivePath]
+                    if {$name eq {}} {set name session.sts}
+                    set path [tk_getSaveFile {*}$args -title {Save Session As} -initialfile $name]
+                }
+                if {$path eq {}} {return}
+            }
+            set path [file normalize $path]
+            if {$operation eq {open}} {
+                return [my OpenSession $path $interactive [dict getdef $options relink {}]]
+            }
+            set key [my FilePathKey $path]
+            if {[dict exists $FileDataSources $key] || $key eq [my FilePathKey $PreferenceFile] ||
+                    [::spicetracesurfer::gui::commands::Call $WidgetsPaths(editor) FilePage $path] ne {}} {
+                error "Cannot overwrite a source, open script or preferences file with a session: $path"
+            }
+            set archive [::spicetracesurfer::SessionFile new $path]
+            try {
+                $archive save [self]
+            } finally {
+                $archive destroy
+            }
+            my SessionPath $path
+            my Log notice session "Saved session to $path" [dict create file $path]
+            return $path
+        } finally {
+            unset ArchiveBusy
+        }
+    }
+    method OpenSession {path interactive relink} {
+        # Retry missing or changed source links only for an interactive open.
+        #  path - Normalized session filename.
+        #  interactive - Whether a native chooser initiated the open.
+        #  relink - Explicit source replacements, if any.
+        set config {-noconfig}
+        if {$PreferenceFile ne {}} {set config [list -configdir [file dirname $PreferenceFile]]}
+        while {true} {
+            try {
+                set result [Session openWindow $path $config $relink]
+                my Log notice session "Opened session in a new window: $path" [dict create file $path]
+                return $result
+            } trap {SPICETRACESURFER SESSION MISSING} {message options} - \
+              trap {SPICETRACESURFER SESSION CHANGED} {message options} {
+                if {!$interactive} {return -options $options $message}
+                set id [lindex [dict get $options -errorcode] 3]
+                set replacement [tk_getOpenFile -parent $WidgetsPaths(topWinPath) -title "Locate original file - $message" \
+                        -initialdir [file dirname $path]]
+                if {$replacement eq {}} {return}
+                dict set relink $id [file normalize $replacement]
+            }
+        }
+    }
     method CreateMenu {} {
         # Construct the application menu bar and its session commands.
         set parent [string trimright $WidgetsPaths(topWinPath) .]
@@ -1249,10 +1384,21 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $model add cascade -label View -underline 0 -menu $viewMenu
         my CreateRecordingMenu $model
         set WidgetsPaths(menubarPath) [::ttkmenu::menubar $parent.menubar -menu $model]
+        foreach {label operation accelerator key} {
+            {Open Session...} open Ctrl+O Control-o
+            {Save Session} save Ctrl+S Control-s
+            {Save Session As...} saveas Ctrl+Shift+S Control-Shift-S
+        } {
+            $fileMenu add command -label $label -accelerator $accelerator \
+                    -command [namespace code [list my GuiAction session $operation]]
+            bind $WidgetsPaths(topWinPath) <$key> +[namespace code [list my SessionShortcut %W $operation]]
+        }
+        $fileMenu add separator
         $fileMenu add command -label "Open raw..." -underline 0\
                 -command [namespace code {my GuiAction data browse -type raw}]
         $fileMenu add command -label "Open CSV..." -underline 0\
                 -command [namespace code {my GuiAction data browse -type csv}]
+        $fileMenu add separator
         $fileMenu add command -label Preferences... -command [namespace code {my GuiAction prefs show}]
         $fileMenu add command -label {Close session} -underline 0 -command [namespace code {my Close}]
         dict for {name data} $ToggleablePanes {

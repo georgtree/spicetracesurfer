@@ -460,6 +460,233 @@ test sessionMeasurement-1.6 {reject damaged links and history, accept the earlie
     ::app::cleanup
 } -result {1 0 1 {} 1 0 1 {} 1 0 1 {} line1 {} 0}
 
+test sessionFileMenu-1.1 {first Save chooses a file, Save reuses it and Save As commits only on success} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set first [makeFile {} {one [test].sts}]
+    set second [makeFile {} {two files.sts}]
+    set initialSize [file size $second]
+    set file .app.mainMenu.file
+    set ::app::picker {}
+} -body {
+    set result [list [$file invoke {Save Session}] [::app::session path]]
+    set ::app::picker $first
+    lappend result [expr {[$file invoke {Save Session}] eq $first}] [wm title .app]
+    ::app::plot rename {Plot 1} Saved
+    set ::app::picker $second
+    $file invoke {Save Session}
+    lappend result [expr {[file size $second] != $initialSize}] [expr {[::app::session path] eq $first}]
+    ::app::plot rename Saved Copy
+    $file invoke {Save Session As...}
+    set ::app::picker {}
+    lappend result [$file invoke {Save Session As...}] [catch {::app::session saveas [pwd]}] \
+            [expr {[::app::session path] eq $second}] [wm title .app]
+    foreach path [list $first $second] {
+        ::app::cleanup
+        ::app::setup false -noconfig -session $path
+        lappend result [::app::plot list] [expr {[::app::session path] eq $path}]
+    }
+    set result
+} -cleanup {
+    ::app::cleanup
+    removeFile {one [test].sts}
+    removeFile {two files.sts}
+} -result {{} {} 1 {one [test].sts - SpiceTraceSurfer} 0 1 {} 1 1 {two files.sts - SpiceTraceSurfer} Saved 1 Copy 1}
+
+test sessionFileMenu-1.2 {Open uses peer windows and nested opens outlive the initiating session} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set before [interp slaves]
+    set path [makeFile {} {peer [1].sts}]
+} -body {
+    ::app::openSample
+    ::app::waveform add {Plot 1} {sample.csv signal}
+    ::app::cursor add {Plot 1} -x 1.5 -waveform line1
+    ::app::editor set {return saved}
+    ::app::session save $path
+    ::app::editor set {return unsaved}
+    set ::app::picker $path
+    set result [list [expr {[.app.mainMenu.file invoke {Open Session...}] eq $path}]]
+    set child [lindex [lmap i [interp slaves] {if {$i in $before} continue; set i}] 0]
+    lappend result [::app::editor get] [$child eval {::app::editor get}] \
+            [$child eval {::app::cursor value {Plot 1} cursor1 y}] [expr {[$child eval {::app::session path}] eq $path}]
+    $child eval {::app::plot rename {Plot 1} Changed; ::app::session save}
+    $child eval [list ::app::session open $path]
+    set peer [lindex [lmap i [interp slaves] {if {$i in $before || $i eq $child} continue; set i}] 0]
+    $child eval {::app::session close -force}
+    update
+    lappend result [interp exists $child] [$peer eval {::app::plot list}] [::app::plot list]
+    $peer eval {::app::session close -force}
+    update
+    lappend result [expr {[lsort $before] eq [lsort [interp slaves]]}]
+} -cleanup {
+    foreach i [interp slaves] {if {$i ni $before} {interp delete $i}}
+    ::app::cleanup
+    removeFile {peer [1].sts}
+} -result {1 {return unsaved} {return saved} 1.5 1 0 Changed {{Plot 1}} 1}
+
+test sessionFileMenu-1.3 {picker cancellation, corrupt archives and missing source recovery} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup]
+    set before [interp slaves]
+    set path [makeFile {} links.sts]
+    set broken [makeFile invalid broken.sts]
+    set original [makeFile "time,value\n1,5\n2,6" original.csv]
+    set moved [file join [file dirname $original] relocated.csv]
+    set ns [info object namespace $session]
+    proc ${ns}::tk_getOpenFile {args} {
+        set next [lindex $::app::picks 0]
+        set ::app::picks [lrange $::app::picks 1 end]
+        return $next
+    }
+} -body {
+    ::app::data open $original
+    ::app::session saveas $path
+    file rename $original $moved
+    set ::app::picks [list {} $path {} $path $moved]
+    set file .app.mainMenu.file
+    set result [list [$file invoke {Open Session...}] [catch {::app::session open $broken}] \
+            [catch {::app::session open $path} msg options] [dict get $options -errorcode] \
+            [$file invoke {Open Session...}] [expr {[lsort $before] eq [lsort [interp slaves]]}]]
+    lappend result [expr {[$file invoke {Open Session...}] eq $path}]
+    foreach i [interp slaves] {
+        if {$i ni $before} {
+            lappend result [$i eval {::app::evaluate {[trace original.csv value] index 1}}]
+            $i eval {::app::session close -force}
+        }
+    }
+    update
+    lappend result [expr {[::app::session path] eq $path}] [llength $::app::picks]
+} -cleanup {
+    foreach i [interp slaves] {if {$i ni $before} {interp delete $i}}
+    ::app::cleanup
+    unset -nocomplain ::app::picks
+    foreach name {broken.sts links.sts relocated.csv original.csv} {removeFile $name}
+} -result {{} 1 1 {SPICETRACESURFER SESSION MISSING s1} {} 1 1 6.0 1 0}
+
+test sessionFileMenu-1.4 {archive controls stay out of interface replay and protect linked inputs} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set ::app::picker [makeFile {} record.sts]
+    set input [makeFile "time,value\n1,5\n2,6" input.csv]
+    set script [makeFile {return 1} source.tcl]
+    ::app::data open $input
+    ::app::editor open $script
+    ::app::record start -mode interface
+} -body {
+    ::app::menu post main -section File
+    ::app::menu invoke [list {Save Session As...}]
+    set saved [::app::session path]
+    ::app::session save
+    set result [list [expr {$saved eq $::app::picker}] [::app::record stop]]
+    lappend result [catch {::app::session saveas $input}] [catch {::app::session saveas $script}] \
+            [expr {$saved eq [::app::session path]}] [catch {::app::evaluate {session save}}]
+} -cleanup {
+    ::app::cleanup
+    foreach name {record.sts input.csv source.tcl} {removeFile $name}
+} -result {1 {{menu post main -section File} {menu close}} 1 1 1 1}
+
+test sessionFileMenu-1.5 {main window shortcuts and separate editor shortcuts} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set first [makeFile {} shortcut.sts]
+    set second [makeFile {} alternate.sts]
+    set script [makeFile {return 1} shortcut.tcl]
+} -body {
+    set tree [::app::tree]
+    set ::app::picker $first
+    focus -force $tree
+    update
+    event generate $tree <Control-s>
+    update
+    set result [list [expr {[::app::session path] eq $first}]]
+    set ::app::picker $second
+    event generate $tree <Control-Shift-S>
+    update
+    lappend result [expr {[::app::session path] eq $second}]
+    ::app::panel show {Script editor}
+    ::app::editor open $script
+    ::app::editor set {return 42}
+    set text [[::app::widget editor] subwidget text]
+    focus -force $text
+    update
+    set ::app::picker $first
+    file delete $second
+    event generate $text <Control-s>
+    update
+    lappend result [file exists $second] [expr {[::app::session path] eq $second}]
+    set ch [open $script]
+    try {lappend result [string trim [read $ch]]} finally {close $ch}
+    set result
+} -cleanup {
+    ::app::cleanup
+    foreach name {shortcut.sts alternate.sts shortcut.tcl} {removeFile $name}
+} -result {1 1 0 1 {return 42}}
+
+test sessionFileMenu-1.6 {closing the original Tk root keeps the peer and its file commands usable} \
+        -constraints displayAvailable -setup {
+    set host [interp create]
+    $host eval [list set ::auto_path $::auto_path]
+    $host eval [list set path [makeFile {} original.sts]]
+} -body {
+    $host eval {
+        package require spicetracesurfer
+        ::spicetracesurfer::launchGui -noconfig
+        ::app::session save $path
+        ::app::session open $path
+        set child [lindex [interp slaves] 0]
+        ::app::session close -force
+        update
+        set result [list [$child eval {winfo exists .}] [$child eval {::app::plot add}]]
+        $child eval {::app::session save}
+        $child eval {::app::session open [::app::session path]}
+        $child eval {::app::session close -force}
+        update
+        set peer [lindex [interp slaves] 0]
+        lappend result [$peer eval {::app::plot list}]
+        $peer eval {::app::session close -force}
+        update
+        lappend result [interp slaves]
+    }
+} -cleanup {
+    interp delete $host
+    removeFile original.sts
+} -result {1 {Plot 2} {{Plot 1} {Plot 2}} {}}
+
+test sessionFileMenu-1.7 {scripted open rejects changed samples and accepts a checked replacement} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set before [interp slaves]
+    set path [makeFile {} changed.sts]
+    set input [makeFile "time,value\n1,5\n2,6" old.csv]
+    set copy [makeFile "time,value\n1,5\n2,6" {copy [2].csv}]
+} -body {
+    ::app::data open $input
+    ::app::session save $path
+    makeFile "time,value\n1,0\n2,7" old.csv
+    set result [list [catch {::app::session open $path} msg options] [dict get $options -errorcode]]
+    set link [dict create [lindex [dict get $options -errorcode] 3] $copy]
+    lappend result [expr {[::app::session open $path -relink $link] eq $path}]
+    foreach i [interp slaves] {
+        if {$i ni $before} {
+            lappend result [$i eval {::app::evaluate {[trace old.csv value] index 0}}]
+            $i eval {::app::session save; ::app::session close -force}
+        }
+    }
+    update
+    set archive [::spicetracesurfer::SessionFile new $path]
+    try {
+        lappend result [expr {[dict get [$archive inspect] sources s1 path] eq $copy}]
+    } finally {
+        $archive destroy
+    }
+    set result
+} -cleanup {
+    foreach i [interp slaves] {if {$i ni $before} {interp delete $i}}
+    ::app::cleanup
+    foreach name {changed.sts old.csv {copy [2].csv}} {removeFile $name}
+} -result {1 {SPICETRACESURFER SESSION CHANGED s1} 1 5.0 1}
+
 test sessionPlot-1.1 {tracks, margins, policies, explicit vectors, controls and styles round trip} \
         -constraints displayAvailable -setup {
     set archive [::spicetracesurfer::SessionFile new [makeFile {} plots.sts]]

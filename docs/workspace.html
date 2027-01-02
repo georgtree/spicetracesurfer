@@ -51,7 +51,10 @@
 <li class="toctree-l2"><a class="reference internal" href="#window-geometry-and-state">Window geometry and state</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#main-toolbar">Main toolbar</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#keyboard-focus">Keyboard focus</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#saving-and-restoring-a-workspace-layout">Saving and restoring a workspace layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#saving-and-opening-sessions">Saving and opening sessions</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#console-and-startup">Console and startup</a></li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
@@ -392,10 +395,71 @@ commands remain recordable because they can affect navigation and subsequent tra
 requesting pane focus. Tk and the window manager may complete a focus change after the command returns, especially
 across floating windows. Queries always report actual focus, even while a request is pending.</p>
 </section>
-<section id="saving-and-restoring-a-workspace-layout">
-<span id="r-guide-workspace-saving-and-restoring-a-workspace-layout"></span><span id="r-3a3aguide3a3aworkspaceqzsaving20and20restoring20a20workspace20layout"></span><h2>Saving and restoring a workspace layout<a class="headerlink" href="#saving-and-restoring-a-workspace-layout" title="Link to this heading"></a></h2>
-<p>From the Tcl interpreter that launched the GUI, pass the Session object to the same SessionFile class used
-for linked data models. Keep the returned session handle for later saves.</p>
+<section id="saving-and-opening-sessions">
+<span id="r-guide-workspace-saving-and-opening-sessions"></span><span id="r-3a3aguide3a3aworkspaceqzsaving20and20opening20sessions"></span><h2>Saving and opening sessions<a class="headerlink" href="#saving-and-opening-sessions" title="Link to this heading"></a></h2>
+<p>Use the main <strong>File</strong> menu to save your workspace in a linked <code class="docutils literal notranslate"><span class="pre">.sts</span></code> archive. Keep the original RAW
+and CSV files. The archive stores links to these inputs and includes the samples of calculated traces.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Main File menu</p></th>
+<th class="head"><p>Shortcut</p></th>
+<th class="head"><p>Console</p></th>
+<th class="head"><p>Behaviour</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Open Session…</p></td>
+<td><p>Ctrl+O</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">open</span></code></p></td>
+<td><p>Choose an archive and open it in a new window</p></td>
+</tr>
+<tr class="row-odd"><td><p>Save Session</p></td>
+<td><p>Ctrl+S</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">save</span></code></p></td>
+<td><p>Save to the current archive, asking for a filename the first time</p></td>
+</tr>
+<tr class="row-even"><td><p>Save Session As…</p></td>
+<td><p>Ctrl+Shift+S</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">saveas</span></code></p></td>
+<td><p>Choose a destination and use it for subsequent saves</p></td>
+</tr>
+</tbody>
+</table>
+<p>The main window shortcuts leave text editing and TkCon search bindings alone. In the script editor,
+Ctrl+S saves the script. Saving the session includes unsaved buffers without marking their scripts saved.
+The title shows the current archive filename. Use <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">path</span></code> for its absolute path. A new session
+returns an empty path. Cancelling a chooser or a failed write keeps the previous destination.</p>
+<p>Open Session leaves the original workspace running, including unsaved edits and any active recording.
+You can close either window independently. Each window has its own console, evaluator and recording.
+The windows share the process, working directory and preferences location. Use <strong>File → Close session</strong>
+to close one workspace. Tcl’s <code class="docutils literal notranslate"><span class="pre">exit</span></code> terminates the entire application. If two windows use the same
+archive, saving from either one replaces that file. Use Save Session As to keep separate versions.</p>
+<p>If a linked file is missing or changed, Open Session asks you to locate a copy of the original.
+The copy must pass the archive’s size and checksum checks. Cancel to abandon opening. After successful
+recovery, save in the new window to remember the updated links.</p>
+<section id="console-and-startup">
+<span id="r-guide-workspace-console-and-startup"></span><span id="r-3a3aguide3a3aworkspaceqzconsole20and20startup"></span><h3>Console and startup<a class="headerlink" href="#console-and-startup" title="Link to this heading"></a></h3>
+<p>Give a filename to bypass the chooser. Explicit save paths can overwrite existing files without a
+prompt. File commands return the absolute path on success and an empty string on cancellation.
+Opening by filename raises an error for an unresolved source. Supply matching replacements with
+<code class="docutils literal notranslate"><span class="pre">-relink</span></code> using the source IDs reported by the error or by <code class="docutils literal notranslate"><span class="pre">SessionFile</span> <span class="pre">inspect</span></code>.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">session</span><span class="w"> </span>save<span class="w"> </span>analysis.sts
+<span class="nv">session</span><span class="w"> </span>saveas<span class="w"> </span>comparison.sts
+<span class="nv">session</span><span class="w"> </span>path
+<span class="nv">session</span><span class="w"> </span>open<span class="w"> </span>analysis.sts
+</pre></div>
+</div>
+<p>For example, if the missing source ID is <code class="docutils literal notranslate"><span class="pre">s1</span></code>, use <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">open</span> <span class="pre">analysis.sts</span> <span class="pre">-relink</span> <span class="pre">[dict</span> <span class="pre">create</span> <span class="pre">s1</span> <span class="pre">/data/run.raw]</span></code>.
+The same <code class="docutils literal notranslate"><span class="pre">-relink</span></code> option is available with <code class="docutils literal notranslate"><span class="pre">launchGui</span> <span class="pre">-session</span></code>. Opening or saving a session is a control
+operation and is omitted from action recordings.</p>
+<p>From the Tcl interpreter that launched the GUI, you can also pass the Session object directly to
+SessionFile. This lower-level snapshot leaves the main menu’s save destination unchanged.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nb">package</span><span class="w"> </span>require<span class="w"> </span>spicetracesurfer
 <span class="k">set</span><span class="w"> </span>session<span class="w"> </span><span class="k">[</span><span class="o">::</span><span class="nv">spicetracesurfer</span><span class="o">::</span>launchGui<span class="k">]</span>
 
@@ -485,6 +549,7 @@ opens with the default workspace. The theme and other global preferences come fr
 <p class="admonition-title">See also</p>
 <p><a class="reference internal" href="cmd-panel.html"><span class="doc">Panel commands</span></a>, <a class="reference internal" href="cmd-tab.html"><span class="doc">Tab commands</span></a>, <a class="reference internal" href="cmd-plot.html"><span class="doc">Plot commands</span></a></p>
 </div>
+</section>
 </section>
 </section>
 

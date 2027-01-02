@@ -103,9 +103,11 @@
 <li class="toctree-l3"><a class="reference internal" href="#propertyeditor-unknown"><code class="docutils literal notranslate"><span class="pre">PropertyEditor</span> <span class="pre">unknown</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#scriptdocument-unknown"><code class="docutils literal notranslate"><span class="pre">ScriptDocument</span> <span class="pre">unknown</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#scripteditor-unknown"><code class="docutils literal notranslate"><span class="pre">ScriptEditor</span> <span class="pre">unknown</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#session-openwindow"><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">openWindow</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#session-preferencearguments"><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceArguments</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#session-preferencedefault"><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceDefault</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#session-preferencefields"><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceFields</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#session-releasewindow"><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">releaseWindow</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#settingsstore-directory"><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">directory</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#settingsstore-path"><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">path</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#settingsstore-read"><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">read</span></code></a></li>
@@ -443,8 +445,22 @@ Before any widget exists the headless schema accepts the complete vocabulary.</p
 <p class="rubric">Return value</p>
 <p>The editor pathname or delegated result.</p>
 </section>
+<section id="session-openwindow">
+<span id="r-symbolqz3a3aclassmethods3a3asession20openwindow"></span><span id="index-49"></span><span id="index-48"></span><h3><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">openWindow</span></code><a class="headerlink" href="#session-openwindow" title="Link to this heading"></a></h3>
+<p>Keep all opened windows in sibling interpreters so closing one cannot close another.</p>
+<pre class="literal-block"><strong>Session openWindow</strong> <em>path config relink</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Absolute archive path.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">config</span></code></dt><dd><p>Resolved preferences arguments for launchGui.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">relink</span></code></dt><dd><p>Replacement files keyed by archive source ID.</p>
+</dd>
+</dl>
+</section>
 <section id="session-preferencearguments">
-<span id="r-symbolqz3a3aclassmethods3a3asession20preferencearguments"></span><span id="index-49"></span><span id="index-48"></span><h3><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceArguments</span></code><a class="headerlink" href="#session-preferencearguments" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aclassmethods3a3asession20preferencearguments"></span><span id="index-51"></span><span id="index-50"></span><h3><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceArguments</span></code><a class="headerlink" href="#session-preferencearguments" title="Link to this heading"></a></h3>
 <p>Compile the field definitions into an argparse specification for partial updates.</p>
 <pre class="literal-block"><strong>Session preferenceArguments</strong> <em>fields</em></pre>
 <p class="rubric">Parameters</p>
@@ -459,7 +475,7 @@ a custom expression, membership is checked in the expression as well.</p>
 <p>Argument definitions without defaults for omitted switches.</p>
 </section>
 <section id="session-preferencedefault">
-<span id="r-symbolqz3a3aclassmethods3a3asession20preferencedefault"></span><span id="index-51"></span><span id="index-50"></span><h3><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceDefault</span></code><a class="headerlink" href="#session-preferencedefault" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aclassmethods3a3asession20preferencedefault"></span><span id="index-53"></span><span id="index-52"></span><h3><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceDefault</span></code><a class="headerlink" href="#session-preferencedefault" title="Link to this heading"></a></h3>
 <p>Resolve a runtime default after the first plot has established RBC capabilities.</p>
 <pre class="literal-block"><strong>Session preferenceDefault</strong> <em>field</em></pre>
 <p class="rubric">Parameters</p>
@@ -469,7 +485,7 @@ a custom expression, membership is checked in the expression as well.</p>
 </dl>
 </section>
 <section id="session-preferencefields">
-<span id="r-symbolqz3a3aclassmethods3a3asession20preferencefields"></span><span id="index-53"></span><span id="index-52"></span><h3><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceFields</span></code><a class="headerlink" href="#session-preferencefields" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aclassmethods3a3asession20preferencefields"></span><span id="index-55"></span><span id="index-54"></span><h3><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">preferenceFields</span></code><a class="headerlink" href="#session-preferencefields" title="Link to this heading"></a></h3>
 <p>Check page and field definitions and index the fields by preference name.</p>
 <pre class="literal-block"><strong>Session preferenceFields</strong> <em>pages</em></pre>
 <p class="rubric">Parameters</p>
@@ -480,8 +496,18 @@ a custom expression, membership is checked in the expression as well.</p>
 <p class="rubric">Return value</p>
 <p>An ordered dictionary mapping unique keys to field specifications.</p>
 </section>
+<section id="session-releasewindow">
+<span id="r-symbolqz3a3aclassmethods3a3asession20releasewindow"></span><span id="index-57"></span><span id="index-56"></span><h3><code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">releaseWindow</span></code><a class="headerlink" href="#session-releasewindow" title="Link to this heading"></a></h3>
+<p>Wait for Tk destruction and the Session destructor to finish before deleting the interpreter.</p>
+<pre class="literal-block"><strong>Session releaseWindow</strong> <em>child</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">child</span></code></dt><dd><p>Interpreter allocated by openWindow.</p>
+</dd>
+</dl>
+</section>
 <section id="settingsstore-directory">
-<span id="r-symbolqz3a3aclassmethods3a3asettingsstore20directory"></span><span id="index-55"></span><span id="index-54"></span><h3><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">directory</span></code><a class="headerlink" href="#settingsstore-directory" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aclassmethods3a3asettingsstore20directory"></span><span id="index-59"></span><span id="index-58"></span><h3><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">directory</span></code><a class="headerlink" href="#settingsstore-directory" title="Link to this heading"></a></h3>
 <p>Resolve a per-user directory without touching the filesystem.</p>
 <pre class="literal-block"><strong>SettingsStore directory</strong> <em>os environment home</em></pre>
 <p class="rubric">Parameters</p>
@@ -495,7 +521,7 @@ a custom expression, membership is checked in the expression as well.</p>
 </dl>
 </section>
 <section id="settingsstore-path">
-<span id="r-symbolqz3a3aclassmethods3a3asettingsstore20path"></span><span id="index-57"></span><span id="index-56"></span><h3><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">path</span></code><a class="headerlink" href="#settingsstore-path" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aclassmethods3a3asettingsstore20path"></span><span id="index-61"></span><span id="index-60"></span><h3><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">path</span></code><a class="headerlink" href="#settingsstore-path" title="Link to this heading"></a></h3>
 <p>Resolve the default file once, before console commands can change the working directory.</p>
 <pre class="literal-block"><strong>SettingsStore path</strong> <em>options</em></pre>
 <p class="rubric">Parameters</p>
@@ -505,7 +531,7 @@ a custom expression, membership is checked in the expression as well.</p>
 </dl>
 </section>
 <section id="settingsstore-read">
-<span id="r-symbolqz3a3aclassmethods3a3asettingsstore20read"></span><span id="index-59"></span><span id="index-58"></span><h3><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">read</span></code><a class="headerlink" href="#settingsstore-read" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aclassmethods3a3asettingsstore20read"></span><span id="index-63"></span><span id="index-62"></span><h3><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">read</span></code><a class="headerlink" href="#settingsstore-read" title="Link to this heading"></a></h3>
 <p>Read a UTF-8 Tcl dictionary. Never evaluate file contents.</p>
 <pre class="literal-block"><strong>SettingsStore read</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -515,7 +541,7 @@ a custom expression, membership is checked in the expression as well.</p>
 </dl>
 </section>
 <section id="settingsstore-write">
-<span id="r-symbolqz3a3aclassmethods3a3asettingsstore20write"></span><span id="index-61"></span><span id="index-60"></span><h3><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">write</span></code><a class="headerlink" href="#settingsstore-write" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aclassmethods3a3asettingsstore20write"></span><span id="index-65"></span><span id="index-64"></span><h3><code class="docutils literal notranslate"><span class="pre">SettingsStore</span> <span class="pre">write</span></code><a class="headerlink" href="#settingsstore-write" title="Link to this heading"></a></h3>
 <p>Close a private temporary file before replacing the destination in the same directory.</p>
 <pre class="literal-block"><strong>SettingsStore write</strong> <em>path values</em></pre>
 <p class="rubric">Parameters</p>
@@ -527,7 +553,7 @@ a custom expression, membership is checked in the expression as well.</p>
 </dl>
 </section>
 <section id="statusbar-unknown">
-<span id="r-symbolqz3a3aclassmethods3a3astatusbar20unknown"></span><span id="index-63"></span><span id="index-62"></span><h3><code class="docutils literal notranslate"><span class="pre">StatusBar</span> <span class="pre">unknown</span></code><a class="headerlink" href="#statusbar-unknown" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aclassmethods3a3astatusbar20unknown"></span><span id="index-67"></span><span id="index-66"></span><h3><code class="docutils literal notranslate"><span class="pre">StatusBar</span> <span class="pre">unknown</span></code><a class="headerlink" href="#statusbar-unknown" title="Link to this heading"></a></h3>
 <p>Construct at a Tk pathname or forward an unknown class operation.</p>
 <pre class="literal-block"><strong>StatusBar unknown</strong> <em>w ?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -541,7 +567,7 @@ a custom expression, membership is checked in the expression as well.</p>
 <p>Widget pathname or delegated result.</p>
 </section>
 <section id="toolbar-unknown">
-<span id="r-symbolqz3a3aclassmethods3a3atoolbar20unknown"></span><span id="index-65"></span><span id="index-64"></span><h3><code class="docutils literal notranslate"><span class="pre">Toolbar</span> <span class="pre">unknown</span></code><a class="headerlink" href="#toolbar-unknown" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aclassmethods3a3atoolbar20unknown"></span><span id="index-69"></span><span id="index-68"></span><h3><code class="docutils literal notranslate"><span class="pre">Toolbar</span> <span class="pre">unknown</span></code><a class="headerlink" href="#toolbar-unknown" title="Link to this heading"></a></h3>
 <p>Construct at a Tk pathname or forward an unknown class operation.</p>
 <pre class="literal-block"><strong>Toolbar unknown</strong> <em>w ?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -555,7 +581,7 @@ a custom expression, membership is checked in the expression as well.</p>
 <p>Widget pathname or delegated result.</p>
 </section>
 <section id="windowreveal-created">
-<span id="r-symbolqz3a3aclassmethods3a3awindowreveal20created"></span><span id="index-67"></span><span id="index-66"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">Created</span></code><a class="headerlink" href="#windowreveal-created" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aclassmethods3a3awindowreveal20created"></span><span id="index-71"></span><span id="index-70"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">Created</span></code><a class="headerlink" href="#windowreveal-created" title="Link to this heading"></a></h3>
 <p>Prepare library dialogs before their first idle geometry pass.</p>
 <pre class="literal-block"><strong>WindowReveal Created</strong> <em>command code w operation</em></pre>
 <p class="rubric">Parameters</p>
@@ -571,7 +597,7 @@ a custom expression, membership is checked in the expression as well.</p>
 </dl>
 </section>
 <section id="windowreveal-forgetparent">
-<span id="r-symbolqz3a3aclassmethods3a3awindowreveal20forgetparent"></span><span id="index-69"></span><span id="index-68"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">ForgetParent</span></code><a class="headerlink" href="#windowreveal-forgetparent" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aclassmethods3a3awindowreveal20forgetparent"></span><span id="index-73"></span><span id="index-72"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">ForgetParent</span></code><a class="headerlink" href="#windowreveal-forgetparent" title="Link to this heading"></a></h3>
 <p>Release the observer when no dialog owners remain.</p>
 <pre class="literal-block"><strong>WindowReveal ForgetParent</strong> <em>parent</em></pre>
 <p class="rubric">Parameters</p>
@@ -581,7 +607,7 @@ a custom expression, membership is checked in the expression as well.</p>
 </dl>
 </section>
 <section id="windowreveal-prepare">
-<span id="r-symbolqz3a3aclassmethods3a3awindowreveal20prepare"></span><span id="index-71"></span><span id="index-70"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">prepare</span></code><a class="headerlink" href="#windowreveal-prepare" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aclassmethods3a3awindowreveal20prepare"></span><span id="index-75"></span><span id="index-74"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">prepare</span></code><a class="headerlink" href="#windowreveal-prepare" title="Link to this heading"></a></h3>
 <p>Hide the first Windows paint before the window manager maps a toplevel.</p>
 <pre class="literal-block"><strong>WindowReveal prepare</strong> <em>w ?repeat?</em></pre>
 <p class="rubric">Parameters</p>
@@ -593,7 +619,7 @@ a custom expression, membership is checked in the expression as well.</p>
 </dl>
 </section>
 <section id="windowreveal-watch">
-<span id="r-symbolqz3a3aclassmethods3a3awindowreveal20watch"></span><span id="index-73"></span><span id="index-72"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">watch</span></code><a class="headerlink" href="#windowreveal-watch" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aclassmethods3a3awindowreveal20watch"></span><span id="index-77"></span><span id="index-76"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">watch</span></code><a class="headerlink" href="#windowreveal-watch" title="Link to this heading"></a></h3>
 <p>Observe library dialogs created directly inside a particular widget on Windows.</p>
 <pre class="literal-block"><strong>WindowReveal watch</strong> <em>parent</em></pre>
 <p class="rubric">Parameters</p>
@@ -603,7 +629,7 @@ a custom expression, membership is checked in the expression as well.</p>
 </dl>
 </section>
 <section id="windowreveal-watchparent">
-<span id="r-symbolqz3a3aclassmethods3a3awindowreveal20watchparent"></span><span id="index-75"></span><span id="index-74"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">WatchParent</span></code><a class="headerlink" href="#windowreveal-watchparent" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aclassmethods3a3awindowreveal20watchparent"></span><span id="index-79"></span><span id="index-78"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span> <span class="pre">WatchParent</span></code><a class="headerlink" href="#windowreveal-watchparent" title="Link to this heading"></a></h3>
 <p>Share one creation observer until the final registered frame is destroyed.</p>
 <pre class="literal-block"><strong>WindowReveal WatchParent</strong> <em>parent</em></pre>
 <p class="rubric">Parameters</p>
