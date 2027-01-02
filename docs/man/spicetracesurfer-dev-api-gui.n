@@ -1451,6 +1451,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ CloseConsole\fP \fIwidget\fP
 .br
+\fBSESSIONOBJ CloseRecovery\fP
+.br
 \fBSESSIONOBJ CommandSurfaces\fP \fIgroup operation\fP
 .br
 \fBSESSIONOBJ CommitProperty\fP \fIopts\fP
@@ -1665,6 +1667,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ OpenFileSource\fP \fIpath fileType ?dialect?\fP
 .br
+\fBSESSIONOBJ OpenPeer\fP \fIpath relink approved\fP
+.br
 \fBSESSIONOBJ OpenPreferencesWindow\fP
 .br
 \fBSESSIONOBJ OpenRawChoice\fP \fIpath dialect remember\fP
@@ -1745,6 +1749,14 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ RecordValue\fP \fIgroup operation value ?source?\fP
 .br
+\fBSESSIONOBJ RecoveryAction\fP \fIoperation ?options?\fP
+.br
+\fBSESSIONOBJ RecoveryButton\fP \fIoperation\fP
+.br
+\fBSESSIONOBJ RecoveryInfo\fP
+.br
+\fBSESSIONOBJ RecoverySelection\fP
+.br
 \fBSESSIONOBJ RefreshCalculations\fP \fIbindings inherited\fP
 .br
 \fBSESSIONOBJ RefreshCoordinates\fP \fIwindow waveforms\fP
@@ -1771,6 +1783,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ RenameItem\fP \fIitem name\fP
 .br
+\fBSESSIONOBJ RenderRecovery\fP \fI?message?\fP
+.br
 \fBSESSIONOBJ ReportError\fP \fImessage options ?category? ?level?\fP
 .br
 \fBSESSIONOBJ RequestFileAction\fP \fIoperation source\fP
@@ -1796,6 +1810,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ RevealData\fP \fIrow activate\fP
 .br
 \fBSESSIONOBJ RevealPanel\fP \fIkey\fP
+.br
+\fBSESSIONOBJ ReviewRecovery\fP \fIrelink ?only? ?directory?\fP
 .br
 \fBSESSIONOBJ RunCursorScript\fP \fIoperation spec context ?args?\fP
 .br
@@ -1848,6 +1864,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBSESSIONOBJ showPreferences\fP
 .br
 \fBSESSIONOBJ ShowProperties\fP \fIkind object member\fP
+.br
+\fBSESSIONOBJ ShowRecovery\fP \fIpath relink\fP
 .br
 \fBSESSIONOBJ ShowWindow\fP \fImaximized\fP
 .br
@@ -16847,6 +16865,9 @@ Give unsaved documents priority over the general close question\&.
 CloseConsole
 Hide the pane when TkCon requests closure\&. Keep its interpreter and input alive\&.
 .TP
+CloseRecovery
+Release the dialog and return focus and any previous grab to their owners\&.
+.TP
 CommandSurfaces
 Some setters have no event, or queue one after Execute returns\&. Include nested setters so menu and dialog callbacks refresh just the state they changed\&.
 .TP
@@ -17168,6 +17189,9 @@ Prompt for a file and populate the data panel unless the chooser is cancelled\&.
 OpenFileSource
 Open a file once per session and select its row, restoring a hidden data panel if necessary\&.
 .TP
+OpenPeer
+Open an independent window only after the loader checks every replacement\&.
+.TP
 OpenPreferencesWindow
 Return the currently open editor or empty without constructing or raising it\&.
 .TP
@@ -17175,7 +17199,7 @@ OpenRawChoice
 Submit the selected reader first\&. A failed open leaves the preference unchanged\&.
 .TP
 OpenSession
-Retry missing or changed source links only for an interactive open\&.
+Offer recovery only on request or when opening from the native chooser\&.
 .TP
 OwnInterface
 An unresolved RAW choice has no replayable opener\&. Keep its final data open instead\&.
@@ -17288,6 +17312,18 @@ Append a command that takes one literal title, escaping the help switch if neces
 RecordValue
 The single-word help switch is also a valid name or draft\&.
 .TP
+RecoveryAction
+Apply a control operation to the pending open, never to the current model\&.
+.TP
+RecoveryButton
+Supply the current source ID to controls that act on a single row\&.
+.TP
+RecoveryInfo
+Return the active recovery draft without widget names or private callbacks\&.
+.TP
+RecoverySelection
+Send native changes through the same operation as scripted selection\&.
+.TP
 RefreshCalculations
 Reconnect surviving plots and remove unusable bindings without discarding stale samples\&.
 .TP
@@ -17327,6 +17363,9 @@ Rename a result and update rows and labels referencing that particular object\&.
 RenameItem
 Resolve the edited row at submission time and dispatch the same command as TkCon\&.
 .TP
+RenderRecovery
+Synchronize the visible rows, draft and acceptance state\&.
+.TP
 ReportError
 Display one diagnostic with the original stack available through TkCon's error link\&.
 .TP
@@ -17365,6 +17404,9 @@ Share tree navigation between data see and data activate without changing select
 .TP
 RevealPanel
 Reveal a pane for transient feedback or navigation without recording a layout edit\&.
+.TP
+ReviewRecovery
+Commit checked candidates together\&. Keep approvals only for unchanged signatures\&.
 .TP
 RunCursorScript
 Run a Tcl body or invoke a command prefix in the selected namespace\&.
@@ -17443,6 +17485,9 @@ Create the preferences window on first use and show it with the current session 
 .TP
 ShowProperties
 Pin the requested object and reveal the shared page, even in a hidden data pane\&.
+.TP
+ShowRecovery
+Collect every external link in a single nonblocking modal window\&.
 .TP
 ShowWindow
 Process pending startup geometry and theme changes before showing the session window\&.
@@ -18150,6 +18195,16 @@ Hide the pane when TkCon requests closure\&. Keep its interpreter and input aliv
 .TP
 widget
 Embedded console root passed by TkCon\&.
+.RE
+.PP
+.RS -4n
+\fBCloseRecovery\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Release the dialog and return focus and any previous grab to their owners\&.
+.RS 4n
+\fBSESSIONOBJ CloseRecovery\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -20104,6 +20159,29 @@ Explicit RAW dialect\&. An omitted value follows the preference without promptin
 The new or previously registered DataSource object\&.
 .PP
 .RS -4n
+\fBOpenPeer\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Open an independent window only after the loader checks every replacement\&.
+.RS 4n
+\fBSESSIONOBJ OpenPeer\fP \fIpath relink approved\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Session archive\&.
+.TP
+relink
+Explicit replacement paths\&.
+.TP
+approved
+Changed input signatures explicitly approved by the user\&.
+.RE
+.PP
+.RS -4n
 \fBOpenPreferencesWindow\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -20140,7 +20218,7 @@ Save the selection for later opens in this session\&.
 \fBOpenSession\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Retry missing or changed source links only for an interactive open\&.
+Offer recovery only on request or when opening from the native chooser\&.
 .RS 4n
 \fBSESSIONOBJ OpenSession\fP \fIpath interactive relink\fP
 .br
@@ -20153,7 +20231,7 @@ path
 Normalized session filename\&.
 .TP
 interactive
-Whether a native chooser initiated the open\&.
+Whether to open a recovery dialog for unresolved files\&.
 .TP
 relink
 Explicit source replacements, if any\&.
@@ -20959,6 +21037,63 @@ Origin passed to RecordAction\&. Optional, default native\&.
 .RE
 .PP
 .RS -4n
+\fBRecoveryAction\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Apply a control operation to the pending open, never to the current model\&.
+.RS 4n
+\fBSESSIONOBJ RecoveryAction\fP \fIoperation ?options?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Select, locate, directory, usechanged, accept or cancel\&.
+.TP
+options
+Parsed arguments for the operation\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBRecoveryButton\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Supply the current source ID to controls that act on a single row\&.
+.RS 4n
+\fBSESSIONOBJ RecoveryButton\fP \fIoperation\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Public dialog operation\&.
+.RE
+.PP
+.RS -4n
+\fBRecoveryInfo\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Return the active recovery draft without widget names or private callbacks\&.
+.RS 4n
+\fBSESSIONOBJ RecoveryInfo\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBRecoverySelection\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Send native changes through the same operation as scripted selection\&.
+.RS 4n
+\fBSESSIONOBJ RecoverySelection\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBRefreshCalculations\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -21199,6 +21334,23 @@ Literal text from the inline editor\&.
 .RE
 .PP
 .RS -4n
+\fBRenderRecovery\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Synchronize the visible rows, draft and acceptance state\&.
+.RS 4n
+\fBSESSIONOBJ RenderRecovery\fP \fI?message?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+message
+Optional validation error to show inline\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
 \fBReportError\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -21427,6 +21579,29 @@ Reveal a pane for transient feedback or navigation without recording a layout ed
 .TP
 key
 Toggleable pane key, such as console, editor or dataPanel\&.
+.RE
+.PP
+.RS -4n
+\fBReviewRecovery\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Commit checked candidates together\&. Keep approvals only for unchanged signatures\&.
+.RS 4n
+\fBSESSIONOBJ ReviewRecovery\fP \fIrelink ?only? ?directory?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+relink
+Candidate filenames\&.
+.TP
+only
+Optional subset of IDs\&. Optional, default ""\&.
+.TP
+directory
+Only adopt exact matches from a bulk directory search\&. Optional, default false\&.
 .RE
 .PP
 .RS -4n
@@ -21875,6 +22050,26 @@ Object resolved by the public command\&.
 .TP
 member
 Track name, waveform name, cursor ID, pair ID, RBC axis ID or empty\&.
+.RE
+.PP
+.RS -4n
+\fBShowRecovery\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Collect every external link in a single nonblocking modal window\&.
+.RS 4n
+\fBSESSIONOBJ ShowRecovery\fP \fIpath relink\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Archive that could not open\&.
+.TP
+relink
+Any replacements already supplied by the caller\&.
 .RE
 .PP
 .RS -4n

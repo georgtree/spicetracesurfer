@@ -16,6 +16,10 @@ In a fresh session, run `source -encoding utf-8 session.tcl`. Paths to input fil
 `::app` commands and can also be sourced outside the console after GUI startup.  Only run replay scripts from trusted
 sources. They are executable Tcl programs.
 
+Opening and saving a session and all source recovery decisions are excluded from both modes. In interface mode,
+opening the File menu and choosing Open Session records only the menu post and dismissal. Replay will never
+select a replacement file or approve changed samples on your behalf.
+
 ### Pausing and resuming
 
 **Stop** collects pending changes and disconnects the recording observers. **Start** appends to the same

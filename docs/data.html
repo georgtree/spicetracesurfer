@@ -433,6 +433,8 @@ and add them again. Changing a display axis does not change calculation dependen
 </section>
 <section id="reloading-a-source">
 <span id="r-guide-data-reloading-a-source"></span><span id="r-3a3aguide3a3adataqzreloading20a20source"></span><h2>Reloading a source<a class="headerlink" href="#reloading-a-source" title="Link to this heading"></a></h2>
+<p>Embedded snapshot inputs stay at their saved values. Reopen with <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">open</span></code> and <code class="docutils literal notranslate"><span class="pre">-relink</span></code> to connect an
+input to a matching external file before reloading it. See the workspace chapter for snapshot storage.</p>
 <p>Choose <strong>Reload source</strong> on a file row or run <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">reload</span> <span class="pre">$name</span></code> in TkCon. The session reuses the registered file path,
 reader settings and display name. A busy source or a failed read leaves the tree and plots unchanged. The data model
 documents the limits of rollback during commit. Recording saves one command. Replay reads the file as it exists at that

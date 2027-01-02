@@ -171,6 +171,9 @@ in TkCon. Use Stop before saving. Replay the script in an equivalent starting se
 <p>In a fresh session, run <code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">-encoding</span> <span class="pre">utf-8</span> <span class="pre">session.tcl</span></code>. Paths to input files are absolute.  The script uses
 <code class="docutils literal notranslate"><span class="pre">::app</span></code> commands and can also be sourced outside the console after GUI startup.  Only run replay scripts from trusted
 sources. They are executable Tcl programs.</p>
+<p>Opening and saving a session and all source recovery decisions are excluded from both modes. In interface mode,
+opening the File menu and choosing Open Session records only the menu post and dismissal. Replay will never
+select a replacement file or approve changed samples on your behalf.</p>
 <section id="pausing-and-resuming">
 <span id="r-guide-recording-pausing-and-resuming"></span><span id="r-3a3aguide3a3arecordingqzpausing20and20resuming"></span><h3>Pausing and resuming<a class="headerlink" href="#pausing-and-resuming" title="Link to this heading"></a></h3>
 <p><strong>Stop</strong> collects pending changes and disconnects the recording observers. <strong>Start</strong> appends to the same

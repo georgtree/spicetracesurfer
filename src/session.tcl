@@ -564,7 +564,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  path - Existing Tk toplevel pathname.
         #  args - Optional `-configdir directory`, `-noconfig`, `-session filename` and `-relink paths`.
         set options [argparse -inline -exact {
-            {-session= -help {Open a linked session archive at startup}}
+            {-session= -help {Open a session archive at startup}}
+            {-approved= -type dict -require session -help {Changed file signatures approved in source recovery}}
             {-relink= -type dict -require session -help {Matching replacement files by archive source ID}}
             {-configdir= -help {Use a custom settings directory}}
             {-noconfig -help {Disable the default settings file}}
@@ -588,7 +589,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[dict exists $options session]} {
             set archive [::spicetracesurfer::SessionFile new [dict get $options session]]
             try {
-                set LoadedModel [$archive load -relink [dict getdef $options relink {}]]
+                set LoadedModel [$archive load -relink [dict getdef $options relink {}] \
+                        -approved [dict getdef $options approved {}]]
                 set ArchivePath [$archive path]
                 set layout [$LoadedModel layout]
                 if {$layout ne {} && [dict get $layout version] ne {1}} {
@@ -644,6 +646,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$layout ne {}} {
             # Apply inherited preferences and the current theme before rebuilding automatic pens.
             $WidgetsPaths(plotsPanel) restoreContents [$LoadedModel traces] [namespace code {my RunCursorScript}]
+            if {[llength [$LoadedModel changed]]} {my RefreshCalculations {} {}}
         }
         wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [namespace code {my Close}]
         my ShowWindow [dict getdef $layout maximized [dict get $Preferences winMaximized]]
@@ -1307,9 +1310,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  operation - open, save or saveas.
         #  options - Parsed file command options.
         if {$Evaluating} {error "Cannot open or save a session during evaluation"}
+        if {[info exists Recovery]} {error "Finish source recovery before opening or saving a session"}
         if {[info exists ArchiveBusy]} {error "A session file operation is already in progress"}
         set ArchiveBusy 1
         try {
+            set storage [dict getdef $options storage [namespace inscope [info object namespace $Evaluator] {my SessionStorage}]]
             set interactive [expr {![dict exists $options path]}]
             if {!$interactive} {
                 set path [dict get $options path]
@@ -1325,13 +1330,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 } else {
                     set name [file tail $ArchivePath]
                     if {$name eq {}} {set name session.sts}
-                    set path [tk_getSaveFile {*}$args -title {Save Session As} -initialfile $name]
+                    set title [expr {$storage eq {snapshot} ? "Save Snapshot As" : "Save Session As"}]
+                    set path [tk_getSaveFile {*}$args -title $title -initialfile $name]
                 }
                 if {$path eq {}} {return}
             }
             set path [file normalize $path]
             if {$operation eq {open}} {
-                return [my OpenSession $path $interactive [dict getdef $options relink {}]]
+                set recover [expr {$interactive || [dict exists $options recover]}]
+                return [my OpenSession $path $recover [dict getdef $options relink {}]]
             }
             set key [my FilePathKey $path]
             if {[dict exists $FileDataSources $key] || $key eq [my FilePathKey $PreferenceFile] ||
@@ -1340,38 +1347,286 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             set archive [::spicetracesurfer::SessionFile new $path]
             try {
-                $archive save [self]
+                $archive save [self] -storage $storage
             } finally {
                 $archive destroy
             }
+            namespace inscope [info object namespace $Evaluator] [list my SessionStorage $storage]
             my SessionPath $path
-            my Log notice session "Saved session to $path" [dict create file $path]
+            my Log notice session "Saved $storage session to $path" [dict create file $path]
             return $path
         } finally {
             unset ArchiveBusy
         }
     }
     method OpenSession {path interactive relink} {
-        # Retry missing or changed source links only for an interactive open.
+        # Offer recovery only on request or when opening from the native chooser.
         #  path - Normalized session filename.
-        #  interactive - Whether a native chooser initiated the open.
+        #  interactive - Whether to open a recovery dialog for unresolved files.
         #  relink - Explicit source replacements, if any.
+        try {
+            return [my OpenPeer $path $relink {}]
+        } trap {SPICETRACESURFER SESSION MISSING} {message options} - \
+          trap {SPICETRACESURFER SESSION CHANGED} {message options} {
+            if {!$interactive} {return -options $options $message}
+            my ShowRecovery $path $relink
+        }
+    }
+    method OpenPeer {path relink approved} {
+        # Open an independent window only after the loader checks every replacement.
+        #  path - Session archive.
+        #  relink - Explicit replacement paths.
+        #  approved - Changed input signatures explicitly approved by the user.
         set config {-noconfig}
         if {$PreferenceFile ne {}} {set config [list -configdir [file dirname $PreferenceFile]]}
-        while {true} {
-            try {
-                set result [Session openWindow $path $config $relink]
-                my Log notice session "Opened session in a new window: $path" [dict create file $path]
-                return $result
-            } trap {SPICETRACESURFER SESSION MISSING} {message options} - \
-              trap {SPICETRACESURFER SESSION CHANGED} {message options} {
-                if {!$interactive} {return -options $options $message}
-                set id [lindex [dict get $options -errorcode] 3]
-                set replacement [tk_getOpenFile -parent $WidgetsPaths(topWinPath) -title "Locate original file - $message" \
-                        -initialdir [file dirname $path]]
-                if {$replacement eq {}} {return}
-                dict set relink $id [file normalize $replacement]
+        if {[dict size $approved]} {lappend config -approved $approved}
+        set result [Session openWindow $path $config $relink]
+        my Log notice session "Opened session in a new window: $path" [dict create file $path]
+        return $result
+    }
+
+    ### Source recovery
+    variable Recovery
+    method RecoveryInfo {} {
+        # Return the active recovery draft without widget names or private callbacks.
+        if {![info exists Recovery]} {return}
+        return [dict remove $Recovery window focus grab grabstatus relink]
+    }
+    method ShowRecovery {path relink} {
+        # Collect every external link in a single nonblocking modal window.
+        #  path - Archive that could not open.
+        #  relink - Any replacements already supplied by the caller.
+        set owner $WidgetsPaths(topWinPath)
+        set w [string trimright $owner .].recovery
+        set previous [grab current $owner]
+        set status [expr {$previous eq {} ? "none" : [grab status $previous]}]
+        set Recovery [dict create type recovery title {Recover session sources} path $path relink $relink \
+                window $w focus [focus] grab $previous grabstatus $status rows {} selected {} message {} ready 0]
+        try {
+            toplevel $w
+            wm withdraw $w
+            WindowReveal prepare $w
+            wm transient $w $owner
+            wm title $w [dict get $Recovery title]
+            wm protocol $w WM_DELETE_WINDOW [namespace code {my GuiAction dialog cancel}]
+            bind $w <Escape> [namespace code {my GuiAction dialog cancel}]
+            set f [ttk::frame $w.form -padding 12]
+            pack $f -expand true -fill both
+            ttk::label $f.title -text "Locate files for [file tail $path]"
+            grid $f.title -row 0 -columnspan 3 -sticky w -pady {0 8}
+            set t [ttk::treeview $f.files -show headings -columns {name status file} -height 7 -selectmode browse]
+            foreach {key title width} {name Source 165 status Status 110 file {Candidate file} 390} {
+                $t heading $key -text $title -anchor w
+                $t column $key -width $width -stretch [expr {$key eq {file}}]
             }
+            ttk::scrollbar $f.scroll -command [list $t yview]
+            $t configure -yscrollcommand [list $f.scroll set]
+            grid $t -row 1 -column 1 -sticky nsew
+            grid $f.scroll -row 1 -column 2 -sticky ns
+            GridScrollbar $f.scroll
+            grid columnconfigure $f 1 -weight 1
+            grid rowconfigure $f 1 -weight 1
+            bind $t <<TreeviewSelect>> [namespace code {my RecoverySelection}]
+            ttk::label $f.original -wraplength 630 -justify left
+            grid $f.original -row 2 -columnspan 3 -sticky ew -pady 6
+            set a [ttk::frame $f.actions]
+            grid $a -row 3 -columnspan 3 -sticky w
+            foreach {op label} {locate {Locate file...} directory {Locate directory...} usechanged {Use changed file}} {
+                pack [ttk::button $a.$op -text $label -command [namespace code [list my RecoveryButton $op]]] \
+                        -side left -padx {0 6}
+            }
+            ttk::label $f.warning -wraplength 630 -justify left -text {Using a changed file marks dependent calculations\
+                    stale and removes their waveforms. Check the selected file before accepting.}
+            grid $f.warning -row 4 -columnspan 3 -sticky ew -pady {10 4}
+            ttk::label $f.error -style DialogError.TLabel -wraplength 630 -justify left
+            grid $f.error -row 5 -columnspan 3 -sticky ew
+            set b [ttk::frame $f.buttons]
+            grid $b -row 6 -columnspan 3 -sticky e -pady {6 0}
+            foreach {op label} {accept {Open Session} cancel Cancel} {
+                pack [ttk::button $b.$op -text $label -command [namespace code [list my RecoveryButton $op]]] \
+                        -side left -padx {6 0}
+            }
+            my ReviewRecovery $relink
+            ::tk::PlaceWindow $w widget $owner
+            grab set $w
+            focus $t
+        } on error {message options} {
+            my CloseRecovery
+            return -options $options $message
+        }
+        return
+    }
+    method CloseRecovery {} {
+        # Release the dialog and return focus and any previous grab to their owners.
+        set state $Recovery
+        unset Recovery
+        destroy [dict get $state window]
+        set grab [dict get $state grab]
+        if {$grab ne {} && [winfo exists $grab]} {
+            if {[dict get $state grabstatus] eq {global}} {grab set -global $grab} else {grab set $grab}
+        }
+        set focus [dict get $state focus]
+        if {$focus ne {} && [winfo exists $focus]} {focus $focus}
+        return
+    }
+    method RecoverySelection {} {
+        # Send native changes through the same operation as scripted selection.
+        if {![info exists Recovery]} {return}
+        set t [dict get $Recovery window].form.files
+        set id [lindex [$t selection] 0]
+        if {$id ne {} && $id ne [dict get $Recovery selected]} {my GuiAction dialog select $id}
+    }
+    method RecoveryButton {operation} {
+        # Supply the current source ID to controls that act on a single row.
+        #  operation - Public dialog operation.
+        set id [dict get $Recovery selected]
+        set args {}
+        if {$operation in {locate usechanged}} {lappend args $id}
+        if {$operation eq {usechanged}} {lappend args [expr {![dict get $Recovery rows $id approved]}]}
+        my GuiAction dialog $operation {*}$args
+    }
+    method ReviewRecovery {relink {only {}} {directory false}} {
+        # Commit checked candidates together. Keep approvals only for unchanged signatures.
+        #  relink - Candidate filenames.
+        #  only - Optional subset of IDs.
+        #  directory - Only adopt exact matches from a bulk directory search.
+        set archive [::spicetracesurfer::SessionFile new [dict get $Recovery path]]
+        try {
+            set rows [$archive review $relink $only]
+        } finally {
+            $archive destroy
+        }
+        set count 0
+        dict for {id row} $rows {
+            if {$directory && [dict get $row status] ne {matched}} {continue}
+            set old [dict getdef $Recovery rows $id {}]
+            dict set row approved [expr {[dict getdef $old approved 0] &&
+                    [dict get $old signature] eq [dict get $row signature]}]
+            dict set Recovery rows $id $row
+            if {[dict exists $relink $id]} {dict set Recovery relink $id [dict get $relink $id]}
+            incr count
+        }
+        if {[dict get $Recovery selected] eq {}} {
+            dict for {id row} [dict get $Recovery rows] {
+                dict set Recovery selected $id
+                if {[dict get $row status] ne {matched}} {break}
+            }
+        }
+        my RenderRecovery
+        return $count
+    }
+    method RenderRecovery {{message {}}} {
+        # Synchronize the visible rows, draft and acceptance state.
+        #  message - Optional validation error to show inline.
+        set f [dict get $Recovery window].form
+        set t $f.files
+        set ready 1
+        dict for {id row} [dict get $Recovery rows] {
+            set status [dict get $row status]
+            if {[dict get $row approved]} {set status approved}
+            if {$status in {missing changed}} {set ready 0}
+            if {![$t exists $id]} {$t insert {} end -id $id}
+            $t item $id -values [list [dict get $row name] [string totitle $status] [dict get $row path]]
+        }
+        set id [dict get $Recovery selected]
+        set row [dict get $Recovery rows $id]
+        if {[$t selection] ne $id} {$t selection set $id}
+        $t focus $id
+        $t see $id
+        $f.original configure -text "Original: [dict get $row original]\nCandidate: [dict get $row path]"
+        $f.actions.usechanged configure -state [expr {[dict get $row status] eq {changed} ? "normal" : "disabled"}] \
+                -text [expr {[dict get $row approved] ? "Revoke approval" : "Use changed file"}]
+        $f.buttons.accept configure -state [expr {$ready ? "normal" : "disabled"}]
+        $f.error configure -text $message
+        dict set Recovery ready $ready
+        dict set Recovery message $message
+    }
+    method RecoveryAction {operation {options {}}} {
+        # Apply a control operation to the pending open, never to the current model.
+        #  operation - select, locate, directory, usechanged, accept or cancel.
+        #  options - Parsed arguments for the operation.
+        if {![info exists Recovery]} {error {No recovery dialog is active}}
+        if {[info exists ArchiveBusy]} {error {A session file operation is already in progress}}
+        set ArchiveBusy 1
+        try {
+            set w [dict get $Recovery window]
+            set path [dict get $Recovery path]
+            set relink [dict get $Recovery relink]
+            if {[dict exists $options id]} {
+                set id [dict get $options id]
+                if {![dict exists $Recovery rows $id]} {error "Unknown source ID '$id'"}
+                set row [dict get $Recovery rows $id]
+                dict set Recovery selected $id
+            }
+            switch $operation {
+                select {
+                    my RenderRecovery
+                    return $id
+                }
+                locate {
+                    if {[dict exists $options path]} {
+                        set candidate [dict get $options path]
+                    } else {
+                        set candidate [tk_getOpenFile -parent $w -title "Locate [dict get $row name]" \
+                                -initialdir [file dirname $path]]
+                        if {$candidate eq {}} {return}
+                    }
+                    dict set relink $id [file normalize $candidate]
+                    my ReviewRecovery $relink [list $id]
+                    return [dict get $Recovery rows $id status]
+                }
+                directory {
+                    if {[dict exists $options path]} {
+                        set dir [dict get $options path]
+                    } else {
+                        set dir [tk_chooseDirectory -parent $w -title {Locate source directory} \
+                                -initialdir [file dirname $path] -mustexist 1]
+                        if {$dir eq {}} {return}
+                    }
+                    if {![file isdirectory $dir]} {error "Not a directory: $dir"}
+                    set ids {}
+                    dict for {sid item} [dict get $Recovery rows] {
+                        if {[dict get $item status] eq {matched} || [dict get $item approved]} {continue}
+                        set tail [file tail [string map {\\ /} [dict get $item original]]]
+                        if {$tail in {{} . ..} || [file pathtype $tail] ne {relative}} {continue}
+                        dict set relink $sid [file normalize [file join $dir $tail]]
+                        lappend ids $sid
+                    }
+                    if {![llength $ids]} {return 0}
+                    set count [my ReviewRecovery $relink $ids true]
+                    if {!$count} {my RenderRecovery {No matching files found in this directory.}}
+                    return $count
+                }
+                usechanged {
+                    if {[dict get $row status] ne {changed}} {error "Source $id has no changed file to approve"}
+                    set enabled [expr {!![dict get $options enabled]}]
+                    dict set Recovery rows $id approved $enabled
+                    my RenderRecovery
+                    return $enabled
+                }
+                cancel {return [my CloseRecovery]}
+                accept {
+                    if {$Evaluating} {error {Cannot open a session during evaluation}}
+                    if {![dict get $Recovery ready]} {error {Resolve all missing and changed files before opening.}}
+                    set approved {}
+                    dict for {sid item} [dict get $Recovery rows] {
+                        if {[dict get $item approved]} {dict set approved $sid [dict get $item signature]}
+                    }
+                    try {
+                        set result [my OpenPeer $path $relink $approved]
+                    } on error {message opts} {
+                        my ReviewRecovery $relink
+                        return -options $opts $message
+                    }
+                    my CloseRecovery
+                    return $result
+                }
+            }
+        } on error {message opts} {
+            if {[info exists Recovery]} {my RenderRecovery $message}
+            return -options $opts $message
+        } finally {
+            unset ArchiveBusy
         }
     }
     method CreateMenu {} {
@@ -1393,6 +1648,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     -command [namespace code [list my GuiAction session $operation]]
             bind $WidgetsPaths(topWinPath) <$key> +[namespace code [list my SessionShortcut %W $operation]]
         }
+        $fileMenu add command -label {Save Snapshot As...} \
+                -command [namespace code {my GuiAction session saveas -storage snapshot}]
         $fileMenu add separator
         $fileMenu add command -label "Open raw..." -underline 0\
                 -command [namespace code {my GuiAction data browse -type raw}]
@@ -2838,8 +3095,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $menu add command -label {Rename source...}\
                 -command [namespace code [list my RequestTreeEdit data editname $source]]\
                 -state [expr {[my sourceRenameEnabled $source] ? {normal} : {disabled}}]
-        set state [expr {$source in [dict values $FileDataSources] ? {normal} : {disabled}}]
+        set owned [expr {$source in [dict values $FileDataSources]}]
         foreach operation {reload remove} {
+            set enabled [expr {$owned && ($operation ne {reload} || [$source snapshotOrigin] eq {})}]
+            set state [expr {$enabled ? {normal} : {disabled}}]
             $menu add command -label "[string totitle $operation] source" -state $state\
                     -command [namespace code [list my RequestFileAction $operation $source]]
         }
@@ -3738,6 +3997,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     set key [my FilePathKey $path]
                     if {[dict exists $FileDataSources $key]} {error "Duplicate GUI file '$path'"}
                     dict set FileDataSources $key $source
+                    if {[$source snapshotOrigin] ne {}} {
+                        set path "Snapshot of [dict get [$source snapshotOrigin] path]"
+                    }
                     ::tooltip::tooltip [$panel subwidget treeview] -item [list $source] $path
                 }
             }
@@ -6015,6 +6277,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Returns: The ensemble result. Command errors propagate to the caller.
         set ensemble ::spicetracesurfer::gui::commands::$group
         set kind [::spicetracesurfer::gui::commands::CommandKind $group $operation $args]
+        # Recovery belongs to session open. Shared form commands must also stay out of replay.
+        if {[info exists Recovery] && $group eq {dialog} && $operation in {select accept cancel}} {
+            set kind control
+        }
         if {[info exists InCursorScript]} {
             set writingLog [expr {($group eq {log}) && ($operation in {debug info notice warn error critical})}]
             if {(($kind ne {query}) && (!$writingLog)) || (($group eq {cursor}) && ($operation eq {table}))} {

@@ -39,10 +39,10 @@ For a calculation, distinguish dependencies of the expression from the trace use
 input can invalidate a result while its previously calculated samples remain available. See the Evaluator API for
 publication, asynchronous checkpoints, error handling and reset semantics.
 
-## Linked session archives
+## Session archives
 
 [SessionFile][::spicetracesurfer::SessionFile] binds a normalized path to the archive reader and writer.
-Its public methods are `path`, `save`, `inspect` and `load`. Save borrows an Evaluator or GUI Session. Each load stages a new
+Its public methods are `path`, `save`, `inspect`, `review` and `load`. Save borrows an Evaluator or GUI Session. Each load stages a new
 graph of objects and transfers ownership to a [SessionModel][::spicetracesurfer::SessionModel] after all
 links have been resolved. Failed loads release staged objects and unmount the archive.
 
@@ -51,6 +51,11 @@ mapping archive IDs to objects at load time. These maps are for reconnecting ref
 Use the evaluator and the source collections for subsequent live queries. The `changed` method returns
 the IDs accepted under the stale policy. The `layout` method returns the optional GUI dictionary or an
 empty value. Inspecting or loading the model alone never constructs Tk widgets.
+
+Use `$archive review $relink` to inspect external source candidates without constructing the model.
+Each changed row includes a signature suitable for `$archive load -relink $relink -approved $approvals`,
+where approvals maps individual source IDs to reviewed signatures. An unapproved change still raises
+CHANGED. Keep this distinct from the existing model-wide `-changed stale` option.
 
 SessionFile passes the completed trace ID map to the GUI during the same save. PlotsPanel indexes
 `getLoadedVector` results once for all windows. This avoids loading unrelated RAW traces and avoids
@@ -61,12 +66,31 @@ Create restored vectors in the calculation source namespace so destroying the ar
 intact. The model checks for active evaluations before destruction, then releases its evaluator and each
 distinct loaded source once. Any additional sources attached later remain the caller's responsibility.
 
-Version 1 is a linked classic ZIP. The UTF-8 `manifest.tcldict` is parsed as data and limited to 64 MiB.
+Version 1 uses classic ZIP with `storage linked` or `storage snapshot`. The UTF-8 `manifest.tcldict` is parsed as data and limited to 64 MiB.
 The format, version, storage policy and byte order precede source, alias, RAW analysis and trace tables.
 IDs are local to one snapshot. Never serialize TclOO commands, creation IDs or RBC command names as links.
 Build the full identity map before resolving references. Restore the original axis separately from any
 display override so clearing the override can recover inheritance. Links may be cyclic. Rebind projection
 metadata to the new input's creation ID so subsequent projection requests can reuse stored results.
+
+### Embedded file lifetime
+
+For `snapshot`, write each distinct file source once, including all RAW plots and original CSV bytes. Aliases
+share the same source ID. The source size determines the number and lengths of `sources/sN-K.bin` members.
+K starts at zero and each member holds up to 8 MiB. Accumulate CRC-32 over the original byte stream while
+staging it. Check the acquisition signature before and after reading. Keep the original path and timestamp
+as metadata across resaves. Source bytes never undergo vector conversion or byte swapping.
+
+Validate the combined source and calculation size budget before extraction. Only generated IDs and the
+validated file type determine member and working filenames. Never interpret a saved origin as an extraction
+path. Stream members to a fresh private directory per input, checking lengths and the full checksum before
+constructing the normal DataSource. Only an explicit `-relink` entry can select an external replacement.
+Missing or invalid members fail the load even when the original file is available.
+
+SessionFile owns the directory until the reader opens successfully. DataSource then takes ownership,
+closing its RAW reader before removing the directory on destruction. This supports lazy reads after unmount,
+independent windows, source removal and replacing an open archive. Rollback removes both the pending
+directory and any adopted sources. Reject linked saves while any input still uses a private copy.
 
 ### Projection refresh on file reload
 

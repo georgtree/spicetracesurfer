@@ -490,10 +490,12 @@ The target is a source name, calculated trace path, script tab, plot tab or plot
 <section id="session-open">
 <span id="r-symbolqz3a3acmd3a3asession3a3asession20open"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">open</span></code><a class="headerlink" href="#session-open" title="Link to this heading"></a></h3>
 <p>Open an independent session window, keeping the current workspace intact.</p>
-<pre class="literal-block"><strong>session open</strong> <em>?path? ?-relink paths?</em></pre>
+<pre class="literal-block"><strong>session open</strong> <em>?path? ?-relink paths? ?-recover?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Optional archive. Omit for interactive file selection and source recovery.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-recover</span></code></dt><dd><p>Show the recovery dialog for unresolved inputs even with an explicit path.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-relink</span> <span class="pre">paths</span></code></dt><dd><p>Dictionary of source IDs and matching replacement files.</p>
 </dd>
@@ -501,7 +503,7 @@ The target is a source name, calculated trace path, script tab, plot tab or plot
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
 <p class="rubric">Return value</p>
-<p>Absolute archive path, or empty on cancellation.</p>
+<p>Absolute path on success, or empty on cancellation or pending recovery.</p>
 </section>
 <section id="session-path">
 <span id="r-symbolqz3a3acmd3a3asession3a3asession20path"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">path</span></code><a class="headerlink" href="#session-path" title="Link to this heading"></a></h3>
@@ -704,10 +706,12 @@ For a colour field, colors maps supported special values to picker captions.</p>
 <section id="session-save">
 <span id="r-symbolqz3a3acmd3a3asession3a3asession20save"></span><span id="index-34"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">save</span></code><a class="headerlink" href="#session-save" title="Link to this heading"></a></h3>
 <p>Save the complete workspace. An unnamed session prompts for a filename.</p>
-<pre class="literal-block"><strong>session save</strong> <em>?path?</em></pre>
+<pre class="literal-block"><strong>session save</strong> <em>?path? ?-storage linked|snapshot?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Optional destination. A successful save makes this the current archive.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-storage</span> <span class="pre">mode</span></code></dt><dd><p>Use linked files or embed all inputs in a snapshot. Omit to retain the current mode.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
@@ -718,10 +722,12 @@ For a colour field, colors maps supported special values to picker captions.</p>
 <section id="session-saveas">
 <span id="r-symbolqz3a3acmd3a3asession3a3asession20saveas"></span><span id="index-35"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">saveas</span></code><a class="headerlink" href="#session-saveas" title="Link to this heading"></a></h3>
 <p>Choose a new destination even if this session already has an archive.</p>
-<pre class="literal-block"><strong>session saveas</strong> <em>?path?</em></pre>
+<pre class="literal-block"><strong>session saveas</strong> <em>?path? ?-storage linked|snapshot?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Optional destination to use without a chooser.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-storage</span> <span class="pre">mode</span></code></dt><dd><p>Use linked files or embed all inputs in a snapshot. Omit to retain the current mode.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>

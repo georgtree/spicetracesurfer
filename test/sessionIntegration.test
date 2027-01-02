@@ -543,12 +543,15 @@ test sessionFileMenu-1.3 {picker cancellation, corrupt archives and missing sour
     ::app::data open $original
     ::app::session saveas $path
     file rename $original $moved
-    set ::app::picks [list {} $path {} $path $moved]
+    set ::app::picks [list {} $path $path $moved]
     set file .app.mainMenu.file
     set result [list [$file invoke {Open Session...}] [catch {::app::session open $broken}] \
             [catch {::app::session open $path} msg options] [dict get $options -errorcode] \
             [$file invoke {Open Session...}] [expr {[lsort $before] eq [lsort [interp slaves]]}]]
-    lappend result [expr {[$file invoke {Open Session...}] eq $path}]
+    ::app::dialog cancel
+    $file invoke {Open Session...}
+    ::app::dialog locate s1
+    lappend result [expr {[::app::dialog accept] eq $path}]
     foreach i [interp slaves] {
         if {$i ni $before} {
             lappend result [$i eval {::app::evaluate {[trace original.csv value] index 1}}]
@@ -563,6 +566,114 @@ test sessionFileMenu-1.3 {picker cancellation, corrupt archives and missing sour
     unset -nocomplain ::app::picks
     foreach name {broken.sts links.sts relocated.csv original.csv} {removeFile $name}
 } -result {{} 1 1 {SPICETRACESURFER SESSION MISSING s1} {} 1 1 6.0 1 0}
+
+test sessionRecovery-1.1 {resolve mixed inputs, reject changed approvals and keep recovery out of interface replay} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set before [interp slaves]
+    set path [makeFile {} recover.sts]
+    set dir [makeDirectory relocated]
+    set a [makeFile "x,y\n1,2\n2,3" missing.csv]
+    set b [makeFile "x,y\n1,4\n2,5" changed-file.csv]
+    set c [makeFile "x,y\n1,6\n2,7" unchanged.csv]
+    foreach f [list $a $b $c] {::app::data open $f}
+    ::app::evaluate {derive old {2*[trace changed-file.csv y]}}
+    ::app::waveform add {Plot 1} {changed-file.csv y}
+    ::app::waveform add {Plot 1} {calculation old}
+    ::app::session save $path
+    file rename $a $dir
+    makeFile "x,y\n1,8\n2,9" changed-file.csv
+    file copy $b $dir
+} -body {
+    ::app::record start -mode interface
+    ::app::session open $path -recover
+    update
+    set info [::app::dialog info]
+    set result [list [dict get $info type] [dict get $info ready] \
+            [lmap row [dict values [dict get $info rows]] {dict get $row status}]]
+    lappend result [catch {::app::dialog accept}] [catch {::app::session save}] [::app::dialog select s2] \
+            [::app::dialog directory $dir] [dict get [::app::dialog info] rows s2 approved] \
+            [::app::dialog usechanged s2] [::app::dialog usechanged s2 false] [::app::dialog usechanged s2]
+    makeFile "x,y\n1,7\n2,9" changed-file.csv
+    lappend result [catch {::app::dialog accept}] [dict get [::app::dialog info] ready]
+    ::app::dialog usechanged s2
+    lappend result [expr {[::app::dialog accept] eq $path}] [::app::dialog info]
+    update
+    lappend result [::app::record stop]
+    foreach i [interp slaves] {
+        if {$i ni $before} {
+            lappend result [$i eval {::app::evaluate {[trace changed-file.csv y] index 0}}] \
+                    [$i eval {dict get [::app::trace info {calculation old}] stale}] \
+                    [$i eval {::app::waveform list {Plot 1}}]
+            $i eval {::app::session close -force}
+        }
+    }
+    update
+    lappend result [::app::evaluate {[trace changed-file.csv y] index 0}]
+} -cleanup {
+    foreach i [interp slaves] {if {$i ni $before} {interp delete $i}}
+    ::app::cleanup
+    removeDirectory relocated
+    foreach f {recover.sts missing.csv changed-file.csv unchanged.csv} {removeFile $f}
+} -result {recovery 0 {missing changed matched} 1 1 s2 1 0 1 0 1 1 0 1 {} {} 7.0 1 line1 4.0}
+
+test sessionRecovery-1.2 {native controls, wrong file, cancellation and mutation exclusion} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup]
+    set path [makeFile {} retry.sts]
+    set input [makeFile "x,y\n1,2" retry.csv]
+    set other [makeFile "x,y\n1,3" wrong.csv]
+    ::app::data open $input
+    ::app::session save $path
+    file rename $input $input.moved
+    set before [interp slaves]
+} -body {
+    ::app::record start
+    ::app::session open $path -recover
+    set w [grab current .app]
+    set ::app::picker $other
+    $w.form.actions.locate invoke
+    set result [list [dict get [::app::dialog info] rows s1 status] [::app::dialog locate s1 $input.moved] \
+            [dict get [::app::dialog info] ready] [catch {::app::dialog usechanged s1}]]
+    $w.form.buttons.cancel invoke
+    lappend result [::app::dialog info] [::app::record stop] [expr {[lsort $before] eq [lsort [interp slaves]]}] \
+            [catch {::app::dialog directory [pwd]}]
+} -cleanup {
+    ::app::cleanup
+    foreach f {retry.sts retry.csv retry.csv.moved wrong.csv} {removeFile $f}
+} -result {changed matched 1 1 {} {} 1 1}
+
+test sessionRecovery-1.3 {File menu recovery excludes native selection, directory search and cancellation} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup]
+    set ::app::picker [makeFile {} picker-recovery.sts]
+    set dir [makeDirectory moved-files]
+    set a [makeFile "x,y\n1,2" moved1.csv]
+    set b [makeFile "x,y\n1,3" moved2.csv]
+    ::app::data open $a
+    ::app::data open $b
+    ::app::session save $::app::picker
+    file rename $a $dir
+    file rename $b $dir
+    proc [info object namespace $session]::tk_chooseDirectory {args} {return $::dir}
+} -body {
+    ::app::record start -mode interface
+    ::app::menu post main -section File
+    ::app::menu invoke [list {Open Session...}]
+    update
+    set w [grab current .app]
+    $w.form.files selection set s2
+    update
+    $w.form.actions.directory invoke
+    set draft [::app::dialog info]
+    event generate $w <Escape>
+    update
+    list [dict get $draft selected] [dict get $draft ready] [::app::dialog info] [::app::record stop]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory moved-files
+    removeFile picker-recovery.sts
+} -result {s2 1 {} {{menu post main -section File} {menu close}}}
 
 test sessionFileMenu-1.4 {archive controls stay out of interface replay and protect linked inputs} \
         -constraints displayAvailable -setup {
@@ -686,6 +797,45 @@ test sessionFileMenu-1.7 {scripted open rejects changed samples and accepts a ch
     ::app::cleanup
     foreach name {changed.sts old.csv {copy [2].csv}} {removeFile $name}
 } -result {1 {SPICETRACESURFER SESSION CHANGED s1} 1 5.0 1}
+
+test sessionFileMenu-1.8 {snapshot menu, mode retention, offline waveform and cursor restore} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set input [makeFile "time,value\n1,5\n2,6" offline.csv]
+    set path [makeFile {} offline.sts]
+    set archive [::spicetracesurfer::SessionFile new $path]
+    set p {Plot 1}
+} -body {
+    ::app::data open $input
+    set w [::app::waveform add $p {offline.csv value}]
+    set c [::app::cursor add $p -waveform $w -x 1]
+    set ::app::picker {}
+    .app.mainMenu.file invoke {Save Snapshot As...}
+    ::app::session save $path
+    set result [list [dict get [$archive inspect] storage]]
+    set ::app::picker $path
+    .app.mainMenu.file invoke {Save Snapshot As...}
+    ::app::session save
+    lappend result [dict get [$archive inspect] storage]
+    ::app::cleanup
+    removeFile offline.csv
+    ::app::setup false -noconfig -session $path
+    set info [::app::data info offline.csv]
+    set copy [dict get $info filepath]
+    lappend result [expr {[dict get $info snapshotOrigin] eq $input}] [::app::cursor value $p $c y] \
+            [catch {::app::data reload offline.csv}] [catch {::app::session save -storage linked}]
+    ::app::session save
+    lappend result [dict get [$archive inspect] storage]
+    ::app::cleanup
+    lappend result [file exists $copy]
+    ::app::setup false -noconfig -session $path
+    lappend result [::app::cursor value $p $c y]
+} -cleanup {
+    ::app::cleanup
+    $archive destroy
+    removeFile offline.sts
+    removeFile offline.csv
+} -result {linked snapshot 1 5.0 1 1 snapshot 0 5.0}
 
 test sessionPlot-1.1 {tracks, margins, policies, explicit vectors, controls and styles round trip} \
         -constraints displayAvailable -setup {

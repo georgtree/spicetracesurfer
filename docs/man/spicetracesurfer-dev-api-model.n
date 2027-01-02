@@ -17,6 +17,8 @@ spicetracesurfer-dev-api-model \- Data model API
 .br
 \fBDATASOURCEOBJ addTraceOwned\fP \fItrace\fP
 .br
+\fBDATASOURCEOBJ AdoptSnapshot\fP \fIdirectory origin\fP
+.br
 \fBDATASOURCEOBJ beginUse\fP \fIevaluator\fP
 .br
 \fBDATASOURCEOBJ checkIdle\fP
@@ -72,6 +74,8 @@ spicetracesurfer-dev-api-model \- Data model API
 \fBDATASOURCEOBJ sealFileData\fP
 .br
 \fBDATASOURCEOBJ SessionPath\fP
+.br
+\fBDATASOURCEOBJ snapshotOrigin\fP
 .br
 \fBDATASOURCEOBJ StageCsv\fP \fIstageVar\fP
 .br
@@ -161,6 +165,8 @@ spicetracesurfer-dev-api-model \- Data model API
 .br
 \fBEVALUATOROBJ RunCommand\fP \fIcommand arguments\fP
 .br
+\fBEVALUATOROBJ SessionStorage\fP \fI?mode?\fP
+.br
 \fBEVALUATOROBJ trace\fP \fIalias tracename\fP
 .br
 \fBEVALUATOROBJ trace\fP \fIalias plotname tracename\fP
@@ -201,13 +207,15 @@ spicetracesurfer-dev-api-model \- Data model API
 .br
 \fBSESSIONFILEOBJ Calculation\fP \fIdir id trace sources ids\fP
 .br
+\fBSESSIONFILEOBJ Candidate\fP \fIdir sid record relink sign\fP
+.br
 \fBSESSIONFILEOBJ Checksum\fP \fIpath\fP
 .br
 \fBSESSIONFILEOBJ inspect\fP
 .br
 \fBSESSIONFILEOBJ Invalid\fP \fImessage\fP
 .br
-\fBSESSIONFILEOBJ load\fP \fI?-relink paths? ?-changed error|stale?\fP
+\fBSESSIONFILEOBJ load\fP \fI?-relink paths? ?-changed error|stale? ?-approved signatures?\fP
 .br
 \fBSESSIONFILEOBJ Lookup\fP \fItraces id\fP
 .br
@@ -221,6 +229,8 @@ spicetracesurfer-dev-api-model \- Data model API
 .br
 \fBSESSIONFILEOBJ ReadSamples\fP \fIroot id t order source\fP
 .br
+\fBSESSIONFILEOBJ ReadSource\fP \fIroot sid record path\fP
+.br
 \fBSESSIONFILEOBJ Reference\fP \fIids object\fP
 .br
 \fBSESSIONFILEOBJ Relative\fP \fIdirectory path\fP
@@ -231,13 +241,17 @@ spicetracesurfer-dev-api-model \- Data model API
 .br
 \fBSESSIONFILEOBJ RestoreLinks\fP \fIt trace traces sources changed\fP
 .br
-\fBSESSIONFILEOBJ save\fP \fIsubject\fP
+\fBSESSIONFILEOBJ review\fP \fI?relink? ?only?\fP
 .br
-\fBSESSIONFILEOBJ Snapshot\fP \fIdir evaluator ?session?\fP
+\fBSESSIONFILEOBJ save\fP \fIsubject ?-storage linked|snapshot?\fP
 .br
-\fBSESSIONFILEOBJ SourceRecord\fP \fIsource\fP
+\fBSESSIONFILEOBJ Snapshot\fP \fIdir evaluator storage session\fP
+.br
+\fBSESSIONFILEOBJ SourceRecord\fP \fIsource storage dir sid\fP
 .br
 \fBSESSIONFILEOBJ WriteSamples\fP \fIdir id vector\fP
+.br
+\fBSESSIONFILEOBJ WriteSource\fP \fIdir sid path size\fP
 .br
 \fBSessionModel create OBJNAME\fP \fIevaluator sources traces changed ?layout?\fP
 .br
@@ -464,6 +478,9 @@ Registers a trace using its local name and assigns both sides of ownership\&.
 addTraceOwned
 Registers a newly committed trace in a potentially sealed collection\&.
 .TP
+AdoptSnapshot
+Take ownership of a private directory created by the archive reader\&.
+.TP
 beginUse
 Borrows this source for an asynchronous evaluation, preventing reload and deletion\&.
 .TP
@@ -547,6 +564,9 @@ Locks registered metadata and any already loaded file vectors\&.
 .TP
 SessionPath
 Resolve the path actually loaded, even after a working directory change\&.
+.TP
+snapshotOrigin
+Return the original path and timestamp of an embedded input, or empty for a live source\&.
 .TP
 StageCsv
 Parses numeric CSV data in batches into staged column vectors and metadata\&.
@@ -717,6 +737,26 @@ The caller is checked from TclOO call context; an owner name supplied as an argu
 \fBReturn value\fR
 .PP
 No public result\&.
+.PP
+.RS -4n
+\fBAdoptSnapshot\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Take ownership of a private directory created by the archive reader\&.
+.RS 4n
+\fBDATASOURCEOBJ AdoptSnapshot\fP \fIdirectory origin\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+directory
+Local extraction directory, independent of the saved filename\&.
+.TP
+origin
+Original file metadata for display and subsequent snapshots\&.
+.RE
 .PP
 .RS -4n
 \fBbeginUse\fR (::spicetracesurfer::DataSource)
@@ -1304,6 +1344,16 @@ Resolve the path actually loaded, even after a working directory change\&.
 .RE
 .PP
 .RS -4n
+\fBsnapshotOrigin\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Return the original path and timestamp of an embedded input, or empty for a live source\&.
+.RS 4n
+\fBDATASOURCEOBJ snapshotOrigin\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBStageCsv\fR (::spicetracesurfer::DataSource)
 .RE
 .PP
@@ -1697,6 +1747,9 @@ Starts or resumes one coroutine interval from a scheduled event-loop callback\&.
 .TP
 RunCommand
 Runs one predefined operation with checkpoints only at outermost command boundaries\&.
+.TP
+SessionStorage
+Remember the storage policy of a restored model or a successful GUI save\&.
 .TP
 .na
 \fItrace\fP [URL: https:/\:/\:www\&.tcl-lang\&.org/\:man/\:tcl9\&.0/\:TclCmd/\:index\&.html]
@@ -2732,6 +2785,23 @@ External callbacks cannot use this evaluator's commands while its async coroutin
 The operation result; errors propagate after restoring nesting depth\&.
 .PP
 .RS -4n
+\fBSessionStorage\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Remember the storage policy of a restored model or a successful GUI save\&.
+.RS 4n
+\fBEVALUATOROBJ SessionStorage\fP \fI?mode?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+mode
+Optional validated archive storage mode\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
 \fBtrace\fR (::spicetracesurfer::Evaluator)
 .RE
 .PP
@@ -3143,7 +3213,7 @@ Nothing\&.
 \fBSessionFile\fR (::spicetracesurfer)
 .RE
 .PP
-Read and write version 1 linked session archives without Tk\&. An instance remembers a
+Read and write linked and self-contained session archives without Tk\&. An instance remembers a
 normalized filename\&. It opens files only for the duration of an operation\&. A save borrows
 an evaluator or a GUI Session\&. Each load returns a separately owned SessionModel\&.
 .PP
@@ -3155,6 +3225,9 @@ Constructor for the class\&.
 .TP
 Calculation
 Capture sample storage, dependencies and inert provenance for a result\&.
+.TP
+Candidate
+Prefer any exact match over a changed candidate\&.
 .TP
 Checksum
 Compute CRC-32 incrementally without loading the entire file\&.
@@ -3187,6 +3260,9 @@ Temporarily mount an archive to inspect its manifest\&.
 ReadSamples
 Check chunk sizes and checksums while filling a newly allocated vector\&.
 .TP
+ReadSource
+Verify the complete embedded input before handing it to a file reader\&.
+.TP
 Reference
 Convert a live object link to a local trace ID, preserving empty links\&.
 .TP
@@ -3194,13 +3270,16 @@ Relative
 Build a relocatable link, returning empty for different filesystem roots\&.
 .TP
 Resolve
-Locate an explicit replacement or try the relative and original file paths in order\&.
+Recheck each link during restore, including previously approved replacements\&.
 .TP
 Restore
 Build an independent model, rolling back all staged resources on failure\&.
 .TP
 RestoreLinks
 Reconnect axes, versions and projection metadata after all traces exist\&.
+.TP
+review
+Inspect external inputs without creating readers, vectors or a GUI\&.
 .TP
 save
 Save a model or GUI session, replacing the archive only after verification\&.
@@ -3213,6 +3292,9 @@ Capture acquisition settings and check that the original file has not changed\&.
 .TP
 WriteSamples
 Stream binary64 samples into bounded members and return their metadata\&.
+.TP
+WriteSource
+Copy exact file bytes in bounded members without materializing RAW vectors\&.
 .RE
 .PP
 .RS -4n
@@ -3261,6 +3343,35 @@ Source object to archive ID map\&.
 .TP
 ids
 Trace object to archive ID map\&.
+.RE
+.PP
+.RS -4n
+\fBCandidate\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Prefer any exact match over a changed candidate\&.
+.RS 4n
+\fBSESSIONFILEOBJ Candidate\fP \fIdir sid record relink sign\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+dir
+Directory containing the archive\&.
+.TP
+sid
+Archive source ID\&.
+.TP
+record
+Source metadata\&.
+.TP
+relink
+Explicit replacement paths\&.
+.TP
+sign
+Include a path, size and CRC signature for a changed candidate\&.
 .RE
 .PP
 .RS -4n
@@ -3313,12 +3424,15 @@ Reason for rejection\&.
 .PP
 Open an independent model\&. Destroy the returned SessionModel when finished\&.
 .RS 4n
-\fBSESSIONFILEOBJ load\fP \fI?-relink paths? ?-changed error|stale?\fP
+\fBSESSIONFILEOBJ load\fP \fI?-relink paths? ?-changed error|stale? ?-approved signatures?\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
+.TP
+-approved
+Per-source signatures from review, for interactive recovery\&.
 .TP
 -changed
 Reject changed files (error) or mark dependent results stale (stale)\&.
@@ -3450,6 +3564,32 @@ Calculation source whose namespace must outlive the archive handle\&.
 .RE
 .PP
 .RS -4n
+\fBReadSource\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Verify the complete embedded input before handing it to a file reader\&.
+.RS 4n
+\fBSESSIONFILEOBJ ReadSource\fP \fIroot sid record path\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+root
+Mounted archive root\&.
+.TP
+sid
+Validated source ID\&.
+.TP
+record
+Source metadata\&.
+.TP
+path
+Private filename generated locally\&.
+.RE
+.PP
+.RS -4n
 \fBReference\fR (::spicetracesurfer::SessionFile)
 .RE
 .PP
@@ -3493,7 +3633,7 @@ Filename to read\&.
 \fBResolve\fR (::spicetracesurfer::SessionFile)
 .RE
 .PP
-Locate an explicit replacement or try the relative and original file paths in order\&.
+Recheck each link during restore, including previously approved replacements\&.
 .RS 4n
 \fBSESSIONFILEOBJ Resolve\fP \fIdir sid record relink policy\fP
 .br
@@ -3503,19 +3643,19 @@ Locate an explicit replacement or try the relative and original file paths in or
 .RS 4n
 .TP
 dir
-Directory containing the archive\&.
+Archive directory\&.
 .TP
 sid
 Archive source ID\&.
 .TP
 record
-Source metadata\&.
+Saved file metadata\&.
 .TP
 relink
-Replacement paths keyed by source ID\&.
+Explicit paths by ID\&.
 .TP
 policy
-Changed file policy\&.
+Strict, stale or individually approved changes\&.
 .RE
 .PP
 .RS -4n
@@ -3577,12 +3717,36 @@ Sources accepted with modified contents\&.
 .RE
 .PP
 .RS -4n
+\fBreview\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Inspect external inputs without creating readers, vectors or a GUI\&.
+.RS 4n
+\fBSESSIONFILEOBJ review\fP \fI?relink? ?only?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+relink
+Candidate paths by archive source ID\&. Optional, default ""\&.
+.TP
+only
+Optional list of source IDs to recheck\&. Optional, default ""\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Rows keyed by source ID\&. Changed files carry a signature for explicit approval\&.
+.PP
+.RS -4n
 \fBsave\fR (::spicetracesurfer::SessionFile)
 .RE
 .PP
 Save a model or GUI session, replacing the archive only after verification\&.
 .RS 4n
-\fBSESSIONFILEOBJ save\fP \fIsubject\fP
+\fBSESSIONFILEOBJ save\fP \fIsubject ?-storage linked|snapshot?\fP
 .br
 .RE
 .PP
@@ -3591,6 +3755,9 @@ Save a model or GUI session, replacing the archive only after verification\&.
 .TP
 subject
 Borrowed Evaluator or GUI Session\&.
+.TP
+-storage
+Linked or snapshot\&. Defaults to the restored mode, initially linked\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -3603,7 +3770,7 @@ Absolute path to the saved archive\&.
 .PP
 Assign all identities before resolving links, which may contain cycles\&.
 .RS 4n
-\fBSESSIONFILEOBJ Snapshot\fP \fIdir evaluator ?session?\fP
+\fBSESSIONFILEOBJ Snapshot\fP \fIdir evaluator storage session\fP
 .br
 .RE
 .PP
@@ -3616,8 +3783,11 @@ Temporary directory for archive members\&.
 evaluator
 Borrowed evaluator to snapshot\&.
 .TP
+storage
+Whether to link or embed the file sources\&.
+.TP
 session
-Optional GUI owner sharing this trace identity map\&. Optional, default ""\&.
+Optional GUI owner sharing this trace identity map\&.
 .RE
 .PP
 .RS -4n
@@ -3626,7 +3796,7 @@ Optional GUI owner sharing this trace identity map\&. Optional, default ""\&.
 .PP
 Capture acquisition settings and check that the original file has not changed\&.
 .RS 4n
-\fBSESSIONFILEOBJ SourceRecord\fP \fIsource\fP
+\fBSESSIONFILEOBJ SourceRecord\fP \fIsource storage dir sid\fP
 .br
 .RE
 .PP
@@ -3635,6 +3805,15 @@ Capture acquisition settings and check that the original file has not changed\&.
 .TP
 source
 Owning data source\&.
+.TP
+storage
+Linked or snapshot storage policy\&.
+.TP
+dir
+Temporary staging directory\&.
+.TP
+sid
+Generated source ID\&.
 .RE
 .PP
 .RS -4n
@@ -3658,6 +3837,32 @@ Archive trace ID\&.
 .TP
 vector
 Borrowed RBC vector\&.
+.RE
+.PP
+.RS -4n
+\fBWriteSource\fR (::spicetracesurfer::SessionFile)
+.RE
+.PP
+Copy exact file bytes in bounded members without materializing RAW vectors\&.
+.RS 4n
+\fBSESSIONFILEOBJ WriteSource\fP \fIdir sid path size\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+dir
+Temporary staging directory\&.
+.TP
+sid
+Generated source ID\&.
+.TP
+path
+Verified acquisition path\&.
+.TP
+size
+Number of bytes expected\&.
 .RE
 .PP
 .RS -4n

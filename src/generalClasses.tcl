@@ -366,6 +366,21 @@ oo::configurable create ::spicetracesurfer::DataSource {
         # Registered objects and vectors must not be shared between owners.
         # Returns: Nothing.
         my DisposeData
+        # Close the RAW reader before removing its private working copy on Windows.
+        if {[info exists SnapshotDirectory]} {file delete -force $SnapshotDirectory}
+    }
+    variable SnapshotDirectory SnapshotOrigin
+    method AdoptSnapshot {directory origin} {
+        # Take ownership of a private directory created by the archive reader.
+        # directory - Local extraction directory, independent of the saved filename.
+        # origin - Original file metadata for display and subsequent snapshots.
+        set SnapshotDirectory $directory
+        set SnapshotOrigin $origin
+    }
+    method snapshotOrigin {} {
+        # Return the original path and timestamp of an embedded input, or empty for a live source.
+        if {[info exists SnapshotOrigin]} {return $SnapshotOrigin}
+        return
     }
     method CheckMetadataWritable {} {
         # Rejects changes to the acquisition settings of a loaded file source.
@@ -431,6 +446,9 @@ oo::configurable create ::spicetracesurfer::DataSource {
         # Nested reload and source destruction are rejected until staging, commit and cleanup finish.
         # Returns: This DataSource object.
         my checkIdle
+        if {[info exists SnapshotDirectory]} {
+            error {Cannot reload an embedded source. Open the session with -relink to reconnect it to a file.}
+        }
         if {($type ne {file}) || ($filetype ni {raw csv})} {
             return -code error {Reload requires a RAW or CSV file source}
         }
@@ -2209,6 +2227,14 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 }
             }
         }
+    }
+    variable ArchiveStorage
+    method SessionStorage {{mode {}}} {
+        # Remember the storage policy of a restored model or a successful GUI save.
+        # mode - Optional validated archive storage mode.
+        if {$mode ne {}} {set ArchiveStorage $mode}
+        if {[info exists ArchiveStorage]} {return $ArchiveStorage}
+        return linked
     }
     method RestoreDefaultAxis {path} {
         # Restore a previously accepted path even if its trace has since been removed.

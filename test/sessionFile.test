@@ -1,4 +1,4 @@
-# Linked model persistence, without Tk or a Session widget.
+# Linked and snapshot model persistence, without Tk or a Session widget.
 package require tcltest 2
 namespace import ::tcltest::*
 configure {*}$argv
@@ -219,6 +219,24 @@ namespace eval ::filetest {
         }
         exec [info nameofexecutable] $dir/load.tcl $::project $path
     } -cleanup {unset -nocomplain ::ran; cleanup} -result {0 3.0 {[incr ::ran]+2}}
+    test sessionReview-1.1 {review links once per source and pin approvals to the path and file contents} -setup setup -body {
+        $e derive old {[trace input v2]}
+        $archive save $e
+        set sid [dict get [$archive inspect] aliases input]
+        file delete $csv
+        set row [dict get [$archive review] $sid]
+        set result [list [dict get $row status] [expr {[dict get $row path] eq $csv}]]
+        put $csv "0;3\n1;4\n2;6\n"
+        set row [dict get [$archive review] $sid]
+        set approved [dict create $sid [dict get $row signature]]
+        set r [reopen -approved $approved]
+        file copy $csv $dir/other.csv
+        lappend result [dict get $row status] [[[$r configure -resultsource] getTrace old] configure -stale] \
+                [catch {reopen -approved $approved -relink [dict create $sid $dir/other.csv]}]
+        put $csv "0;5\n1;4\n2;6\n"
+        lappend result [catch {reopen -approved $approved}] [catch {reopen -approved $approved -changed stale}]
+    } -cleanup cleanup -result {missing 1 changed 1 1 1 1}
+
     test sessionFile-2.1 {multiple binary members preserve offsets, boundaries and values} -setup setup -body {
         set v [::rbc::vector create #auto -variable {}]
         $v length 1048580
@@ -309,6 +327,125 @@ namespace eval ::filetest {
         set status [catch {$r evaluate [list $model destroy]} message opts]
         list $status [dict get $opts -errorcode] [$r evaluate {[trace input v2] range 0 end}]
     } -cleanup cleanup -result {1 {SPICETRACESURFER EVALUATOR BUSY} {2.0 4.0 6.0}}
+
+    test sessionFile-4.1 {snapshot owns exact CSV bytes, aliases and calculations across offline resaves} -setup setup -body {
+        $e derive gain {2*[trace input v2]}
+        $archive save $e -storage snapshot
+        set data [$archive inspect]
+        set sid [dict get $data aliases input]
+        set record [dict get $data sources $sid]
+        file delete $csv
+        set r [reopen]
+        set source [dict get [$r getSources] input]
+        set copy [$source configure -filepath]
+        set result [list [dict get $data storage] [expr {[dict get [$r getSources] other] eq $source}] \
+                [expr {$copy ne $csv && [file isfile $copy]}] [catch {$source reload}] \
+                [$r evaluate {[trace input v2] range 0 end}] [$r evaluate {[trace out gain] range 0 end}] \
+                [catch {$archive save $r -storage linked}]]
+        $archive save $r
+        lappend result [expr {[dict get [$archive inspect] sources $sid] eq $record}]
+        set again [reopen]
+        set second [[dict get [$again getSources] input] configure -filepath]
+        lappend result [expr {$second ne $copy}] [$again evaluate {[trace input v1] range 0 end}]
+        foreach m $models {$m destroy}
+        set models {}
+        lappend result [file exists [file dirname $copy]] [file exists [file dirname $second]]
+    } -cleanup cleanup -result {snapshot 1 1 1 {2.0 4.0 6.0} {4.0 8.0 12.0} 1 1 1 {0.0 1.0 2.0} 0 0}
+
+    test sessionFile-4.2 {lazy RAW reads survive deletion of the archive and both original files} -setup setup -body {
+        set input [file join $dir {original [1].raw}]
+        file copy [file join $::project test ac_multiplot.raw] $input
+        set raw [::spicetracesurfer::DataSource new ac file -filetype raw -filepath $input]
+        try {
+            $e attach $raw
+            set z [[$raw getRawPlot plot0] getTrace v(1)]
+            $archive save $e -storage snapshot
+            set result [list [$z getLoadedVector]]
+            set expected [[$z getVector] range 0 end]
+        } finally {
+            $raw destroy
+        }
+        file delete $input $csv
+        set r [reopen]
+        $archive destroy
+        file delete $path
+        set raw [dict get [$r getSources] ac]
+        set z [[$raw getRawPlot plot0] getTrace v(1)]
+        lappend result [dict size [$raw getRawPlots]] [$z getLoadedVector] [expr {[[$z getVector] range 0 end] eq $expected}]
+        set copy [$raw configure -filepath]
+        $raw destroy
+        lappend result [file exists $copy]
+    } -cleanup cleanup -result {{} 6 {} 1 0}
+
+    test sessionFile-4.3 {only explicit relink reads an external replacement and allows linked saves} -setup setup -body {
+        $archive save $e -storage snapshot
+        set sid [dict get [$archive inspect] aliases input]
+        file copy $csv $dir/copy.csv
+        put $csv "0;99\n1;88\n2;77\n"
+        set r [reopen]
+        set result [list [$r evaluate {[trace input v2] index 0}] [catch {reopen -relink [dict create $sid $csv]}]]
+        set live [reopen -relink [dict create $sid $dir/copy.csv]]
+        set source [dict get [$live getSources] input]
+        lappend result [$source snapshotOrigin] [catch {$source reload}]
+        $archive save $live -storage linked
+        lappend result [dict get [$archive inspect] storage] [expr {[dict get [$archive inspect] sources $sid path] eq "$dir/copy.csv"}]
+    } -cleanup cleanup -result {2.0 1 {} 0 linked 1}
+
+    test sessionFile-4.4 {reject missing, truncated, corrupted and oversized inputs even with a matching original} -setup setup -body {
+        $archive save $e -storage snapshot
+        set data [$archive inspect]
+        set sid [dict get $data aliases input]
+        set before [inventory]
+        set result {}
+        foreach part {missing short crc size storage} {
+            set bad $data
+            set files [list $dir/meta manifest.tcldict]
+            if {$part eq {size}} {dict set bad sources $sid size 4294967296}
+            if {$part eq {storage}} {dict set bad storage other}
+            if {$part ne {missing}} {
+                put $dir/payload [expr {$part eq {short} ? "0;1\n" : "0;9\n1;4\n2;6\n"}]
+                lappend files $dir/payload sources/$sid-0.bin
+            }
+            put $dir/meta $bad
+            file delete $path
+            zipfs lmkzip $path $files
+            lappend result [catch {$archive load}] [expr {[inventory] eq $before}]
+        }
+        set result
+    } -cleanup cleanup -result {1 1 1 1 1 1 1 1 1 1}
+
+    test sessionFile-4.5 {chunk boundaries preserve original bytes and failed writes preserve the archive} -setup setup -body {
+        # Exercise the last partial member without a large fixture.
+        namespace eval [info object namespace $archive] {set ChunkBytes 5}
+        $archive save $e -storage snapshot
+        set r [reopen]
+        set before [$archive inspect]
+        put $csv "0;999\n"
+        list [$r evaluate {[trace input v2] range 0 end}] [catch {$archive save $e -storage snapshot}] \
+                [catch {$archive save $e -storage unknown}] [expr {$before eq [$archive inspect]}]
+    } -cleanup cleanup -result {{2.0 4.0 6.0} 1 1 1}
+
+    test sessionFile-4.6 {failed second extraction cleans both adopted and pending directories} -setup setup -body {
+        set extra [::spicetracesurfer::DataSource new ac file -filetype raw -filepath [file join $::project test tran.raw]]
+        try {
+            $e attach $extra
+            $archive save $e -storage snapshot
+        } finally {
+            $extra destroy
+        }
+        set ::filetest::pending {}
+        oo::objdefine $archive method ReadSource {root sid record path} {
+            lappend ::filetest::pending [file dirname $path]
+            next $root $sid $record $path
+            if {[llength $::filetest::pending] == 2} {error {simulated failure}}
+        }
+        set before [inventory]
+        list [catch {$archive load} reason] $reason [expr {[inventory] eq $before}] \
+                [lmap path $::filetest::pending {file exists $path}]
+    } -cleanup {
+        unset -nocomplain ::filetest::pending
+        cleanup
+    } -result {1 {simulated failure} 1 {0 0}}
 
     cleanupTests
 }

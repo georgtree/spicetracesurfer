@@ -123,9 +123,11 @@
 <li class="toctree-l3"><a class="reference internal" href="#dialog-cancel"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">cancel</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#dialog-choices"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">choices</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#dialog-clear"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">clear</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-directory"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">directory</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#dialog-draft"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#dialog-filter"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">filter</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#dialog-info"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">info</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-locate"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">locate</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#dialog-remember"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">remember</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#dialog-representation"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representation</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#dialog-representationchoices"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representationchoices</span></code></a></li>
@@ -134,6 +136,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#dialog-select"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">select</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#dialog-selectall"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">selectall</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#dialog-toggle"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">toggle</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#dialog-usechanged"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">usechanged</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#dialog-view"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">view</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#dialog-visible"><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">visible</span></code></a></li>
 </ul>
@@ -197,11 +200,15 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20clear"><span class="std std-ref">clear</span></a></dt><dd><p>Clear visible choices in multiple mode or clear a single selection.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20directory"><span class="std std-ref">directory</span></a></dt><dd><p>Find matching files by basename and checksum in one directory.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20draft"><span class="std std-ref">draft</span></a></dt><dd><p>Read or replace the entire draft without submitting it.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20filter"><span class="std std-ref">filter</span></a></dt><dd><p>Change the selection filter without discarding hidden selections.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20info"><span class="std std-ref">info</span></a></dt><dd><p>Inspect the active application form without changing its grab or focus.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20locate"><span class="std std-ref">locate</span></a></dt><dd><p>Check a candidate file for one source in the recovery dialog.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20remember"><span class="std std-ref">remember</span></a></dt><dd><p>Read or change Remember this choice or Don’t ask again on the active form.</p>
 </dd>
@@ -218,6 +225,8 @@ ensemble.</p>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20selectall"><span class="std std-ref">selectall</span></a></dt><dd><p>Select all visible choices on a multiple-selection form.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20toggle"><span class="std std-ref">toggle</span></a></dt><dd><p>Toggle a choice. Adding a key in single-selection mode replaces the previous one.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20usechanged"><span class="std std-ref">usechanged</span></a></dt><dd><p>Approve or revoke the selected version of a changed file.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3adialog3a3adialog20view"><span class="std std-ref">view</span></a></dt><dd><p>Inspect or scroll the selection list.</p>
 </dd>
@@ -304,8 +313,20 @@ defaults.</p>
 <p class="rubric">Return value</p>
 <p>Remaining selection. Use an empty draft to clear every key.</p>
 </section>
+<section id="dialog-directory">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20directory"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">directory</span></code><a class="headerlink" href="#dialog-directory" title="Link to this heading"></a></h3>
+<p>Find matching files by basename and checksum in one directory.</p>
+<pre class="literal-block"><strong>dialog directory</strong> <em>?path?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Directory to search. Omit to browse.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
+</section>
 <section id="dialog-draft">
-<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20draft"></span><span id="index-9"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span></code><a class="headerlink" href="#dialog-draft" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20draft"></span><span id="index-10"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span></code><a class="headerlink" href="#dialog-draft" title="Link to this heading"></a></h3>
 <p>Read or replace the entire draft without submitting it.</p>
 <pre class="literal-block"><strong>dialog draft</strong> <em>?value?</em></pre>
 <p class="rubric">Parameters</p>
@@ -319,7 +340,7 @@ defaults.</p>
 <p>Entry text, a combobox value or selected keys in display order.</p>
 </section>
 <section id="dialog-filter">
-<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20filter"></span><span id="index-10"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">filter</span></code><a class="headerlink" href="#dialog-filter" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20filter"></span><span id="index-11"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">filter</span></code><a class="headerlink" href="#dialog-filter" title="Link to this heading"></a></h3>
 <p>Change the selection filter without discarding hidden selections.</p>
 <pre class="literal-block"><strong>dialog filter</strong> <em>?pattern?</em></pre>
 <p class="rubric">Parameters</p>
@@ -333,7 +354,7 @@ defaults.</p>
 <p>The current filter.</p>
 </section>
 <section id="dialog-info">
-<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20info"></span><span id="index-11"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">info</span></code><a class="headerlink" href="#dialog-info" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20info"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">info</span></code><a class="headerlink" href="#dialog-info" title="Link to this heading"></a></h3>
 <p>Inspect the active application form without changing its grab or focus.</p>
 <pre class="literal-block"><strong>dialog info</strong></pre>
 <p class="rubric">Description</p>
@@ -342,10 +363,24 @@ defaults.</p>
 <p>An empty dictionary when idle. Otherwise type, title, label, draft, message, oktext and
 canceltext. Colour forms use type color and a literal draft.
 Script forms include targets. Choice forms expose choices and an optional remember flag. List forms include
-multiple and choices.</p>
+multiple and choices. Recovery dialogs report path, rows, selected, ready and message.</p>
+</section>
+<section id="dialog-locate">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20locate"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">locate</span></code><a class="headerlink" href="#dialog-locate" title="Link to this heading"></a></h3>
+<p>Check a candidate file for one source in the recovery dialog.</p>
+<pre class="literal-block"><strong>dialog locate</strong> <em>id ?path?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Saved source ID from dialog info.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Replacement file. Omit to browse.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
 </section>
 <section id="dialog-remember">
-<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20remember"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">remember</span></code><a class="headerlink" href="#dialog-remember" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20remember"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">remember</span></code><a class="headerlink" href="#dialog-remember" title="Link to this heading"></a></h3>
 <p>Read or change Remember this choice or Don’t ask again on the active form.</p>
 <pre class="literal-block"><strong>dialog remember</strong> <em>?value?</em></pre>
 <p class="rubric">Parameters</p>
@@ -359,7 +394,7 @@ multiple and choices.</p>
 <p>Current boolean setting.</p>
 </section>
 <section id="dialog-representation">
-<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20representation"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representation</span></code><a class="headerlink" href="#dialog-representation" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20representation"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representation</span></code><a class="headerlink" href="#dialog-representation" title="Link to this heading"></a></h3>
 <p>Read or set the secondary choice on a single-selection form.</p>
 <pre class="literal-block"><strong>dialog representation</strong> <em>?value?</em></pre>
 <p class="rubric">Parameters</p>
@@ -373,7 +408,7 @@ multiple and choices.</p>
 <p>Current value or empty if disabled.</p>
 </section>
 <section id="dialog-representationchoices">
-<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20representationchoices"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representationchoices</span></code><a class="headerlink" href="#dialog-representationchoices" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20representationchoices"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representationchoices</span></code><a class="headerlink" href="#dialog-representationchoices" title="Link to this heading"></a></h3>
 <p>List matches in the enabled representation dropdown without opening it.</p>
 <pre class="literal-block"><strong>dialog representationchoices</strong></pre>
 <p class="rubric">Description</p>
@@ -382,7 +417,7 @@ multiple and choices.</p>
 <p>Representation values in display order, or an empty list if none match.</p>
 </section>
 <section id="dialog-representationfilter">
-<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20representationfilter"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representationfilter</span></code><a class="headerlink" href="#dialog-representationfilter" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20representationfilter"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">representationfilter</span></code><a class="headerlink" href="#dialog-representationfilter" title="Link to this heading"></a></h3>
 <p>Read or change the enabled representation filter without staging a choice.</p>
 <pre class="literal-block"><strong>dialog representationfilter</strong> <em>?pattern?</em></pre>
 <p class="rubric">Parameters</p>
@@ -396,7 +431,7 @@ multiple and choices.</p>
 <p>The current pattern, independent of the main selection filter.</p>
 </section>
 <section id="dialog-see">
-<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20see"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">see</span></code><a class="headerlink" href="#dialog-see" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20see"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">see</span></code><a class="headerlink" href="#dialog-see" title="Link to this heading"></a></h3>
 <p>Scroll to a visible choice without activating it.</p>
 <pre class="literal-block"><strong>dialog see</strong> <em>key</em></pre>
 <p class="rubric">Parameters</p>
@@ -408,7 +443,7 @@ multiple and choices.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="dialog-select">
-<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20select"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">select</span></code><a class="headerlink" href="#dialog-select" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20select"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">select</span></code><a class="headerlink" href="#dialog-select" title="Link to this heading"></a></h3>
 <p>Replace the selection with one choice.</p>
 <pre class="literal-block"><strong>dialog select</strong> <em>key</em></pre>
 <p class="rubric">Parameters</p>
@@ -422,7 +457,7 @@ multiple and choices.</p>
 <p>A combobox value or a one-item list containing the selected key.</p>
 </section>
 <section id="dialog-selectall">
-<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20selectall"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">selectall</span></code><a class="headerlink" href="#dialog-selectall" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20selectall"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">selectall</span></code><a class="headerlink" href="#dialog-selectall" title="Link to this heading"></a></h3>
 <p>Select all visible choices on a multiple-selection form.</p>
 <pre class="literal-block"><strong>dialog selectall</strong></pre>
 <p class="rubric">Description</p>
@@ -431,7 +466,7 @@ multiple and choices.</p>
 <p>Selected keys in display order, including hidden selections.</p>
 </section>
 <section id="dialog-toggle">
-<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20toggle"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">toggle</span></code><a class="headerlink" href="#dialog-toggle" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20toggle"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">toggle</span></code><a class="headerlink" href="#dialog-toggle" title="Link to this heading"></a></h3>
 <p>Toggle a choice. Adding a key in single-selection mode replaces the previous one.</p>
 <pre class="literal-block"><strong>dialog toggle</strong> <em>key</em></pre>
 <p class="rubric">Parameters</p>
@@ -444,8 +479,22 @@ multiple and choices.</p>
 <p class="rubric">Return value</p>
 <p>Selected keys in display order.</p>
 </section>
+<section id="dialog-usechanged">
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20usechanged"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">usechanged</span></code><a class="headerlink" href="#dialog-usechanged" title="Link to this heading"></a></h3>
+<p>Approve or revoke the selected version of a changed file.</p>
+<pre class="literal-block"><strong>dialog usechanged</strong> <em>id ?enabled?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Saved source ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">enabled</span></code></dt><dd><p>Boolean approval, default true.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">control</span></code>.</p>
+</section>
 <section id="dialog-view">
-<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20view"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">view</span></code><a class="headerlink" href="#dialog-view" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20view"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">view</span></code><a class="headerlink" href="#dialog-view" title="Link to this heading"></a></h3>
 <p>Inspect or scroll the selection list.</p>
 <pre class="literal-block"><strong>dialog view</strong> <em>axis ?moveto fraction|scroll count units|pages?</em></pre>
 <p class="rubric">Parameters</p>
@@ -463,7 +512,7 @@ multiple and choices.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
 <section id="dialog-visible">
-<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20visible"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">visible</span></code><a class="headerlink" href="#dialog-visible" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3adialog3a3adialog20visible"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">visible</span></code><a class="headerlink" href="#dialog-visible" title="Link to this heading"></a></h3>
 <p>Read the filtered subset of dialog choices.</p>
 <pre class="literal-block"><strong>dialog visible</strong></pre>
 <p class="rubric">Description</p>

@@ -304,3 +304,40 @@ A failed callback leaves the draft and grab intact. The OK button reports the er
 the caller. Both display the same inline message. In mutation mode only successful underlying operations such as `trace axis` and `axis
 rename` enter the recording. For new selection forms, supply public keys and keep object references in the callback. The
 dialog owns the live draft and the session needs no copy.
+
+### Recovering session sources
+
+Use `session open archive.sts -recover` to request the same recovery form as File → Open Session.
+If all files match, the session opens immediately. When recovery is needed, the command returns with a
+local grab. A running script can inspect the draft and act on it without driving a native file chooser.
+
+| Command | Result |
+| --- | --- |
+| `dialog info` | The recovery draft has `type recovery`, archive `path`, `rows`, `selected`, `ready` and `message` |
+| `dialog select id` | Select a row by archive source ID |
+| `dialog locate id ?path?` | Check one file and return its status. Omit the path to browse |
+| `dialog directory ?path?` | Return the number of newly matched inputs in the directory. Omit the path to browse |
+| `dialog usechanged id ?enabled?` | Approve the current candidate or pass false to revoke approval |
+| `dialog accept` | Recheck and open in a new window, returning the archive path on success |
+| `dialog cancel` | Discard the pending open and release the grab |
+
+Each row gives the source `name`, `original` path, candidate `path`, `status` (matched, missing or changed)
+and an `approved` flag. A changed row stays changed after approval. A different path or different bytes require
+a fresh decision. The following example accepts exact matches and leaves any remaining decisions to the user.
+
+```tcl
+session open analysis.sts -recover
+if {[dict getdef [dialog info] type {}] eq "recovery"} {
+    dialog directory ./simulations
+    if {[dict get [dialog info] ready]} {
+        dialog accept
+    } else {
+        dict for {id row} [dict get [dialog info] rows] {
+            puts [list $id [dict get $row name] [dict get $row status]]
+        }
+    }
+}
+```
+
+On a rejected submission, `dialog accept` raises an error and `dialog info` reports the message.
+Finish or cancel recovery before starting another session file operation in the same window.

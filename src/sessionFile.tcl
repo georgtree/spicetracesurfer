@@ -4,7 +4,7 @@ oo::class create ::spicetracesurfer::SessionFile {
         # Describe the archive interface for Ruff.
         return {
             preamble {
-                Read and write version 1 linked session archives without Tk. An instance remembers a
+                Read and write linked and self-contained session archives without Tk. An instance remembers a
                 normalized filename. It opens files only for the duration of an operation. A save borrows
                 an evaluator or a GUI Session. Each load returns a separately owned SessionModel.
             }
@@ -23,20 +23,29 @@ oo::class create ::spicetracesurfer::SessionFile {
         # Return the absolute archive filename.
         return $Path
     }
-    method save {subject} {
+    method save {subject args} {
         # Save a model or GUI session, replacing the archive only after verification.
         # subject - Borrowed Evaluator or GUI Session.
+        # -storage - linked or snapshot. Defaults to the restored mode, initially linked.
+        # Synopsis: subject ?-storage linked|snapshot?
         # Returns: Absolute path to the saved archive.
+        set options [argparse -inline {
+            {-storage= -enum {linked snapshot}}
+        }]
         if {[file isdirectory $Path]} {error "Expected a session filename"}
         set dir [file tempdir [file join [file dirname $Path] sts]]
         try {
             file mkdir [file join $dir vectors]
             if {[info object isa typeof $subject ::spicetracesurfer::gui::Session]} {
                 set evaluator [namespace inscope [info object namespace $subject] {my SessionEvaluator}]
-                set manifest [my Snapshot $dir $evaluator $subject]
+                set session $subject
             } else {
-                set manifest [my Snapshot $dir $subject]
+                set evaluator $subject
+                set session {}
             }
+            if {![info object isa typeof $evaluator ::spicetracesurfer::Evaluator]} {error "Expected an Evaluator"}
+            set storage [dict getdef $options storage [namespace inscope [info object namespace $evaluator] {my SessionStorage}]]
+            set manifest [my Snapshot $dir $evaluator $storage $session]
             set bytes [encoding convertto utf-8 $manifest]
             if {[string length $bytes] > $ManifestLimit} {error "Session manifest too large"}
             set ch [open [file join $dir manifest.tcldict] wb]
@@ -47,8 +56,10 @@ oo::class create ::spicetracesurfer::SessionFile {
             }
             set archive [file join $dir output.sts]
             set files [list [file join $dir manifest.tcldict] manifest.tcldict]
-            foreach member [glob -nocomplain -directory [file join $dir vectors] *.bin] {
-                lappend files $member vectors/[file tail $member]
+            foreach group {vectors sources} {
+                foreach member [glob -nocomplain -directory [file join $dir $group] *.bin] {
+                    lappend files $member $group/[file tail $member]
+                }
             }
             # zipfs writes classic ZIP. Leave room for member headers and the central directory.
             set budget 0
@@ -72,10 +83,12 @@ oo::class create ::spicetracesurfer::SessionFile {
         # Open an independent model. Destroy the returned SessionModel when finished.
         # -relink - Dictionary of replacement filenames keyed by saved source ID.
         # -changed - Reject changed files (error) or mark dependent results stale (stale).
-        # Synopsis: ?-relink paths? ?-changed error|stale?
+        # -approved - Per-source signatures from review, for interactive recovery.
+        # Synopsis: ?-relink paths? ?-changed error|stale? ?-approved signatures?
         set options [argparse -inline {
             {-relink= -default {}}
             {-changed= -enum {error stale} -default error}
+            {-approved= -type dict -default {}}
         }]
         set root [zipfs mount $Path /sts-[pid]-[info object creationid [self]]]
         try {
@@ -83,17 +96,23 @@ oo::class create ::spicetracesurfer::SessionFile {
             dict for {sid replacement} [dict get $options relink] {
                 if {[dict get $data sources $sid type] ne {file}} {error "Expected a linked file ID"}
             }
-            return [my Restore $root [file dirname $Path] $data [dict get $options relink] [dict get $options changed]]
+            set policy [dict get $options changed]
+            if {[dict size [dict get $options approved]]} {
+                if {$policy ne {error}} {error "Cannot combine -approved and -changed stale"}
+                set policy [dict create approved [dict get $options approved]]
+            }
+            return [my Restore $root [file dirname $Path] $data [dict get $options relink] $policy]
         } finally {
             zipfs unmount $root
         }
     }
-    method Snapshot {dir evaluator {session {}}} {
+    method Snapshot {dir evaluator storage session} {
         # Assign all identities before resolving links, which may contain cycles.
         # dir - Temporary directory for archive members.
         # evaluator - Borrowed evaluator to snapshot.
+        # storage - Whether to link or embed the file sources.
         # session - Optional GUI owner sharing this trace identity map.
-        if {![info object isa typeof $evaluator ::spicetracesurfer::Evaluator]} {error "Expected an Evaluator"}
+        if {$storage eq {snapshot}} {file mkdir [file join $dir sources]}
         namespace inscope [info object namespace $evaluator] {my CheckIdle save}
         set sources {}
         set ids {}
@@ -106,7 +125,7 @@ oo::class create ::spicetracesurfer::SessionFile {
             if {![dict exists $sources $source]} {
                 set sid s[dict size $sources]
                 dict set sources $source $sid
-                dict set entries $sid [my SourceRecord $source]
+                dict set entries $sid [my SourceRecord $source $storage $dir $sid]
                 set owners [dict create {} $source]
                 dict for {key plot} [$source getRawPlots] {
                     dict set owners $key $plot
@@ -142,7 +161,7 @@ oo::class create ::spicetracesurfer::SessionFile {
             }
             dict set traces $id $t
         }
-        set manifest [dict create format SpiceTraceSurfer version 1 storage linked byteorder $::tcl_platform(byteOrder)\
+        set manifest [dict create format SpiceTraceSurfer version 1 storage $storage byteorder $::tcl_platform(byteOrder)\
                 sources $entries aliases $aliases resultalias [$evaluator configure -resultalias]\
                 defaultaxis [$evaluator configure -defaultaxis] plots $plots traces $traces]
         if {$session ne {}} {
@@ -150,9 +169,12 @@ oo::class create ::spicetracesurfer::SessionFile {
         }
         return $manifest
     }
-    method SourceRecord {source} {
+    method SourceRecord {source storage dir sid} {
         # Capture acquisition settings and check that the original file has not changed.
         # source - Owning data source.
+        # storage - Linked or snapshot storage policy.
+        # dir - Temporary staging directory.
+        # sid - Generated source ID.
         $source checkIdle
         set type [$source configure -type]
         set record [dict create name [$source configure -name] type $type]
@@ -162,12 +184,22 @@ oo::class create ::spicetracesurfer::SessionFile {
         }
         set ns [info object namespace $source]
         set path [namespace inscope $ns {my SessionPath}]
-        if {$path eq $Path} {error "Cannot replace a linked source with a session"}
-        dict set record path $path
-        dict set record relative [my Relative [file dirname $Path] $path]
+        set origin [$source snapshotOrigin]
+        if {$path eq $Path || [dict getdef $origin path {}] eq $Path} {
+            error "Cannot replace a linked source with a session"
+        }
         dict set record size [file size $path]
-        dict set record mtime [file mtime $path]
-        dict set record crc [my Checksum $path]
+        if {$storage eq {snapshot}} {
+            dict set record path [dict getdef $origin path $path]
+            dict set record mtime [dict getdef $origin mtime [file mtime $path]]
+            dict set record crc [my WriteSource $dir $sid $path [dict get $record size]]
+        } else {
+            if {$origin ne {}} {error "Cannot link an embedded source. Reopen with -relink first."}
+            dict set record path $path
+            dict set record relative [my Relative [file dirname $Path] $path]
+            dict set record mtime [file mtime $path]
+            dict set record crc [my Checksum $path]
+        }
         namespace inscope $ns {my SessionPath}
         set format [$source configure -filetype]
         dict set record filetype $format
@@ -175,6 +207,57 @@ oo::class create ::spicetracesurfer::SessionFile {
             dict set record $key [$source configure -$key]
         }
         return $record
+    }
+    method WriteSource {dir sid path size} {
+        # Copy exact file bytes in bounded members without materializing RAW vectors.
+        # dir - Temporary staging directory.
+        # sid - Generated source ID.
+        # path - Verified acquisition path.
+        # size - Number of bytes expected.
+        if {$size >= 0xffffffff} {error "Session exceeds classic ZIP limits"}
+        set input [open $path rb]
+        try {
+            set crc 0
+            for {set part 0} {$size > 0} {incr part} {
+                set n [expr {min($ChunkBytes, $size)}]
+                set bytes [read $input $n]
+                if {[string length $bytes] != $n} {error "Short read for source $sid"}
+                set crc [zlib crc32 $bytes $crc]
+                set output [open [file join $dir sources $sid-$part.bin] wb]
+                try {puts -nonewline $output $bytes} finally {close $output}
+                incr size -$n
+            }
+            if {[read $input 1] ne {}} {error "Source $sid grew while saving"}
+            return $crc
+        } finally {
+            close $input
+        }
+    }
+    method ReadSource {root sid record path} {
+        # Verify the complete embedded input before handing it to a file reader.
+        # root - Mounted archive root.
+        # sid - Validated source ID.
+        # record - Source metadata.
+        # path - Private filename generated locally.
+        set output [open $path wb]
+        try {
+            set size [dict get $record size]
+            set crc 0
+            for {set part 0} {$size > 0} {incr part} {
+                set member [file join $root sources $sid-$part.bin]
+                set n [expr {min($ChunkBytes, $size)}]
+                if {![file isfile $member] || [file size $member] != $n} {my Invalid "source size for $sid"}
+                set input [open $member rb]
+                try {set bytes [read $input $n]} finally {close $input}
+                if {[string length $bytes] != $n} {my Invalid "short source member for $sid"}
+                set crc [zlib crc32 $bytes $crc]
+                puts -nonewline $output $bytes
+                incr size -$n
+            }
+            if {$crc ne [dict get $record crc]} {my Invalid "source checksum for $sid"}
+        } finally {
+            close $output
+        }
     }
     method Relative {directory path} {
         # Build a relocatable link, returning empty for different filesystem roots.
@@ -270,9 +353,10 @@ oo::class create ::spicetracesurfer::SessionFile {
         } finally {
             close $ch
         }
-        foreach {key value} {format SpiceTraceSurfer version 1 storage linked} {
+        foreach {key value} {format SpiceTraceSurfer version 1} {
             if {[dict getdef $data $key {}] ne $value} {my Invalid "unsupported $key"}
         }
+        if {[dict getdef $data storage {}] ni {linked snapshot}} {my Invalid "unsupported storage"}
         if {[dict get $data byteorder] ni {littleEndian bigEndian}} {my Invalid "byte order"}
         foreach {field prefix} {sources s traces t} {
             dict for {id record} [dict get $data $field] {
@@ -287,6 +371,15 @@ oo::class create ::spicetracesurfer::SessionFile {
         }
         if {[dict size $attached] != [dict size [dict get $data sources]]} {my Invalid "unattached source"}
         set total 0
+        if {[dict get $data storage] eq {snapshot}} {
+            dict for {sid record} [dict get $data sources] {
+                if {[dict get $record type] ne {file}} {continue}
+                set size [dict get $record size]
+                if {![string is wideinteger -strict $size] || $size < 0 || [incr total $size] >= 0xffffffff} {
+                    my Invalid "source size for $sid"
+                }
+            }
+        }
         dict for {id t} [dict get $data traces] {
             set source [dict get $data sources [dict get $t source]]
             if {[dict get $source type] eq {calculation}} {
@@ -300,13 +393,29 @@ oo::class create ::spicetracesurfer::SessionFile {
         if {[dict get $data sources $result type] ne {calculation}} {my Invalid "result source"}
         return $data
     }
-    method Resolve {dir sid record relink policy} {
-        # Locate an explicit replacement or try the relative and original file paths in order.
+    method review {{relink {}} {only {}}} {
+        # Inspect external inputs without creating readers, vectors or a GUI.
+        # relink - Candidate paths by archive source ID.
+        # only - Optional list of source IDs to recheck.
+        # Returns: Rows keyed by source ID. Changed files carry a signature for explicit approval.
+        set data [my inspect]
+        set rows {}
+        dict for {sid record} [dict get $data sources] {
+            if {[dict get $record type] ne {file} || ($only ne {} && $sid ni $only)} {continue}
+            if {[dict get $data storage] eq {snapshot} && ![dict exists $relink $sid]} {continue}
+            lassign [my Candidate [file dirname $Path] $sid $record $relink true] path status signature
+            dict set rows $sid [dict create name [dict get $record name] original [dict get $record path] \
+                    path $path status $status signature $signature]
+        }
+        return $rows
+    }
+    method Candidate {dir sid record relink sign} {
+        # Prefer any exact match over a changed candidate.
         # dir - Directory containing the archive.
         # sid - Archive source ID.
         # record - Source metadata.
-        # relink - Replacement paths keyed by source ID.
-        # policy - Changed file policy.
+        # relink - Explicit replacement paths.
+        # sign - Include a path, size and CRC signature for a changed candidate.
         set candidates {}
         if {[dict exists $relink $sid]} {
             lappend candidates [dict get $relink $sid]
@@ -321,18 +430,40 @@ oo::class create ::spicetracesurfer::SessionFile {
         set checked {}
         foreach path $candidates {
             set path [file normalize $path]
-            if {$path in $checked || ![file isfile $path]} {continue}
+            if {$path in $checked} {continue}
             lappend checked $path
-            if {[file size $path] == [dict get $record size] && [my Checksum $path] == [dict get $record crc]} {
-                return [list $path 0]
+            if {![file isfile $path] || ![file readable $path]} {continue}
+            set size [file size $path]
+            set crc {}
+            if {$size == [dict get $record size]} {
+                set crc [my Checksum $path]
+                if {$crc == [dict get $record crc]} {return [list $path matched]}
             }
-            if {$changed eq {}} {set changed $path}
+            if {$changed eq {}} {set changed [list $path $size $crc]}
         }
-        if {$changed eq {}} {
+        if {$changed eq {}} {return [list [lindex $checked 0] missing]}
+        lassign $changed path size crc
+        if {!$sign} {return [list $path changed]}
+        if {$crc eq {}} {set crc [my Checksum $path]}
+        return [list $path changed [list $path $size $crc]]
+    }
+    method Resolve {dir sid record relink policy} {
+        # Recheck each link during restore, including previously approved replacements.
+        # dir - Archive directory.
+        # sid - Archive source ID.
+        # record - Saved file metadata.
+        # relink - Explicit paths by ID.
+        # policy - Strict, stale or individually approved changes.
+        set sign [expr {$policy ni {error stale} && [dict exists $policy approved $sid]}]
+        lassign [my Candidate $dir $sid $record $relink $sign] path status signature
+        if {$status eq {matched}} {return [list $path 0]}
+        if {$status eq {missing}} {
             return -code error -errorcode [list SPICETRACESURFER SESSION MISSING $sid] "Missing source $sid: [dict get $record path]"
         }
-        if {$policy eq {stale}} {return [list $changed 1]}
-        return -code error -errorcode [list SPICETRACESURFER SESSION CHANGED $sid] "Changed source $sid: $changed"
+        if {$policy eq {stale} || ($sign && [dict get $policy approved $sid] eq $signature)} {
+            return [list $path 1]
+        }
+        return -code error -errorcode [list SPICETRACESURFER SESSION CHANGED $sid] "Changed source $sid: $path"
     }
     method Restore {root dir data relink policy} {
         # Build an independent model, rolling back all staged resources on failure.
@@ -345,14 +476,24 @@ oo::class create ::spicetracesurfer::SessionFile {
         set changed {}
         set traces {}
         set evaluator {}
+        set working {}
+        set storage [dict get $data storage]
         try {
             dict for {sid record} [dict get $data sources] {
                 set type [dict get $record type]
                 set options {}
                 if {$type eq {file}} {
-                    lassign [my Resolve $dir $sid $record $relink $policy] path modified
                     set format [dict get $record filetype]
                     if {$format ni {raw csv}} {my Invalid "file type"}
+                    if {$storage eq {snapshot} && ![dict exists $relink $sid]} {
+                        # Original names are metadata only. Never extract to a path from the archive.
+                        set working [file tempdir]
+                        set path [file join $working source.$format]
+                        my ReadSource $root $sid $record $path
+                        set modified 0
+                    } else {
+                        lassign [my Resolve $dir $sid $record $relink $policy] path modified
+                    }
                     lappend options -filepath $path -filetype $format
                     foreach key [expr {$format eq {csv} ? $CsvOptions : {dialect}}] {
                         lappend options -$key [dict get $record $key]
@@ -362,6 +503,11 @@ oo::class create ::spicetracesurfer::SessionFile {
                 }
                 set source [::spicetracesurfer::DataSource new [dict get $record name] $type {*}$options]
                 dict set sources $sid $source
+                if {$working ne {}} {
+                    set origin [dict create path [dict get $record path] mtime [dict get $record mtime]]
+                    namespace inscope [info object namespace $source] [list my AdoptSnapshot $working $origin]
+                    set working {}
+                }
                 if {$type eq {file} && $modified} {lappend changed $sid}
                 dict for {key meta} [dict getdef $data plots $sid {}] {
                     set plot [$source getRawPlot $key]
@@ -407,11 +553,14 @@ oo::class create ::spicetracesurfer::SessionFile {
                 if {$name ne $alias} {$evaluator attach [dict get $sources $sid] -name $name}
             }
             namespace inscope [info object namespace $evaluator] [list my RestoreDefaultAxis [dict get $data defaultaxis]]
+            namespace inscope [info object namespace $evaluator] [list my SessionStorage $storage]
             return [::spicetracesurfer::SessionModel new $evaluator $sources $traces $changed [dict getdef $data layout {}]]
         } on error {message options} {
             if {$evaluator ne {}} {$evaluator destroy}
             dict for {sid source} $sources {$source destroy}
             return -options $options $message
+        } finally {
+            if {$working ne {}} {file delete -force $working}
         }
     }
     method NewResult {root id t source order} {

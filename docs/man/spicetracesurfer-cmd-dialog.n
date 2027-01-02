@@ -23,11 +23,15 @@ spicetracesurfer-cmd-dialog \- Dialog commands
 .br
 \fBdialog clear\fP
 .br
+\fBdialog directory\fP \fI?path?\fP
+.br
 \fBdialog draft\fP \fI?value?\fP
 .br
 \fBdialog filter\fP \fI?pattern?\fP
 .br
 \fBdialog info\fP
+.br
+\fBdialog locate\fP \fIid ?path?\fP
 .br
 \fBdialog remember\fP \fI?value?\fP
 .br
@@ -44,6 +48,8 @@ spicetracesurfer-cmd-dialog \- Dialog commands
 \fBdialog selectall\fP
 .br
 \fBdialog toggle\fP \fIkey\fP
+.br
+\fBdialog usechanged\fP \fIid ?enabled?\fP
 .br
 \fBdialog view\fP \fIaxis ?moveto fraction|scroll count units|pages?\fP
 .br
@@ -94,6 +100,9 @@ List available choices on the current selection form\&.
 \fIclear\fP
 Clear visible choices in multiple mode or clear a single selection\&.
 .TP
+\fIdirectory\fP
+Find matching files by basename and checksum in one directory\&.
+.TP
 \fIdraft\fP
 Read or replace the entire draft without submitting it\&.
 .TP
@@ -102,6 +111,9 @@ Change the selection filter without discarding hidden selections\&.
 .TP
 \fIinfo\fP
 Inspect the active application form without changing its grab or focus\&.
+.TP
+\fIlocate\fP
+Check a candidate file for one source in the recovery dialog\&.
 .TP
 \fIremember\fP
 Read or change Remember this choice or Don't ask again on the active form\&.
@@ -126,6 +138,9 @@ Select all visible choices on a multiple-selection form\&.
 .TP
 \fItoggle\fP
 Toggle a choice\&. Adding a key in single-selection mode replaces the previous one\&.
+.TP
+\fIusechanged\fP
+Approve or revoke the selected version of a changed file\&.
 .TP
 \fIview\fP
 Inspect or scroll the selection list\&.
@@ -286,6 +301,27 @@ Command kind: interface\&.
 Remaining selection\&. Use an empty draft to clear every key\&.
 .PP
 .RS -4n
+\fBdialog directory\fR
+.RE
+.PP
+Find matching files by basename and checksum in one directory\&.
+.RS 4n
+\fBdialog directory\fP \fI?path?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Directory to search\&. Omit to browse\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
+.PP
+.RS -4n
 \fBdialog draft\fR
 .RE
 .PP
@@ -354,7 +390,31 @@ Command kind: query\&.
 An empty dictionary when idle\&. Otherwise type, title, label, draft, message, oktext and
 canceltext\&. Colour forms use type color and a literal draft\&.
 Script forms include targets\&. Choice forms expose choices and an optional remember flag\&. List forms include
-multiple and choices\&.
+multiple and choices\&. Recovery dialogs report path, rows, selected, ready and message\&.
+.PP
+.RS -4n
+\fBdialog locate\fR
+.RE
+.PP
+Check a candidate file for one source in the recovery dialog\&.
+.RS 4n
+\fBdialog locate\fP \fIid ?path?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Saved source ID from dialog info\&.
+.TP
+path
+Replacement file\&. Omit to browse\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
 .PP
 .RS -4n
 \fBdialog remember\fR
@@ -537,6 +597,30 @@ Command kind: interface\&.
 \fBReturn value\fR
 .PP
 Selected keys in display order\&.
+.PP
+.RS -4n
+\fBdialog usechanged\fR
+.RE
+.PP
+Approve or revoke the selected version of a changed file\&.
+.RS 4n
+\fBdialog usechanged\fP \fIid ?enabled?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Saved source ID\&.
+.TP
+enabled
+Boolean approval, default true\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: control\&.
 .PP
 .RS -4n
 \fBdialog view\fR

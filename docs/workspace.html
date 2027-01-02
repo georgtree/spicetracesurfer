@@ -52,6 +52,8 @@
 <li class="toctree-l2"><a class="reference internal" href="#main-toolbar">Main toolbar</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#keyboard-focus">Keyboard focus</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#saving-and-opening-sessions">Saving and opening sessions</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#recovering-missing-or-changed-files">Recovering missing or changed files</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#working-with-snapshots">Working with snapshots</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#console-and-startup">Console and startup</a></li>
 </ul>
 </li>
@@ -397,8 +399,9 @@ across floating windows. Queries always report actual focus, even while a reques
 </section>
 <section id="saving-and-opening-sessions">
 <span id="r-guide-workspace-saving-and-opening-sessions"></span><span id="r-3a3aguide3a3aworkspaceqzsaving20and20opening20sessions"></span><h2>Saving and opening sessions<a class="headerlink" href="#saving-and-opening-sessions" title="Link to this heading"></a></h2>
-<p>Use the main <strong>File</strong> menu to save your workspace in a linked <code class="docutils literal notranslate"><span class="pre">.sts</span></code> archive. Keep the original RAW
-and CSV files. The archive stores links to these inputs and includes the samples of calculated traces.</p>
+<p>Use the main <strong>File</strong> menu to save your workspace in a <code class="docutils literal notranslate"><span class="pre">.sts</span></code> archive. New sessions use <strong>linked</strong> storage.
+Keep the original RAW and CSV files with a linked archive. Choose <strong>Save Snapshot As…</strong> for a self-contained
+copy that you can move to another machine on its own. Both modes include calculated samples and workspace state.</p>
 <table class="docutils align-default">
 <colgroup>
 <col style="width: 25.0%" />
@@ -427,7 +430,12 @@ and CSV files. The archive stores links to these inputs and includes the samples
 <tr class="row-even"><td><p>Save Session As…</p></td>
 <td><p>Ctrl+Shift+S</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">saveas</span></code></p></td>
-<td><p>Choose a destination and use it for subsequent saves</p></td>
+<td><p>Choose a new destination in the current storage mode</p></td>
+</tr>
+<tr class="row-odd"><td><p>Save Snapshot As…</p></td>
+<td></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">saveas</span> <span class="pre">-storage</span> <span class="pre">snapshot</span></code></p></td>
+<td><p>Embed all RAW and CSV files and make this the current archive</p></td>
 </tr>
 </tbody>
 </table>
@@ -440,17 +448,46 @@ You can close either window independently. Each window has its own console, eval
 The windows share the process, working directory and preferences location. Use <strong>File → Close session</strong>
 to close one workspace. Tcl’s <code class="docutils literal notranslate"><span class="pre">exit</span></code> terminates the entire application. If two windows use the same
 archive, saving from either one replaces that file. Use Save Session As to keep separate versions.</p>
-<p>If a linked file is missing or changed, Open Session asks you to locate a copy of the original.
-The copy must pass the archive’s size and checksum checks. Cancel to abandon opening. After successful
-recovery, save in the new window to remember the updated links.</p>
+<section id="recovering-missing-or-changed-files">
+<span id="r-guide-workspace-recovering-missing-or-changed-files"></span><span id="r-3a3aguide3a3aworkspaceqzrecovering20missing20or20changed20files"></span><h3>Recovering missing or changed files<a class="headerlink" href="#recovering-missing-or-changed-files" title="Link to this heading"></a></h3>
+<p>If Open Session cannot resolve a linked input, <strong>Recover session sources</strong> shows all external inputs together.
+Select a row to see the original and candidate paths. A <strong>Matched</strong> file passed the size and checksum checks.</p>
+<ul class="simple">
+<li><p><strong>Locate file…</strong> chooses a replacement for one row. It may have a different name.</p></li>
+<li><p><strong>Locate directory…</strong> checks original filenames in one folder. It accepts exact matches only and leaves other rows for individual review. It does not search subdirectories.</p></li>
+<li><p><strong>Use changed file</strong> approves the selected version of a changed input. <strong>Revoke approval</strong> undoes that choice. Dependent calculations retain their previous samples and become stale. Their waveforms are removed.</p></li>
+</ul>
+<p><strong>Open Session</strong> becomes available when all rows are matched or approved. The reader checks the files again
+and requires compatible analyses and trace metadata. If opening fails, correct the problem in the same dialog.
+Cancel, Escape or closing the dialog leaves the original window untouched. After successful recovery, save
+in the new window to remember the replacements.</p>
+</section>
+<section id="working-with-snapshots">
+<span id="r-guide-workspace-working-with-snapshots"></span><span id="r-3a3aguide3a3aworkspaceqzworking20with20snapshots"></span><h3>Working with snapshots<a class="headerlink" href="#working-with-snapshots" title="Link to this heading"></a></h3>
+<p>A snapshot includes every source file in full, even unused RAW analyses and unplotted columns. Review the data
+and original file paths before sharing. Allow disk space for temporary copies as well as the archive. The total
+uncompressed data and ZIP overhead must fit below 4 GiB. Reload changed inputs before saving.</p>
+<p>Saving a snapshot leaves the running workspace connected to its current sources. Subsequent <strong>Save Session</strong>
+and <strong>Save Session As…</strong> keep snapshot storage. Cancelling a save or encountering an error leaves both the
+current path and storage mode unchanged.</p>
+<p>Opening a snapshot uses its embedded data even if the originals have changed or disappeared. Each window owns
+private working files until the source is removed or the window closes. RAW traces still load on demand.
+The source tooltip shows the original location. In <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">info</span></code>, <code class="docutils literal notranslate"><span class="pre">snapshotOrigin</span></code> gives that location and
+<code class="docutils literal notranslate"><span class="pre">filepath</span></code> identifies the temporary working copy. Avoid using a temporary path in scripts.</p>
+<p><strong>Reload source</strong> is disabled for an embedded input. To reconnect it, explicitly open the snapshot with
+<code class="docutils literal notranslate"><span class="pre">-relink</span></code> and a matching file. Other inputs stay embedded. Once all inputs are external, you can save a
+linked archive with <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">saveas</span> <span class="pre">analysis.sts</span> <span class="pre">-storage</span> <span class="pre">linked</span></code>.</p>
+</section>
 <section id="console-and-startup">
 <span id="r-guide-workspace-console-and-startup"></span><span id="r-3a3aguide3a3aworkspaceqzconsole20and20startup"></span><h3>Console and startup<a class="headerlink" href="#console-and-startup" title="Link to this heading"></a></h3>
 <p>Give a filename to bypass the chooser. Explicit save paths can overwrite existing files without a
 prompt. File commands return the absolute path on success and an empty string on cancellation.
 Opening by filename raises an error for an unresolved source. Supply matching replacements with
-<code class="docutils literal notranslate"><span class="pre">-relink</span></code> using the source IDs reported by the error or by <code class="docutils literal notranslate"><span class="pre">SessionFile</span> <span class="pre">inspect</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">-relink</span></code> using the source IDs reported by the error or by <code class="docutils literal notranslate"><span class="pre">SessionFile</span> <span class="pre">inspect</span></code>. To allow interactive
+recovery with a filename, use <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">open</span> <span class="pre">analysis.sts</span> <span class="pre">-recover</span></code>. A pending dialog returns an empty
+string immediately. See the automation chapter for the recovery commands.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">session</span><span class="w"> </span>save<span class="w"> </span>analysis.sts
-<span class="nv">session</span><span class="w"> </span>saveas<span class="w"> </span>comparison.sts
+<span class="nv">session</span><span class="w"> </span>saveas<span class="w"> </span>comparison.sts<span class="w"> </span><span class="o">-</span>storage<span class="w"> </span>snapshot
 <span class="nv">session</span><span class="w"> </span>path
 <span class="nv">session</span><span class="w"> </span>open<span class="w"> </span>analysis.sts
 </pre></div>
@@ -459,7 +496,7 @@ Opening by filename raises an error for an unresolved source. Supply matching re
 The same <code class="docutils literal notranslate"><span class="pre">-relink</span></code> option is available with <code class="docutils literal notranslate"><span class="pre">launchGui</span> <span class="pre">-session</span></code>. Opening or saving a session is a control
 operation and is omitted from action recordings.</p>
 <p>From the Tcl interpreter that launched the GUI, you can also pass the Session object directly to
-SessionFile. This lower-level snapshot leaves the main menu’s save destination unchanged.</p>
+SessionFile. This lower-level save leaves the main menu’s destination and storage mode unchanged.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nb">package</span><span class="w"> </span>require<span class="w"> </span>spicetracesurfer
 <span class="k">set</span><span class="w"> </span>session<span class="w"> </span><span class="k">[</span><span class="o">::</span><span class="nv">spicetracesurfer</span><span class="o">::</span>launchGui<span class="k">]</span>
 
@@ -541,7 +578,7 @@ changed or disappeared, its archived text opens as a scratch document. Use Save 
 The recording buffer and mode are preserved. Recording always resumes in the stopped state, and a previously
 open Recording tab remains read-only. Scripts and recorded commands are never executed during restoration.
 An archive can contain unsaved script text, measurement scripts and recorded commands. Review these before sharing it.</p>
-<p>Keep linked RAW and CSV files with the archive. Saving just an Evaluator creates a model-only archive, which
+<p>Saving just an Evaluator creates a model-only archive, which
 opens with the default workspace. The theme and other global preferences come from the current installation.</p>
 <hr class="docutils" />
 <p class="centered">

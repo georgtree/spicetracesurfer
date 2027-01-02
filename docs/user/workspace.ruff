@@ -136,14 +136,16 @@ across floating windows. Queries always report actual focus, even while a reques
 
 ## Saving and opening sessions
 
-Use the main **File** menu to save your workspace in a linked `.sts` archive. Keep the original RAW
-and CSV files. The archive stores links to these inputs and includes the samples of calculated traces.
+Use the main **File** menu to save your workspace in a `.sts` archive. New sessions use **linked** storage.
+Keep the original RAW and CSV files with a linked archive. Choose **Save Snapshot As...** for a self-contained
+copy that you can move to another machine on its own. Both modes include calculated samples and workspace state.
 
 | Main File menu | Shortcut | Console | Behaviour |
 | --- | --- | --- | --- |
 | Open Session... | Ctrl+O | `session open` | Choose an archive and open it in a new window |
 | Save Session | Ctrl+S | `session save` | Save to the current archive, asking for a filename the first time |
-| Save Session As... | Ctrl+Shift+S | `session saveas` | Choose a destination and use it for subsequent saves |
+| Save Session As... | Ctrl+Shift+S | `session saveas` | Choose a new destination in the current storage mode |
+| Save Snapshot As... | | `session saveas -storage snapshot` | Embed all RAW and CSV files and make this the current archive |
 
 The main window shortcuts leave text editing and TkCon search bindings alone. In the script editor,
 Ctrl+S saves the script. Saving the session includes unsaved buffers without marking their scripts saved.
@@ -156,20 +158,53 @@ The windows share the process, working directory and preferences location. Use *
 to close one workspace. Tcl's `exit` terminates the entire application. If two windows use the same
 archive, saving from either one replaces that file. Use Save Session As to keep separate versions.
 
-If a linked file is missing or changed, Open Session asks you to locate a copy of the original.
-The copy must pass the archive's size and checksum checks. Cancel to abandon opening. After successful
-recovery, save in the new window to remember the updated links.
+### Recovering missing or changed files
+
+If Open Session cannot resolve a linked input, **Recover session sources** shows all external inputs together.
+Select a row to see the original and candidate paths. A **Matched** file passed the size and checksum checks.
+
+* **Locate file...** chooses a replacement for one row. It may have a different name.
+* **Locate directory...** checks original filenames in one folder. It accepts exact matches only and leaves
+  other rows for individual review. It does not search subdirectories.
+* **Use changed file** approves the selected version of a changed input. **Revoke approval** undoes that choice.
+  Dependent calculations retain their previous samples and become stale. Their waveforms are removed.
+
+**Open Session** becomes available when all rows are matched or approved. The reader checks the files again
+and requires compatible analyses and trace metadata. If opening fails, correct the problem in the same dialog.
+Cancel, Escape or closing the dialog leaves the original window untouched. After successful recovery, save
+in the new window to remember the replacements.
+
+### Working with snapshots
+
+A snapshot includes every source file in full, even unused RAW analyses and unplotted columns. Review the data
+and original file paths before sharing. Allow disk space for temporary copies as well as the archive. The total
+uncompressed data and ZIP overhead must fit below 4 GiB. Reload changed inputs before saving.
+
+Saving a snapshot leaves the running workspace connected to its current sources. Subsequent **Save Session**
+and **Save Session As...** keep snapshot storage. Cancelling a save or encountering an error leaves both the
+current path and storage mode unchanged.
+
+Opening a snapshot uses its embedded data even if the originals have changed or disappeared. Each window owns
+private working files until the source is removed or the window closes. RAW traces still load on demand.
+The source tooltip shows the original location. In `data info`, `snapshotOrigin` gives that location and
+`filepath` identifies the temporary working copy. Avoid using a temporary path in scripts.
+
+**Reload source** is disabled for an embedded input. To reconnect it, explicitly open the snapshot with
+`-relink` and a matching file. Other inputs stay embedded. Once all inputs are external, you can save a
+linked archive with `session saveas analysis.sts -storage linked`.
 
 ### Console and startup
 
 Give a filename to bypass the chooser. Explicit save paths can overwrite existing files without a
 prompt. File commands return the absolute path on success and an empty string on cancellation.
 Opening by filename raises an error for an unresolved source. Supply matching replacements with
-`-relink` using the source IDs reported by the error or by `SessionFile inspect`.
+`-relink` using the source IDs reported by the error or by `SessionFile inspect`. To allow interactive
+recovery with a filename, use `session open analysis.sts -recover`. A pending dialog returns an empty
+string immediately. See the automation chapter for the recovery commands.
 
 ```tcl
 session save analysis.sts
-session saveas comparison.sts
+session saveas comparison.sts -storage snapshot
 session path
 session open analysis.sts
 ```
@@ -179,7 +214,7 @@ The same `-relink` option is available with `launchGui -session`. Opening or sav
 operation and is omitted from action recordings.
 
 From the Tcl interpreter that launched the GUI, you can also pass the Session object directly to
-SessionFile. This lower-level snapshot leaves the main menu's save destination unchanged.
+SessionFile. This lower-level save leaves the main menu's destination and storage mode unchanged.
 
 ```tcl
 package require spicetracesurfer
@@ -258,5 +293,5 @@ The recording buffer and mode are preserved. Recording always resumes in the sto
 open Recording tab remains read-only. Scripts and recorded commands are never executed during restoration.
 An archive can contain unsaved script text, measurement scripts and recorded commands. Review these before sharing it.
 
-Keep linked RAW and CSV files with the archive. Saving just an Evaluator creates a model-only archive, which
+Saving just an Evaluator creates a model-only archive, which
 opens with the default workspace. The theme and other global preferences come from the current installation.

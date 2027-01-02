@@ -231,6 +231,8 @@ unloaded old traces may no longer be readable. Already loaded vectors remain usa
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3adatasource3a3aaddtraceowned"><span class="std std-ref">addTraceOwned</span></a></dt><dd><p>Registers a newly committed trace in a potentially sealed collection.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3adatasource3a3aadoptsnapshot"><span class="std std-ref">AdoptSnapshot</span></a></dt><dd><p>Take ownership of a private directory created by the archive reader.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3adatasource3a3abeginuse"><span class="std std-ref">beginUse</span></a></dt><dd><p>Borrows this source for an asynchronous evaluation, preventing reload and deletion.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3adatasource3a3acheckidle"><span class="std std-ref">checkIdle</span></a></dt><dd><p>Check whether the source can be reloaded or destroyed before changing dependent widgets.</p>
@@ -286,6 +288,8 @@ unloaded old traces may no longer be readable. Already loaded vectors remain usa
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3adatasource3a3asealfiledata"><span class="std std-ref">sealFileData</span></a></dt><dd><p>Locks registered metadata and any already loaded file vectors.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3adatasource3a3asessionpath"><span class="std std-ref">SessionPath</span></a></dt><dd><p>Resolve the path actually loaded, even after a working directory change.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3adatasource3a3asnapshotorigin"><span class="std std-ref">snapshotOrigin</span></a></dt><dd><p>Return the original path and timestamp of an embedded input, or empty for a live source.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3adatasource3a3astagecsv"><span class="std std-ref">StageCsv</span></a></dt><dd><p>Parses numeric CSV data in batches into staged column vectors and metadata.</p>
 </dd>
@@ -392,8 +396,20 @@ The caller is checked from TclOO call context; an owner name supplied as an argu
 <p class="rubric">Return value</p>
 <p>No public result.</p>
 </section>
+<section id="adoptsnapshot">
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3aadoptsnapshot"></span><span id="index-9"></span><span id="index-8"></span><h4><code class="docutils literal notranslate"><span class="pre">AdoptSnapshot</span></code><a class="headerlink" href="#adoptsnapshot" title="Link to this heading"></a></h4>
+<p>Take ownership of a private directory created by the archive reader.</p>
+<pre class="literal-block"><strong>DATASOURCEOBJ AdoptSnapshot</strong> <em>directory origin</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">directory</span></code></dt><dd><p>Local extraction directory, independent of the saved filename.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">origin</span></code></dt><dd><p>Original file metadata for display and subsequent snapshots.</p>
+</dd>
+</dl>
+</section>
 <section id="beginuse">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3abeginuse"></span><span id="index-9"></span><span id="index-8"></span><h4><code class="docutils literal notranslate"><span class="pre">beginUse</span></code><a class="headerlink" href="#beginuse" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3abeginuse"></span><span id="index-11"></span><span id="index-10"></span><h4><code class="docutils literal notranslate"><span class="pre">beginUse</span></code><a class="headerlink" href="#beginuse" title="Link to this heading"></a></h4>
 <p>Borrows this source for an asynchronous evaluation, preventing reload and deletion.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ beginUse</strong> <em>evaluator</em></pre>
 <p class="rubric">Parameters</p>
@@ -407,35 +423,35 @@ The caller is checked from TclOO call context; an owner name supplied as an argu
 <p>Nothing.</p>
 </section>
 <section id="checkidle">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3acheckidle"></span><span id="index-11"></span><span id="index-10"></span><h4><code class="docutils literal notranslate"><span class="pre">checkIdle</span></code><a class="headerlink" href="#checkidle" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3acheckidle"></span><span id="index-13"></span><span id="index-12"></span><h4><code class="docutils literal notranslate"><span class="pre">checkIdle</span></code><a class="headerlink" href="#checkidle" title="Link to this heading"></a></h4>
 <p>Check whether the source can be reloaded or destroyed before changing dependent widgets.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ checkIdle</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing when idle. Raises the same busy error as <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3adatasource3a3adestroy"><span class="std std-ref">destroy</span></a> during reload or evaluation.</p>
 </section>
 <section id="checkmetadatawritable">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3acheckmetadatawritable"></span><span id="index-12"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckMetadataWritable</span></code><a class="headerlink" href="#checkmetadatawritable" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3acheckmetadatawritable"></span><span id="index-14"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckMetadataWritable</span></code><a class="headerlink" href="#checkmetadatawritable" title="Link to this heading"></a></h4>
 <p>Rejects changes to the acquisition settings of a loaded file source.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ CheckMetadataWritable</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing on success; an error when metadata is locked.</p>
 </section>
 <section id="checknotinuse">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3achecknotinuse"></span><span id="index-14"></span><span id="index-13"></span><h4><code class="docutils literal notranslate"><span class="pre">checkNotInUse</span></code><a class="headerlink" href="#checknotinuse" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3achecknotinuse"></span><span id="index-16"></span><span id="index-15"></span><h4><code class="docutils literal notranslate"><span class="pre">checkNotInUse</span></code><a class="headerlink" href="#checknotinuse" title="Link to this heading"></a></h4>
 <p>Rejects destructive operations while asynchronous evaluators borrow this source.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ checkNotInUse</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing when unused; a structured busy error otherwise.</p>
 </section>
 <section id="checknotreloading">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3achecknotreloading"></span><span id="index-16"></span><span id="index-15"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckNotReloading</span></code><a class="headerlink" href="#checknotreloading" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3achecknotreloading"></span><span id="index-18"></span><span id="index-17"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckNotReloading</span></code><a class="headerlink" href="#checknotreloading" title="Link to this heading"></a></h4>
 <p>Rejects reentrant reload and destruction while replacement data is being prepared or committed.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ CheckNotReloading</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing when idle; a structured busy error during reload, including staging cleanup.</p>
 </section>
 <section id="checkrawunchanged">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3acheckrawunchanged"></span><span id="index-18"></span><span id="index-17"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckRawUnchanged</span></code><a class="headerlink" href="#checkrawunchanged" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3acheckrawunchanged"></span><span id="index-20"></span><span id="index-19"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckRawUnchanged</span></code><a class="headerlink" href="#checkrawunchanged" title="Link to this heading"></a></h4>
 <p>Rejects further lazy reads after a detected change to the RAW file.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ CheckRawUnchanged</strong></pre>
 <p class="rubric">Description</p>
@@ -444,7 +460,7 @@ The caller is checked from TclOO call context; an owner name supplied as an argu
 <p>Nothing on success; an error if the path is missing or its signature differs.</p>
 </section>
 <section id="commitstage">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3acommitstage"></span><span id="index-20"></span><span id="index-19"></span><h4><code class="docutils literal notranslate"><span class="pre">CommitStage</span></code><a class="headerlink" href="#commitstage" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3acommitstage"></span><span id="index-22"></span><span id="index-21"></span><h4><code class="docutils literal notranslate"><span class="pre">CommitStage</span></code><a class="headerlink" href="#commitstage" title="Link to this heading"></a></h4>
 <p>Updates owned objects from prepared metadata and vectors without reading samples.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ CommitStage</strong> <em>stageVar</em></pre>
 <p class="rubric">Parameters</p>
@@ -459,14 +475,14 @@ are destroyed. Copy/allocation errors propagate without rollback of earlier upda
 <p>Nothing. The caller must dispose the remaining stage in a finally block.</p>
 </section>
 <section id="destroy">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3adestroy"></span><span id="index-21"></span><h4><code class="docutils literal notranslate"><span class="pre">destroy</span></code><a class="headerlink" href="#destroy" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3adestroy"></span><span id="index-23"></span><h4><code class="docutils literal notranslate"><span class="pre">destroy</span></code><a class="headerlink" href="#destroy" title="Link to this heading"></a></h4>
 <p>Destroys the source and its owned data when no reload is active.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ destroy</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing. Reentrant destruction during reload is rejected before cleanup starts.</p>
 </section>
 <section id="detectcsvdelimiter">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3adetectcsvdelimiter"></span><span id="index-23"></span><span id="index-22"></span><h4><code class="docutils literal notranslate"><span class="pre">DetectCsvDelimiter</span></code><a class="headerlink" href="#detectcsvdelimiter" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3adetectcsvdelimiter"></span><span id="index-25"></span><span id="index-24"></span><h4><code class="docutils literal notranslate"><span class="pre">DetectCsvDelimiter</span></code><a class="headerlink" href="#detectcsvdelimiter" title="Link to this heading"></a></h4>
 <p>Only offer separators that actually split the first records. Otherwise sniff
 can prefer a consistently absent separator when a quoted field contains a comma.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ DetectCsvDelimiter</strong> <em>channel</em></pre>
@@ -477,7 +493,7 @@ can prefer a consistently absent separator when a quoted field contains a comma.
 </dl>
 </section>
 <section id="disposedata">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3adisposedata"></span><span id="index-25"></span><span id="index-24"></span><h4><code class="docutils literal notranslate"><span class="pre">DisposeData</span></code><a class="headerlink" href="#disposedata" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3adisposedata"></span><span id="index-27"></span><span id="index-26"></span><h4><code class="docutils literal notranslate"><span class="pre">DisposeData</span></code><a class="headerlink" href="#disposedata" title="Link to this heading"></a></h4>
 <p>Releases owned payload objects and the RAW reader, including partial loads.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ DisposeData</strong></pre>
 <p class="rubric">Description</p>
@@ -486,7 +502,7 @@ can prefer a consistently absent separator when a quoted field contains a comma.
 <p>Nothing.</p>
 </section>
 <section id="disposestage">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3adisposestage"></span><span id="index-27"></span><span id="index-26"></span><h4><code class="docutils literal notranslate"><span class="pre">DisposeStage</span></code><a class="headerlink" href="#disposestage" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3adisposestage"></span><span id="index-29"></span><span id="index-28"></span><h4><code class="docutils literal notranslate"><span class="pre">DisposeStage</span></code><a class="headerlink" href="#disposestage" title="Link to this heading"></a></h4>
 <p>Releases resources still owned by a staging dictionary.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ DisposeStage</strong> <em>stage</em></pre>
 <p class="rubric">Parameters</p>
@@ -501,7 +517,7 @@ when transferring it to the source. Safe for partial loads and after partial com
 <p>Nothing.</p>
 </section>
 <section id="enduse">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3aenduse"></span><span id="index-29"></span><span id="index-28"></span><h4><code class="docutils literal notranslate"><span class="pre">endUse</span></code><a class="headerlink" href="#enduse" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3aenduse"></span><span id="index-31"></span><span id="index-30"></span><h4><code class="docutils literal notranslate"><span class="pre">endUse</span></code><a class="headerlink" href="#enduse" title="Link to this heading"></a></h4>
 <p>Releases an evaluator’s borrow after completion or cancellation.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ endUse</strong> <em>evaluator</em></pre>
 <p class="rubric">Parameters</p>
@@ -513,14 +529,14 @@ when transferring it to the source. Safe for partial loads and after partial com
 <p>Nothing. Repeated release is harmless.</p>
 </section>
 <section id="fileversion">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3afileversion"></span><span id="index-31"></span><span id="index-30"></span><h4><code class="docutils literal notranslate"><span class="pre">fileVersion</span></code><a class="headerlink" href="#fileversion" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3afileversion"></span><span id="index-33"></span><span id="index-32"></span><h4><code class="docutils literal notranslate"><span class="pre">fileVersion</span></code><a class="headerlink" href="#fileversion" title="Link to this heading"></a></h4>
 <p>Identify this source and its most recent successful load, independently of its name.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ fileVersion</strong></pre>
 <p class="rubric">Return value</p>
 <p>An opaque token for comparing a saved input with the current source.</p>
 </section>
 <section id="getrawplot">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3agetrawplot"></span><span id="index-33"></span><span id="index-32"></span><h4><code class="docutils literal notranslate"><span class="pre">getRawPlot</span></code><a class="headerlink" href="#getrawplot" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3agetrawplot"></span><span id="index-35"></span><span id="index-34"></span><h4><code class="docutils literal notranslate"><span class="pre">getRawPlot</span></code><a class="headerlink" href="#getrawplot" title="Link to this heading"></a></h4>
 <p>Looks up a registered RAW plot.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ getRawPlot</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -534,7 +550,7 @@ when transferring it to the source. Safe for partial loads and after partial com
 <p>The RawPlot object command.</p>
 </section>
 <section id="getrawplots">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3agetrawplots"></span><span id="index-35"></span><span id="index-34"></span><h4><code class="docutils literal notranslate"><span class="pre">getRawPlots</span></code><a class="headerlink" href="#getrawplots" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3agetrawplots"></span><span id="index-37"></span><span id="index-36"></span><h4><code class="docutils literal notranslate"><span class="pre">getRawPlots</span></code><a class="headerlink" href="#getrawplots" title="Link to this heading"></a></h4>
 <p>Returns the registered RAW plot dictionary.
 Dictionary mapping local plot names to RawPlot objects.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ getRawPlots</strong></pre>
@@ -545,7 +561,7 @@ Dictionary mapping local plot names to RawPlot objects.</p>
 Dictionary mapping local plot names to RawPlot objects.</p>
 </section>
 <section id="gettrace">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3agettrace"></span><span id="index-36"></span><h4><code class="docutils literal notranslate"><span class="pre">getTrace</span></code><a class="headerlink" href="#gettrace" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3agettrace"></span><span id="index-38"></span><h4><code class="docutils literal notranslate"><span class="pre">getTrace</span></code><a class="headerlink" href="#gettrace" title="Link to this heading"></a></h4>
 <p>Looks up a directly owned trace.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ getTrace</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -559,7 +575,7 @@ Dictionary mapping local plot names to RawPlot objects.</p>
 <p>The Trace object command.</p>
 </section>
 <section id="gettraces">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3agettraces"></span><span id="index-37"></span><h4><code class="docutils literal notranslate"><span class="pre">getTraces</span></code><a class="headerlink" href="#gettraces" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3agettraces"></span><span id="index-39"></span><h4><code class="docutils literal notranslate"><span class="pre">getTraces</span></code><a class="headerlink" href="#gettraces" title="Link to this heading"></a></h4>
 <p>Returns directly registered traces without loading vectors.
 Dictionary mapping local trace names to Trace objects.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ getTraces</strong></pre>
@@ -568,7 +584,7 @@ Dictionary mapping local trace names to Trace objects.</p>
 Dictionary mapping local trace names to Trace objects.</p>
 </section>
 <section id="mergetraces">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3amergetraces"></span><span id="index-39"></span><span id="index-38"></span><h4><code class="docutils literal notranslate"><span class="pre">MergeTraces</span></code><a class="headerlink" href="#mergetraces" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3amergetraces"></span><span id="index-41"></span><span id="index-40"></span><h4><code class="docutils literal notranslate"><span class="pre">MergeTraces</span></code><a class="headerlink" href="#mergetraces" title="Link to this heading"></a></h4>
 <p>Commits staged trace records into an existing source or plot.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ MergeTraces</strong> <em>owner incoming</em></pre>
 <p class="rubric">Parameters</p>
@@ -585,7 +601,7 @@ created trace is cleaned up if its initialization fails. Removed names are dispo
 <p>Nothing. Commit errors propagate and do not roll back earlier updates.</p>
 </section>
 <section id="newstage">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3anewstage"></span><span id="index-41"></span><span id="index-40"></span><h4><code class="docutils literal notranslate"><span class="pre">NewStage</span></code><a class="headerlink" href="#newstage" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3anewstage"></span><span id="index-43"></span><span id="index-42"></span><h4><code class="docutils literal notranslate"><span class="pre">NewStage</span></code><a class="headerlink" href="#newstage" title="Link to this heading"></a></h4>
 <p>Allocates a private staging dictionary and a namespace for temporary vector commands.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ NewStage</strong></pre>
 <p class="rubric">Description</p>
@@ -596,7 +612,7 @@ No DataSource, RawPlot or Trace objects are created. The caller must use Dispose
 <p>A staging dictionary with namespace, traces, plots and reader fields.</p>
 </section>
 <section id="rawsignature">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3arawsignature"></span><span id="index-43"></span><span id="index-42"></span><h4><code class="docutils literal notranslate"><span class="pre">RawSignature</span></code><a class="headerlink" href="#rawsignature" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3arawsignature"></span><span id="index-45"></span><span id="index-44"></span><h4><code class="docutils literal notranslate"><span class="pre">RawSignature</span></code><a class="headerlink" href="#rawsignature" title="Link to this heading"></a></h4>
 <p>Reads inexpensive filesystem metadata for a RAW or CSV path.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ RawSignature</strong> <em>?path?</em></pre>
 <p class="rubric">Parameters</p>
@@ -611,7 +627,7 @@ dependent and timestamps may have coarse resolution; this is not a content finge
 <p>A list of available identity, size and timestamp fields; errors if the path is unavailable.</p>
 </section>
 <section id="readrawvector">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3areadrawvector"></span><span id="index-45"></span><span id="index-44"></span><h4><code class="docutils literal notranslate"><span class="pre">readRawVector</span></code><a class="headerlink" href="#readrawvector" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3areadrawvector"></span><span id="index-47"></span><span id="index-46"></span><h4><code class="docutils literal notranslate"><span class="pre">readRawVector</span></code><a class="headerlink" href="#readrawvector" title="Link to this heading"></a></h4>
 <p>Reads one RAW variable into a named RBC vector.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ readRawVector</strong> <em>plot name namespace</em></pre>
 <p class="rubric">Parameters</p>
@@ -631,7 +647,7 @@ before and after reading; a detected change discards the new vector and requires
 <p>The RBC vector name returned by the RAW reader.</p>
 </section>
 <section id="registertrace">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3aregistertrace"></span><span id="index-46"></span><h4><code class="docutils literal notranslate"><span class="pre">RegisterTrace</span></code><a class="headerlink" href="#registertrace" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3aregistertrace"></span><span id="index-48"></span><h4><code class="docutils literal notranslate"><span class="pre">RegisterTrace</span></code><a class="headerlink" href="#registertrace" title="Link to this heading"></a></h4>
 <p>Validates collection membership and asks the trace to accept this owner.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ RegisterTrace</strong> <em>trace internal</em></pre>
 <p class="rubric">Parameters</p>
@@ -648,7 +664,7 @@ processing occur between accepting ownership and inserting the dictionary entry.
 <p>No public result.</p>
 </section>
 <section id="reload">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3areload"></span><span id="index-48"></span><span id="index-47"></span><h4><code class="docutils literal notranslate"><span class="pre">reload</span></code><a class="headerlink" href="#reload" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3areload"></span><span id="index-50"></span><span id="index-49"></span><h4><code class="docutils literal notranslate"><span class="pre">reload</span></code><a class="headerlink" href="#reload" title="Link to this heading"></a></h4>
 <p>Stages replacement data before updating the source’s owned objects.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ reload</strong></pre>
 <p class="rubric">Description</p>
@@ -667,7 +683,7 @@ Nested reload and source destruction are rejected until staging, commit and clea
 <p>This DataSource object.</p>
 </section>
 <section id="removetrace">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3aremovetrace"></span><span id="index-50"></span><span id="index-49"></span><h4><code class="docutils literal notranslate"><span class="pre">removeTrace</span></code><a class="headerlink" href="#removetrace" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3aremovetrace"></span><span id="index-52"></span><span id="index-51"></span><h4><code class="docutils literal notranslate"><span class="pre">removeTrace</span></code><a class="headerlink" href="#removetrace" title="Link to this heading"></a></h4>
 <p>Remove one directly owned calculation trace and release its vector.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ removeTrace</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -681,7 +697,7 @@ Nested reload and source destruction are rejected until staging, commit and clea
 <p>An empty string. Unknown names raise a lookup error.</p>
 </section>
 <section id="removetraceowned">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3aremovetraceowned"></span><span id="index-51"></span><h4><code class="docutils literal notranslate"><span class="pre">removeTraceOwned</span></code><a class="headerlink" href="#removetraceowned" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3aremovetraceowned"></span><span id="index-53"></span><h4><code class="docutils literal notranslate"><span class="pre">removeTraceOwned</span></code><a class="headerlink" href="#removetraceowned" title="Link to this heading"></a></h4>
 <p>Removes and destroys a registered trace on behalf of the source.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ removeTraceOwned</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -695,7 +711,7 @@ Nested reload and source destruction are rejected until staging, commit and clea
 <p>Nothing.</p>
 </section>
 <section id="renametrace">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3arenametrace"></span><span id="index-53"></span><span id="index-52"></span><h4><code class="docutils literal notranslate"><span class="pre">renameTrace</span></code><a class="headerlink" href="#renametrace" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3arenametrace"></span><span id="index-55"></span><span id="index-54"></span><h4><code class="docutils literal notranslate"><span class="pre">renameTrace</span></code><a class="headerlink" href="#renametrace" title="Link to this heading"></a></h4>
 <p>Rename a directly owned calculation without changing its position or vector.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ renameTrace</strong> <em>old new</em></pre>
 <p class="rubric">Parameters</p>
@@ -709,19 +725,24 @@ Nested reload and source destruction are rejected until staging, commit and clea
 <p>The accepted name.</p>
 </section>
 <section id="sealfiledata">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3asealfiledata"></span><span id="index-54"></span><h4><code class="docutils literal notranslate"><span class="pre">sealFileData</span></code><a class="headerlink" href="#sealfiledata" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3asealfiledata"></span><span id="index-56"></span><h4><code class="docutils literal notranslate"><span class="pre">sealFileData</span></code><a class="headerlink" href="#sealfiledata" title="Link to this heading"></a></h4>
 <p>Locks registered metadata and any already loaded file vectors.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ sealFileData</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing.</p>
 </section>
 <section id="sessionpath">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3asessionpath"></span><span id="index-55"></span><h4><code class="docutils literal notranslate"><span class="pre">SessionPath</span></code><a class="headerlink" href="#sessionpath" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3asessionpath"></span><span id="index-57"></span><h4><code class="docutils literal notranslate"><span class="pre">SessionPath</span></code><a class="headerlink" href="#sessionpath" title="Link to this heading"></a></h4>
 <p>Resolve the path actually loaded, even after a working directory change.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ SessionPath</strong></pre>
 </section>
+<section id="snapshotorigin">
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3asnapshotorigin"></span><span id="index-59"></span><span id="index-58"></span><h4><code class="docutils literal notranslate"><span class="pre">snapshotOrigin</span></code><a class="headerlink" href="#snapshotorigin" title="Link to this heading"></a></h4>
+<p>Return the original path and timestamp of an embedded input, or empty for a live source.</p>
+<pre class="literal-block"><strong>DATASOURCEOBJ snapshotOrigin</strong></pre>
+</section>
 <section id="stagecsv">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3astagecsv"></span><span id="index-57"></span><span id="index-56"></span><h4><code class="docutils literal notranslate"><span class="pre">StageCsv</span></code><a class="headerlink" href="#stagecsv" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3astagecsv"></span><span id="index-61"></span><span id="index-60"></span><h4><code class="docutils literal notranslate"><span class="pre">StageCsv</span></code><a class="headerlink" href="#stagecsv" title="Link to this heading"></a></h4>
 <p>Parses numeric CSV data in batches into staged column vectors and metadata.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ StageCsv</strong> <em>stageVar</em></pre>
 <p class="rubric">Parameters</p>
@@ -736,7 +757,7 @@ The parser/channel are closed here; StageFile cleans up staged vectors if any op
 <p>Nothing. The stage contains trace records but no Trace objects.</p>
 </section>
 <section id="stagefile">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3astagefile"></span><span id="index-59"></span><span id="index-58"></span><h4><code class="docutils literal notranslate"><span class="pre">StageFile</span></code><a class="headerlink" href="#stagefile" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3astagefile"></span><span id="index-63"></span><span id="index-62"></span><h4><code class="docutils literal notranslate"><span class="pre">StageFile</span></code><a class="headerlink" href="#stagefile" title="Link to this heading"></a></h4>
 <p>Reads replacement data into a dedicated staging dictionary.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ StageFile</strong></pre>
 <p class="rubric">Description</p>
@@ -747,7 +768,7 @@ staging resources before returning an error and leaves existing objects untouche
 <p>A complete staging dictionary owned by the caller; dispose it with DisposeStage.</p>
 </section>
 <section id="stageraw">
-<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3astageraw"></span><span id="index-61"></span><span id="index-60"></span><h4><code class="docutils literal notranslate"><span class="pre">StageRaw</span></code><a class="headerlink" href="#stageraw" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3adatasource3a3astageraw"></span><span id="index-65"></span><span id="index-64"></span><h4><code class="docutils literal notranslate"><span class="pre">StageRaw</span></code><a class="headerlink" href="#stageraw" title="Link to this heading"></a></h4>
 <p>Stages RAW metadata and any samples required by already loaded matching traces.</p>
 <pre class="literal-block"><strong>DATASOURCEOBJ StageRaw</strong> <em>stageVar</em></pre>
 <p class="rubric">Parameters</p>
@@ -763,7 +784,7 @@ names avoid using file variable names as command syntax. File signatures bracket
 </section>
 </section>
 <section id="evaluator">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator"></span><span id="index-63"></span><span id="index-62"></span><h3><code class="docutils literal notranslate"><span class="pre">Evaluator</span></code><a class="headerlink" href="#evaluator" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator"></span><span id="index-67"></span><span id="index-66"></span><h3><code class="docutils literal notranslate"><span class="pre">Evaluator</span></code><a class="headerlink" href="#evaluator" title="Link to this heading"></a></h3>
 <p>Persistent calculation session with explicitly attached, borrowed DataSource objects.</p>
 <p>The supplied result source must have type calculation. It is automatically attached as results, or the
 alias specified by -resultalias. Aliases are literal strings, remain stable when source display names
@@ -1012,6 +1033,8 @@ are not rolled back. Supplying a vector already assigned to any existing <code c
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aruncommand"><span class="std std-ref">RunCommand</span></a></dt><dd><p>Runs one predefined operation with checkpoints only at outermost command boundaries.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3asessionstorage"><span class="std std-ref">SessionStorage</span></a></dt><dd><p>Remember the storage policy of a restored model or a successful GUI save.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3atrace"><span class="std std-ref">trace</span></a></dt><dd><p>Resolves an attached waveform and returns its vector.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3atraceimpl"><span class="std std-ref">TraceImpl</span></a></dt><dd><p>Read a trace vector and remember the contributing trace and axis during derivation.</p>
@@ -1030,7 +1053,7 @@ are not rolled back. Supplying a vector already assigned to any existing <code c
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aconstructor">
-<span id="index-64"></span><span id="id3"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aconstructor" title="Link to this heading"></a></h4>
+<span id="index-68"></span><span id="id3"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aconstructor" title="Link to this heading"></a></h4>
 <p>Creates a persistent script environment borrowing a calculation source.</p>
 <pre class="literal-block"><strong>Evaluator create OBJNAME</strong> <em>-resultsource source ?-resultalias alias? ?-imports commands?</em>
 <strong>Evaluator new</strong> <em>-resultsource source ?-resultalias alias? ?-imports commands?</em></pre>
@@ -1051,7 +1074,7 @@ Import errors fail construction and remove the partial script namespace without 
 <p>The new Evaluator object command.</p>
 </section>
 <section id="asyncbody">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aasyncbody"></span><span id="index-66"></span><span id="index-65"></span><h4><code class="docutils literal notranslate"><span class="pre">AsyncBody</span></code><a class="headerlink" href="#asyncbody" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aasyncbody"></span><span id="index-70"></span><span id="index-69"></span><h4><code class="docutils literal notranslate"><span class="pre">AsyncBody</span></code><a class="headerlink" href="#asyncbody" title="Link to this heading"></a></h4>
 <p>Executes the script inside the job coroutine with normal Tcl method return semantics.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ AsyncBody</strong> <em>script</em></pre>
 <p class="rubric">Parameters</p>
@@ -1063,7 +1086,7 @@ Import errors fail construction and remove the partial script namespace without 
 <p>Script result; script errors and cancellation propagate to ResumeAsync.</p>
 </section>
 <section id="attach">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aattach"></span><span id="index-68"></span><span id="index-67"></span><h4><code class="docutils literal notranslate"><span class="pre">attach</span></code><a class="headerlink" href="#attach" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aattach"></span><span id="index-72"></span><span id="index-71"></span><h4><code class="docutils literal notranslate"><span class="pre">attach</span></code><a class="headerlink" href="#attach" title="Link to this heading"></a></h4>
 <p>Attaches a borrowed source under a stable evaluator-local alias.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ attach</strong> <em>source ?-name alias?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1080,7 +1103,7 @@ loaded, and changing the source name later does not change this alias. Requires 
 <p>The attachment alias.</p>
 </section>
 <section id="cancel">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acancel"></span><span id="index-69"></span><h4><code class="docutils literal notranslate"><span class="pre">cancel</span></code><a class="headerlink" href="#cancel" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acancel"></span><span id="index-73"></span><h4><code class="docutils literal notranslate"><span class="pre">cancel</span></code><a class="headerlink" href="#cancel" title="Link to this heading"></a></h4>
 <p>Requests cancellation of the active asynchronous evaluation.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ cancel</strong></pre>
 <p class="rubric">Description</p>
@@ -1090,14 +1113,14 @@ coroutine so finally blocks execute; completed work remains. It cannot interrupt
 <p>One if a job is active, otherwise zero.</p>
 </section>
 <section id="checkcancellation">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acheckcancellation"></span><span id="index-71"></span><span id="index-70"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckCancellation</span></code><a class="headerlink" href="#checkcancellation" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acheckcancellation"></span><span id="index-75"></span><span id="index-74"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckCancellation</span></code><a class="headerlink" href="#checkcancellation" title="Link to this heading"></a></h4>
 <p>Raises a sticky cancellation error in the running async job when requested.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ CheckCancellation</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing unless cancellation was requested.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acheckidle">
-<span id="index-73"></span><span id="index-72"></span><span id="id4"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckIdle</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acheckidle" title="Link to this heading"></a></h4>
+<span id="index-77"></span><span id="index-76"></span><span id="id4"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckIdle</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acheckidle" title="Link to this heading"></a></h4>
 <p>Rejects operations that would replace or mutate an active evaluator environment.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ CheckIdle</strong> <em>operation</em></pre>
 <p class="rubric">Parameters</p>
@@ -1111,7 +1134,7 @@ coroutine so finally blocks execute; completed work remains. It cannot interrupt
 <p>Nothing when idle; a structured busy error otherwise.</p>
 </section>
 <section id="checkpoint">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acheckpoint"></span><span id="index-75"></span><span id="index-74"></span><h4><code class="docutils literal notranslate"><span class="pre">Checkpoint</span></code><a class="headerlink" href="#checkpoint" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acheckpoint"></span><span id="index-79"></span><span id="index-78"></span><h4><code class="docutils literal notranslate"><span class="pre">Checkpoint</span></code><a class="headerlink" href="#checkpoint" title="Link to this heading"></a></h4>
 <p>Suspends the evaluator coroutine at a consistent outer command boundary when its budget expires.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ Checkpoint</strong></pre>
 <p class="rubric">Description</p>
@@ -1121,7 +1144,7 @@ to the event loop and schedules the next interval. No callbacks or timers are cr
 <p>Nothing after resumption; cancellation raises an error and unwinds normally.</p>
 </section>
 <section id="checkresultedit">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acheckresultedit"></span><span id="index-77"></span><span id="index-76"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckResultEdit</span></code><a class="headerlink" href="#checkresultedit" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acheckresultedit"></span><span id="index-81"></span><span id="index-80"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckResultEdit</span></code><a class="headerlink" href="#checkresultedit" title="Link to this heading"></a></h4>
 <p>Require an idle evaluator and a live calculation source before editing a result.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ CheckResultEdit</strong> <em>action</em></pre>
 <p class="rubric">Parameters</p>
@@ -1131,7 +1154,7 @@ to the event loop and schedules the next interval. No callbacks or timers are cr
 </dl>
 </section>
 <section id="checkresultname">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acheckresultname"></span><span id="index-79"></span><span id="index-78"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckResultName</span></code><a class="headerlink" href="#checkresultname" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acheckresultname"></span><span id="index-83"></span><span id="index-82"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckResultName</span></code><a class="headerlink" href="#checkresultname" title="Link to this heading"></a></h4>
 <p>Validates a proposed result name against the calculation source.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ CheckResultName</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -1145,7 +1168,7 @@ to the event loop and schedules the next interval. No callbacks or timers are cr
 <p>Nothing on success.</p>
 </section>
 <section id="checkresultsource">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acheckresultsource"></span><span id="index-81"></span><span id="index-80"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckResultSource</span></code><a class="headerlink" href="#checkresultsource" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acheckresultsource"></span><span id="index-85"></span><span id="index-84"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckResultSource</span></code><a class="headerlink" href="#checkresultsource" title="Link to this heading"></a></h4>
 <p>Checks that the borrowed result source is live and has type calculation.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ CheckResultSource</strong></pre>
 <p class="rubric">Description</p>
@@ -1154,7 +1177,7 @@ to the event loop and schedules the next interval. No callbacks or timers are cr
 <p>Nothing on success.</p>
 </section>
 <section id="checksource">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3achecksource"></span><span id="index-83"></span><span id="index-82"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckSource</span></code><a class="headerlink" href="#checksource" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3achecksource"></span><span id="index-87"></span><span id="index-86"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckSource</span></code><a class="headerlink" href="#checksource" title="Link to this heading"></a></h4>
 <p>Checks that a source is a live DataSource object or subclass instance.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ CheckSource</strong> <em>source</em></pre>
 <p class="rubric">Parameters</p>
@@ -1168,7 +1191,7 @@ to the event loop and schedules the next interval. No callbacks or timers are cr
 <p>Nothing on success.</p>
 </section>
 <section id="coordinate">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acoordinate"></span><span id="index-85"></span><span id="index-84"></span><h4><code class="docutils literal notranslate"><span class="pre">coordinate</span></code><a class="headerlink" href="#coordinate" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acoordinate"></span><span id="index-89"></span><span id="index-88"></span><h4><code class="docutils literal notranslate"><span class="pre">coordinate</span></code><a class="headerlink" href="#coordinate" title="Link to this heading"></a></h4>
 <p>Resolve a display axis to a real trace, materializing complex coordinates on demand.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ coordinate</strong> <em>trace</em></pre>
 <p class="rubric">Parameters</p>
@@ -1178,7 +1201,7 @@ to the event loop and schedules the next interval. No callbacks or timers are cr
 </dl>
 </section>
 <section id="createscriptnamespace">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acreatescriptnamespace"></span><span id="index-87"></span><span id="index-86"></span><h4><code class="docutils literal notranslate"><span class="pre">CreateScriptNamespace</span></code><a class="headerlink" href="#createscriptnamespace" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3acreatescriptnamespace"></span><span id="index-91"></span><span id="index-90"></span><h4><code class="docutils literal notranslate"><span class="pre">CreateScriptNamespace</span></code><a class="headerlink" href="#createscriptnamespace" title="Link to this heading"></a></h4>
 <p>Builds a fresh script namespace with evaluator aliases and configured extension imports.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ CreateScriptNamespace</strong></pre>
 <p class="rubric">Description</p>
@@ -1188,7 +1211,7 @@ On initialization failure the candidate is removed and the previous environment 
 <p>The new fully qualified namespace, owned by the evaluator.</p>
 </section>
 <section id="derive">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aderive"></span><span id="index-89"></span><span id="index-88"></span><h4><code class="docutils literal notranslate"><span class="pre">derive</span></code><a class="headerlink" href="#derive" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aderive"></span><span id="index-93"></span><span id="index-92"></span><h4><code class="docutils literal notranslate"><span class="pre">derive</span></code><a class="headerlink" href="#derive" title="Link to this heading"></a></h4>
 <p>Evaluates an RBC expression once and publishes its result as a new trace.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ derive</strong> <em>name expression ?-type physicalType? ?-numtype numericType? ?-representation kind? ?-axis tracePath?</em>
 <strong>EVALUATOROBJ derive</strong> <em>-help</em></pre>
@@ -1218,7 +1241,7 @@ expression side effects, including nested successful derives, remain.</p>
 <p>The newly registered Trace object command, or an empty result after printing help.</p>
 </section>
 <section id="deriveimpl">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aderiveimpl"></span><span id="index-91"></span><span id="index-90"></span><h4><code class="docutils literal notranslate"><span class="pre">DeriveImpl</span></code><a class="headerlink" href="#deriveimpl" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aderiveimpl"></span><span id="index-95"></span><span id="index-94"></span><h4><code class="docutils literal notranslate"><span class="pre">DeriveImpl</span></code><a class="headerlink" href="#deriveimpl" title="Link to this heading"></a></h4>
 <p>Evaluates an RBC expression once and publishes its result as a new trace.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ DeriveImpl</strong> <em>name expression ?-type physicalType? ?-numtype numericType? ?-representation kind? ?-axis tracePath?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1248,14 +1271,14 @@ expression side effects, including nested successful derives, remain.</p>
 Only the single argument requests help. Names and option values can literally be -help.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3adestroy">
-<span id="index-92"></span><span id="id5"></span><h4><code class="docutils literal notranslate"><span class="pre">destroy</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3adestroy" title="Link to this heading"></a></h4>
+<span id="index-96"></span><span id="id5"></span><h4><code class="docutils literal notranslate"><span class="pre">destroy</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3adestroy" title="Link to this heading"></a></h4>
 <p>Destroys an idle evaluator’s script environment without destroying borrowed sources or results.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ destroy</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing. Destruction is rejected during evaluation and reset.</p>
 </section>
 <section id="detach">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3adetach"></span><span id="index-93"></span><h4><code class="docutils literal notranslate"><span class="pre">detach</span></code><a class="headerlink" href="#detach" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3adetach"></span><span id="index-97"></span><h4><code class="docutils literal notranslate"><span class="pre">detach</span></code><a class="headerlink" href="#detach" title="Link to this heading"></a></h4>
 <p>Removes an attachment without destroying its source.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ detach</strong> <em>alias</em></pre>
 <p class="rubric">Parameters</p>
@@ -1269,7 +1292,7 @@ Only the single argument requests help. Names and option values can literally be
 <p>No public result.</p>
 </section>
 <section id="evaluate">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aevaluate"></span><span id="index-95"></span><span id="index-94"></span><h4><code class="docutils literal notranslate"><span class="pre">evaluate</span></code><a class="headerlink" href="#evaluate" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aevaluate"></span><span id="index-99"></span><span id="index-98"></span><h4><code class="docutils literal notranslate"><span class="pre">evaluate</span></code><a class="headerlink" href="#evaluate" title="Link to this heading"></a></h4>
 <p>Evaluates a Tcl script in the persistent session namespace.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ evaluate</strong> <em>script</em></pre>
 <p class="rubric">Parameters</p>
@@ -1287,7 +1310,7 @@ code; reset, destroy, attachment changes and nested evaluate calls are rejected 
 <p>The script result, subject to normal Tcl completion semantics.</p>
 </section>
 <section id="evaluateasync">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aevaluateasync"></span><span id="index-97"></span><span id="index-96"></span><h4><code class="docutils literal notranslate"><span class="pre">evaluateAsync</span></code><a class="headerlink" href="#evaluateasync" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aevaluateasync"></span><span id="index-101"></span><span id="index-100"></span><h4><code class="docutils literal notranslate"><span class="pre">evaluateAsync</span></code><a class="headerlink" href="#evaluateasync" title="Link to this heading"></a></h4>
 <p>Schedules a cooperative evaluation and returns before executing the script.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ evaluateAsync</strong> <em>script ?-oncomplete commandPrefix? ?-onerror commandPrefix? ?-timeslice milliseconds?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1309,7 +1332,7 @@ without these calls still block. Reset, destruction and attachment changes remai
 <p>A monotonically increasing job number local to this evaluator.</p>
 </section>
 <section id="getsources">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3agetsources"></span><span id="index-99"></span><span id="index-98"></span><h4><code class="docutils literal notranslate"><span class="pre">getSources</span></code><a class="headerlink" href="#getsources" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3agetsources"></span><span id="index-103"></span><span id="index-102"></span><h4><code class="docutils literal notranslate"><span class="pre">getSources</span></code><a class="headerlink" href="#getsources" title="Link to this heading"></a></h4>
 <p>Returns a snapshot of the source attachment registry.
 Dictionary mapping evaluator aliases to DataSource objects.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ getSources</strong></pre>
@@ -1320,7 +1343,7 @@ Dictionary mapping evaluator aliases to DataSource objects.</p>
 Dictionary mapping evaluator aliases to DataSource objects.</p>
 </section>
 <section id="importcommands">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aimportcommands"></span><span id="index-101"></span><span id="index-100"></span><h4><code class="docutils literal notranslate"><span class="pre">ImportCommands</span></code><a class="headerlink" href="#importcommands" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aimportcommands"></span><span id="index-105"></span><span id="index-104"></span><h4><code class="docutils literal notranslate"><span class="pre">ImportCommands</span></code><a class="headerlink" href="#importcommands" title="Link to this heading"></a></h4>
 <p>Imports the configured exported commands into a prepared script namespace.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ ImportCommands</strong> <em>target</em></pre>
 <p class="rubric">Parameters</p>
@@ -1336,7 +1359,7 @@ Tcl silently ignores existing commands that are not exported by their namespace.
 <p>Nothing. An invalid import aborts construction or replacement environment preparation.</p>
 </section>
 <section id="measure">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3ameasure"></span><span id="index-103"></span><span id="index-102"></span><h4><code class="docutils literal notranslate"><span class="pre">measure</span></code><a class="headerlink" href="#measure" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3ameasure"></span><span id="index-107"></span><span id="index-106"></span><h4><code class="docutils literal notranslate"><span class="pre">measure</span></code><a class="headerlink" href="#measure" title="Link to this heading"></a></h4>
 <p>Invokes tclmeasure with automatic async checkpoints in the evaluator script namespace.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ measure</strong> <em>?measurementArguments ...?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1350,7 +1373,7 @@ Tcl silently ignores existing commands that are not exported by their namespace.
 <p>The measurement result.</p>
 </section>
 <section id="newvectorname">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3anewvectorname"></span><span id="index-105"></span><span id="index-104"></span><h4><code class="docutils literal notranslate"><span class="pre">NewVectorName</span></code><a class="headerlink" href="#newvectorname" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3anewvectorname"></span><span id="index-109"></span><span id="index-108"></span><h4><code class="docutils literal notranslate"><span class="pre">NewVectorName</span></code><a class="headerlink" href="#newvectorname" title="Link to this heading"></a></h4>
 <p>Generates an unused internal vector name in the result source namespace.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ NewVectorName</strong></pre>
 <p class="rubric">Description</p>
@@ -1360,7 +1383,7 @@ vector registries. It does not create or reserve the vector.</p>
 <p>A fully qualified candidate vector name.</p>
 </section>
 <section id="projection">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aprojection"></span><span id="index-107"></span><span id="index-106"></span><h4><code class="docutils literal notranslate"><span class="pre">projection</span></code><a class="headerlink" href="#projection" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aprojection"></span><span id="index-111"></span><span id="index-110"></span><h4><code class="docutils literal notranslate"><span class="pre">projection</span></code><a class="headerlink" href="#projection" title="Link to this heading"></a></h4>
 <p>Create or reuse a real calculation for a complex trace.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ projection</strong> <em>input operation ?units?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1379,7 +1402,7 @@ Resolve the coordinate independently of the cached sample vector.</p>
 <p>The calculation Trace object.</p>
 </section>
 <section id="projectionsamples">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aprojectionsamples"></span><span id="index-109"></span><span id="index-108"></span><h4><code class="docutils literal notranslate"><span class="pre">ProjectionSamples</span></code><a class="headerlink" href="#projectionsamples" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aprojectionsamples"></span><span id="index-113"></span><span id="index-112"></span><h4><code class="docutils literal notranslate"><span class="pre">ProjectionSamples</span></code><a class="headerlink" href="#projectionsamples" title="Link to this heading"></a></h4>
 <p>Reuse a live sample vector or publish a new calculated trace.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ ProjectionSamples</strong> <em>input operation id units axis</em></pre>
 <p class="rubric">Parameters</p>
@@ -1397,7 +1420,7 @@ Resolve the coordinate independently of the cached sample vector.</p>
 </dl>
 </section>
 <section id="publish">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3apublish"></span><span id="index-111"></span><span id="index-110"></span><h4><code class="docutils literal notranslate"><span class="pre">publish</span></code><a class="headerlink" href="#publish" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3apublish"></span><span id="index-115"></span><span id="index-114"></span><h4><code class="docutils literal notranslate"><span class="pre">publish</span></code><a class="headerlink" href="#publish" title="Link to this heading"></a></h4>
 <p>Transfers an existing vector into a new trace owned by the calculation source.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ publish</strong> <em>name vector ?-type physicalType? ?-representation kind? ?-axis tracePath?</em>
 <strong>EVALUATOROBJ publish</strong> <em>-help</em></pre>
@@ -1434,7 +1457,7 @@ the original name and mapping.</p>
 <p>The newly registered Trace object command, or an empty result after printing help.</p>
 </section>
 <section id="publishimpl">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3apublishimpl"></span><span id="index-113"></span><span id="index-112"></span><h4><code class="docutils literal notranslate"><span class="pre">PublishImpl</span></code><a class="headerlink" href="#publishimpl" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3apublishimpl"></span><span id="index-117"></span><span id="index-116"></span><h4><code class="docutils literal notranslate"><span class="pre">PublishImpl</span></code><a class="headerlink" href="#publishimpl" title="Link to this heading"></a></h4>
 <p>Transfers an existing vector into a new trace owned by the calculation source.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ PublishImpl</strong> <em>name vector ?-type physicalType? ?-representation kind? ?-axis tracePath?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1470,7 +1493,7 @@ the original name and mapping.</p>
 <p>The newly registered Trace object command.</p>
 </section>
 <section id="publishvector">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3apublishvector"></span><span id="index-115"></span><span id="index-114"></span><h4><code class="docutils literal notranslate"><span class="pre">PublishVector</span></code><a class="headerlink" href="#publishvector" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3apublishvector"></span><span id="index-119"></span><span id="index-118"></span><h4><code class="docutils literal notranslate"><span class="pre">PublishVector</span></code><a class="headerlink" href="#publishvector" title="Link to this heading"></a></h4>
 <p>Transfer a vector to a new result trace and register it with the calculation source.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ PublishVector</strong> <em>arguments vector inputs ?projection?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1490,7 +1513,7 @@ the original name and mapping.</p>
 <p>The registered Trace object.</p>
 </section>
 <section id="releaseasync">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3areleaseasync"></span><span id="index-117"></span><span id="index-116"></span><h4><code class="docutils literal notranslate"><span class="pre">ReleaseAsync</span></code><a class="headerlink" href="#releaseasync" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3areleaseasync"></span><span id="index-121"></span><span id="index-120"></span><h4><code class="docutils literal notranslate"><span class="pre">ReleaseAsync</span></code><a class="headerlink" href="#releaseasync" title="Link to this heading"></a></h4>
 <p>Cancels the pending resume timer and releases every acquired source borrow.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ ReleaseAsync</strong></pre>
 <p class="rubric">Description</p>
@@ -1499,7 +1522,7 @@ the original name and mapping.</p>
 <p>Nothing. Busy state is cleared before application callbacks run.</p>
 </section>
 <section id="removeresult">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aremoveresult"></span><span id="index-119"></span><span id="index-118"></span><h4><code class="docutils literal notranslate"><span class="pre">removeResult</span></code><a class="headerlink" href="#removeresult" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aremoveresult"></span><span id="index-123"></span><span id="index-122"></span><h4><code class="docutils literal notranslate"><span class="pre">removeResult</span></code><a class="headerlink" href="#removeresult" title="Link to this heading"></a></h4>
 <p>Delete a published or derived result when the evaluator is idle.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ removeResult</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -1513,7 +1536,7 @@ the original name and mapping.</p>
 <p>An empty string.</p>
 </section>
 <section id="renameresult">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3arenameresult"></span><span id="index-121"></span><span id="index-120"></span><h4><code class="docutils literal notranslate"><span class="pre">renameResult</span></code><a class="headerlink" href="#renameresult" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3arenameresult"></span><span id="index-125"></span><span id="index-124"></span><h4><code class="docutils literal notranslate"><span class="pre">renameResult</span></code><a class="headerlink" href="#renameresult" title="Link to this heading"></a></h4>
 <p>Rename an existing result while preserving its axis and calculation dependencies.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ renameResult</strong> <em>old new</em></pre>
 <p class="rubric">Parameters</p>
@@ -1527,7 +1550,7 @@ the original name and mapping.</p>
 <p>The accepted name.</p>
 </section>
 <section id="reset">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3areset"></span><span id="index-122"></span><h4><code class="docutils literal notranslate"><span class="pre">reset</span></code><a class="headerlink" href="#reset" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3areset"></span><span id="index-126"></span><h4><code class="docutils literal notranslate"><span class="pre">reset</span></code><a class="headerlink" href="#reset" title="Link to this heading"></a></h4>
 <p>Replaces the scripting environment while retaining attachments, configuration and published results.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ reset</strong></pre>
 <p class="rubric">Description</p>
@@ -1539,7 +1562,7 @@ after callbacks and resources created outside the script namespace are not track
 <p>This Evaluator object. Reset is rejected while evaluating or already resetting.</p>
 </section>
 <section id="resolveaxis">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresolveaxis"></span><span id="index-124"></span><span id="index-123"></span><h4><code class="docutils literal notranslate"><span class="pre">ResolveAxis</span></code><a class="headerlink" href="#resolveaxis" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresolveaxis"></span><span id="index-128"></span><span id="index-127"></span><h4><code class="docutils literal notranslate"><span class="pre">ResolveAxis</span></code><a class="headerlink" href="#resolveaxis" title="Link to this heading"></a></h4>
 <p>Resolve an explicit axis reference relative to the calculation source or a named attachment.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ ResolveAxis</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -1551,7 +1574,7 @@ after callbacks and resources created outside the script namespace are not track
 <p>The axis Trace object or an empty string for an explicitly omitted axis.</p>
 </section>
 <section id="resolvetrace">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresolvetrace"></span><span id="index-126"></span><span id="index-125"></span><h4><code class="docutils literal notranslate"><span class="pre">ResolveTrace</span></code><a class="headerlink" href="#resolvetrace" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresolvetrace"></span><span id="index-130"></span><span id="index-129"></span><h4><code class="docutils literal notranslate"><span class="pre">ResolveTrace</span></code><a class="headerlink" href="#resolvetrace" title="Link to this heading"></a></h4>
 <p>Resolves the same literal path as trace, without reading samples.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ ResolveTrace</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1563,7 +1586,7 @@ after callbacks and resources created outside the script namespace are not track
 <p>The matching Trace object.</p>
 </section>
 <section id="restoredefaultaxis">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3arestoredefaultaxis"></span><span id="index-128"></span><span id="index-127"></span><h4><code class="docutils literal notranslate"><span class="pre">RestoreDefaultAxis</span></code><a class="headerlink" href="#restoredefaultaxis" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3arestoredefaultaxis"></span><span id="index-132"></span><span id="index-131"></span><h4><code class="docutils literal notranslate"><span class="pre">RestoreDefaultAxis</span></code><a class="headerlink" href="#restoredefaultaxis" title="Link to this heading"></a></h4>
 <p>Restore a previously accepted path even if its trace has since been removed.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ RestoreDefaultAxis</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -1573,7 +1596,7 @@ after callbacks and resources created outside the script namespace are not track
 </dl>
 </section>
 <section id="resultaxis">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresultaxis"></span><span id="index-130"></span><span id="index-129"></span><h4><code class="docutils literal notranslate"><span class="pre">ResultAxis</span></code><a class="headerlink" href="#resultaxis" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresultaxis"></span><span id="index-134"></span><span id="index-133"></span><h4><code class="docutils literal notranslate"><span class="pre">ResultAxis</span></code><a class="headerlink" href="#resultaxis" title="Link to this heading"></a></h4>
 <p>Choose an explicit axis, a default for a calculation without input axes, or a single shared input axis.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ ResultAxis</strong> <em>arguments vector inputs</em></pre>
 <p class="rubric">Parameters</p>
@@ -1589,7 +1612,7 @@ after callbacks and resources created outside the script namespace are not track
 <p>The axis Trace object, or an empty string if inference is ambiguous or the lengths differ.</p>
 </section>
 <section id="resumeasync">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresumeasync"></span><span id="index-132"></span><span id="index-131"></span><h4><code class="docutils literal notranslate"><span class="pre">ResumeAsync</span></code><a class="headerlink" href="#resumeasync" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresumeasync"></span><span id="index-136"></span><span id="index-135"></span><h4><code class="docutils literal notranslate"><span class="pre">ResumeAsync</span></code><a class="headerlink" href="#resumeasync" title="Link to this heading"></a></h4>
 <p>Starts or resumes one coroutine interval from a scheduled event-loop callback.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ ResumeAsync</strong> <em>id</em></pre>
 <p class="rubric">Parameters</p>
@@ -1604,7 +1627,7 @@ other events to run. Raw user yield also suspends, but only predefined checkpoin
 <p>Nothing; unhandled job errors and callback errors follow Tcl background-error handling.</p>
 </section>
 <section id="runcommand">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aruncommand"></span><span id="index-134"></span><span id="index-133"></span><h4><code class="docutils literal notranslate"><span class="pre">RunCommand</span></code><a class="headerlink" href="#runcommand" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aruncommand"></span><span id="index-138"></span><span id="index-137"></span><h4><code class="docutils literal notranslate"><span class="pre">RunCommand</span></code><a class="headerlink" href="#runcommand" title="Link to this heading"></a></h4>
 <p>Runs one predefined operation with checkpoints only at outermost command boundaries.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ RunCommand</strong> <em>command arguments</em></pre>
 <p class="rubric">Parameters</p>
@@ -1620,8 +1643,18 @@ External callbacks cannot use this evaluator’s commands while its async corout
 <p class="rubric">Return value</p>
 <p>The operation result; errors propagate after restoring nesting depth.</p>
 </section>
+<section id="sessionstorage">
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3asessionstorage"></span><span id="index-140"></span><span id="index-139"></span><h4><code class="docutils literal notranslate"><span class="pre">SessionStorage</span></code><a class="headerlink" href="#sessionstorage" title="Link to this heading"></a></h4>
+<p>Remember the storage policy of a restored model or a successful GUI save.</p>
+<pre class="literal-block"><strong>EVALUATOROBJ SessionStorage</strong> <em>?mode?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">mode</span></code></dt><dd><p>Optional validated archive storage mode. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
 <section id="trace">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3atrace"></span><span id="index-136"></span><span id="index-135"></span><h4><code class="docutils literal notranslate"><span class="pre">trace</span></code><a class="headerlink" href="#trace" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3atrace"></span><span id="index-142"></span><span id="index-141"></span><h4><code class="docutils literal notranslate"><span class="pre">trace</span></code><a class="headerlink" href="#trace" title="Link to this heading"></a></h4>
 <p>Resolves an attached waveform and returns its vector.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ trace</strong> <em>alias tracename</em>
 <strong>EVALUATOROBJ trace</strong> <em>alias plotname tracename</em></pre>
@@ -1642,7 +1675,7 @@ RAW loading. Names are separate literal arguments.</p>
 <p>The resolved RBC vector command name.</p>
 </section>
 <section id="traceimpl">
-<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3atraceimpl"></span><span id="index-138"></span><span id="index-137"></span><h4><code class="docutils literal notranslate"><span class="pre">TraceImpl</span></code><a class="headerlink" href="#traceimpl" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3atraceimpl"></span><span id="index-144"></span><span id="index-143"></span><h4><code class="docutils literal notranslate"><span class="pre">TraceImpl</span></code><a class="headerlink" href="#traceimpl" title="Link to this heading"></a></h4>
 <p>Read a trace vector and remember the contributing trace and axis during derivation.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ TraceImpl</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1655,7 +1688,7 @@ RAW loading. Names are separate literal arguments.</p>
 </section>
 </section>
 <section id="rawplot">
-<span id="r-symbolqz3a3aspicetracesurfer3a3arawplot"></span><span id="index-140"></span><span id="index-139"></span><h3><code class="docutils literal notranslate"><span class="pre">RawPlot</span></code><a class="headerlink" href="#rawplot" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3arawplot"></span><span id="index-146"></span><span id="index-145"></span><h3><code class="docutils literal notranslate"><span class="pre">RawPlot</span></code><a class="headerlink" href="#rawplot" title="Link to this heading"></a></h3>
 <p>Metadata and trace ownership for one plot within a RAW data source.</p>
 <p>The source constructs plots when committing staged RAW metadata. Plot construction alone does not read
 sample vectors.</p>
@@ -1706,7 +1739,7 @@ ownership must be unique.</p>
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aconstructor">
-<span id="index-141"></span><span id="id8"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aconstructor" title="Link to this heading"></a></h4>
+<span id="index-147"></span><span id="id8"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aconstructor" title="Link to this heading"></a></h4>
 <p>Constructs metadata for a RAW plot with an empty trace collection.</p>
 <pre class="literal-block"><strong>RawPlot create OBJNAME</strong> <em>name index source</em>
 <strong>RawPlot new</strong> <em>name index source</em></pre>
@@ -1723,14 +1756,14 @@ ownership must be unique.</p>
 <p>The new RawPlot object command.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3arawplot3a3adestructor">
-<span id="index-142"></span><span id="id9"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3adestructor" title="Link to this heading"></a></h4>
+<span id="index-148"></span><span id="id9"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3adestructor" title="Link to this heading"></a></h4>
 <p>Destroys every registered trace and its owned vector.</p>
 <pre class="literal-block"><strong>RAWPLOTOBJ destroy</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aaddtrace">
-<span id="index-143"></span><span id="id10"></span><h4><code class="docutils literal notranslate"><span class="pre">addTrace</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aaddtrace" title="Link to this heading"></a></h4>
+<span id="index-149"></span><span id="id10"></span><h4><code class="docutils literal notranslate"><span class="pre">addTrace</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aaddtrace" title="Link to this heading"></a></h4>
 <p>Registers a trace using its local name and assigns both sides of ownership.</p>
 <pre class="literal-block"><strong>RAWPLOTOBJ addTrace</strong> <em>trace</em></pre>
 <p class="rubric">Parameters</p>
@@ -1745,7 +1778,7 @@ additions; registering the identical object again is a no-op.</p>
 <p>No public result.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aaddtraceowned">
-<span id="index-144"></span><span id="id11"></span><h4><code class="docutils literal notranslate"><span class="pre">addTraceOwned</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aaddtraceowned" title="Link to this heading"></a></h4>
+<span id="index-150"></span><span id="id11"></span><h4><code class="docutils literal notranslate"><span class="pre">addTraceOwned</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aaddtraceowned" title="Link to this heading"></a></h4>
 <p>Registers a newly committed trace in a potentially sealed collection.</p>
 <pre class="literal-block"><strong>RAWPLOTOBJ addTraceOwned</strong> <em>trace</em></pre>
 <p class="rubric">Parameters</p>
@@ -1760,21 +1793,21 @@ The caller is checked from TclOO call context; an owner name supplied as an argu
 <p>No public result.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3arawplot3a3acheckmetadatawritable">
-<span id="index-145"></span><span id="id12"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckMetadataWritable</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3acheckmetadatawritable" title="Link to this heading"></a></h4>
+<span id="index-151"></span><span id="id12"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckMetadataWritable</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3acheckmetadatawritable" title="Link to this heading"></a></h4>
 <p>Rejects public metadata or membership changes after file data is sealed.</p>
 <pre class="literal-block"><strong>RAWPLOTOBJ CheckMetadataWritable</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing on success.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3arawplot3a3adestroy">
-<span id="index-146"></span><span id="id13"></span><h4><code class="docutils literal notranslate"><span class="pre">destroy</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3adestroy" title="Link to this heading"></a></h4>
+<span id="index-152"></span><span id="id13"></span><h4><code class="docutils literal notranslate"><span class="pre">destroy</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3adestroy" title="Link to this heading"></a></h4>
 <p>Destroys an editable object. Locked file children are disposed by their source.</p>
 <pre class="literal-block"><strong>RAWPLOTOBJ destroy</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing.</p>
 </section>
 <section id="disposeowned">
-<span id="r-symbolqz3a3aspicetracesurfer3a3arawplot3a3adisposeowned"></span><span id="index-147"></span><h4><code class="docutils literal notranslate"><span class="pre">disposeOwned</span></code><a class="headerlink" href="#disposeowned" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3arawplot3a3adisposeowned"></span><span id="index-153"></span><h4><code class="docutils literal notranslate"><span class="pre">disposeOwned</span></code><a class="headerlink" href="#disposeowned" title="Link to this heading"></a></h4>
 <p>Allows the owning source or collection to release this object despite file protection.</p>
 <pre class="literal-block"><strong>RAWPLOTOBJ disposeOwned</strong></pre>
 <p class="rubric">Description</p>
@@ -1783,7 +1816,7 @@ The caller is checked from TclOO call context; an owner name supplied as an argu
 <p>Nothing.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3arawplot3a3agettrace">
-<span id="index-148"></span><span id="id14"></span><h4><code class="docutils literal notranslate"><span class="pre">getTrace</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3agettrace" title="Link to this heading"></a></h4>
+<span id="index-154"></span><span id="id14"></span><h4><code class="docutils literal notranslate"><span class="pre">getTrace</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3agettrace" title="Link to this heading"></a></h4>
 <p>Looks up a trace within this plot.</p>
 <pre class="literal-block"><strong>RAWPLOTOBJ getTrace</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -1795,7 +1828,7 @@ The caller is checked from TclOO call context; an owner name supplied as an argu
 <p>The Trace object command.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3arawplot3a3agettraces">
-<span id="index-149"></span><span id="id15"></span><h4><code class="docutils literal notranslate"><span class="pre">getTraces</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3agettraces" title="Link to this heading"></a></h4>
+<span id="index-155"></span><span id="id15"></span><h4><code class="docutils literal notranslate"><span class="pre">getTraces</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3agettraces" title="Link to this heading"></a></h4>
 <p>Returns trace metadata without loading vectors.
 Dictionary mapping local trace names to Trace objects.</p>
 <pre class="literal-block"><strong>RAWPLOTOBJ getTraces</strong></pre>
@@ -1804,7 +1837,7 @@ Dictionary mapping local trace names to Trace objects.</p>
 Dictionary mapping local trace names to Trace objects.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aregistertrace">
-<span id="index-150"></span><span id="id16"></span><h4><code class="docutils literal notranslate"><span class="pre">RegisterTrace</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aregistertrace" title="Link to this heading"></a></h4>
+<span id="index-156"></span><span id="id16"></span><h4><code class="docutils literal notranslate"><span class="pre">RegisterTrace</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aregistertrace" title="Link to this heading"></a></h4>
 <p>Validates collection membership and asks the trace to accept this owner.</p>
 <pre class="literal-block"><strong>RAWPLOTOBJ RegisterTrace</strong> <em>trace internal</em></pre>
 <p class="rubric">Parameters</p>
@@ -1821,7 +1854,7 @@ processing occur between accepting ownership and inserting the dictionary entry.
 <p>No public result.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aremovetraceowned">
-<span id="index-151"></span><span id="id17"></span><h4><code class="docutils literal notranslate"><span class="pre">removeTraceOwned</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aremovetraceowned" title="Link to this heading"></a></h4>
+<span id="index-157"></span><span id="id17"></span><h4><code class="docutils literal notranslate"><span class="pre">removeTraceOwned</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aremovetraceowned" title="Link to this heading"></a></h4>
 <p>Removes and destroys a trace during source commit.</p>
 <pre class="literal-block"><strong>RAWPLOTOBJ removeTraceOwned</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -1835,14 +1868,14 @@ processing occur between accepting ownership and inserting the dictionary entry.
 <p>Nothing.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3arawplot3a3asealfiledata">
-<span id="index-152"></span><span id="id18"></span><h4><code class="docutils literal notranslate"><span class="pre">sealFileData</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3asealfiledata" title="Link to this heading"></a></h4>
+<span id="index-158"></span><span id="id18"></span><h4><code class="docutils literal notranslate"><span class="pre">sealFileData</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3arawplot3a3asealfiledata" title="Link to this heading"></a></h4>
 <p>Seals file metadata and all registered traces.</p>
 <pre class="literal-block"><strong>RAWPLOTOBJ sealFileData</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing.</p>
 </section>
 <section id="updateindex">
-<span id="r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aupdateindex"></span><span id="index-154"></span><span id="index-153"></span><h4><code class="docutils literal notranslate"><span class="pre">updateIndex</span></code><a class="headerlink" href="#updateindex" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3arawplot3a3aupdateindex"></span><span id="index-160"></span><span id="index-159"></span><h4><code class="docutils literal notranslate"><span class="pre">updateIndex</span></code><a class="headerlink" href="#updateindex" title="Link to this heading"></a></h4>
 <p>Updates the RAW reader index and header plot name during source reload.</p>
 <pre class="literal-block"><strong>RAWPLOTOBJ updateIndex</strong> <em>value ?rawName?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1859,8 +1892,8 @@ processing occur between accepting ownership and inserting the dictionary entry.
 </section>
 </section>
 <section id="sessionfile">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile"></span><span id="index-156"></span><span id="index-155"></span><h3><code class="docutils literal notranslate"><span class="pre">SessionFile</span></code><a class="headerlink" href="#sessionfile" title="Link to this heading"></a></h3>
-<p>Read and write version 1 linked session archives without Tk. An instance remembers a
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile"></span><span id="index-162"></span><span id="index-161"></span><h3><code class="docutils literal notranslate"><span class="pre">SessionFile</span></code><a class="headerlink" href="#sessionfile" title="Link to this heading"></a></h3>
+<p>Read and write linked and self-contained session archives without Tk. An instance remembers a
 normalized filename. It opens files only for the duration of an operation. A save borrows
 an evaluator or a GUI Session. Each load returns a separately owned SessionModel.</p>
 <p class="rubric">Method summary</p>
@@ -1868,6 +1901,8 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3acalculation"><span class="std std-ref">Calculation</span></a></dt><dd><p>Capture sample storage, dependencies and inert provenance for a result.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3acandidate"><span class="std std-ref">Candidate</span></a></dt><dd><p>Prefer any exact match over a changed candidate.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3achecksum"><span class="std std-ref">Checksum</span></a></dt><dd><p>Compute CRC-32 incrementally without loading the entire file.</p>
 </dd>
@@ -1889,15 +1924,19 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3areadsamples"><span class="std std-ref">ReadSamples</span></a></dt><dd><p>Check chunk sizes and checksums while filling a newly allocated vector.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3areadsource"><span class="std std-ref">ReadSource</span></a></dt><dd><p>Verify the complete embedded input before handing it to a file reader.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3areference"><span class="std std-ref">Reference</span></a></dt><dd><p>Convert a live object link to a local trace ID, preserving empty links.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3arelative"><span class="std std-ref">Relative</span></a></dt><dd><p>Build a relocatable link, returning empty for different filesystem roots.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3aresolve"><span class="std std-ref">Resolve</span></a></dt><dd><p>Locate an explicit replacement or try the relative and original file paths in order.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3aresolve"><span class="std std-ref">Resolve</span></a></dt><dd><p>Recheck each link during restore, including previously approved replacements.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3arestore"><span class="std std-ref">Restore</span></a></dt><dd><p>Build an independent model, rolling back all staged resources on failure.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3arestorelinks"><span class="std std-ref">RestoreLinks</span></a></dt><dd><p>Reconnect axes, versions and projection metadata after all traces exist.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3areview"><span class="std std-ref">review</span></a></dt><dd><p>Inspect external inputs without creating readers, vectors or a GUI.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3asave"><span class="std std-ref">save</span></a></dt><dd><p>Save a model or GUI session, replacing the archive only after verification.</p>
 </dd>
@@ -1907,9 +1946,11 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3awritesamples"><span class="std std-ref">WriteSamples</span></a></dt><dd><p>Stream binary64 samples into bounded members and return their metadata.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3awritesource"><span class="std std-ref">WriteSource</span></a></dt><dd><p>Copy exact file bytes in bounded members without materializing RAW vectors.</p>
+</dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3aconstructor">
-<span id="index-157"></span><span id="id19"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3aconstructor" title="Link to this heading"></a></h4>
+<span id="index-163"></span><span id="id19"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3aconstructor" title="Link to this heading"></a></h4>
 <p>Bind the archive to a filename without reading or creating it.</p>
 <pre class="literal-block"><strong>SessionFile create OBJNAME</strong> <em>path</em>
 <strong>SessionFile new</strong> <em>path</em></pre>
@@ -1920,7 +1961,7 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dl>
 </section>
 <section id="calculation">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3acalculation"></span><span id="index-159"></span><span id="index-158"></span><h4><code class="docutils literal notranslate"><span class="pre">Calculation</span></code><a class="headerlink" href="#calculation" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3acalculation"></span><span id="index-165"></span><span id="index-164"></span><h4><code class="docutils literal notranslate"><span class="pre">Calculation</span></code><a class="headerlink" href="#calculation" title="Link to this heading"></a></h4>
 <p>Capture sample storage, dependencies and inert provenance for a result.</p>
 <pre class="literal-block"><strong>SESSIONFILEOBJ Calculation</strong> <em>dir id trace sources ids</em></pre>
 <p class="rubric">Parameters</p>
@@ -1937,8 +1978,26 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dd>
 </dl>
 </section>
+<section id="candidate">
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3acandidate"></span><span id="index-167"></span><span id="index-166"></span><h4><code class="docutils literal notranslate"><span class="pre">Candidate</span></code><a class="headerlink" href="#candidate" title="Link to this heading"></a></h4>
+<p>Prefer any exact match over a changed candidate.</p>
+<pre class="literal-block"><strong>SESSIONFILEOBJ Candidate</strong> <em>dir sid record relink sign</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">dir</span></code></dt><dd><p>Directory containing the archive.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">sid</span></code></dt><dd><p>Archive source ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">record</span></code></dt><dd><p>Source metadata.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">relink</span></code></dt><dd><p>Explicit replacement paths.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">sign</span></code></dt><dd><p>Include a path, size and CRC signature for a changed candidate.</p>
+</dd>
+</dl>
+</section>
 <section id="checksum">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3achecksum"></span><span id="index-161"></span><span id="index-160"></span><h4><code class="docutils literal notranslate"><span class="pre">Checksum</span></code><a class="headerlink" href="#checksum" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3achecksum"></span><span id="index-169"></span><span id="index-168"></span><h4><code class="docutils literal notranslate"><span class="pre">Checksum</span></code><a class="headerlink" href="#checksum" title="Link to this heading"></a></h4>
 <p>Compute CRC-32 incrementally without loading the entire file.</p>
 <pre class="literal-block"><strong>SESSIONFILEOBJ Checksum</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -1948,12 +2007,12 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dl>
 </section>
 <section id="inspect">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3ainspect"></span><span id="index-163"></span><span id="index-162"></span><h4><code class="docutils literal notranslate"><span class="pre">inspect</span></code><a class="headerlink" href="#inspect" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3ainspect"></span><span id="index-171"></span><span id="index-170"></span><h4><code class="docutils literal notranslate"><span class="pre">inspect</span></code><a class="headerlink" href="#inspect" title="Link to this heading"></a></h4>
 <p>Return the manifest dictionary without opening any linked sources.</p>
 <pre class="literal-block"><strong>SESSIONFILEOBJ inspect</strong></pre>
 </section>
 <section id="invalid">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3ainvalid"></span><span id="index-165"></span><span id="index-164"></span><h4><code class="docutils literal notranslate"><span class="pre">Invalid</span></code><a class="headerlink" href="#invalid" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3ainvalid"></span><span id="index-173"></span><span id="index-172"></span><h4><code class="docutils literal notranslate"><span class="pre">Invalid</span></code><a class="headerlink" href="#invalid" title="Link to this heading"></a></h4>
 <p>Report malformed archive data with a common error code.</p>
 <pre class="literal-block"><strong>SESSIONFILEOBJ Invalid</strong> <em>message</em></pre>
 <p class="rubric">Parameters</p>
@@ -1963,11 +2022,13 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dl>
 </section>
 <section id="load">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3aload"></span><span id="index-167"></span><span id="index-166"></span><h4><code class="docutils literal notranslate"><span class="pre">load</span></code><a class="headerlink" href="#load" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3aload"></span><span id="index-175"></span><span id="index-174"></span><h4><code class="docutils literal notranslate"><span class="pre">load</span></code><a class="headerlink" href="#load" title="Link to this heading"></a></h4>
 <p>Open an independent model. Destroy the returned SessionModel when finished.</p>
-<pre class="literal-block"><strong>SESSIONFILEOBJ load</strong> <em>?-relink paths? ?-changed error|stale?</em></pre>
+<pre class="literal-block"><strong>SESSIONFILEOBJ load</strong> <em>?-relink paths? ?-changed error|stale? ?-approved signatures?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">-approved</span></code></dt><dd><p>Per-source signatures from review, for interactive recovery.</p>
+</dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-changed</span></code></dt><dd><p>Reject changed files (error) or mark dependent results stale (stale).</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-relink</span></code></dt><dd><p>Dictionary of replacement filenames keyed by saved source ID.</p>
@@ -1975,7 +2036,7 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dl>
 </section>
 <section id="lookup">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3alookup"></span><span id="index-169"></span><span id="index-168"></span><h4><code class="docutils literal notranslate"><span class="pre">Lookup</span></code><a class="headerlink" href="#lookup" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3alookup"></span><span id="index-177"></span><span id="index-176"></span><h4><code class="docutils literal notranslate"><span class="pre">Lookup</span></code><a class="headerlink" href="#lookup" title="Link to this heading"></a></h4>
 <p>Resolve an optional trace ID in the staged model.</p>
 <pre class="literal-block"><strong>SESSIONFILEOBJ Lookup</strong> <em>traces id</em></pre>
 <p class="rubric">Parameters</p>
@@ -1987,7 +2048,7 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dl>
 </section>
 <section id="manifest">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3amanifest"></span><span id="index-171"></span><span id="index-170"></span><h4><code class="docutils literal notranslate"><span class="pre">Manifest</span></code><a class="headerlink" href="#manifest" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3amanifest"></span><span id="index-179"></span><span id="index-178"></span><h4><code class="docutils literal notranslate"><span class="pre">Manifest</span></code><a class="headerlink" href="#manifest" title="Link to this heading"></a></h4>
 <p>Read and validate the versioned UTF-8 dictionary without evaluating Tcl.</p>
 <pre class="literal-block"><strong>SESSIONFILEOBJ Manifest</strong> <em>root</em></pre>
 <p class="rubric">Parameters</p>
@@ -1997,7 +2058,7 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dl>
 </section>
 <section id="newresult">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3anewresult"></span><span id="index-173"></span><span id="index-172"></span><h4><code class="docutils literal notranslate"><span class="pre">NewResult</span></code><a class="headerlink" href="#newresult" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3anewresult"></span><span id="index-181"></span><span id="index-180"></span><h4><code class="docutils literal notranslate"><span class="pre">NewResult</span></code><a class="headerlink" href="#newresult" title="Link to this heading"></a></h4>
 <p>Register a calculation and transfer ownership of its restored vector.</p>
 <pre class="literal-block"><strong>SESSIONFILEOBJ NewResult</strong> <em>root id t source order</em></pre>
 <p class="rubric">Parameters</p>
@@ -2015,12 +2076,12 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dl>
 </section>
 <section id="path">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3apath"></span><span id="index-174"></span><h4><code class="docutils literal notranslate"><span class="pre">path</span></code><a class="headerlink" href="#path" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3apath"></span><span id="index-182"></span><h4><code class="docutils literal notranslate"><span class="pre">path</span></code><a class="headerlink" href="#path" title="Link to this heading"></a></h4>
 <p>Return the absolute archive filename.</p>
 <pre class="literal-block"><strong>SESSIONFILEOBJ path</strong></pre>
 </section>
 <section id="readmanifest">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3areadmanifest"></span><span id="index-176"></span><span id="index-175"></span><h4><code class="docutils literal notranslate"><span class="pre">ReadManifest</span></code><a class="headerlink" href="#readmanifest" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3areadmanifest"></span><span id="index-184"></span><span id="index-183"></span><h4><code class="docutils literal notranslate"><span class="pre">ReadManifest</span></code><a class="headerlink" href="#readmanifest" title="Link to this heading"></a></h4>
 <p>Temporarily mount an archive to inspect its manifest.</p>
 <pre class="literal-block"><strong>SESSIONFILEOBJ ReadManifest</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -2030,7 +2091,7 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dl>
 </section>
 <section id="readsamples">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3areadsamples"></span><span id="index-178"></span><span id="index-177"></span><h4><code class="docutils literal notranslate"><span class="pre">ReadSamples</span></code><a class="headerlink" href="#readsamples" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3areadsamples"></span><span id="index-186"></span><span id="index-185"></span><h4><code class="docutils literal notranslate"><span class="pre">ReadSamples</span></code><a class="headerlink" href="#readsamples" title="Link to this heading"></a></h4>
 <p>Check chunk sizes and checksums while filling a newly allocated vector.</p>
 <pre class="literal-block"><strong>SESSIONFILEOBJ ReadSamples</strong> <em>root id t order source</em></pre>
 <p class="rubric">Parameters</p>
@@ -2047,8 +2108,24 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dd>
 </dl>
 </section>
+<section id="readsource">
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3areadsource"></span><span id="index-188"></span><span id="index-187"></span><h4><code class="docutils literal notranslate"><span class="pre">ReadSource</span></code><a class="headerlink" href="#readsource" title="Link to this heading"></a></h4>
+<p>Verify the complete embedded input before handing it to a file reader.</p>
+<pre class="literal-block"><strong>SESSIONFILEOBJ ReadSource</strong> <em>root sid record path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">root</span></code></dt><dd><p>Mounted archive root.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">sid</span></code></dt><dd><p>Validated source ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">record</span></code></dt><dd><p>Source metadata.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Private filename generated locally.</p>
+</dd>
+</dl>
+</section>
 <section id="reference">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3areference"></span><span id="index-180"></span><span id="index-179"></span><h4><code class="docutils literal notranslate"><span class="pre">Reference</span></code><a class="headerlink" href="#reference" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3areference"></span><span id="index-190"></span><span id="index-189"></span><h4><code class="docutils literal notranslate"><span class="pre">Reference</span></code><a class="headerlink" href="#reference" title="Link to this heading"></a></h4>
 <p>Convert a live object link to a local trace ID, preserving empty links.</p>
 <pre class="literal-block"><strong>SESSIONFILEOBJ Reference</strong> <em>ids object</em></pre>
 <p class="rubric">Parameters</p>
@@ -2060,7 +2137,7 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dl>
 </section>
 <section id="relative">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3arelative"></span><span id="index-182"></span><span id="index-181"></span><h4><code class="docutils literal notranslate"><span class="pre">Relative</span></code><a class="headerlink" href="#relative" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3arelative"></span><span id="index-192"></span><span id="index-191"></span><h4><code class="docutils literal notranslate"><span class="pre">Relative</span></code><a class="headerlink" href="#relative" title="Link to this heading"></a></h4>
 <p>Build a relocatable link, returning empty for different filesystem roots.</p>
 <pre class="literal-block"><strong>SESSIONFILEOBJ Relative</strong> <em>directory path</em></pre>
 <p class="rubric">Parameters</p>
@@ -2072,25 +2149,25 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dl>
 </section>
 <section id="resolve">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3aresolve"></span><span id="index-184"></span><span id="index-183"></span><h4><code class="docutils literal notranslate"><span class="pre">Resolve</span></code><a class="headerlink" href="#resolve" title="Link to this heading"></a></h4>
-<p>Locate an explicit replacement or try the relative and original file paths in order.</p>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3aresolve"></span><span id="index-194"></span><span id="index-193"></span><h4><code class="docutils literal notranslate"><span class="pre">Resolve</span></code><a class="headerlink" href="#resolve" title="Link to this heading"></a></h4>
+<p>Recheck each link during restore, including previously approved replacements.</p>
 <pre class="literal-block"><strong>SESSIONFILEOBJ Resolve</strong> <em>dir sid record relink policy</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">dir</span></code></dt><dd><p>Directory containing the archive.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">dir</span></code></dt><dd><p>Archive directory.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">sid</span></code></dt><dd><p>Archive source ID.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">record</span></code></dt><dd><p>Source metadata.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">record</span></code></dt><dd><p>Saved file metadata.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">relink</span></code></dt><dd><p>Replacement paths keyed by source ID.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">relink</span></code></dt><dd><p>Explicit paths by ID.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">policy</span></code></dt><dd><p>Changed file policy.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">policy</span></code></dt><dd><p>Strict, stale or individually approved changes.</p>
 </dd>
 </dl>
 </section>
 <section id="restore">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3arestore"></span><span id="index-186"></span><span id="index-185"></span><h4><code class="docutils literal notranslate"><span class="pre">Restore</span></code><a class="headerlink" href="#restore" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3arestore"></span><span id="index-196"></span><span id="index-195"></span><h4><code class="docutils literal notranslate"><span class="pre">Restore</span></code><a class="headerlink" href="#restore" title="Link to this heading"></a></h4>
 <p>Build an independent model, rolling back all staged resources on failure.</p>
 <pre class="literal-block"><strong>SESSIONFILEOBJ Restore</strong> <em>root dir data relink policy</em></pre>
 <p class="rubric">Parameters</p>
@@ -2108,7 +2185,7 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dl>
 </section>
 <section id="restorelinks">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3arestorelinks"></span><span id="index-188"></span><span id="index-187"></span><h4><code class="docutils literal notranslate"><span class="pre">RestoreLinks</span></code><a class="headerlink" href="#restorelinks" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3arestorelinks"></span><span id="index-198"></span><span id="index-197"></span><h4><code class="docutils literal notranslate"><span class="pre">RestoreLinks</span></code><a class="headerlink" href="#restorelinks" title="Link to this heading"></a></h4>
 <p>Reconnect axes, versions and projection metadata after all traces exist.</p>
 <pre class="literal-block"><strong>SESSIONFILEOBJ RestoreLinks</strong> <em>t trace traces sources changed</em></pre>
 <p class="rubric">Parameters</p>
@@ -2125,44 +2202,68 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dd>
 </dl>
 </section>
+<section id="review">
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3areview"></span><span id="index-200"></span><span id="index-199"></span><h4><code class="docutils literal notranslate"><span class="pre">review</span></code><a class="headerlink" href="#review" title="Link to this heading"></a></h4>
+<p>Inspect external inputs without creating readers, vectors or a GUI.</p>
+<pre class="literal-block"><strong>SESSIONFILEOBJ review</strong> <em>?relink? ?only?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">relink</span></code></dt><dd><p>Candidate paths by archive source ID. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">only</span></code></dt><dd><p>Optional list of source IDs to recheck. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Rows keyed by source ID. Changed files carry a signature for explicit approval.</p>
+</section>
 <section id="save">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3asave"></span><span id="index-190"></span><span id="index-189"></span><h4><code class="docutils literal notranslate"><span class="pre">save</span></code><a class="headerlink" href="#save" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3asave"></span><span id="index-202"></span><span id="index-201"></span><h4><code class="docutils literal notranslate"><span class="pre">save</span></code><a class="headerlink" href="#save" title="Link to this heading"></a></h4>
 <p>Save a model or GUI session, replacing the archive only after verification.</p>
-<pre class="literal-block"><strong>SESSIONFILEOBJ save</strong> <em>subject</em></pre>
+<pre class="literal-block"><strong>SESSIONFILEOBJ save</strong> <em>subject ?-storage linked|snapshot?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">subject</span></code></dt><dd><p>Borrowed Evaluator or GUI Session.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-storage</span></code></dt><dd><p>Linked or snapshot. Defaults to the restored mode, initially linked.</p>
 </dd>
 </dl>
 <p class="rubric">Return value</p>
 <p>Absolute path to the saved archive.</p>
 </section>
 <section id="snapshot">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3asnapshot"></span><span id="index-192"></span><span id="index-191"></span><h4><code class="docutils literal notranslate"><span class="pre">Snapshot</span></code><a class="headerlink" href="#snapshot" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3asnapshot"></span><span id="index-204"></span><span id="index-203"></span><h4><code class="docutils literal notranslate"><span class="pre">Snapshot</span></code><a class="headerlink" href="#snapshot" title="Link to this heading"></a></h4>
 <p>Assign all identities before resolving links, which may contain cycles.</p>
-<pre class="literal-block"><strong>SESSIONFILEOBJ Snapshot</strong> <em>dir evaluator ?session?</em></pre>
+<pre class="literal-block"><strong>SESSIONFILEOBJ Snapshot</strong> <em>dir evaluator storage session</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">dir</span></code></dt><dd><p>Temporary directory for archive members.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">evaluator</span></code></dt><dd><p>Borrowed evaluator to snapshot.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Optional GUI owner sharing this trace identity map. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">storage</span></code></dt><dd><p>Whether to link or embed the file sources.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">session</span></code></dt><dd><p>Optional GUI owner sharing this trace identity map.</p>
 </dd>
 </dl>
 </section>
 <section id="sourcerecord">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3asourcerecord"></span><span id="index-194"></span><span id="index-193"></span><h4><code class="docutils literal notranslate"><span class="pre">SourceRecord</span></code><a class="headerlink" href="#sourcerecord" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3asourcerecord"></span><span id="index-206"></span><span id="index-205"></span><h4><code class="docutils literal notranslate"><span class="pre">SourceRecord</span></code><a class="headerlink" href="#sourcerecord" title="Link to this heading"></a></h4>
 <p>Capture acquisition settings and check that the original file has not changed.</p>
-<pre class="literal-block"><strong>SESSIONFILEOBJ SourceRecord</strong> <em>source</em></pre>
+<pre class="literal-block"><strong>SESSIONFILEOBJ SourceRecord</strong> <em>source storage dir sid</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">source</span></code></dt><dd><p>Owning data source.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">storage</span></code></dt><dd><p>Linked or snapshot storage policy.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">dir</span></code></dt><dd><p>Temporary staging directory.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">sid</span></code></dt><dd><p>Generated source ID.</p>
+</dd>
 </dl>
 </section>
 <section id="writesamples">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3awritesamples"></span><span id="index-196"></span><span id="index-195"></span><h4><code class="docutils literal notranslate"><span class="pre">WriteSamples</span></code><a class="headerlink" href="#writesamples" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3awritesamples"></span><span id="index-208"></span><span id="index-207"></span><h4><code class="docutils literal notranslate"><span class="pre">WriteSamples</span></code><a class="headerlink" href="#writesamples" title="Link to this heading"></a></h4>
 <p>Stream binary64 samples into bounded members and return their metadata.</p>
 <pre class="literal-block"><strong>SESSIONFILEOBJ WriteSamples</strong> <em>dir id vector</em></pre>
 <p class="rubric">Parameters</p>
@@ -2175,9 +2276,25 @@ an evaluator or a GUI Session. Each load returns a separately owned SessionModel
 </dd>
 </dl>
 </section>
+<section id="writesource">
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionfile3a3awritesource"></span><span id="index-210"></span><span id="index-209"></span><h4><code class="docutils literal notranslate"><span class="pre">WriteSource</span></code><a class="headerlink" href="#writesource" title="Link to this heading"></a></h4>
+<p>Copy exact file bytes in bounded members without materializing RAW vectors.</p>
+<pre class="literal-block"><strong>SESSIONFILEOBJ WriteSource</strong> <em>dir sid path size</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">dir</span></code></dt><dd><p>Temporary staging directory.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">sid</span></code></dt><dd><p>Generated source ID.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Verified acquisition path.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">size</span></code></dt><dd><p>Number of bytes expected.</p>
+</dd>
+</dl>
+</section>
 </section>
 <section id="sessionmodel">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionmodel"></span><span id="index-198"></span><span id="index-197"></span><h3><code class="docutils literal notranslate"><span class="pre">SessionModel</span></code><a class="headerlink" href="#sessionmodel" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionmodel"></span><span id="index-212"></span><span id="index-211"></span><h3><code class="docutils literal notranslate"><span class="pre">SessionModel</span></code><a class="headerlink" href="#sessionmodel" title="Link to this heading"></a></h3>
 <p>Own the evaluator and distinct sources produced by SessionFile load. The trace map
 contains borrowed references. Destroying this object releases the model and its vectors.
 Objects attached by the caller after loading remain caller-owned.</p>
@@ -2201,7 +2318,7 @@ Objects attached by the caller after loading remain caller-owned.</p>
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3aconstructor">
-<span id="index-199"></span><span id="id20"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3aconstructor" title="Link to this heading"></a></h4>
+<span id="index-213"></span><span id="id20"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3aconstructor" title="Link to this heading"></a></h4>
 <p>Adopt a complete staged model. Applications obtain instances from SessionFile load.</p>
 <pre class="literal-block"><strong>SessionModel create OBJNAME</strong> <em>evaluator sources traces changed ?layout?</em>
 <strong>SessionModel new</strong> <em>evaluator sources traces changed ?layout?</em></pre>
@@ -2220,43 +2337,43 @@ Objects attached by the caller after loading remain caller-owned.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3adestructor">
-<span id="index-200"></span><span id="id21"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3adestructor" title="Link to this heading"></a></h4>
+<span id="index-214"></span><span id="id21"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3adestructor" title="Link to this heading"></a></h4>
 <p>Release the evaluator before the distinct sources it borrows.</p>
 <pre class="literal-block"><strong>SESSIONMODELOBJ destroy</strong></pre>
 </section>
 <section id="changed">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3achanged"></span><span id="index-201"></span><h4><code class="docutils literal notranslate"><span class="pre">changed</span></code><a class="headerlink" href="#changed" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3achanged"></span><span id="index-215"></span><h4><code class="docutils literal notranslate"><span class="pre">changed</span></code><a class="headerlink" href="#changed" title="Link to this heading"></a></h4>
 <p>Return the source IDs accepted under the stale policy.</p>
 <pre class="literal-block"><strong>SESSIONMODELOBJ changed</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3adestroy">
-<span id="index-202"></span><span id="id22"></span><h4><code class="docutils literal notranslate"><span class="pre">destroy</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3adestroy" title="Link to this heading"></a></h4>
+<span id="index-216"></span><span id="id22"></span><h4><code class="docutils literal notranslate"><span class="pre">destroy</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3adestroy" title="Link to this heading"></a></h4>
 <p>Reject destruction before releasing anything if the model is busy.</p>
 <pre class="literal-block"><strong>SESSIONMODELOBJ destroy</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3aevaluator">
-<span id="index-204"></span><span id="index-203"></span><span id="id23"></span><h4><code class="docutils literal notranslate"><span class="pre">evaluator</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3aevaluator" title="Link to this heading"></a></h4>
+<span id="index-218"></span><span id="index-217"></span><span id="id23"></span><h4><code class="docutils literal notranslate"><span class="pre">evaluator</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3aevaluator" title="Link to this heading"></a></h4>
 <p>Return the borrowed evaluator.</p>
 <pre class="literal-block"><strong>SESSIONMODELOBJ evaluator</strong></pre>
 </section>
 <section id="layout">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3alayout"></span><span id="index-206"></span><span id="index-205"></span><h4><code class="docutils literal notranslate"><span class="pre">layout</span></code><a class="headerlink" href="#layout" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3alayout"></span><span id="index-220"></span><span id="index-219"></span><h4><code class="docutils literal notranslate"><span class="pre">layout</span></code><a class="headerlink" href="#layout" title="Link to this heading"></a></h4>
 <p>Return the optional GUI layout dictionary, or empty for a model-only archive.</p>
 <pre class="literal-block"><strong>SESSIONMODELOBJ layout</strong></pre>
 </section>
 <section id="sources">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3asources"></span><span id="index-208"></span><span id="index-207"></span><h4><code class="docutils literal notranslate"><span class="pre">sources</span></code><a class="headerlink" href="#sources" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3asources"></span><span id="index-222"></span><span id="index-221"></span><h4><code class="docutils literal notranslate"><span class="pre">sources</span></code><a class="headerlink" href="#sources" title="Link to this heading"></a></h4>
 <p>Return the mapping of source IDs to source objects established at load time.</p>
 <pre class="literal-block"><strong>SESSIONMODELOBJ sources</strong></pre>
 </section>
 <section id="traces">
-<span id="r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3atraces"></span><span id="index-210"></span><span id="index-209"></span><h4><code class="docutils literal notranslate"><span class="pre">traces</span></code><a class="headerlink" href="#traces" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3asessionmodel3a3atraces"></span><span id="index-224"></span><span id="index-223"></span><h4><code class="docutils literal notranslate"><span class="pre">traces</span></code><a class="headerlink" href="#traces" title="Link to this heading"></a></h4>
 <p>Return the mapping of trace IDs to trace objects established at load time.</p>
 <pre class="literal-block"><strong>SESSIONMODELOBJ traces</strong></pre>
 </section>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3atrace">
-<span id="index-212"></span><span id="index-211"></span><span id="id24"></span><h3><code class="docutils literal notranslate"><span class="pre">Trace</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace" title="Link to this heading"></a></h3>
+<span id="index-226"></span><span id="index-225"></span><span id="id24"></span><h3><code class="docutils literal notranslate"><span class="pre">Trace</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace" title="Link to this heading"></a></h3>
 <p>A named waveform descriptor owning an optional RBC vector.</p>
 <p>RAW traces are initially metadata-only. Calling getVector reads and caches the vector through the
 source and plot. CSV and derived traces receive populated vectors immediately. Physical type (for
@@ -2377,7 +2494,7 @@ target survives. Losing the override restores the current file default.</p>
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aconstructor">
-<span id="index-213"></span><span id="id27"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3aconstructor" title="Link to this heading"></a></h4>
+<span id="index-227"></span><span id="id27"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3aconstructor" title="Link to this heading"></a></h4>
 <p>Constructs a waveform descriptor, optionally taking ownership of an existing vector.</p>
 <pre class="literal-block"><strong>Trace create OBJNAME</strong> <em>name type source ?-vector vectorName? ?-inputs traces? ?-representation kind?</em>
 <strong>Trace new</strong> <em>name type source ?-vector vectorName? ?-inputs traces? ?-representation kind?</em></pre>
@@ -2407,14 +2524,14 @@ operation performed by that owner’s addTrace method.</p>
 <p>The new Trace object command.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3adestructor">
-<span id="index-214"></span><span id="id28"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3adestructor" title="Link to this heading"></a></h4>
+<span id="index-228"></span><span id="id28"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3adestructor" title="Link to this heading"></a></h4>
 <p>Destroys the assigned vector when its property exists and is nonempty.</p>
 <pre class="literal-block"><strong>TRACEOBJ destroy</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing.</p>
 </section>
 <section id="attachto">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aattachto"></span><span id="index-216"></span><span id="index-215"></span><h4><code class="docutils literal notranslate"><span class="pre">attachTo</span></code><a class="headerlink" href="#attachto" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aattachto"></span><span id="index-230"></span><span id="index-229"></span><h4><code class="docutils literal notranslate"><span class="pre">attachTo</span></code><a class="headerlink" href="#attachto" title="Link to this heading"></a></h4>
 <p>Registers this trace through an owner’s public collection interface.</p>
 <pre class="literal-block"><strong>TRACEOBJ attachTo</strong> <em>owner</em></pre>
 <p class="rubric">Parameters</p>
@@ -2429,7 +2546,7 @@ conflicting owners and locked collections are rejected; existing identical membe
 <p>This Trace object.</p>
 </section>
 <section id="axisstatus">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aaxisstatus"></span><span id="index-218"></span><span id="index-217"></span><h4><code class="docutils literal notranslate"><span class="pre">axisStatus</span></code><a class="headerlink" href="#axisstatus" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aaxisstatus"></span><span id="index-232"></span><span id="index-231"></span><h4><code class="docutils literal notranslate"><span class="pre">axisStatus</span></code><a class="headerlink" href="#axisstatus" title="Link to this heading"></a></h4>
 <p>Check a candidate display axis using metadata without loading RAW samples.</p>
 <pre class="literal-block"><strong>TRACEOBJ axisStatus</strong> <em>x ?operation?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2443,33 +2560,33 @@ conflicting owners and locked collections are rejected; existing identical membe
 <p>The same compatibility status as the -axisstatus property.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3acheckmetadatawritable">
-<span id="index-219"></span><span id="id29"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckMetadataWritable</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3acheckmetadatawritable" title="Link to this heading"></a></h4>
+<span id="index-233"></span><span id="id29"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckMetadataWritable</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3acheckmetadatawritable" title="Link to this heading"></a></h4>
 <p>Rejects public metadata or membership changes after file data is sealed.</p>
 <pre class="literal-block"><strong>TRACEOBJ CheckMetadataWritable</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing on success.</p>
 </section>
 <section id="complexfrequency">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3acomplexfrequency"></span><span id="index-221"></span><span id="index-220"></span><h4><code class="docutils literal notranslate"><span class="pre">complexFrequency</span></code><a class="headerlink" href="#complexfrequency" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3acomplexfrequency"></span><span id="index-235"></span><span id="index-234"></span><h4><code class="docutils literal notranslate"><span class="pre">complexFrequency</span></code><a class="headerlink" href="#complexfrequency" title="Link to this heading"></a></h4>
 <p>RAW frequency coordinates can occupy complex slots in an AC file.</p>
 <pre class="literal-block"><strong>TRACEOBJ complexFrequency</strong></pre>
 </section>
 <section id="defaultaxis">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3adefaultaxis"></span><span id="index-223"></span><span id="index-222"></span><h4><code class="docutils literal notranslate"><span class="pre">defaultAxis</span></code><a class="headerlink" href="#defaultaxis" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3adefaultaxis"></span><span id="index-237"></span><span id="index-236"></span><h4><code class="docutils literal notranslate"><span class="pre">defaultAxis</span></code><a class="headerlink" href="#defaultaxis" title="Link to this heading"></a></h4>
 <p>Resolve the axis that would be used after clearing the display override.</p>
 <pre class="literal-block"><strong>TRACEOBJ defaultAxis</strong></pre>
 <p class="rubric">Return value</p>
 <p>The original association, current file default or an empty value.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3adestroy">
-<span id="index-224"></span><span id="id30"></span><h4><code class="docutils literal notranslate"><span class="pre">destroy</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3adestroy" title="Link to this heading"></a></h4>
+<span id="index-238"></span><span id="id30"></span><h4><code class="docutils literal notranslate"><span class="pre">destroy</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3adestroy" title="Link to this heading"></a></h4>
 <p>Destroys an editable object. Locked file children are disposed by their source.</p>
 <pre class="literal-block"><strong>TRACEOBJ destroy</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3adisposeowned">
-<span id="index-225"></span><span id="id31"></span><h4><code class="docutils literal notranslate"><span class="pre">disposeOwned</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3adisposeowned" title="Link to this heading"></a></h4>
+<span id="index-239"></span><span id="id31"></span><h4><code class="docutils literal notranslate"><span class="pre">disposeOwned</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3adisposeowned" title="Link to this heading"></a></h4>
 <p>Allows the owning source or collection to release this object despite file protection.</p>
 <pre class="literal-block"><strong>TRACEOBJ disposeOwned</strong></pre>
 <p class="rubric">Description</p>
@@ -2478,14 +2595,14 @@ conflicting owners and locked collections are rejected; existing identical membe
 <p>Nothing.</p>
 </section>
 <section id="fileversions">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3afileversions"></span><span id="index-227"></span><span id="index-226"></span><h4><code class="docutils literal notranslate"><span class="pre">fileVersions</span></code><a class="headerlink" href="#fileversions" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3afileversions"></span><span id="index-241"></span><span id="index-240"></span><h4><code class="docutils literal notranslate"><span class="pre">fileVersions</span></code><a class="headerlink" href="#fileversions" title="Link to this heading"></a></h4>
 <p>Return the file versions used by this trace, including indirect inputs.</p>
 <pre class="literal-block"><strong>TRACEOBJ fileVersions</strong></pre>
 <p class="rubric">Return value</p>
 <p>Dictionary keyed by source object, independent of display names and aliases.</p>
 </section>
 <section id="findbyvector">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3afindbyvector"></span><span id="index-229"></span><span id="index-228"></span><h4><code class="docutils literal notranslate"><span class="pre">findByVector</span></code><a class="headerlink" href="#findbyvector" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3afindbyvector"></span><span id="index-243"></span><span id="index-242"></span><h4><code class="docutils literal notranslate"><span class="pre">findByVector</span></code><a class="headerlink" href="#findbyvector" title="Link to this heading"></a></h4>
 <p>Find the trace assigned to one RBC vector without loading RAW samples.</p>
 <pre class="literal-block"><strong>TRACEOBJ findByVector</strong> <em>vector</em></pre>
 <p class="rubric">Parameters</p>
@@ -2497,14 +2614,14 @@ conflicting owners and locked collections are rejected; existing identical membe
 <p>The trace object, or an empty string for an empty or unknown name.</p>
 </section>
 <section id="getloadedvector">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3agetloadedvector"></span><span id="index-231"></span><span id="index-230"></span><h4><code class="docutils literal notranslate"><span class="pre">getLoadedVector</span></code><a class="headerlink" href="#getloadedvector" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3agetloadedvector"></span><span id="index-245"></span><span id="index-244"></span><h4><code class="docutils literal notranslate"><span class="pre">getLoadedVector</span></code><a class="headerlink" href="#getloadedvector" title="Link to this heading"></a></h4>
 <p>Inspects assigned vector storage without triggering lazy loading.</p>
 <pre class="literal-block"><strong>TRACEOBJ getLoadedVector</strong></pre>
 <p class="rubric">Return value</p>
 <p>The current vector command, or an empty string when none is assigned.</p>
 </section>
 <section id="getowner">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3agetowner"></span><span id="index-233"></span><span id="index-232"></span><h4><code class="docutils literal notranslate"><span class="pre">getOwner</span></code><a class="headerlink" href="#getowner" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3agetowner"></span><span id="index-247"></span><span id="index-246"></span><h4><code class="docutils literal notranslate"><span class="pre">getOwner</span></code><a class="headerlink" href="#getowner" title="Link to this heading"></a></h4>
 <p>Returns the registered collection owner without exposing object variables.
 A DataSource or RawPlot command, or an empty string when unattached.</p>
 <pre class="literal-block"><strong>TRACEOBJ getOwner</strong></pre>
@@ -2513,7 +2630,7 @@ A DataSource or RawPlot command, or an empty string when unattached.</p>
 A DataSource or RawPlot command, or an empty string when unattached.</p>
 </section>
 <section id="getvector">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3agetvector"></span><span id="index-235"></span><span id="index-234"></span><h4><code class="docutils literal notranslate"><span class="pre">getVector</span></code><a class="headerlink" href="#getvector" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3agetvector"></span><span id="index-249"></span><span id="index-248"></span><h4><code class="docutils literal notranslate"><span class="pre">getVector</span></code><a class="headerlink" href="#getvector" title="Link to this heading"></a></h4>
 <p>Returns the assigned vector, lazily loading RAW samples when it is unset.
 The RBC vector command name.</p>
 <pre class="literal-block"><strong>TRACEOBJ getVector</strong></pre>
@@ -2526,19 +2643,19 @@ not copy its data.</p>
 The RBC vector command name.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3apath">
-<span id="index-236"></span><span id="id32"></span><h4><code class="docutils literal notranslate"><span class="pre">path</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3apath" title="Link to this heading"></a></h4>
+<span id="index-250"></span><span id="id32"></span><h4><code class="docutils literal notranslate"><span class="pre">path</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3apath" title="Link to this heading"></a></h4>
 <p>Return the public Tcl list path using the current names of the owners.</p>
 <pre class="literal-block"><strong>TRACEOBJ path</strong></pre>
 </section>
 <section id="projectioninput">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aprojectioninput"></span><span id="index-238"></span><span id="index-237"></span><h4><code class="docutils literal notranslate"><span class="pre">projectionInput</span></code><a class="headerlink" href="#projectioninput" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aprojectioninput"></span><span id="index-252"></span><span id="index-251"></span><h4><code class="docutils literal notranslate"><span class="pre">projectionInput</span></code><a class="headerlink" href="#projectioninput" title="Link to this heading"></a></h4>
 <p>Resolve an automatic calculation’s input, checking identity after deletion.</p>
 <pre class="literal-block"><strong>TRACEOBJ projectionInput</strong></pre>
 <p class="rubric">Return value</p>
 <p>Live input object or empty for a missing input or ordinary trace.</p>
 </section>
 <section id="projectionname">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aprojectionname"></span><span id="index-240"></span><span id="index-239"></span><h4><code class="docutils literal notranslate"><span class="pre">projectionName</span></code><a class="headerlink" href="#projectionname" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aprojectionname"></span><span id="index-254"></span><span id="index-253"></span><h4><code class="docutils literal notranslate"><span class="pre">projectionName</span></code><a class="headerlink" href="#projectionname" title="Link to this heading"></a></h4>
 <p>Allocate a literal calculation name without interpreting hierarchy components.</p>
 <pre class="literal-block"><strong>TRACEOBJ projectionName</strong> <em>operation results ?units?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2554,7 +2671,7 @@ The RBC vector command name.</p>
 <p>The unique name and its optional collision suffix.</p>
 </section>
 <section id="projectionvector">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aprojectionvector"></span><span id="index-242"></span><span id="index-241"></span><h4><code class="docutils literal notranslate"><span class="pre">projectionVector</span></code><a class="headerlink" href="#projectionvector" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aprojectionvector"></span><span id="index-256"></span><span id="index-255"></span><h4><code class="docutils literal notranslate"><span class="pre">projectionVector</span></code><a class="headerlink" href="#projectionvector" title="Link to this heading"></a></h4>
 <p>Compute one built-in projection into fresh storage for publication or reload.</p>
 <pre class="literal-block"><strong>TRACEOBJ projectionVector</strong> <em>input operation units destination</em></pre>
 <p class="rubric">Parameters</p>
@@ -2570,14 +2687,14 @@ The RBC vector command name.</p>
 </dl>
 </section>
 <section id="provenance">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aprovenance"></span><span id="index-244"></span><span id="index-243"></span><h4><code class="docutils literal notranslate"><span class="pre">provenance</span></code><a class="headerlink" href="#provenance" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aprovenance"></span><span id="index-258"></span><span id="index-257"></span><h4><code class="docutils literal notranslate"><span class="pre">provenance</span></code><a class="headerlink" href="#provenance" title="Link to this heading"></a></h4>
 <p>Describe the calculation without evaluating its expression.</p>
 <pre class="literal-block"><strong>TRACEOBJ provenance</strong></pre>
 <p class="rubric">Return value</p>
 <p>A dictionary with kind, direct input objects (empty for deleted inputs) and optional expression.</p>
 </section>
 <section id="refreshprojection">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3arefreshprojection"></span><span id="index-246"></span><span id="index-245"></span><h4><code class="docutils literal notranslate"><span class="pre">RefreshProjection</span></code><a class="headerlink" href="#refreshprojection" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3arefreshprojection"></span><span id="index-260"></span><span id="index-259"></span><h4><code class="docutils literal notranslate"><span class="pre">RefreshProjection</span></code><a class="headerlink" href="#refreshprojection" title="Link to this heading"></a></h4>
 <p>Replace samples only after computing the complete projection successfully.</p>
 <pre class="literal-block"><strong>TRACEOBJ RefreshProjection</strong> <em>file</em></pre>
 <p class="rubric">Parameters</p>
@@ -2587,14 +2704,14 @@ The RBC vector command name.</p>
 </dl>
 </section>
 <section id="refreshprojectionname">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3arefreshprojectionname"></span><span id="index-248"></span><span id="index-247"></span><h4><code class="docutils literal notranslate"><span class="pre">refreshProjectionName</span></code><a class="headerlink" href="#refreshprojectionname" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3arefreshprojectionname"></span><span id="index-262"></span><span id="index-261"></span><h4><code class="docutils literal notranslate"><span class="pre">refreshProjectionName</span></code><a class="headerlink" href="#refreshprojectionname" title="Link to this heading"></a></h4>
 <p>Follow an input rename while preserving manually named and stale results.</p>
 <pre class="literal-block"><strong>TRACEOBJ refreshProjectionName</strong></pre>
 <p class="rubric">Return value</p>
 <p>True if this projection changed its name.</p>
 </section>
 <section id="registerowner">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aregisterowner"></span><span id="index-250"></span><span id="index-249"></span><h4><code class="docutils literal notranslate"><span class="pre">registerOwner</span></code><a class="headerlink" href="#registerowner" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aregisterowner"></span><span id="index-264"></span><span id="index-263"></span><h4><code class="docutils literal notranslate"><span class="pre">registerOwner</span></code><a class="headerlink" href="#registerowner" title="Link to this heading"></a></h4>
 <p>Accepts ownership as part of the owner’s registration operation.</p>
 <pre class="literal-block"><strong>TRACEOBJ registerOwner</strong> <em>owner</em></pre>
 <p class="rubric">Parameters</p>
@@ -2609,7 +2726,7 @@ should use attachTo or owner addTrace, which also maintain the collection dictio
 <p>Nothing. An already assigned different owner is rejected without mutation.</p>
 </section>
 <section id="restoreoverride">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3arestoreoverride"></span><span id="index-252"></span><span id="index-251"></span><h4><code class="docutils literal notranslate"><span class="pre">RestoreOverride</span></code><a class="headerlink" href="#restoreoverride" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3arestoreoverride"></span><span id="index-266"></span><span id="index-265"></span><h4><code class="docutils literal notranslate"><span class="pre">RestoreOverride</span></code><a class="headerlink" href="#restoreoverride" title="Link to this heading"></a></h4>
 <p>Reconnect a previously accepted association, including one invalidated by a later reload.</p>
 <pre class="literal-block"><strong>TRACEOBJ RestoreOverride</strong> <em>input operation units</em></pre>
 <p class="rubric">Parameters</p>
@@ -2623,19 +2740,19 @@ should use attachTo or owner addTrace, which also maintain the collection dictio
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asealfiledata">
-<span id="index-253"></span><span id="id33"></span><h4><code class="docutils literal notranslate"><span class="pre">sealFileData</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3asealfiledata" title="Link to this heading"></a></h4>
+<span id="index-267"></span><span id="id33"></span><h4><code class="docutils literal notranslate"><span class="pre">sealFileData</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3asealfiledata" title="Link to this heading"></a></h4>
 <p>Protects metadata and already loaded vector data using RBC readonly.</p>
 <pre class="literal-block"><strong>TRACEOBJ sealFileData</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing.</p>
 </section>
 <section id="sessionaxes">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asessionaxes"></span><span id="index-255"></span><span id="index-254"></span><h4><code class="docutils literal notranslate"><span class="pre">SessionAxes</span></code><a class="headerlink" href="#sessionaxes" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asessionaxes"></span><span id="index-269"></span><span id="index-268"></span><h4><code class="docutils literal notranslate"><span class="pre">SessionAxes</span></code><a class="headerlink" href="#sessionaxes" title="Link to this heading"></a></h4>
 <p>Distinguish explicit defaults from inheritance without loading RAW samples.</p>
 <pre class="literal-block"><strong>TRACEOBJ SessionAxes</strong></pre>
 </section>
 <section id="setaxisoverride">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetaxisoverride"></span><span id="index-257"></span><span id="index-256"></span><h4><code class="docutils literal notranslate"><span class="pre">setAxisOverride</span></code><a class="headerlink" href="#setaxisoverride" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetaxisoverride"></span><span id="index-271"></span><span id="index-270"></span><h4><code class="docutils literal notranslate"><span class="pre">setAxisOverride</span></code><a class="headerlink" href="#setaxisoverride" title="Link to this heading"></a></h4>
 <p>Validate and install the association and representation together.</p>
 <pre class="literal-block"><strong>TRACEOBJ setAxisOverride</strong> <em>value ?operation? ?units?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2649,7 +2766,7 @@ should use attachTo or owner addTrace, which also maintain the collection dictio
 </dl>
 </section>
 <section id="setcalculation">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetcalculation"></span><span id="index-259"></span><span id="index-258"></span><h4><code class="docutils literal notranslate"><span class="pre">SetCalculation</span></code><a class="headerlink" href="#setcalculation" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetcalculation"></span><span id="index-273"></span><span id="index-272"></span><h4><code class="docutils literal notranslate"><span class="pre">SetCalculation</span></code><a class="headerlink" href="#setcalculation" title="Link to this heading"></a></h4>
 <p>Capture identities and dependencies for a new or restored trace.</p>
 <pre class="literal-block"><strong>TRACEOBJ SetCalculation</strong> <em>recipe inputs versions stale projection</em></pre>
 <p class="rubric">Parameters</p>
@@ -2667,7 +2784,7 @@ should use attachTo or owner addTrace, which also maintain the collection dictio
 </dl>
 </section>
 <section id="setdefaultaxis">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetdefaultaxis"></span><span id="index-261"></span><span id="index-260"></span><h4><code class="docutils literal notranslate"><span class="pre">SetDefaultAxis</span></code><a class="headerlink" href="#setdefaultaxis" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetdefaultaxis"></span><span id="index-275"></span><span id="index-274"></span><h4><code class="docutils literal notranslate"><span class="pre">SetDefaultAxis</span></code><a class="headerlink" href="#setdefaultaxis" title="Link to this heading"></a></h4>
 <p>Store the default separately from any user selection.</p>
 <pre class="literal-block"><strong>TRACEOBJ SetDefaultAxis</strong> <em>value</em></pre>
 <p class="rubric">Parameters</p>
@@ -2677,7 +2794,7 @@ should use attachTo or owner addTrace, which also maintain the collection dictio
 </dl>
 </section>
 <section id="setprojectionaxis">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetprojectionaxis"></span><span id="index-263"></span><span id="index-262"></span><h4><code class="docutils literal notranslate"><span class="pre">setProjectionAxis</span></code><a class="headerlink" href="#setprojectionaxis" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetprojectionaxis"></span><span id="index-277"></span><span id="index-276"></span><h4><code class="docutils literal notranslate"><span class="pre">setProjectionAxis</span></code><a class="headerlink" href="#setprojectionaxis" title="Link to this heading"></a></h4>
 <p>Refresh a generated trace’s inherited coordinate without clearing a local override.</p>
 <pre class="literal-block"><strong>TRACEOBJ setProjectionAxis</strong> <em>value</em></pre>
 <p class="rubric">Parameters</p>
@@ -2687,7 +2804,7 @@ should use attachTo or owner addTrace, which also maintain the collection dictio
 </dl>
 </section>
 <section id="updatefrom">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aupdatefrom"></span><span id="index-265"></span><span id="index-264"></span><h4><code class="docutils literal notranslate"><span class="pre">updateFrom</span></code><a class="headerlink" href="#updatefrom" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aupdatefrom"></span><span id="index-279"></span><span id="index-278"></span><h4><code class="docutils literal notranslate"><span class="pre">updateFrom</span></code><a class="headerlink" href="#updatefrom" title="Link to this heading"></a></h4>
 <p>Updates this trace from a staged metadata record without public metadata setters.</p>
 <pre class="literal-block"><strong>TRACEOBJ updateFrom</strong> <em>replacement</em></pre>
 <p class="rubric">Parameters</p>
@@ -2704,7 +2821,7 @@ destroy the old vector. An unloaded replacement keeps an unloaded destination la
 <p>Nothing. Copy failures restore readonly protection but do not undo prior source updates.</p>
 </section>
 <section id="vectorowners">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3avectorowners"></span><span id="index-267"></span><span id="index-266"></span><h4><code class="docutils literal notranslate"><span class="pre">vectorOwners</span></code><a class="headerlink" href="#vectorowners" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3avectorowners"></span><span id="index-281"></span><span id="index-280"></span><h4><code class="docutils literal notranslate"><span class="pre">vectorOwners</span></code><a class="headerlink" href="#vectorowners" title="Link to this heading"></a></h4>
 <p>Build a temporary index of assigned vectors across traces and their subclasses.</p>
 <pre class="literal-block"><strong>TRACEOBJ vectorOwners</strong> <em>?only?</em></pre>
 <p class="rubric">Parameters</p>

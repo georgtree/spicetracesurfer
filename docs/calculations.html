@@ -65,7 +65,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#renaming-a-calculation">Renaming a calculation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#removing-a-calculation">Removing a calculation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#axis-compatibility">Axis compatibility</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#saving-a-linked-data-model">Saving a linked data model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#saving-a-data-model">Saving a data model</a></li>
 </ul>
 </li>
 </ul>
@@ -245,8 +245,8 @@ axis without recomputation. Reassigning the axis of a stale result cannot make i
 context changes and evaluator scripts. Recreate any required calculations before replaying plot commands that reference
 them.</p>
 </section>
-<section id="saving-a-linked-data-model">
-<span id="r-guide-calculations-saving-a-linked-data-model"></span><span id="r-3a3aguide3a3acalculationsqzsaving20a20linked20data20model"></span><h2>Saving a linked data model<a class="headerlink" href="#saving-a-linked-data-model" title="Link to this heading"></a></h2>
+<section id="saving-a-data-model">
+<span id="r-guide-calculations-saving-a-data-model"></span><span id="r-3a3aguide3a3acalculationsqzsaving20a20data20model"></span><h2>Saving a data model<a class="headerlink" href="#saving-a-data-model" title="Link to this heading"></a></h2>
 <p>Tcl applications can save an idle evaluator and all its attached sources in a single <code class="docutils literal notranslate"><span class="pre">.sts</span></code> archive.
 Use Tcl 9.1 and an <a class="reference external" href="https://github.com/georgtree/rbc-tk9/commit/05801e5bf662728d40ea6893b7bbd24c7ba6fdc5">RBC build with binwrite</a>.
 Passing an Evaluator saves only the data model. To include the panel, plot and editor layouts, pass the GUI
@@ -282,11 +282,15 @@ Session to the same save method as described in the workspace chapter.</p>
 <p>A SessionFile remembers the absolute path from construction. Use <code class="docutils literal notranslate"><span class="pre">$archive</span> <span class="pre">path</span></code> to see it. Each
 <code class="docutils literal notranslate"><span class="pre">$archive</span> <span class="pre">load</span></code> creates an independent SessionModel. You can destroy the archive handle immediately
 after loading. The model owns the restored evaluator and sources. Use <code class="docutils literal notranslate"><span class="pre">$model</span> <span class="pre">destroy</span></code> when finished.</p>
-<p>Keep the original RAW and CSV files. Saving records their import settings, paths and checksums. Loading
+<p>For a portable snapshot, use <code class="docutils literal notranslate"><span class="pre">$archive</span> <span class="pre">save</span> <span class="pre">$evaluator</span> <span class="pre">-storage</span> <span class="pre">snapshot</span></code>. This includes the complete RAW and
+CSV inputs, even when their samples have never been requested. Opening a snapshot needs no external data files.
+The original paths and timestamps remain available from <code class="docutils literal notranslate"><span class="pre">$source</span> <span class="pre">snapshotOrigin</span></code>. A restored evaluator keeps
+the saved storage mode when saved again. A newly constructed evaluator defaults to <code class="docutils literal notranslate"><span class="pre">-storage</span> <span class="pre">linked</span></code>.</p>
+<p>For a linked model, keep the original RAW and CSV files. Saving records their import settings, paths and checksums. Loading
 tries a relative path first and then the original path. Moving a directory containing the session and its
 inputs together normally requires no changes. Checking the files reads their bytes, including for lazy
 RAW sources. Only requested RAW sample vectors are materialized.</p>
-<p>Use <code class="docutils literal notranslate"><span class="pre">$archive</span> <span class="pre">inspect</span></code> to read the manifest without opening linked files.
+<p>Use <code class="docutils literal notranslate"><span class="pre">dict</span> <span class="pre">get</span> <span class="pre">[$archive</span> <span class="pre">inspect]</span> <span class="pre">storage</span></code> to check the mode without loading any sources.
 The <code class="docutils literal notranslate"><span class="pre">aliases</span></code> dictionary maps evaluator names to IDs in <code class="docutils literal notranslate"><span class="pre">sources</span></code>. To supply a replacement path for a missing
 file, pass <code class="docutils literal notranslate"><span class="pre">-relink</span></code> with a dictionary of source IDs and filenames.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>archive<span class="w"> </span><span class="k">[</span><span class="o">::</span><span class="nv">spicetracesurfer</span><span class="o">::</span>SessionFile<span class="w"> </span>new<span class="w"> </span>analysis.sts<span class="k">]</span>
@@ -297,7 +301,9 @@ file, pass <code class="docutils literal notranslate"><span class="pre">-relink<
 <span class="nv">$model</span><span class="w"> </span><span class="nv">destroy</span>
 </pre></div>
 </div>
-<p>By default a missing or changed source stops the load. Use <code class="docutils literal notranslate"><span class="pre">-changed</span> <span class="pre">stale</span></code> to explicitly accept changed files
+<p>For snapshots, <code class="docutils literal notranslate"><span class="pre">-relink</span></code> explicitly selects external files in place of the specified embedded inputs.
+Relink every embedded source before saving with <code class="docutils literal notranslate"><span class="pre">-storage</span> <span class="pre">linked</span></code>. Temporary files cannot become durable links.</p>
+<p>By default a missing or changed external source stops the load. Use <code class="docutils literal notranslate"><span class="pre">-changed</span> <span class="pre">stale</span></code> to explicitly accept changed files
 with compatible analyses and trace metadata. Use <code class="docutils literal notranslate"><span class="pre">$model</span> <span class="pre">changed</span></code> to list their IDs. Calculations
 with known dependencies on them retain their old samples and become stale. Reload a file that has changed
 on disk before saving. A failed save leaves an existing archive in place.</p>

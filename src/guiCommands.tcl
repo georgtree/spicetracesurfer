@@ -655,28 +655,38 @@ namespace eval ::spicetracesurfer::gui::commands::session {
     proc Save {session args} {
         # Save the complete workspace. An unnamed session prompts for a filename.
         #  path - Optional destination. A successful save makes this the current archive.
-        # Synopsis: ?path?
+        #  -storage mode - Use linked files or embed all inputs in a snapshot. Omit to retain the current mode.
+        # Synopsis: ?path? ?-storage linked|snapshot?
         # Returns: Absolute path, or empty on cancellation.
-        set opts [Parse {session save} {Save this session} {{path -optional -help {Session filename}}} $args]
+        set opts [Parse {session save} {Save this session} {
+            {path -optional -help {Session filename}}
+            {-storage= -enum {linked snapshot} -help {Link external files or embed copies}}
+        } $args]
         return [Call $session SessionFileAction save $opts]
     }
     proc SaveAs {session args} {
         # Choose a new destination even if this session already has an archive.
         #  path - Optional destination to use without a chooser.
-        # Synopsis: ?path?
+        #  -storage mode - Use linked files or embed all inputs in a snapshot. Omit to retain the current mode.
+        # Synopsis: ?path? ?-storage linked|snapshot?
         # Returns: Absolute path, or empty on cancellation.
-        set opts [Parse {session saveas} {Save this session as} {{path -optional -help {Session filename}}} $args]
+        set opts [Parse {session saveas} {Save this session as} {
+            {path -optional -help {Session filename}}
+            {-storage= -enum {linked snapshot} -help {Link external files or embed copies}}
+        } $args]
         return [Call $session SessionFileAction saveas $opts]
     }
     proc Open {session args} {
         # Open an independent session window, keeping the current workspace intact.
         #  path - Optional archive. Omit for interactive file selection and source recovery.
         #  -relink paths - Dictionary of source IDs and matching replacement files.
-        # Synopsis: ?path? ?-relink paths?
-        # Returns: Absolute archive path, or empty on cancellation.
+        #  -recover - Show the recovery dialog for unresolved inputs even with an explicit path.
+        # Synopsis: ?path? ?-relink paths? ?-recover?
+        # Returns: Absolute path on success, or empty on cancellation or pending recovery.
         set opts [Parse {session open} {Open a session in a new window} {
             {path -optional -help {Session filename}}
             {-relink= -type dict -help {Replacement paths by source ID}}
+            {-recover -help {Offer interactive source recovery for an explicit path}}
         } $args]
         return [Call $session SessionFileAction open $opts]
     }
@@ -1148,6 +1158,9 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
     namespace path [namespace parent]
     Register {
         info                  Info                  query
+        locate                Locate                control
+        directory             Directory             control
+        usechanged            UseChanged            control
         choices               Choices               query
         visible               Visible               query
         filter                Filter                interface
@@ -1167,6 +1180,37 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         activate              Activate              interface
         see                   See                   interface
         view                  View                  interface
+    }
+    proc Locate {session args} {
+        # Check a candidate file for one source in the recovery dialog.
+        #  id - Saved source ID from dialog info.
+        #  path - Replacement file. Omit to browse.
+        # Synopsis: id ?path?
+        set opts [Parse {dialog locate} {Locate a replacement file} {
+            {id -help {Source ID}}
+            {path -optional -help {Replacement path}}
+        } $args]
+        return [Call $session RecoveryAction locate $opts]
+    }
+    proc Directory {session args} {
+        # Find matching files by basename and checksum in one directory.
+        #  path - Directory to search. Omit to browse.
+        # Synopsis: ?path?
+        set opts [Parse {dialog directory} {Locate matching files together} {
+            {path -optional -help {Directory to search}}
+        } $args]
+        return [Call $session RecoveryAction directory $opts]
+    }
+    proc UseChanged {session args} {
+        # Approve or revoke the selected version of a changed file.
+        #  id - Saved source ID.
+        #  enabled - Boolean approval, default true.
+        # Synopsis: id ?enabled?
+        set opts [Parse {dialog usechanged} {Accept changed samples and mark dependent results stale} {
+            {id -help {Source ID}}
+            {enabled -optional -type boolean -default true -help {Approve this version}}
+        } $args]
+        return [Call $session RecoveryAction usechanged $opts]
     }
     proc ActiveRow {session args} {
         # Return the active selection-list key independently of the selection.
@@ -1221,8 +1265,10 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         # Returns: An empty dictionary when idle. Otherwise type, title, label, draft, message, oktext and
         # canceltext. Colour forms use type color and a literal draft.
         # Script forms include targets. Choice forms expose choices and an optional remember flag. List forms include
-        # multiple and choices.
+        # multiple and choices. Recovery dialogs report path, rows, selected, ready and message.
         Parse {dialog info} {Inspect the active application dialog} {} $args
+        set recovery [Call $session RecoveryInfo]
+        if {$recovery ne {}} {return $recovery}
         set form [Call $session ActiveDialog]
         if {$form eq {}} {
             return
@@ -1334,6 +1380,9 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         set opts [Parse {dialog select} {Select a single choice by key} {
             {key -help {Choice key}}
         } $args]
+        if {[Call $session RecoveryInfo] ne {}} {
+            return [Call $session RecoveryAction select [dict create id [dict get $opts key]]]
+        }
         return [[Active $session] choose select [dict get $opts key]]
     }
     proc Toggle {session args} {
@@ -1375,6 +1424,7 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         #
         # Returns: An empty string on success. Validation errors leave the form open.
         Parse {dialog accept} {Submit the active dialog} {} $args
+        if {[Call $session RecoveryInfo] ne {}} {return [Call $session RecoveryAction accept]}
         Call [Active $session] Submit false
         return
     }
@@ -1383,6 +1433,7 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         #
         # Returns: An empty string, including when idle.
         Parse {dialog cancel} {Discard the active dialog} {} $args
+        if {[Call $session RecoveryInfo] ne {}} {return [Call $session RecoveryAction cancel]}
         set form [Call $session ActiveDialog]
         if {$form ne {}} {
             $form destroy
@@ -2645,7 +2696,7 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         #
         # Synopsis: source
         # Returns: A dictionary with name, type and renameEnabled. File sources also report filepath, filetype and
-        # the RAW dialect or CSV reader settings.
+        # the RAW dialect or CSV reader settings. Embedded files include their original path in snapshotOrigin.
         set opts [Parse {data info} {Read source properties} {
             {source -help {Source name}}
         } $args]
@@ -2653,6 +2704,9 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         set result [Properties $owner {name type}]
         if {[dict get $result type] eq {file}} {
             set result [dict merge $result [Properties $owner {filepath filetype}]]
+            if {[$owner snapshotOrigin] ne {}} {
+                dict set result snapshotOrigin [dict get [$owner snapshotOrigin] path]
+            }
             if {[dict get $result filetype] eq {csv}} {
                 set keys {csvdelimiter csvheader csvencoding csvbatchsize csvnametemplate}
             } else {

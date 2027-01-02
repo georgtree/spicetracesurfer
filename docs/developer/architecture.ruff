@@ -59,8 +59,9 @@ The File menu and main window bindings call the same `session open`, `session sa
 `session saveas` controls as the console. Keep these controls outside both recording modes. When a posted
 menu owns the action, DelegateMenu records its dismissal so replay does not open a chooser or write files.
 SessionFileAction guards against nested file operations and evaluation. It installs a new archive path and
-window title only after the verified archive has replaced its destination. SessionFile itself borrows
-the GUI and does not change its save destination.
+window title only after the verified archive has replaced its destination. Save Snapshot As uses
+`session saveas -storage snapshot`. Commit the evaluator's storage mode only on successful GUI save or
+restore. A direct SessionFile save borrows the GUI and leaves its destination and storage mode unchanged.
 
 A Session owns the `::app` aliases and embedded TkCon for its interpreter. Session openWindow creates
 a new interpreter, loads the same package and starts a normal GUI with the absolute archive path and the
@@ -70,9 +71,17 @@ same interpreter parent and remain usable when their opener closes. The root des
 schedules interpreter deletion at idle, after widget and model cleanup. A failed startup deletes the
 candidate immediately and propagates its Tcl error options.
 
-Interactive opens can retry a missing or changed source ID with an explicit replacement path. Retry
-through the normal checked SessionFile load. Never substitute modified input data silently. A scripted
-open with a path returns errors directly. The application shares its event loop and process resources
+Interactive opens and explicit `session open -recover` calls handle MISSING and CHANGED by opening a
+session-owned recovery draft. Other scripted opens propagate those errors. The draft has a local grab and
+returns to the event loop. Native buttons and selection changes use the same dialog operations as automation.
+The recovery-specific actions are controls. Session Execute also classifies select, accept and cancel as
+controls while this draft exists. Ordinary forms keep their interface recording behaviour.
+
+SessionFile review and load share candidate resolution. Match the saved size and CRC-32 before considering
+any changed candidate. Approval binds one source ID to a normalized path, size and CRC-32. Pass only approved
+signatures to the peer loader, never a blanket stale policy. Recheck during restore, discard invalidated
+approvals on retry and remove stale waveform bindings after restoring the layout. A failed peer is destroyed
+before control returns to the draft. The application shares its event loop and process resources
 across windows. These interpreters do not isolate untrusted Tcl code.
 
 ## Restoring the workspace

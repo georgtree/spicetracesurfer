@@ -119,7 +119,7 @@ axis without recomputation\&. Reassigning the axis of a stale result cannot make
 Evaluation runs synchronously in the application interpreter\&. Run only trusted commands\&. The action recorder skips
 context changes and evaluator scripts\&. Recreate any required calculations before replaying plot commands that reference
 them\&.
-.SH "SAVING A LINKED DATA MODEL"
+.SH "SAVING A DATA MODEL"
 .PP
 Tcl applications can save an idle evaluator and all its attached sources in a single \&.sts archive\&.
 .na
@@ -163,12 +163,17 @@ A SessionFile remembers the absolute path from construction\&. Use $archive path
 $archive load creates an independent SessionModel\&. You can destroy the archive handle immediately
 after loading\&. The model owns the restored evaluator and sources\&. Use $model destroy when finished\&.
 .PP
-Keep the original RAW and CSV files\&. Saving records their import settings, paths and checksums\&. Loading
+For a portable snapshot, use $archive save $evaluator -storage snapshot\&. This includes the complete RAW and
+CSV inputs, even when their samples have never been requested\&. Opening a snapshot needs no external data files\&.
+The original paths and timestamps remain available from $source snapshotOrigin\&. A restored evaluator keeps
+the saved storage mode when saved again\&. A newly constructed evaluator defaults to -storage linked\&.
+.PP
+For a linked model, keep the original RAW and CSV files\&. Saving records their import settings, paths and checksums\&. Loading
 tries a relative path first and then the original path\&. Moving a directory containing the session and its
 inputs together normally requires no changes\&. Checking the files reads their bytes, including for lazy
 RAW sources\&. Only requested RAW sample vectors are materialized\&.
 .PP
-Use $archive inspect to read the manifest without opening linked files\&.
+Use dict get [$archive inspect] storage to check the mode without loading any sources\&.
 The aliases dictionary maps evaluator names to IDs in sources\&. To supply a replacement path for a missing
 file, pass -relink with a dictionary of source IDs and filenames\&.
 .PP
@@ -183,7 +188,10 @@ $model destroy
 .fi
 .RE
 .PP
-By default a missing or changed source stops the load\&. Use -changed stale to explicitly accept changed files
+For snapshots, -relink explicitly selects external files in place of the specified embedded inputs\&.
+Relink every embedded source before saving with -storage linked\&. Temporary files cannot become durable links\&.
+.PP
+By default a missing or changed external source stops the load\&. Use -changed stale to explicitly accept changed files
 with compatible analyses and trace metadata\&. Use $model changed to list their IDs\&. Calculations
 with known dependencies on them retain their old samples and become stale\&. Reload a file that has changed
 on disk before saving\&. A failed save leaves an existing archive in place\&.

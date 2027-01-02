@@ -302,6 +302,9 @@ inspection\&. If the effective axis is missing or incompatible, affected wavefor
 and add them again\&. Changing a display axis does not change calculation dependencies or recompute samples\&.
 .SH "RELOADING A SOURCE"
 .PP
+Embedded snapshot inputs stay at their saved values\&. Reopen with session open and -relink to connect an
+input to a matching external file before reloading it\&. See the workspace chapter for snapshot storage\&.
+.PP
 Choose \fBReload source\fP on a file row or run data reload $name in TkCon\&. The session reuses the registered file path,
 reader settings and display name\&. A busy source or a failed read leaves the tree and plots unchanged\&. The data model
 documents the limits of rollback during commit\&. Recording saves one command\&. Replay reads the file as it exists at that

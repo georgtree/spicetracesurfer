@@ -39,7 +39,7 @@ spicetracesurfer-cmd-session \- Session commands
 .br
 \fBsession nameedit\fP
 .br
-\fBsession open\fP \fI?path? ?-relink paths?\fP
+\fBsession open\fP \fI?path? ?-relink paths? ?-recover?\fP
 .br
 \fBsession path\fP
 .br
@@ -73,9 +73,9 @@ spicetracesurfer-cmd-session \- Session commands
 .br
 \fBsession resetproperties\fP
 .br
-\fBsession save\fP \fI?path?\fP
+\fBsession save\fP \fI?path? ?-storage linked|snapshot?\fP
 .br
-\fBsession saveas\fP \fI?path?\fP
+\fBsession saveas\fP \fI?path? ?-storage linked|snapshot?\fP
 .br
 \fBsession state\fP \fI?state?\fP
 .br
@@ -608,7 +608,7 @@ The target is a source name, calculated trace path, script tab, plot tab or plot
 .PP
 Open an independent session window, keeping the current workspace intact\&.
 .RS 4n
-\fBsession open\fP \fI?path? ?-relink paths?\fP
+\fBsession open\fP \fI?path? ?-relink paths? ?-recover?\fP
 .br
 .RE
 .PP
@@ -617,6 +617,9 @@ Open an independent session window, keeping the current workspace intact\&.
 .TP
 path
 Optional archive\&. Omit for interactive file selection and source recovery\&.
+.TP
+-recover
+Show the recovery dialog for unresolved inputs even with an explicit path\&.
 .TP
 -relink paths
 Dictionary of source IDs and matching replacement files\&.
@@ -628,7 +631,7 @@ Command kind: control\&.
 .PP
 \fBReturn value\fR
 .PP
-Absolute archive path, or empty on cancellation\&.
+Absolute path on success, or empty on cancellation or pending recovery\&.
 .PP
 .RS -4n
 \fBsession path\fR
@@ -994,7 +997,7 @@ An empty string\&.
 .PP
 Save the complete workspace\&. An unnamed session prompts for a filename\&.
 .RS 4n
-\fBsession save\fP \fI?path?\fP
+\fBsession save\fP \fI?path? ?-storage linked|snapshot?\fP
 .br
 .RE
 .PP
@@ -1003,6 +1006,9 @@ Save the complete workspace\&. An unnamed session prompts for a filename\&.
 .TP
 path
 Optional destination\&. A successful save makes this the current archive\&.
+.TP
+-storage mode
+Use linked files or embed all inputs in a snapshot\&. Omit to retain the current mode\&.
 .RE
 .PP
 \fBDescription\fR
@@ -1019,7 +1025,7 @@ Absolute path, or empty on cancellation\&.
 .PP
 Choose a new destination even if this session already has an archive\&.
 .RS 4n
-\fBsession saveas\fP \fI?path?\fP
+\fBsession saveas\fP \fI?path? ?-storage linked|snapshot?\fP
 .br
 .RE
 .PP
@@ -1028,6 +1034,9 @@ Choose a new destination even if this session already has an archive\&.
 .TP
 path
 Optional destination to use without a chooser\&.
+.TP
+-storage mode
+Use linked files or embed all inputs in a snapshot\&. Omit to retain the current mode\&.
 .RE
 .PP
 \fBDescription\fR
