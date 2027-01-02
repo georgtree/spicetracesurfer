@@ -58,6 +58,7 @@
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Cursor engine</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#sampling-the-source-vectors">Sampling the source vectors</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#measurement-snapshots">Measurement snapshots</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#session-persistence">Session persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#vertical-track-scope">Vertical track scope</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#pair-labels">Pair labels</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#position-and-branch-identity">Position and branch identity</a></li>
@@ -128,6 +129,19 @@ previous sample index. Use <code class="docutils literal notranslate"><span clas
 fixed measurement column. <code class="docutils literal notranslate"><span class="pre">CursorManager</span></code> computes each snapshot once per cursor, then derives the pair cells from those
 same readings. The view coalesces changes at idle and redraws only the visible sheet. Scripts can query any sheet
 synchronously.</p>
+</section>
+<section id="session-persistence">
+<span id="r-guide-cursors-session-persistence"></span><span id="r-3a3aguide3a3acursorsqzsession20persistence"></span><h2>Session persistence<a class="headerlink" href="#session-persistence" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">CursorManager</span> <span class="pre">sessionSnapshot</span></code> saves definitions separately from the live readings returned by
+<code class="docutils literal notranslate"><span class="pre">snapshot</span></code>. Resolve the current axis of each attached guide before saving. Preserve the requested
+Cartesian coordinate, the per-waveform crossing hints or the original chart location. Save only explicit
+style overrides so inherited styles continue to follow preferences. Keep the highest allocated cursor,
+pair and script numbers even when the corresponding objects have been deleted.</p>
+<p>On startup, validate guide IDs in creation order and use the same definition builder as interactive
+creation. Skip automatic pairing and restore each directed pair explicitly after both endpoints exist.
+Rebuild the script registry last so target IDs can be checked. Force <code class="docutils literal notranslate"><span class="pre">enabled</span></code> to false before inserting
+any definition. The registry borrows its executable runner from the current Session. Sampler indexes,
+computed cells, script errors, marker IDs and drag previews never enter the archive.</p>
 </section>
 <section id="vertical-track-scope">
 <span id="r-guide-cursors-vertical-track-scope"></span><span id="r-3a3aguide3a3acursorsqzvertical20track20scope"></span><h2>Vertical track scope<a class="headerlink" href="#vertical-track-scope" title="Link to this heading"></a></h2>

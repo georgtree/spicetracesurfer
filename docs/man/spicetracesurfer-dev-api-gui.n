@@ -185,6 +185,10 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBCURSORMANAGEROBJ movedToTrack\fP \fIwaves track\fP
 .br
+\fBCURSORMANAGEROBJ NewCursor\fP \fInumber options\fP
+.br
+\fBCURSORMANAGEROBJ NewPair\fP \fInumber key value ?args?\fP
+.br
 \fBCURSORMANAGEROBJ Options\fP \fIitem options\fP
 .br
 \fBCURSORMANAGEROBJ pair\fP \fIoperation ?args?\fP
@@ -211,7 +215,11 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBCURSORMANAGEROBJ reset\fP \fIid\fP
 .br
+\fBCURSORMANAGEROBJ restoreSession\fP \fIsaved runner\fP
+.br
 \fBCURSORMANAGEROBJ scripts\fP \fI?runner?\fP
+.br
+\fBCURSORMANAGEROBJ sessionSnapshot\fP
 .br
 \fBCURSORMANAGEROBJ SetFlag\fP \fIid key value\fP
 .br
@@ -285,7 +293,11 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBCURSORSCRIPTSOBJ remove\fP \fIkind key\fP
 .br
+\fBCURSORSCRIPTSOBJ restoreSession\fP \fIsaved\fP
+.br
 \fBCURSORSCRIPTSOBJ rows\fP \fIsnapshot preview\fP
+.br
+\fBCURSORSCRIPTSOBJ sessionSnapshot\fP
 .br
 \fBCURSORSCRIPTSOBJ targets\fP \fIkind\fP
 .br
@@ -695,7 +707,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTSPANELOBJ removeSourceWaveforms\fP \fIsource\fP
 .br
-\fBPLOTSPANELOBJ restoreContents\fP \fItraces\fP
+\fBPLOTSPANELOBJ restoreContents\fP \fItraces ?runner?\fP
 .br
 \fBPLOTSPANELOBJ RestoreLayout\fP \fIsaved\fP
 .br
@@ -927,6 +939,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ namedView\fP \fIstate\fP
 .br
+\fBPLOTWINDOWOBJ NavigationSnapshot\fP
+.br
 \fBPLOTWINDOWOBJ NewAxis\fP \fIside prefix kind\fP
 .br
 \fBPLOTWINDOWOBJ Notify\fP \fIevent data\fP
@@ -1025,7 +1039,9 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ RestoreLine\fP \fIline record traces\fP
 .br
-\fBPLOTWINDOWOBJ restorePlot\fP \fIstate traces\fP
+\fBPLOTWINDOWOBJ RestoreNavigation\fP \fIhistory\fP
+.br
+\fBPLOTWINDOWOBJ restorePlot\fP \fIstate traces ?runner?\fP
 .br
 \fBPLOTWINDOWOBJ RestoreTracks\fP \fIstate\fP
 .br
@@ -3208,6 +3224,12 @@ Move along the guide's axis without changing orientation\&.
 movedToTrack
 Extend explicit scopes after a successful waveform move, preserving existing tracks\&.
 .TP
+NewCursor
+Construct a validated definition before publishing it\&.
+.TP
+NewPair
+Register a directed pair without scheduling a paint\&.
+.TP
 Options
 Validate a complete proposed edit before committing any fields\&.
 .TP
@@ -3247,8 +3269,14 @@ Retire guides before their track-local Y axes disappear\&.
 reset
 Remove visual overrides while preserving measurement state and attachments\&.
 .TP
+restoreSession
+Rebuild a fresh manager after the plot has live axes and waveforms\&.
+.TP
 scripts
 Resolve the optional script registry without allocating it during ordinary redraws\&.
+.TP
+sessionSnapshot
+Store committed definitions and branch choices, never marker geometry or computed readings\&.
 .TP
 SetFlag
 Refresh the plot once for a group edit and skip unchanged definitions\&.
@@ -3777,6 +3805,52 @@ Destination track\&.
 .RE
 .PP
 .RS -4n
+\fBNewCursor\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Construct a validated definition before publishing it\&.
+.RS 4n
+\fBCURSORMANAGEROBJ NewCursor\fP \fInumber options\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+number
+Stable numeric suffix\&.
+.TP
+options
+Creation fields without the pairing policy\&.
+.RE
+.PP
+.RS -4n
+\fBNewPair\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Register a directed pair without scheduling a paint\&.
+.RS 4n
+\fBCURSORMANAGEROBJ NewPair\fP \fInumber key value ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+number
+Numeric suffix to use for a new pair\&.
+.TP
+key
+Origin cursor\&.
+.TP
+value
+Destination cursor\&.
+.TP
+args
+Optional label position\&.
+.RE
+.PP
+.RS -4n
 \fBOptions\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
@@ -4025,6 +4099,26 @@ Cursor ID\&.
 .RE
 .PP
 .RS -4n
+\fBrestoreSession\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Rebuild a fresh manager after the plot has live axes and waveforms\&.
+.RS 4n
+\fBCURSORMANAGEROBJ restoreSession\fP \fIsaved runner\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+saved
+Measurement definitions in creation order\&.
+.TP
+runner
+Trusted host prefix for explicitly re-enabled scripts\&.
+.RE
+.PP
+.RS -4n
 \fBscripts\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
@@ -4039,6 +4133,16 @@ Resolve the optional script registry without allocating it during ordinary redra
 .TP
 runner
 Session callback for initial creation\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBsessionSnapshot\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Store committed definitions and branch choices, never marker geometry or computed readings\&.
+.RS 4n
+\fBCURSORMANAGEROBJ sessionSnapshot\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -4606,8 +4710,14 @@ Recompute after changing a variable or procedure used by a script\&.
 remove
 Delete one definition without changing any measurements\&.
 .TP
+restoreSession
+Validate targets against reconstructed cursors and pairs\&. Never trust a saved enabled flag\&.
+.TP
 rows
 Build scripted cells from the same snapshot as the built-in measurements\&.
+.TP
+sessionSnapshot
+Only definitions and identity counters survive a new interpreter\&.
 .TP
 targets
 List valid column selectors for a script\&.
@@ -4794,6 +4904,23 @@ Stable ID\&.
 .RE
 .PP
 .RS -4n
+\fBrestoreSession\fR (::spicetracesurfer::gui::CursorScripts)
+.RE
+.PP
+Validate targets against reconstructed cursors and pairs\&. Never trust a saved enabled flag\&.
+.RS 4n
+\fBCURSORSCRIPTSOBJ restoreSession\fP \fIsaved\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+saved
+Archived definitions and counters\&.
+.RE
+.PP
+.RS -4n
 \fBrows\fR (::spicetracesurfer::gui::CursorScripts)
 .RE
 .PP
@@ -4811,6 +4938,16 @@ Cursor and pair dictionaries\&.
 .TP
 preview
 Whether the readings include a pending drag\&.
+.RE
+.PP
+.RS -4n
+\fBsessionSnapshot\fR (::spicetracesurfer::gui::CursorScripts)
+.RE
+.PP
+Only definitions and identity counters survive a new interpreter\&.
+.RS 4n
+\fBCURSORSCRIPTSOBJ sessionSnapshot\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -9136,7 +9273,7 @@ File source being removed\&.
 .PP
 Populate mapped frames once, after the theme and evaluator are ready\&.
 .RS 4n
-\fBPLOTSPANELOBJ restoreContents\fP \fItraces\fP
+\fBPLOTSPANELOBJ restoreContents\fP \fItraces ?runner?\fP
 .br
 .RE
 .PP
@@ -9145,6 +9282,9 @@ Populate mapped frames once, after the theme and evaluator are ready\&.
 .TP
 traces
 Archive IDs mapped to restored Trace objects\&.
+.TP
+runner
+Session-owned callback for disabled measurement scripts\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -9737,6 +9877,9 @@ Return only the waveforms that need a new local Y mapping\&.
 namedView
 Translate an RBC view snapshot to unambiguous graph-wide references\&.
 .TP
+NavigationSnapshot
+A deleted axis can remain in RBC history until the next pop\&. Keep surviving parts of each step\&.
+.TP
 NewAxis
 Create a themed axis before attaching it to a margin or track\&.
 .TP
@@ -9985,6 +10128,9 @@ Release and Escape reconcile guides and pair boxes at idle\&. Restore their orig
 .TP
 RestoreLine
 Bind the precise stored coordinate pair without allocating or claiming new axes\&.
+.TP
+RestoreNavigation
+Refill the public toolbar stack oldest first before mapping the window\&.
 .TP
 restorePlot
 Populate a fresh plot exactly once without navigating the notebook or executing user scripts\&.
@@ -12222,6 +12368,16 @@ Dictionary keyed by RBC IDs\&.
 .RE
 .PP
 .RS -4n
+\fBNavigationSnapshot\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+A deleted axis can remain in RBC history until the next pop\&. Keep surviving parts of each step\&.
+.RS 4n
+\fBPLOTWINDOWOBJ NavigationSnapshot\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBNewAxis\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -13211,12 +13367,29 @@ Archive ID to Trace map\&.
 .RE
 .PP
 .RS -4n
+\fBRestoreNavigation\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Refill the public toolbar stack oldest first before mapping the window\&.
+.RS 4n
+\fBPLOTWINDOWOBJ RestoreNavigation\fP \fIhistory\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+history
+Newest-first list of complete, possibly axis-local snapshots\&.
+.RE
+.PP
+.RS -4n
 \fBrestorePlot\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
 Populate a fresh plot exactly once without navigating the notebook or executing user scripts\&.
 .RS 4n
-\fBPLOTWINDOWOBJ restorePlot\fP \fIstate traces\fP
+\fBPLOTWINDOWOBJ restorePlot\fP \fIstate traces ?runner?\fP
 .br
 .RE
 .PP
@@ -13228,6 +13401,9 @@ Versioned plot snapshot\&.
 .TP
 traces
 Restored model traces indexed by archive ID\&.
+.TP
+runner
+Trusted script runner supplied by the current Session\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n

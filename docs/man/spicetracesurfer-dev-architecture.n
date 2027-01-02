@@ -88,6 +88,17 @@ would allocate axes again, create new names and potentially reveal a hidden plot
 to fresh themed pens and restore legend state after binding each line\&. A failure during startup unwinds
 through the Session destructor, releasing widgets before their model\&.
 .PP
+The optional history list stores the toolbar's newest-first axis dictionaries\&. Filter deleted axes at
+capture and discard empty steps\&. Restore the surviving steps oldest first with history push\&. RBC
+filters out axes whose settings equal the live view\&. A sequence can return to a previous range, so
+RestoreNavigation temporarily changes matching upper bounds on the unmapped graph\&. A finally block
+puts the exact live ranges back\&. This preserves repeated visits and partial steps without evaluating
+saved commands, replaying gestures or accessing the toolbar's private stack\&.
+.PP
+Restore the optional measurements dictionary last, when every waveform, axis and track is addressable\&.
+Use the current Session's script runner and keep all saved definitions disabled\&. The usual batched
+waveform refresh paints the restored measurements and updates the table\&.
+.PP
 ScriptEditor associates each new page with a document through the mapped content frame\&. Populate installs
 the same bindings for new and restored documents without selecting each restored page\&. A file can be
 reconnected only when its normalized text matches the saved baseline\&. The Recording tab references the

@@ -12,6 +12,20 @@ fixed measurement column. `CursorManager` computes each snapshot once per cursor
 same readings. The view coalesces changes at idle and redraws only the visible sheet. Scripts can query any sheet
 synchronously.
 
+## Session persistence
+
+`CursorManager sessionSnapshot` saves definitions separately from the live readings returned by
+`snapshot`. Resolve the current axis of each attached guide before saving. Preserve the requested
+Cartesian coordinate, the per-waveform crossing hints or the original chart location. Save only explicit
+style overrides so inherited styles continue to follow preferences. Keep the highest allocated cursor,
+pair and script numbers even when the corresponding objects have been deleted.
+
+On startup, validate guide IDs in creation order and use the same definition builder as interactive
+creation. Skip automatic pairing and restore each directed pair explicitly after both endpoints exist.
+Rebuild the script registry last so target IDs can be checked. Force `enabled` to false before inserting
+any definition. The registry borrows its executable runner from the current Session. Sampler indexes,
+computed cells, script errors, marker IDs and drag previews never enter the archive.
+
 ## Vertical track scope
 
 CursorManager stores `tracks` only on vertical definitions. Keep the dynamic `all` sentinel distinct from a

@@ -243,6 +243,223 @@ proc ::integration::scriptSetup {} {
 }
 
 ### Session archive layout reconstruction
+test sessionMeasurement-1.1 {committed crossings, track scope, overrides, directed pairs and ID gaps} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} measures.sts]]
+    set session [::app::setup]
+    set p {Plot 1}
+} -body {
+    ::app::data open [makeFile "time,signal\n0,0\n1,2\n1,3\n2,4\n1,7\n0,8\n" loop.csv]
+    set t [::app::track add $p]
+    set w [::app::waveform add $p {loop.csv signal} -track $t]
+    ::app::cursor remove $p [::app::cursor add $p -x 0]
+    set a [::app::cursor add $p -waveform $w -tracks $t -x 1 -name {A [1]} -labelposition bottom \
+            -color red -dashes dotted -linewidth 3 -showpoints false]
+    ::app::cursor crossing $p $a next
+    ::app::cursor lock $p $a
+    set b [::app::cursor add $p -x 1.8 -all -crossing all -visible false]
+    ::app::cursor pair remove $p pair1
+    set pair [::app::cursor pair add $p $b $a -labelposition hidden]
+    ::app::cursor pair rename $p $pair {Delta time}
+    set c [::app::cursor add $p -y 3.2 -waveform $w -mode nearest -labelposition right]
+    set d [::app::cursor add $p -y 2 -axis yAuto2]
+    ::app::cursor pair configure $p pair3 -labelposition left
+    ::app::cursor remove $p [::app::cursor add $p -x 0.2]
+    ::app::cursor pair remove $p [::app::cursor pair add $p $a $b]
+    update
+    set before [lmap id [::app::cursor list $p] {::app::cursor info $p $id}]
+    set pairs [lmap id [::app::cursor pair list $p] {::app::cursor pair info $p $id}]
+    $archive save $session
+    ::app::cleanup
+    set session [::app::setup false -noconfig -session [$archive path]]
+    set g [::app::graph]
+    list [expr {$before eq [lmap id [::app::cursor list $p] {::app::cursor info $p $id}]}] \
+            [expr {$pairs eq [lmap id [::app::cursor pair list $p] {::app::cursor pair info $p $id}]}] \
+            [::app::cursor value $p $a y] [catch {::app::cursor move $p $a 1.5}] \
+            [expr {[llength [$g marker names stsMeasure_${a}_*]] > 0}] [$g marker names stsMeasure_${b}_*] \
+            [::app::cursor pair add $p $a $b] [::app::cursor add $p -x 0.1]
+} -cleanup {
+    $archive destroy
+    removeFile measures.sts
+    removeFile loop.csv
+    ::app::cleanup
+} -result {1 1 3.0 1 1 {} pair5 cursor7}
+
+test sessionMeasurement-1.2 {trajectory locations and chart navigation survive floating and hidden plots} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} trajectory.sts]]
+    set session [::app::setup]
+} -body {
+    ::app::data open [makeFile "freq,z\n1,0 0\n100,150 0" trajectory.csv]
+    set saved {}
+    foreach type {polar smith} {
+        set p [::app::plot add -type $type]
+        set w [::app::waveform add $p {trajectory.csv z}]
+        ::app::waveform configure $p $w -paraminterpolation log
+        if {$type eq {smith}} {::app::waveform configure $p $w -cdataformat impedance}
+        set a [::app::cursor add $p -waveform $w -param 10 -all -locked true -labelposition bottomleft]
+        set b [::app::cursor add $p -waveform $w -index 0 -fraction 0.25]
+        set first [::app::view get $p]
+        ::app::view zoom $p 0.5
+        dict set saved $p [list [::app::cursor info $p $a] [::app::cursor info $p $b] \
+                [::app::cursor pair value $p pair1 dx] [::app::cursor value $p $b complex] [::app::view get $p] $first]
+        if {$type eq {smith}} {::app::plot hide $p} else {::app::plot undock $p}
+    }
+    $archive save $session
+    ::app::cleanup
+    set session [::app::setup false -noconfig -session [$archive path]]
+    set result {}
+    dict for {p expected} $saved {
+        set actual [list [::app::cursor info $p $a] [::app::cursor info $p $b] \
+                [::app::cursor pair value $p pair1 dx] [::app::cursor value $p $b complex] [::app::view get $p]]
+        ::app::view previous $p
+        lappend actual [::app::view get $p]
+        lappend result [expr {$actual eq $expected}]
+    }
+    set result
+} -cleanup {
+    $archive destroy
+    removeFile trajectory.sts
+    removeFile trajectory.csv
+    ::app::cleanup
+} -result {1 1}
+
+test sessionMeasurement-1.3 {restore scripts disabled and bind explicit re-enabling to the new Session} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} scripts.sts]]
+    set session [::app::setup]
+    set p {Plot 1}
+    set ::calls 0
+} -body {
+    set a [::app::cursor add $p -x 1]
+    ::app::cursor row remove $p [::app::cursor row add $p Old {return 0}]
+    set row [::app::cursor row add $p X2 {incr ::calls; expr {2*[dict get $item x]}} -target $a]
+    set cb [::app::cursor callback add $p Change {incr ::calls} -target $a]
+    $archive save $session
+    ::app::cleanup
+    set ::calls 0
+    set session [::app::setup false -noconfig -session [$archive path]]
+    ::app::cursor move $p $a 2
+    update
+    set result [list [::app::cursor row list $p] [dict get [::app::cursor row info $p $row] enabled] \
+            [dict get [::app::cursor callback info $p $cb] enabled] $::calls]
+    ::app::cursor callback configure $p $cb -enabled true
+    ::app::cursor move $p $a 3
+    lappend result $::calls
+    ::app::cursor row configure $p $row -enabled true
+    lappend result [::app::cursor table cell $p $a $row] [::app::cursor row add $p New {return 1}]
+} -cleanup {
+    $archive destroy
+    removeFile scripts.sts
+    ::app::cleanup
+    unset -nocomplain ::calls
+} -result {row2 false false 0 1 6.0 row3}
+
+test sessionMeasurement-1.4 {preserve repeated ranges, partial steps, automatic limits and independent reset} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} navigation.sts]]
+    set session [::app::setup]
+    set p {Plot 1}
+} -body {
+    ::app::track add $p
+    set first [::app::view get $p]
+    ::app::axis configure $p x -min 1 -max 20 -logscale true
+    ::app::axis configure $p yAuto2 -min -2 -max 3
+    ::app::axis configure $p x -max 50
+    set prior [::app::view get $p]
+    ::app::axis configure $p x -max 20
+    set current [::app::view get $p]
+    set toolbar [[::app::plotWindow] subwidget graphtoolbar]
+    set history [$toolbar history get]
+    $archive save $session
+    ::app::cleanup
+    set session [::app::setup false -noconfig -session [$archive path]]
+    set toolbar [[::app::plotWindow] subwidget graphtoolbar]
+    set result [list [$toolbar history depth] [expr {[$toolbar history get] eq $history}] \
+            [expr {[::app::view get $p] eq $current}]]
+    ::app::view previous $p
+    lappend result [expr {[::app::view get $p] eq $prior}]
+    ::app::view reset $p
+    lappend result [expr {[::app::view get $p] eq $first}] [$toolbar history depth]
+} -cleanup {
+    $archive destroy
+    removeFile navigation.sts
+    ::app::cleanup
+} -result {4 1 1 1 1 0}
+
+test sessionMeasurement-1.5 {deleted axes leave only the surviving part of a navigation step} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} remaining.sts]]
+    set session [::app::setup]
+    set p {Plot 1}
+} -body {
+    set track [::app::track add $p]
+    ::app::view set $p {x {-min 2 -max 4} yAuto2 {-min 1 -max 8}}
+    ::app::view set $p {yAuto2 {-max 10}}
+    ::app::track remove $p $track
+    $archive save $session
+    ::app::cleanup
+    set session [::app::setup false -noconfig -session [$archive path]]
+    set toolbar [[::app::plotWindow] subwidget graphtoolbar]
+    set result [list [$toolbar history depth] [dict keys [lindex [$toolbar history get] 0]]]
+    ::app::view previous $p
+    lappend result [::app::axis configure $p x -min] [$toolbar history depth]
+} -cleanup {
+    $archive destroy
+    removeFile remaining.sts
+    ::app::cleanup
+} -result {1 x {} 0}
+
+test sessionMeasurement-1.6 {reject damaged links and history, accept the earlier plot format} \
+        -constraints displayAvailable -setup {
+    set archive [::spicetracesurfer::SessionFile new [makeFile {} invalid-measures.sts]]
+    set session [::app::setup]
+    set p {Plot 1}
+} -body {
+    ::app::openSample
+    set w [::app::waveform add $p {sample.csv signal}]
+    ::app::cursor add $p -x 1 -waveform $w
+    ::app::cursor add $p -x 2 -autopair true
+    ::app::axis configure $p x -min 1 -max 3
+    $archive save $session
+    ::app::cleanup
+    set original [$archive inspect]
+    set frame [lindex [dict keys [dict get $original layout plots types]] 0]
+    set prior [lsort [::rbc::vector names]]
+    set result {}
+    foreach part {wave pair history legacy} {
+        set record [dict get $original layout plots contents $frame]
+        switch $part {
+            wave {dict set record measurements guides cursor1 waveform missing}
+            pair {dict set record measurements pairs pair1 to cursor9}
+            history {dict set record history {{x {-min 0 -max 1 -command bad}}}}
+            legacy {set record [dict remove $record history measurements]}
+        }
+        set data $original
+        dict set data layout plots contents $frame $record
+        set path [makeFile $data invalid-measures.txt]
+        file delete [$archive path]
+        zipfs lmkzip [$archive path] [list $path manifest.tcldict]
+        if {$part eq {legacy}} {
+            set session [::app::setup false -noconfig -session [$archive path]]
+            set toolbar [[::app::plotWindow] subwidget graphtoolbar]
+            lappend result [::app::waveform list $p] [::app::cursor list $p] [$toolbar history depth]
+        } else {
+            set code [catch {::spicetracesurfer::gui::Session new [toplevel .broken] -noconfig -session [$archive path]}]
+            update
+            lappend result $code [winfo exists .broken] [expr {[lsort [::rbc::vector names]] eq $prior}] \
+                    [info commands ::app::session]
+        }
+    }
+    set result
+} -cleanup {
+    catch {destroy .broken}
+    $archive destroy
+    removeFile invalid-measures.sts
+    removeFile invalid-measures.txt
+    ::app::cleanup
+} -result {1 0 1 {} 1 0 1 {} 1 0 1 {} line1 {} 0}
+
 test sessionPlot-1.1 {tracks, margins, policies, explicit vectors, controls and styles round trip} \
         -constraints displayAvailable -setup {
     set archive [::spicetracesurfer::SessionFile new [makeFile {} plots.sts]]

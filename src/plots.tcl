@@ -234,11 +234,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             }
         }
     }
-    method restoreContents {traces} {
+    method restoreContents {traces {runner {}}} {
         # Populate mapped frames once, after the theme and evaluator are ready.
         #  traces - Archive IDs mapped to restored Trace objects.
+        #  runner - Session-owned callback for disabled measurement scripts.
         dict for {w state} $PendingPlots {
-            $w restorePlot $state $traces
+            $w restorePlot $state $traces $runner
         }
         unset PendingPlots
     }
@@ -5319,6 +5320,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             dict set lines $line $record
         }
         dict set state lines $lines
+        dict set state history [my NavigationSnapshot]
+        if {[info exists Cursors]} {dict set state measurements [$Cursors sessionSnapshot]}
         return $state
     }
     method RestoreTracks {state} {
@@ -5440,10 +5443,54 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {$legend ni {normal active hidden}} {error "Invalid legend state"}
         if {$legend ne {normal}} {$Graphtoolbar legend state $line $legend}
     }
-    method restorePlot {state traces} {
+    method NavigationSnapshot {} {
+        # A deleted axis can remain in RBC history until the next pop. Keep surviving parts of each step.
+        set history [$Graphtoolbar history get]
+        if {![llength $history]} {return {}}
+        set axes [$Graphtoolbar view get]
+        set result {}
+        foreach step $history {
+            set live {}
+            dict for {axis range} $step {
+                if {[dict exists $axes $axis]} {dict set live $axis $range}
+            }
+            if {[dict size $live]} {lappend result $live}
+        }
+        return $result
+    }
+    method RestoreNavigation {history} {
+        # Refill the public toolbar stack oldest first before mapping the window.
+        #  history - Newest-first list of complete, possibly axis-local snapshots.
+        if {![llength $history]} {return}
+        set current [$Graphtoolbar view get]
+        set touched {}
+        try {
+            foreach step [lreverse $history] {
+                if {![dict size $step]} {error "Empty navigation step"}
+                dict for {axis range} $step {
+                    if {![dict exists $current $axis]} {error "Unknown history axis '$axis'"}
+                    # history push omits unchanged axes. A round trip can revisit the current
+                    # limits, so temporarily distinguish those axes without adding a view change.
+                    set upper [dict get $range -max]
+                    set live [$Graph axis cget $axis -max]
+                    if {$upper eq $live || ($upper ne {} && $live ne {} && $upper == $live)} {
+                        dict set touched $axis [dict get $current $axis]
+                        $Graph axis configure $axis -logscale 0 -min {} -max [expr {$upper eq {} ? 1 : {}}]
+                    }
+                }
+                $Graphtoolbar history push $step
+            }
+        } finally {
+            dict for {axis range} $touched {
+                $Graph axis configure $axis {*}$range
+            }
+        }
+    }
+    method restorePlot {state traces {runner {}}} {
         # Populate a fresh plot exactly once without navigating the notebook or executing user scripts.
         #  state - Versioned plot snapshot.
         #  traces - Restored model traces indexed by archive ID.
+        #  runner - Trusted script runner supplied by the current Session.
         if {[dict get $state version] ne {1} || [dict get $state type] ne [my configure -type]} {
             error "Incompatible plot snapshot"
         }
@@ -5465,6 +5512,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         dict for {line record} [dict get $state lines] {
             my RestoreLine $line $record $traces
+        }
+        my RestoreNavigation [dict getdef $state history {}]
+        if {[dict exists $state measurements]} {
+            [my cursors] restoreSession [dict get $state measurements] $runner
         }
         my SelectionChanged
         my WaveformsChanged

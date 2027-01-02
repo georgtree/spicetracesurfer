@@ -447,16 +447,36 @@ explicit X vector keeps that vector even when it matches the current default. Au
 still follow quantity changes. Calculated results and magnitude and phase projections reuse their saved
 samples without evaluating scripts.</p>
 <p>Plot settings that follow global preferences use the current installation’s defaults. Local plot settings
-and explicit waveform colours remain pinned. Automatic pens use the active theme. Renderer selection,
-navigation history, scroll position and measurement cursors are outside the snapshot. Older workspace
-archives without plot contents still open with empty panes.</p>
+and explicit waveform colours remain pinned. Automatic pens use the active theme. Renderer selection
+and scroll position remain local to the current installation. Older archives open with the information
+they contain. Missing measurement and history sections start empty.</p>
+<p>Each plot retains its navigation history. Use Previous zoom (<code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">previous</span> <span class="pre">$plot</span></code>) to step back through
+views saved before closing the session. Reset zoom (<code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">reset</span> <span class="pre">$plot</span></code>) returns each affected axis to
+its earliest saved limits. Steps affecting only deleted axes are discarded.</p>
+<p>Measurement cursors keep their IDs, names, waveform or axis attachments, track scope, sampling settings,
+visibility, locks and style overrides. The saved position is the last committed one. The application
+recomputes readings and directed pair differences on the restored data. At repeated crossings it remembers
+the selected branch. Polar and Smith cursors retain their sweep parameter or sample index and fraction.</p>
+<p><strong>Scripted measurement rows and movement callbacks reopen disabled.</strong> Inspect each definition before
+enabling it, especially when opening someone else’s archive. For example, in the application console
+you can inspect the first row of Plot 1 and then enable it if you trust its contents.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
+<span class="nv">cursor</span><span class="w"> </span>row<span class="w"> </span>list<span class="w"> </span><span class="nv">$p</span>
+<span class="nv">cursor</span><span class="w"> </span>row<span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>row1
+</pre></div>
+</div>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">cursor</span><span class="w"> </span>row<span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>row1<span class="w"> </span><span class="o">-</span>enabled<span class="w"> </span>true
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">callback</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">callback</span> <span class="pre">info</span></code> and <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">callback</span> <span class="pre">configure</span></code> for movement callbacks.
+Recreate any external procedures that your definitions depend on before enabling them.</p>
 <p>Use application commands to create plots and waveforms. Custom RBC elements with vectors outside the
 session model cannot be saved. A missing trace reference or invalid track assignment stops restoration.</p>
 <p>The editor restores tab order, the selected tab, buffer text and insertion points. If an original file has
 changed or disappeared, its archived text opens as a scratch document. Use Save As to choose its destination.
 The recording buffer and mode are preserved. Recording always resumes in the stopped state, and a previously
 open Recording tab remains read-only. Scripts and recorded commands are never executed during restoration.
-An archive can contain unsaved script text and recorded commands. Review these before sharing it.</p>
+An archive can contain unsaved script text, measurement scripts and recorded commands. Review these before sharing it.</p>
 <p>Keep linked RAW and CSV files with the archive. Saving just an Evaluator creates a model-only archive, which
 opens with the default workspace. The theme and other global preferences come from the current installation.</p>
 <hr class="docutils" />

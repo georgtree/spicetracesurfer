@@ -5,6 +5,8 @@
 .SH NAME
 spicetracesurfer-dev-api-class \- Class object methods
 .SH SYNOPSIS
+\fBCursorManager savedNumber\fP \fIkind id previous\fP
+.br
 \fBCursorManager styleMap\fP \fI?type?\fP
 .br
 \fBCursorManager toggleTrack\fP \fIrequired tracks track\fP
@@ -83,6 +85,29 @@ spicetracesurfer-dev-api-class \- Class object methods
 These commands belong to the class object\&. Call them using the class name\&.
 The unknown handlers implement widget construction syntax\&.
 .SH COMMANDS
+.PP
+.RS -4n
+\fBCursorManager savedNumber\fR
+.RE
+.PP
+Validate creation order while allowing gaps left by deletions\&.
+.RS 4n
+\fBCursorManager savedNumber\fP \fIkind id previous\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Literal ID prefix\&.
+.TP
+id
+Saved local ID\&.
+.TP
+previous
+Last assigned number\&.
+.RE
 .PP
 .RS -4n
 \fBCursorManager styleMap\fR

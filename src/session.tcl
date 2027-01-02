@@ -600,7 +600,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         if {$layout ne {}} {
             # Apply inherited preferences and the current theme before rebuilding automatic pens.
-            $WidgetsPaths(plotsPanel) restoreContents [$LoadedModel traces]
+            $WidgetsPaths(plotsPanel) restoreContents [$LoadedModel traces] [namespace code {my RunCursorScript}]
         }
         wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [namespace code {my Close}]
         my ShowWindow [dict getdef $layout maximized [dict get $Preferences winMaximized]]

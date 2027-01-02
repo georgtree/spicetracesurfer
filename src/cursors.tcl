@@ -117,6 +117,31 @@ oo::class create ::spicetracesurfer::gui::CursorScripts {
         $Window measurementsChanged
         return $key
     }
+    method sessionSnapshot {} {
+        # Only definitions and identity counters survive a new interpreter.
+        return [dict create definitions $Definitions serial $Serial]
+    }
+    method restoreSession {saved} {
+        # Validate targets against reconstructed cursors and pairs. Never trust a saved enabled flag.
+        #  saved - Archived definitions and counters.
+        foreach kind {row callback} {
+            dict for {id spec} [dict get $saved definitions $kind] {
+                set number [::spicetracesurfer::gui::CursorManager savedNumber $kind $id [dict get $Serial $kind]]
+                if {[dict get $spec mode] ni {prefix script} || [dict get $spec context] ni {app evaluator}} {
+                    error "Invalid saved $kind script"
+                }
+                set options [dict filter $spec key name script mode context arguments target]
+                dict set options enabled false
+                dict set Serial $kind [expr {$number - 1}]
+                my put $kind {} $options
+            }
+            set value [dict get $saved serial $kind]
+            if {![string is entier -strict $value] || $value < [dict get $Serial $kind]} {
+                error "Invalid saved $kind counter"
+            }
+            dict set Serial $kind $value
+        }
+    }
     method remove {kind key} {
         # Delete one definition without changing any measurements.
         #  kind - row or callback.
@@ -923,10 +948,10 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         return $item
     }
-    method add {options} {
-        # Create a cursor and form the classic pair when the second cursor arrives.
-        #  options - Parsed initial settings.
-        set number [expr {$Serial + 1}]
+    method NewCursor {number options} {
+        # Construct a validated definition before publishing it.
+        #  number - Stable numeric suffix.
+        #  options - Creation fields without the pairing policy.
         set id cursor$number
         set names [lmap existing [dict values $Cursors] {dict get $existing name}]
         set label $number
@@ -945,8 +970,15 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 dict set defaults tracks all
             }
         }
+        return [my Options $defaults $options]
+    }
+    method add {options} {
+        # Create a cursor and form the classic pair when the second cursor arrives.
+        #  options - Parsed initial settings.
+        set number [expr {$Serial + 1}]
+        set id cursor$number
         set autopair [dict getdef $options autopair true]
-        set item [my Options $defaults [dict remove $options autopair]]
+        set item [my NewCursor $number [dict remove $options autopair]]
         set Serial $number
         dict set Cursors $id $item
         $Window refreshCursors $id true
@@ -1499,6 +1531,102 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         return $data
     }
+    ### Session persistence
+    self method savedNumber {kind id previous} {
+        # Validate creation order while allowing gaps left by deletions.
+        #  kind - Literal ID prefix.
+        #  id - Saved local ID.
+        #  previous - Last assigned number.
+        if {![string is entier -strict $previous] || $previous < 0} {error "Invalid $kind counter"}
+        if {![regexp {^([a-z]+)([1-9][0-9]*)$} $id -> prefix number] || $prefix ne $kind || $number <= $previous} {
+            error "Invalid saved $kind ID '$id'"
+        }
+        return $number
+    }
+    method sessionSnapshot {} {
+        # Store committed definitions and branch choices, never marker geometry or computed readings.
+        set guides {}
+        foreach id [my ids] {
+            set item [my Current $id]
+            set options [dict filter $item key name waveform all mode locked visible]
+            if {$Chart} {
+                set options [dict merge $options [dict get $item location]]
+            } else {
+                dict set options [my Coordinate $item] [dict get $item position]
+                foreach key {axis tracks crossing} {
+                    if {[dict exists $item $key]} {dict set options $key [dict get $item $key]}
+                }
+            }
+            dict set guides $id [dict merge $options [dict get $item overrides]]
+        }
+        set result [dict create serial $Serial pairSerial $PairSerial guides $guides pairs $Pairs hints $Hints]
+        if {[info exists Scripts]} {dict set result scripts [$Scripts sessionSnapshot]}
+        return $result
+    }
+    method restoreSession {saved runner} {
+        # Rebuild a fresh manager after the plot has live axes and waveforms.
+        #  saved - Measurement definitions in creation order.
+        #  runner - Trusted host prefix for explicitly re-enabled scripts.
+        if {$Serial || $PairSerial || [info exists Scripts]} {error "Expected a fresh cursor manager"}
+        set allowed [concat {name waveform all mode locked visible} [dict keys [[self class] styleMap]]]
+        if {$Chart} {
+            lappend allowed param index fraction hint
+        } else {
+            lappend allowed x y axis tracks crossing
+        }
+        dict for {id options} [dict get $saved guides] {
+            set Serial [[self class] savedNumber cursor $id $Serial]
+            foreach key [dict keys $options] {
+                if {$key ni $allowed} {error "Invalid saved cursor field '$key'"}
+            }
+            foreach flag {all locked visible} {
+                if {![string is boolean -strict [dict get $options $flag]]} {error "Invalid cursor flag '$flag'"}
+            }
+            if {[dict get $options mode] ni {linear nearest}} {error "Invalid cursor sampling mode"}
+            if {$Chart} {
+                if {[dict get $options waveform] eq {}} {error "Missing trajectory anchor"}
+            } else {
+                if {[dict get $options crossing] ni {continuous first last nearest all}} {
+                    error "Invalid cursor crossing policy"
+                }
+                set dim [expr {[dict exists $options x] ? {x} : {y}}]
+                if {![dict exists [$Window axisReferences {} $dim] [dict get $options axis]]} {
+                    error "Invalid saved cursor axis"
+                }
+            }
+            dict set Cursors $id [my NewCursor $Serial $options]
+        }
+        dict for {id hints} [dict get $saved hints] {
+            my Current $id
+            dict for {wave index} $hints {
+                if {$Chart || $wave ni [$Graph element names] || ![string is entier -strict $index] || $index < 0} {
+                    error "Invalid crossing hint for '$id'"
+                }
+                dict set Hints $id $wave $index
+            }
+        }
+        dict for {id pair} [dict get $saved pairs] {
+            set number [[self class] savedNumber pair $id $PairSerial]
+            set from [dict get $pair from]
+            set to [dict get $pair to]
+            set name [dict get $pair name]
+            if {[string trim $name] eq {} || [dict get $pair id] ne $id} {error "Invalid saved pair '$id'"}
+            set side [dict getdef $pair overrides labelposition inherit]
+            set created [my NewPair $number $from $to $side]
+            if {$created ne $id} {error "Duplicate saved pair '$id'"}
+            dict set Pairs $id name $name
+        }
+        foreach key {serial pairSerial} current [list $Serial $PairSerial] {
+            set value [dict get $saved $key]
+            if {![string is entier -strict $value] || $value < $current} {error "Invalid saved $key"}
+        }
+        set Serial [dict get $saved serial]
+        set PairSerial [dict get $saved pairSerial]
+        if {[dict exists $saved scripts]} {
+            if {$runner eq {}} {error "Missing measurement script host"}
+            [my scripts $runner] restoreSession [dict get $saved scripts]
+        }
+    }
     method snapshot {{preview {}}} {
         # Sample each cursor once and compute every directed pair from the same readings.
         #  preview - Optional transient reading for the cursor being dragged.
@@ -1565,6 +1693,34 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         return [dict create labelposition $position]
     }
+    method NewPair {number key value args} {
+        # Register a directed pair without scheduling a paint.
+        #  number - Numeric suffix to use for a new pair.
+        #  key - Origin cursor.
+        #  value - Destination cursor.
+        #  args - Optional label position.
+        my Current $key
+        my Current $value
+        if {$key eq $value} {
+            return -code error {A pair requires two different cursors}
+        }
+        if {$value ni [my partners $key]} {
+            return -code error {Cannot pair horizontal and vertical cursors}
+        }
+        set overrides {}
+        if {[llength $args]} {
+            set overrides [my PairOverrides $key [lindex $args 0]]
+        }
+        dict for {id record} $Pairs {
+            if {([dict get $record from] eq $key) && ([dict get $record to] eq $value)} {
+                return $id
+            }
+        }
+        set PairSerial $number
+        set id pair$number
+        dict set Pairs $id [dict create id $id name P$PairSerial from $key to $value overrides $overrides]
+        return $id
+    }
     method pair {operation args} {
         # Manage ordered pairs without changing either endpoint.
         #  operation - add, list, info, configure, reset, values, value, rename, reverse or remove.
@@ -1575,25 +1731,9 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 return [dict keys $Pairs]
             }
             add {
-                my Current $key
-                my Current $value
-                if {$key eq $value} {
-                    return -code error {A pair requires two different cursors}
-                }
-                if {$value ni [my partners $key]} {
-                    return -code error {Cannot pair horizontal and vertical cursors}
-                }
-                set overrides {}
-                if {[llength $args] > 2} {
-                    set overrides [my PairOverrides $key [lindex $args 2]]
-                }
-                dict for {id record} $Pairs {
-                    if {([dict get $record from] eq $key) && ([dict get $record to] eq $value)} {
-                        return $id
-                    }
-                }
-                set id pair[incr PairSerial]
-                dict set Pairs $id [dict create id $id name P$PairSerial from $key to $value overrides $overrides]
+                set number [expr {$PairSerial + 1}]
+                set id [my NewPair $number $key $value {*}[lrange $args 2 end]]
+                if {$PairSerial != $number} {return $id}
                 $Window refreshCursors $id true
                 return $id
             }
