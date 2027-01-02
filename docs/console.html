@@ -259,7 +259,10 @@ scrolls, namespace choices, clearing the display and the Find controls. A chosen
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">finddraft</span></code> returns the text, case and regexp fields. Supply any subset of the switches to change the
 fields without running a search, even while a pattern is incomplete. <code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">findclose</span></code> clears highlighting and
-dismisses the window. <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">post</span> <span class="pre">console</span></code> opens the standard popup. The optional <code class="docutils literal notranslate"><span class="pre">-section</span></code> selects a visible
+dismisses the window. Closing the window from its title bar records <code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">findclose</span> <span class="pre">-destroy</span></code>, which removes
+the window and keeps existing highlights. For a literal pattern beginning with a dash, put the options first
+and the pattern after <code class="docutils literal notranslate"><span class="pre">--</span></code>, for example <code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">find</span> <span class="pre">-case</span> <span class="pre">true</span> <span class="pre">--</span> <span class="pre">-case</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">post</span> <span class="pre">console</span></code> opens the standard popup. The optional <code class="docutils literal notranslate"><span class="pre">-section</span></code> selects a visible
 heading from File, Console, Edit, Interp, Prefs or History. See Action recording and replay for the treatment
 of pasted text, history and submitted scripts.</p>
 <hr class="docutils" />

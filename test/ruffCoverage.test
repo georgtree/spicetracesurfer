@@ -1,0 +1,94 @@
+# Check the metadata consumed by Ruff without requiring Ruff, Tk or a display.
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+package require spicetracesurfer
+
+namespace eval ::ruffCoverage {
+    proc classes {} {
+        set result [list]
+        foreach ns {::spicetracesurfer ::spicetracesurfer::gui} {
+            foreach name [info commands ${ns}::*] {
+                if {[info object isa class $name]} {
+                    lappend result $name
+                }
+            }
+        }
+        return [lsort $result]
+    }
+
+    proc check {name params body} {
+        set doc {}
+        foreach line [split [string trim $body] \n] {
+            if {![string match {#*} [string trimleft $line]]} {
+                break
+            }
+            append doc [string trim $line] \n
+        }
+        if {![regexp {^# +\S} $doc] || [regexp {^# +[\w-]+ - } $doc]} {
+            return [list $name]
+        }
+        set missing [list]
+        foreach param $params {
+            set key [lindex $param 0]
+            # argparse methods can document the public arguments individually.
+            if {$key eq {args} && [regexp -line {^# +Synopsis:} $doc]} {
+                continue
+            }
+            if {![regexp -line "^# +$key +-" $doc]} {
+                lappend missing "$name $key"
+            }
+        }
+        return $missing
+    }
+}
+test ruffCoverage-1.1 {all application classes describe themselves and their visible properties} -body {
+    set missing [list]
+    foreach class [::ruffCoverage::classes] {
+        set docs [namespace eval [info object namespace $class] {my _ruffClassHook}]
+        if {[string trim [dict getdef $docs preamble {}]] eq {}} {
+            lappend missing $class
+        }
+        foreach key [info class properties $class -all] {
+            if {[string trim [dict getdef $docs propertydescriptions $key {}]] eq {}} {
+                lappend missing "$class $key"
+            }
+        }
+    }
+    set missing
+} -result {}
+
+test ruffCoverage-1.2 {constructors, destructors, methods and class methods have leading documentation} -body {
+    set missing [list]
+    foreach class [::ruffCoverage::classes] {
+        set ctor [info class constructor $class]
+        if {$ctor ne {}} {
+            lappend missing {*}[::ruffCoverage::check "$class constructor" {*}$ctor]
+        }
+        set dtor [info class destructor $class]
+        if {$dtor ne {}} {
+            lappend missing {*}[::ruffCoverage::check "$class destructor" {} $dtor]
+        }
+        # Classmethod implementations live on the class object's mixins.
+        foreach owner [list $class {*}[info object mixins $class]] {
+            foreach method [info class methods $owner -private] {
+               if {[info class methodtype $owner $method] ne {method}} {
+                   continue
+               }
+               if {[regexp {^<(Read|Write)Prop-} $method]} {
+                   continue
+               }
+               lappend missing {*}[::ruffCoverage::check "$class $method" {*}[info class definition $owner $method]]
+            }
+        }
+        foreach method [info object methods $class -private] {
+            if {[info object methodtype $class $method] ne {method}} {
+                continue
+            }
+            lappend missing {*}[::ruffCoverage::check "$class $method" {*}[info object definition $class $method]]
+        }
+    }
+    lsort $missing
+} -result {}
+
+cleanupTests

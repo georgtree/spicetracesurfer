@@ -51,6 +51,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#command-registration-and-responsibilities">Command registration and responsibilities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#how-actions-reach-the-recorder">How actions reach the recorder</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#recording-observer-lifecycle">Recording observer lifecycle</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#recording-conformance">Recording conformance</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#native-interface-events">Native interface events</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#embedded-console-observation">Embedded console observation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#script-editor-observation">Script editor observation</a></li>
@@ -287,6 +288,70 @@ without committing pending edits. Reading or saving a stopped recording does not
 <li><p>Register temporary entry traces through <code class="docutils literal notranslate"><span class="pre">WatchDraft</span></code>. An edit can outlive a recording, so also find an already open entry at start. Reset the form and inline submission callbacks on detach. Leave the user’s text and focus alone.</p></li>
 <li><p>Test actual bindings and traces in all three states. The <code class="docutils literal notranslate"><span class="pre">observerLifecycle</span></code> tests cover repeated transitions, widgets opened before and during recording, unrelated listeners and teardown. Check replay separately.</p></li>
 </ul>
+</section>
+<section id="recording-conformance">
+<span id="r-guide-commands-recording-conformance"></span><span id="r-3a3aguide3a3acommandsqzrecording20conformance"></span><h3>Recording conformance<a class="headerlink" href="#recording-conformance" title="Link to this heading"></a></h3>
+<p>The executable gesture inventory lives in <code class="docutils literal notranslate"><span class="pre">test/recordingConformance.tcl</span></code>. Run it directly to print a tab-separated
+table of gesture IDs, starting fixtures, state probes and expected operations in each mode. Listing requires no
+display. The integration harness sources the same file to generate two tests per gesture. Run these with a display
+from a configured build, or under Xvfb on Linux.</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>tclsh9.1<span class="w"> </span>test/recordingConformance.tcl
+make<span class="w"> </span><span class="nb">test</span><span class="w"> </span><span class="nv">TESTFLAGS</span><span class="o">=</span><span class="s2">"-file sessionIntegration.test -match conformance-*"</span>
+make<span class="w"> </span><span class="nb">test</span><span class="w"> </span><span class="nv">TESTFLAGS</span><span class="o">=</span><span class="s2">"-file sessionIntegration.test -match conformance-graph-*"</span>
+</pre></div>
+</div>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Area</p></th>
+<th class="head"><p>Native inputs exercised</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Data and Inspector</p></td>
+<td><p>Selection and focus, keyboard expansion, horizontal scrolling, rename, trace drop, page change</p></td>
+</tr>
+<tr class="row-odd"><td><p>Properties, Preferences and dialogs</p></td>
+<td><p>Inline commit, page and section selection, choice filtering, list selection</p></td>
+</tr>
+<tr class="row-even"><td><p>Activity and menus</p></td>
+<td><p>Log row and divider, filter choice, cursor visibility through a graph cascade</p></td>
+</tr>
+<tr class="row-odd"><td><p>Layout</p></td>
+<td><p>Tab and pane titles, tab selection and drag of a plot divider</p></td>
+</tr>
+<tr class="row-even"><td><p>Graphs and cursors</p></td>
+<td><p>Legend selection and hiding, rectangle zoom, track resize, toolbar crosshairs, cursor creation and drag</p></td>
+</tr>
+<tr class="row-odd"><td><p>Script editor</p></td>
+<td><p>Typing and deletion, reverse selection, search drafts, document selection and reordering</p></td>
+</tr>
+<tr class="row-even"><td><p>Embedded console</p></td>
+<td><p>Typing and selection, submitting a script, option-like search text, Dismiss and window manager close</p></td>
+</tr>
+</tbody>
+</table>
+<p>Each <code class="docutils literal notranslate"><span class="pre">gesture</span></code> declaration supplies a stable ID, fixture, probe, ordered operations for mutation and interface
+modes, and a Tcl script driving the native widgets. Use Tk events, real menu callbacks or widget operations in
+that script. Reserve public application setters for fixture preparation and replay. The drag helper substitutes
+desktop hit testing for a known target and still runs the tree press, motion and release handlers.</p>
+<p>The runner checks that the probe changed during capture. It checks command groups and operations in order,
+including repetitions. This catches a duplicated setter even if applying it twice would produce the same state.
+An empty mutation list requires silence and the original probe value on replay. The runner saves UTF-8 Tcl through
+<code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">save</span></code>, destroys the session, recreates the fixture, verifies its starting state and sources the file with
+recording off. It compares <code class="docutils literal notranslate"><span class="pre">sessionState</span></code> and the gesture’s probe. These checks cover public model state and
+selected UI fields, including text, caret, selection and plot state. Layout proportions use the existing rounding
+rules. A failure identifies the gesture, mode and either the command sequence or the first differing field.</p>
+<p>To add a gesture, define its fixture and probe if needed, add a row and update the inventory count. Use a probe
+that changes for the intended action. Reset shared state explicitly when it can survive session destruction,
+as with TkCon’s search variables. <code class="docutils literal notranslate"><span class="pre">conformance-inventory</span></code> checks the required areas and public operation names.
+<code class="docutils literal notranslate"><span class="pre">conformance-detectors</span></code> exercises the failure paths with missing, repeated and reordered actions and altered state.</p>
+<p>The inventory makes the tested scope explicit. It cannot discover every new binding automatically. Keep the
+command registry test, observer lifecycle checks and focused cancellation and error tests alongside it. The
+suite makes no comparison of pixels, timing, external Tcl side effects, or native file chooser internals.</p>
 </section>
 <section id="native-interface-events">
 <span id="r-guide-commands-native-interface-events"></span><span id="r-3a3aguide3a3acommandsqznative20interface20events"></span><h3>Native interface events<a class="headerlink" href="#native-interface-events" title="Link to this heading"></a></h3>

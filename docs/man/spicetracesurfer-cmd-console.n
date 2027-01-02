@@ -33,7 +33,7 @@ spicetracesurfer-cmd-console \- Console commands
 .br
 \fBconsole find\fP \fI?text? ?-case boolean? ?-regexp boolean?\fP
 .br
-\fBconsole findclose\fP
+\fBconsole findclose\fP \fI?-destroy?\fP
 .br
 \fBconsole finddraft\fP \fI?-text pattern? ?-case bool? ?-regexp bool?\fP
 .br
@@ -442,8 +442,15 @@ Command kind: interface\&.
 .PP
 Dismiss the Find window and remove its match highlighting\&.
 .RS 4n
-\fBconsole findclose\fP
+\fBconsole findclose\fP \fI?-destroy?\fP
 .br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-destroy
+Reproduce window manager closure, preserving existing matches\&.
 .RE
 .PP
 \fBDescription\fR

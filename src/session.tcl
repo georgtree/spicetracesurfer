@@ -4671,9 +4671,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method WatchConsoleFind {} {
         set box $::tkcon::PRIV(base).find
         if {[winfo exists $box]} {
+            # The window manager destroys the toplevel without invoking Dismiss.
+            my ObserverBind $box <Destroy> [namespace code {my ConsoleFindDestroyed %W}]
             foreach button {clr dis} {
                 my ConsoleHook execution $box.btn.$button {enter leave} ConsoleAction $button
             }
+        }
+    }
+    method ConsoleFindDestroyed {widget} {
+        # The toplevel also receives destruction events from each child.
+        if {($widget eq "$::tkcon::PRIV(base).find") && !$ConsoleBusy && [my RecordingInterface]} {
+            my SampleInterface 1
+            my RecordAction native {console findclose -destroy}
         }
     }
     method ConsoleSearchChanged {args} {
@@ -4873,8 +4882,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     dict set flags $key $value
                 }
                 set regexp [dict getdef $flags -reg [dict getdef $flags -regexp 0]]
-                my RecordAction native [list console find [lindex $words 1]\
-                                                -case [dict getdef $flags -case 0] -regexp $regexp]
+                # A literal search can itself be an option such as -case.
+                set options [list -case [dict getdef $flags -case 0] -regexp $regexp]
+                set pattern [lindex $words 1]
+                if {[string match -* $pattern]} {
+                    my RecordAction native [list console find {*}$options -- $pattern]
+                } else {
+                    my RecordAction native [list console find $pattern {*}$options]
+                }
             }
             clr {
                 my RecordAction native {console finddraft -text {}} {console find {}}

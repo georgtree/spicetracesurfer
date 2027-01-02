@@ -1413,6 +1413,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ ConsoleError\fP \fIcommand operation\fP
 .br
+\fBSESSIONOBJ ConsoleFindDestroyed\fP \fIwidget\fP
+.br
 \fBSESSIONOBJ ConsoleHasFocus\fP
 .br
 \fBSESSIONOBJ ConsoleHook\fP \fIkind name operations method ?args?\fP
@@ -16167,6 +16169,9 @@ Select the TkCon namespace or inspect the active target\&.
 ConsoleError
 Observe only rendered errors\&. Caught script failures and ordinary stderr never reach WriteError\&.
 .TP
+ConsoleFindDestroyed
+The toplevel also receives destruction events from each child\&.
+.TP
 ConsoleHasFocus
 Check the current pane identity because docking can replace its leaf ID\&.
 .TP
@@ -17621,6 +17626,23 @@ TkCon error command with widget, message and stack\&.
 .TP
 operation
 Execution trace phase\&.
+.RE
+.PP
+.RS -4n
+\fBConsoleFindDestroyed\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+The toplevel also receives destruction events from each child\&.
+.RS 4n
+\fBSESSIONOBJ ConsoleFindDestroyed\fP \fIwidget\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+widget
+Not documented\&.
 .RE
 .PP
 .RS -4n

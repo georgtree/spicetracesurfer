@@ -155,6 +155,51 @@ When adding a new observer, follow these rules.
 * Test actual bindings and traces in all three states. The `observerLifecycle` tests cover repeated transitions, widgets
   opened before and during recording, unrelated listeners and teardown. Check replay separately.
 
+### Recording conformance
+
+The executable gesture inventory lives in `test/recordingConformance.tcl`. Run it directly to print a tab-separated
+table of gesture IDs, starting fixtures, state probes and expected operations in each mode. Listing requires no
+display. The integration harness sources the same file to generate two tests per gesture. Run these with a display
+from a configured build, or under Xvfb on Linux.
+
+```sh
+tclsh9.1 test/recordingConformance.tcl
+make test TESTFLAGS="-file sessionIntegration.test -match conformance-*"
+make test TESTFLAGS="-file sessionIntegration.test -match conformance-graph-*"
+```
+
+| Area | Native inputs exercised |
+|------|-------------------------|
+| Data and Inspector | Selection and focus, keyboard expansion, horizontal scrolling, rename, trace drop, page change |
+| Properties, Preferences and dialogs | Inline commit, page and section selection, choice filtering, list selection |
+| Activity and menus | Log row and divider, filter choice, cursor visibility through a graph cascade |
+| Layout | Tab and pane titles, tab selection and drag of a plot divider |
+| Graphs and cursors | Legend selection and hiding, rectangle zoom, track resize, toolbar crosshairs, cursor creation and drag |
+| Script editor | Typing and deletion, reverse selection, search drafts, document selection and reordering |
+| Embedded console | Typing and selection, submitting a script, option-like search text, Dismiss and window manager close |
+
+Each `gesture` declaration supplies a stable ID, fixture, probe, ordered operations for mutation and interface
+modes, and a Tcl script driving the native widgets. Use Tk events, real menu callbacks or widget operations in
+that script. Reserve public application setters for fixture preparation and replay. The drag helper substitutes
+desktop hit testing for a known target and still runs the tree press, motion and release handlers.
+
+The runner checks that the probe changed during capture. It checks command groups and operations in order,
+including repetitions. This catches a duplicated setter even if applying it twice would produce the same state.
+An empty mutation list requires silence and the original probe value on replay. The runner saves UTF-8 Tcl through
+`record save`, destroys the session, recreates the fixture, verifies its starting state and sources the file with
+recording off. It compares `sessionState` and the gesture's probe. These checks cover public model state and
+selected UI fields, including text, caret, selection and plot state. Layout proportions use the existing rounding
+rules. A failure identifies the gesture, mode and either the command sequence or the first differing field.
+
+To add a gesture, define its fixture and probe if needed, add a row and update the inventory count. Use a probe
+that changes for the intended action. Reset shared state explicitly when it can survive session destruction,
+as with TkCon's search variables. `conformance-inventory` checks the required areas and public operation names.
+`conformance-detectors` exercises the failure paths with missing, repeated and reordered actions and altered state.
+
+The inventory makes the tested scope explicit. It cannot discover every new binding automatically. Keep the
+command registry test, observer lifecycle checks and focused cancellation and error tests alongside it. The
+suite makes no comparison of pixels, timing, external Tcl side effects, or native file chooser internals.
+
 ### Native interface events
 
 All paths append complete Tcl command lists through `Session RecordAction`. The command owner can publish an accepted

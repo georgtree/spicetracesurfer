@@ -102,7 +102,11 @@ console findclose
 .PP
 console finddraft returns the text, case and regexp fields\&. Supply any subset of the switches to change the
 fields without running a search, even while a pattern is incomplete\&. console findclose clears highlighting and
-dismisses the window\&. menu post console opens the standard popup\&. The optional -section selects a visible
+dismisses the window\&. Closing the window from its title bar records console findclose -destroy, which removes
+the window and keeps existing highlights\&. For a literal pattern beginning with a dash, put the options first
+and the pattern after --, for example console find -case true -- -case\&.
+.PP
+menu post console opens the standard popup\&. The optional -section selects a visible
 heading from File, Console, Edit, Interp, Prefs or History\&. See Action recording and replay for the treatment
 of pasted text, history and submitted scripts\&.
 

@@ -1947,10 +1947,18 @@ namespace eval ::spicetracesurfer::gui::commands::console {
     }
     proc FindClose {session args} {
         # Dismiss the Find window and remove its match highlighting.
-        Parse {console findclose} {Close the console search window} {} $args
+        #  -destroy - Reproduce window manager closure, preserving existing matches.
+        # Synopsis: ?-destroy?
+        set opts [Parse {console findclose} {Close the console search window} {
+            {-destroy -help {Destroy the window without clearing highlighted matches}}
+        } $args]
         set box $::tkcon::PRIV(base).find
         if {[winfo exists $box]} {
-            $box.btn.dis invoke
+            if {[dict exists $opts destroy]} {
+                destroy $box
+            } else {
+                $box.btn.dis invoke
+            }
         }
         return
     }
